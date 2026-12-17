@@ -21,7 +21,11 @@ const catalog = {
   },
   skills: [{ id: 'atlas:zone-analyse', name: 'Analyser une zone avec les flux réels', description: 'Procédure réelle', source: 'scripts/atlas-ai-catalog.mjs' }],
   connectors: [{ id: 'seisme', label: 'Séismes planétaires · USGS 24 h', theme: 'Séisme', points: 49, lines: 0, endpoint: 'https://earthquake.usgs.gov/', license: 'Domaine public' }],
-  mcp: [{ id: 'mcp-sextant-3d', label: 'Serveur MCP Sextant 3D (stdio local)', kind: 'mcp', transport: 'stdio', source: 'mcp/sextant-3d' }],
+  mcp: [
+    { id: 'mcp-sextant-3d', label: 'Serveur MCP Sextant 3D (stdio local)', kind: 'mcp', transport: 'stdio', source: 'mcp/sextant-3d' },
+    { id: 'mcp-data-gouv', label: 'Serveur MCP mcp.data.gouv.fr', kind: 'mcp', transport: 'http', endpoint: 'https://mcp.data.gouv.fr/mcp', source: 'public/atlas/mcp-data-gouv.js' },
+  ],
+  mcpLayers: [],
   storage: { available: false, kind: 'none' },
   ai: { keyed: false, provider: null, missing: ['DEEPSEEK_API_KEY'], keyless: ['kilo-gateway'] },
 };
@@ -45,11 +49,12 @@ function sseResponse(events) {
   return new Response(stream, { status: 200, headers: { 'Content-Type': 'text/event-stream; charset=utf-8' } });
 }
 
-function createApp({ storage = null, chat = null, zone = zonePayload } = {}) {
+function createApp({ storage = null, chat = null, zone = zonePayload, server = null, storageAvailable = false } = {}) {
   const window = new Window({ url: 'https://atlas.test/' });
   window.document.body.innerHTML = '<main id="scene"></main><div class="mini"></div><div id="placeLabel"></div><div id="panels"></div><div id="cards"></div>';
   if (storage) window.localStorage.setItem('atlas.ai.workspace.v1', storage);
-  const calls = { focusZone: [], action: [], toggle: [], fetch: [] };
+  const calls = { focusZone: [], action: [], toggle: [], fetch: [], sessions: [] };
+  const state = server || { sessions: [], projects: [], activeSessionId: null, activeProjectId: null };
   window.matchMedia = () => ({ matches: false });
   window.toast = () => {};
   window.ATLAS_EXPERIENCE = {
@@ -70,9 +75,63 @@ function createApp({ storage = null, chat = null, zone = zonePayload } = {}) {
   const fetch = async (url, options = {}) => {
     const target = String(url);
     calls.fetch.push(target);
-    if (target === '/api/ai/catalog') return new Response(JSON.stringify(catalog), { status: 200, headers: { 'Content-Type': 'application/json' } });
-    if (target === '/api/ai/sessions') {
-      return new Response(JSON.stringify({ ok: false, code: 'STORAGE_UNAVAILABLE', error: 'Stockage serveur absent', missing: ['AI_SESSIONS'] }), { status: 503, headers: { 'Content-Type': 'application/json' } });
+    if (target === '/api/ai/catalog') {
+      const payload = { ...catalog, storage: storageAvailable ? { available: true, kind: 'r2' } : catalog.storage };
+      return new Response(JSON.stringify(payload), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    if (target.startsWith('/api/ai/sessions')) {
+      const method = options.method || 'GET';
+      const body = options.body ? JSON.parse(options.body) : null;
+      calls.sessions.push({ method, url: target, headers: options.headers || {}, body });
+      if (!storageAvailable) {
+        return new Response(JSON.stringify({ ok: false, code: 'STORAGE_UNAVAILABLE', error: 'Stockage serveur absent', missing: ['AI_SESSIONS'] }), { status: 503, headers: { 'Content-Type': 'application/json' } });
+      }
+      const json = (payload) => new Response(JSON.stringify(payload), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      if (method === 'GET') {
+        const query = target.includes('?q=') ? normText(decodeURIComponent(target.split('?q=')[1] || '')) : '';
+        const sessions = query ? state.sessions.filter((entry) => normText(`${entry.title} ${entry.messages.map((m) => m.content).join(' ')}`).includes(query)) : state.sessions;
+        const projects = query ? state.projects.filter((entry) => normText(entry.name).includes(query)) : state.projects;
+        return json({ ok: true, storage: { available: true, kind: 'r2' }, sessions: state.sessions, projects: state.projects, activeSessionId: state.activeSessionId, activeProjectId: state.activeProjectId, savedAt: '2026-12-17T10:00:00.000Z', ...(query ? { matches: { query, sessions, projects } } : {}) });
+      }
+      if (method === 'POST') {
+        state.sessions = Array.isArray(body?.sessions) ? body.sessions : state.sessions;
+        state.projects = Array.isArray(body?.projects) ? body.projects : state.projects;
+        state.activeSessionId = body?.activeSessionId ?? state.activeSessionId;
+        state.activeProjectId = body?.activeProjectId ?? state.activeProjectId;
+        return json({ ok: true, storage: { available: true, kind: 'r2' }, savedAt: '2026-12-17T10:00:00.000Z' });
+      }
+      if (method === 'PATCH') {
+        const list = body?.target === 'project' ? state.projects : state.sessions;
+        const item = list.find((entry) => entry.id === body?.id);
+        if (item) {
+          if (body.action === 'archive') item.archived = true;
+          if (body.action === 'restore') item.archived = false;
+          if (body.action === 'select') {
+            if (body.target === 'project') state.activeProjectId = body.id;
+            else state.activeSessionId = body.id;
+          }
+        }
+        return json({ ok: true, storage: { available: true, kind: 'r2' }, sessions: state.sessions, projects: state.projects, activeSessionId: state.activeSessionId, activeProjectId: state.activeProjectId, savedAt: '2026-12-17T10:00:00.000Z' });
+      }
+    }
+    if (target.startsWith('/atlas/connectors/')) {
+      return new Response(JSON.stringify({
+        id: 'seisme', label: 'Séismes planétaires · USGS 24 h', theme: 'Séisme', points: 49, lines: 0,
+        source: 'USGS Earthquake Hazards Program', endpoint: 'https://earthquake.usgs.gov/', license: 'Domaine public (USGS)',
+        snapshot: { at: '2026-12-15T00:12:00Z' }, note: 'Instantané public test.',
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    if (target.startsWith('/api/atlas/catalogue-cas')) {
+      return new Response(JSON.stringify({
+        ok: true, total: 10000, filtered: 1, page: 1, pages: 1, limit: 5,
+        cases: [{ id: 'ATL-00001', famille: 'Commerce et distribution', secteur: 'Boulangerie-pâtisserie', decision: 'Cibler les boulangeries de l’Ain.' }],
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    if (target.startsWith('/api/ai/mcp')) {
+      if (options.method === 'POST') {
+        return new Response(JSON.stringify({ ok: true, server: 'mcp-data-gouv', tool: 'search_datasets', text: '{"results":1}' }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      return new Response(JSON.stringify({ ok: true, server: 'mcp-data-gouv', label: 'Serveur MCP mcp.data.gouv.fr', tools: [{ name: 'nws_search_alerts', description: 'Alertes actives' }, { name: 'search_datasets', description: 'Cherche des jeux de données' }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
     }
     if (target === '/api/ai/chat') {
       if (typeof chat === 'function') return chat(options);
@@ -83,7 +142,7 @@ function createApp({ storage = null, chat = null, zone = zonePayload } = {}) {
   };
   const sandbox = {
     window, document: window.document, localStorage: window.localStorage, fetch,
-    navigator: window.navigator, console, Intl, URL, Date, Math, Number, String, Array, Object, Map, Set, Promise, RegExp, JSON,
+    navigator: window.navigator, console, Intl, URL, URLSearchParams, Date, Math, Number, String, Array, Object, Map, Set, Promise, RegExp, JSON,
     setTimeout, clearTimeout, AbortController, Response, ReadableStream, TextEncoder, TextDecoder,
     matchMedia: window.matchMedia, KeyboardEvent: window.KeyboardEvent, Event: window.Event,
   };
@@ -92,6 +151,7 @@ function createApp({ storage = null, chat = null, zone = zonePayload } = {}) {
 }
 
 const wait = (ms = 40) => new Promise((resolve) => setTimeout(resolve, ms));
+const normText = (value) => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 test('bascule globe <-> chat : bouton, raccourci Alt+I, contexte conservé et transition réduite', async () => {
   const app = createApp();
@@ -227,4 +287,101 @@ test('repli clair sans clé : mode local, chiffres exacts de la route réelle, a
   assert.ok(calls.fetch.some((url) => url.startsWith('/api/atlas/zone-flux?layer=entreprises')));
   assert.ok(calls.focusZone.some((target) => target.label === 'Entreprises et établissements actifs'));
   assert.equal(window.document.querySelector('.aiw-mode.local')?.textContent, 'Mode local');
+});
+
+test('synchronisation R2 : code d’espace, reprise active serveur, recherche serveur et archives', async () => {
+  const server = {
+    sessions: [{ id: 'srv-1', title: 'Entreprises Lyon', projectId: null, createdAt: '2026-12-17T09:00:00Z', updatedAt: '2026-12-17T10:00:00Z', archived: false, messages: [{ role: 'user', content: 'Analyse les entreprises' }] }],
+    projects: [{ id: 'p-arch', name: 'Projet archivé serveur', createdAt: '2026-12-15T09:00:00Z', updatedAt: '2026-12-15T10:00:00Z', archived: true, layers: [] }],
+    activeSessionId: 'srv-1', activeProjectId: null,
+  };
+  const app = createApp({ server, storageAvailable: true });
+  await wait(120);
+  const { window, calls } = app;
+  const saved = JSON.parse(window.localStorage.getItem('atlas.ai.workspace.v1'));
+  assert.match(saved.workspaceId, /^ws-[a-z0-9]+$/);
+  assert.equal(saved.activeSessionId, 'srv-1', 'la session active serveur est reprise');
+  assert.equal(saved.sessions[0].id, 'srv-1');
+  assert.equal(saved.projects[0].id, 'p-arch');
+  assert.match(window.document.getElementById('aiw-messages').textContent, /Analyse les entreprises/);
+  assert.match(window.document.getElementById('aiw-storage-note').textContent, /R2|Synchronisé/);
+  assert.match(window.document.getElementById('aiw-storage-note').textContent, new RegExp(saved.workspaceId));
+  assert.ok(calls.sessions.some((call) => call.method === 'GET' && call.headers['X-Atlas-Workspace'] === saved.workspaceId));
+
+  const search = window.document.getElementById('aiw-session-search');
+  search.value = 'Lyon';
+  search.dispatchEvent(new window.Event('input', { bubbles: true }));
+  await wait(380);
+  assert.ok(calls.sessions.some((call) => call.url.startsWith('/api/ai/sessions?q=Lyon')), 'recherche envoyée au serveur');
+  assert.match(window.document.getElementById('aiw-side-body').textContent, /Entreprises Lyon/);
+
+  window.document.querySelector('[data-aiw-tab="archives"]').click();
+  assert.match(window.document.getElementById('aiw-side-body').textContent, /Projet archivé serveur/);
+  window.document.querySelector('[data-project-archive="p-arch"]').click();
+  await wait(40);
+  const afterRestore = JSON.parse(window.localStorage.getItem('atlas.ai.workspace.v1'));
+  assert.equal(afterRestore.projects.find((project) => project.id === 'p-arch').archived, false);
+  assert.ok(calls.sessions.some((call) => call.method === 'PATCH' && call.body?.target === 'project' && call.body?.action === 'restore'));
+
+  const join = window.document.querySelector('[data-sync-join]');
+  join.elements.code.value = 'ws-autres1';
+  join.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+  await wait(80);
+  const joined = JSON.parse(window.localStorage.getItem('atlas.ai.workspace.v1'));
+  assert.equal(joined.workspaceId, 'ws-autres1');
+  assert.ok(calls.sessions.some((call) => call.method === 'GET' && call.headers['X-Atlas-Workspace'] === 'ws-autres1'));
+});
+
+test('outils : état d’échec clair, et repli local sur connecteur natif et serveur MCP', async () => {
+  const failingChat = () => sseResponse([
+    ['meta', { provider: 'test', label: 'Test', model: 'm', keyless: true }],
+    ['tool', { name: 'atlas_zone_flux', args: { layer: 'entreprises' }, result: { ok: false, status: 500, error: 'HTTP 500' } }],
+    ['delta', { text: 'Échec outil.' }],
+    ['done', { ok: true, mode: 'keyless' }],
+  ]);
+  const app = createApp({ chat: failingChat });
+  await wait();
+  const { window } = app;
+  window.document.getElementById('aiModeToggle').click();
+  window.document.getElementById('aiw-input').value = 'Analyse la zone';
+  window.document.getElementById('aiw-form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+  await wait(160);
+  window.document.querySelector('[data-aiw-tab="tools"]').click();
+  const toolsText = window.document.getElementById('aiw-side-body').textContent;
+  assert.match(toolsText, /Échec/);
+  assert.match(toolsText, /HTTP 500/);
+
+  const connectorApp = createApp();
+  await wait();
+  const cw = connectorApp.window;
+  cw.document.getElementById('aiModeToggle').click();
+  cw.document.querySelector('[data-aiw-tab="connectors"]').click();
+  cw.document.querySelector('[data-connector-use="seisme"]').click();
+  cw.document.getElementById('aiw-input').value = 'état du connecteur';
+  cw.document.getElementById('aiw-form').dispatchEvent(new cw.Event('submit', { bubbles: true, cancelable: true }));
+  await wait(160);
+  assert.match(cw.document.getElementById('aiw-messages').textContent, /49 points/);
+  assert.ok(connectorApp.calls.fetch.some((url) => url === '/atlas/connectors/seisme.json'));
+
+  const mcpApp = createApp();
+  await wait();
+  const mw = mcpApp.window;
+  mw.document.getElementById('aiModeToggle').click();
+  mw.document.querySelector('[data-aiw-tab="connectors"]').click();
+  mw.document.querySelector('[data-connector-use="mcp-data-gouv"]').click();
+  mw.document.getElementById('aiw-input').value = 'outils mcp';
+  mw.document.getElementById('aiw-form').dispatchEvent(new mw.Event('submit', { bubbles: true, cancelable: true }));
+  await wait(160);
+  assert.match(mw.document.getElementById('aiw-messages').textContent, /nws_search_alerts/);
+  assert.ok(mcpApp.calls.fetch.some((url) => url === '/api/ai/mcp?server=mcp-data-gouv'));
+
+  const casesApp = createApp();
+  await wait();
+  const k = casesApp.window;
+  k.document.getElementById('aiModeToggle').click();
+  k.document.getElementById('aiw-input').value = 'cas d’usage boulangerie';
+  k.document.getElementById('aiw-form').dispatchEvent(new k.Event('submit', { bubbles: true, cancelable: true }));
+  await wait(160);
+  assert.match(k.document.getElementById('aiw-messages').textContent, /ATL-00001/);
+  assert.ok(casesApp.calls.fetch.some((url) => url.startsWith('/api/atlas/catalogue-cas?limit=5&q=boulangerie')));
 });

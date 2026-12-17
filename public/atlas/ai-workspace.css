@@ -67,9 +67,22 @@ body.ai-mode-chat .aiw-shell{opacity:1;transform:none}
 .aiw-connector-row small,.aiw-skill-row small{display:block;font-size:11px;line-height:1.45;color:#93b1ad;margin-top:3px}
 .aiw-connector-row button,.aiw-skill-row button{flex:none;min-height:34px;padding:5px 9px;border:1px solid var(--aiw-line);background:#102a31;color:#d5ebe1;border-radius:9px;font-size:11px}
 .aiw-connector-row button:hover,.aiw-skill-row button:hover{background:#1e4640;border-color:#6e9d88}
-.aiw-side-foot{border-top:1px solid var(--aiw-line);padding:9px 4px 2px;font-size:10.5px;line-height:1.45;color:#87a6a2;display:flex;gap:6px;align-items:flex-start}
+.aiw-side-foot{border-top:1px solid var(--aiw-line);padding:9px 4px 2px;font-size:10.5px;line-height:1.45;color:#87a6a2;display:flex;flex-direction:column;gap:6px;align-items:stretch}
+.aiw-storage-line{display:flex;gap:6px;align-items:flex-start}
 .aiw-dot{width:7px;height:7px;border-radius:50%;background:#5d7c78;flex:none;margin-top:4px}
 .aiw-dot.ok{background:var(--aiw-mint);box-shadow:0 0 8px #81e6bf80}
+.aiw-dot.err{background:#f08c7c;box-shadow:0 0 8px #f08c7c80}
+.aiw-sync-row{display:flex;align-items:center;gap:6px;min-width:0}
+.aiw-sync-row span{flex:none;color:#7f9f9b}
+.aiw-sync-row code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:10px ui-monospace,SFMono-Regular,Menlo,monospace;color:#bfe9d8;background:#07161d99;border:1px solid var(--aiw-line);border-radius:6px;padding:3px 6px}
+.aiw-sync-row button,.aiw-sync-form button{min-height:30px;padding:3px 8px;border:1px solid var(--aiw-line);border-radius:7px;background:#122c33;color:#cfe6dc;font-size:10.5px}
+.aiw-sync-row button:hover,.aiw-sync-form button:hover{background:#1c4040;border-color:#6e9d88}
+.aiw-sync-form{display:flex;gap:5px;min-width:0}
+.aiw-sync-form input{flex:1;min-width:0;min-height:30px;border:1px solid var(--aiw-line);border-radius:7px;background:#07161dd9;color:var(--aiw-text);padding:4px 7px;font-size:10.5px}
+.aiw-tool-state{display:block;font-size:10px!important;color:#7f9f9b!important;margin-top:4px!important}
+.aiw-tool-state.ok{color:#8fe0bf!important}
+.aiw-tool-state.err{color:#f3a394!important;font-weight:600}
+.aiw-check-row:has(input:not(:checked)){opacity:.62}
 
 /* ---------- Zone principale ---------- */
 .aiw-main{display:flex;flex-direction:column;min-width:0;min-height:0;background:radial-gradient(90% 60% at 80% 0%,#12343b33 0%,transparent 70%)}

@@ -36,17 +36,17 @@ async function asset(req){
 export async function atlasHttp(req,res,next){
   const url=new URL(req.url,'http://localhost');
   const path=url.pathname;
-  if(['/api/ai/catalog','/api/ai/sessions','/api/ai/chat'].includes(path)){
+  if(['/api/ai/catalog','/api/ai/sessions','/api/ai/chat','/api/ai/mcp'].includes(path)){
     try{
       const env={ASSETS:{fetch:asset}};
       let body;
-      if(req.method==='POST'){
+      if(req.method==='POST'||req.method==='PATCH'){
         let size=0;const chunks=[];
-        for await(const chunk of req){size+=chunk.length;if(size>131072)return reply(res,413,{error:'Corps trop grand'});chunks.push(chunk);}
+        for await(const chunk of req){size+=chunk.length;if(size>(path==='/api/ai/chat'||path==='/api/ai/mcp'?131072:600000))return reply(res,413,{error:'Corps trop grand'});chunks.push(chunk);}
         body=Buffer.concat(chunks);
       }
       const headers={};
-      for(const key of ['content-type','accept','origin'])if(req.headers[key])headers[key]=req.headers[key];
+      for(const key of ['content-type','accept','origin','x-atlas-workspace'])if(req.headers[key])headers[key]=req.headers[key];
       const result=await site.fetch(new Request(url,{method:req.method,headers,body}),env);
       res.writeHead(result.status,Object.fromEntries(result.headers));
       if(result.body)return Readable.fromWeb(result.body).on('error',()=>res.destroy()).pipe(res);

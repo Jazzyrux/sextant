@@ -18,6 +18,16 @@
       "path": "scripts/atlas-ai-catalog.mjs"
     },
     {
+      "name": "scripts/atlas-case-catalogue.mjs",
+      "type": "esm",
+      "path": "scripts/atlas-case-catalogue.mjs"
+    },
+    {
+      "name": "src/layers/atlas/caseCatalogue.js",
+      "type": "esm",
+      "path": "src/layers/atlas/caseCatalogue.js"
+    },
+    {
       "name": "scripts/atlas-zones.mjs",
       "type": "esm",
       "path": "scripts/atlas-zones.mjs"

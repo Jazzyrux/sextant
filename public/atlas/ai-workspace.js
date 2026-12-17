@@ -34,13 +34,34 @@
     connectorId: null,
     skillId: null,
     search: '',
+    searchSeq: 0,
+    remoteSearch: null,
+    searchTimer: null,
+    toolStates: {},
+    sync: { status: 'idle', message: '', at: null },
     renderTimer: null,
     pushTimer: null,
   };
 
-  function defaultData() {
+  function newWorkspaceId() {
+    const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+    let out = 'ws-';
+    const values = new Uint8Array(10);
+    if (window.crypto?.getRandomValues) window.crypto.getRandomValues(values);
+    else for (let i = 0; i < values.length; i += 1) values[i] = Math.floor(Math.random() * 256);
+    for (const value of values) out += chars[value % chars.length];
+    return out;
+  }
+
+  function validWorkspaceId(value) {
+    const clean = String(value || '').trim();
+    return /^[a-zA-Z0-9_-]{6,64}$/.test(clean) ? clean : null;
+  }
+
+  function defaultData(workspaceId = null) {
     return {
-      version: 1,
+      version: 2,
+      workspaceId: validWorkspaceId(workspaceId) || newWorkspaceId(),
       projects: [],
       activeProjectId: null,
       sessions: [],
@@ -50,33 +71,60 @@
     };
   }
 
+  function urlWorkspaceId() {
+    try {
+      const params = new URLSearchParams(window.location.search || '');
+      return validWorkspaceId(params.get('aiw') || params.get('workspace'));
+    } catch { return null; }
+  }
+
   function loadData() {
+    const linked = urlWorkspaceId();
     try {
       const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-      if (!parsed || typeof parsed !== 'object') return defaultData();
-      const base = defaultData();
+      if (linked && (!parsed || parsed.workspaceId !== linked)) {
+        return { ...defaultData(linked), enabledTools: Array.isArray(parsed?.enabledTools) ? parsed.enabledTools : null };
+      }
+      if (!parsed || typeof parsed !== 'object') return defaultData(linked);
+      const base = defaultData(parsed.workspaceId || linked);
       return {
         ...base,
         ...parsed,
+        version: Number(parsed.version) >= 2 ? 2 : 1,
+        workspaceId: validWorkspaceId(parsed.workspaceId || linked) || base.workspaceId,
         projects: Array.isArray(parsed.projects) ? parsed.projects.filter((p) => p && p.id).slice(0, 40) : [],
         sessions: Array.isArray(parsed.sessions) ? parsed.sessions.filter((s) => s && s.id && Array.isArray(s.messages)).slice(0, 80) : [],
         enabledTools: Array.isArray(parsed.enabledTools) ? parsed.enabledTools.filter((id) => typeof id === 'string') : null,
         ui: parsed.ui && typeof parsed.ui === 'object' ? parsed.ui : base.ui,
       };
     } catch {
-      return defaultData();
+      return defaultData(linked);
     }
   }
 
-  function persist() {
+  function workspaceHeaders(extra = {}) {
+    return { 'X-Atlas-Workspace': state.data.workspaceId, ...extra };
+  }
+
+  function writeLocal() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data));
     } catch {
       window.toast?.('Stockage local indisponible : la session reste en mémoire.');
     }
+  }
+
+  function setSync(status, message = '') {
+    state.sync = { status, message, at: nowIso() };
+    renderStorageNote();
+  }
+
+  function persist() {
+    writeLocal();
     if (state.storage.available) {
+      setSync('saving', 'Enregistrement…');
       clearTimeout(state.pushTimer);
-      state.pushTimer = setTimeout(pushServerSessions, 900);
+      state.pushTimer = setTimeout(pushServerSessions, 700);
     }
   }
 
@@ -354,11 +402,14 @@
     $$('[data-aiw-sidebar-close]', root).forEach((el) => el.addEventListener('click', () => setSidebar(false)));
     $('#aiw-session-search').addEventListener('input', (event) => {
       state.search = event.target.value;
+      scheduleServerSearch(state.search);
       if (state.activeTab !== 'sessions') {
         state.activeTab = 'sessions';
         renderSidebar();
       } else renderSideBody();
     });
+    $('#aiw-storage-note').addEventListener('click', onStorageClick);
+    $('#aiw-storage-note').addEventListener('submit', onStorageSubmit);
     $$('[data-aiw-tab]', root).forEach((button) => button.addEventListener('click', () => {
       state.activeTab = button.dataset.aiwTab;
       state.data.ui = { ...(state.data.ui || {}), tab: state.activeTab };
@@ -452,14 +503,18 @@
       state.catalog = payload;
       state.catalogError = null;
       state.storage = payload.storage || { available: false, kind: 'none' };
+      const toolIds = (payload.tools || []).map((tool) => tool.id);
       if (!Array.isArray(state.data.enabledTools)) {
-        state.data.enabledTools = (payload.tools || []).map((tool) => tool.id);
-        persist();
+        state.data.enabledTools = toolIds;
+      } else if (Number(state.data.version) < 2) {
+        state.data.enabledTools = [...new Set([...state.data.enabledTools, ...toolIds])];
       }
+      state.data.version = 2;
+      writeLocal();
     } catch (error) {
       state.catalogError = String(error?.message || error);
       state.catalog = {
-        tools: [], layers: { zone: [], wfs: [] }, skills: [], connectors: [], mcp: [],
+        tools: [], layers: { zone: [], wfs: [] }, skills: [], connectors: [], mcp: [], mcpLayers: [],
         storage: { available: false, kind: 'none' }, ai: { keyed: false, missing: [], keyless: [] },
       };
       state.storage = state.catalog.storage;
@@ -491,12 +546,22 @@
     }
   }
 
-  async function syncServerSessions() {
+  async function syncServerSessions({ pullOnly = false } = {}) {
+    if (!state.storage.available) return;
+    const hadSessions = state.data.sessions.length > 0;
+    const hadProjects = state.data.projects.length > 0;
     try {
-      const response = await fetch('/api/ai/sessions', { headers: { Accept: 'application/json' }, cache: 'no-store' });
-      if (!response.ok) return;
+      setSync('saving', 'Lecture du serveur…');
+      const response = await fetch('/api/ai/sessions', { headers: workspaceHeaders({ Accept: 'application/json' }), cache: 'no-store' });
+      if (!response.ok) {
+        setSync('error', `Lecture impossible (HTTP ${response.status})`);
+        return;
+      }
       const payload = await response.json();
-      if (!payload?.ok || !Array.isArray(payload.sessions)) return;
+      if (!payload?.ok || !Array.isArray(payload.sessions)) {
+        setSync('error', payload?.error || 'Réponse serveur invalide');
+        return;
+      }
       const merged = new Map(state.data.sessions.map((session) => [session.id, session]));
       for (const session of payload.sessions) {
         if (!session?.id || !Array.isArray(session.messages)) continue;
@@ -504,21 +569,180 @@
         if (!current || String(session.updatedAt || '') > String(current.updatedAt || '')) merged.set(session.id, session);
       }
       state.data.sessions = [...merged.values()].sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''))).slice(0, 80);
-      persist();
+      const mergedProjects = new Map(state.data.projects.map((project) => [project.id, project]));
+      for (const project of Array.isArray(payload.projects) ? payload.projects : []) {
+        if (!project?.id) continue;
+        const current = mergedProjects.get(project.id);
+        if (!current || String(project.updatedAt || '') > String(current.updatedAt || '')) mergedProjects.set(project.id, project);
+      }
+      state.data.projects = [...mergedProjects.values()].sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''))).slice(0, 40);
+      if (!hadSessions && payload.activeSessionId && state.data.sessions.some((session) => session.id === payload.activeSessionId && !session.archived)) {
+        state.data.activeSessionId = payload.activeSessionId;
+      }
+      if (!hadProjects && payload.activeProjectId && state.data.projects.some((project) => project.id === payload.activeProjectId && !project.archived)) {
+        state.data.activeProjectId = payload.activeProjectId;
+      }
+      if (!state.data.activeSessionId || !state.data.sessions.some((session) => session.id === state.data.activeSessionId && !session.archived)) {
+        const preferred = state.data.sessions.find((session) => session.id === payload.activeSessionId && !session.archived)
+          || state.data.sessions.find((session) => !session.archived);
+        if (preferred) state.data.activeSessionId = preferred.id;
+      }
+      writeLocal();
+      setSync('ok', payload.savedAt ? `Synchronisé · ${fmtDate(payload.savedAt)}` : 'Synchronisé');
       renderSidebar();
       renderMessages();
-    } catch { /* le stockage local reste la source */ }
+      renderContextStrip();
+      if (!pullOnly && (hadSessions || hadProjects)) pushServerSessions();
+    } catch (error) {
+      setSync('error', `Lecture impossible : ${error?.message || 'réseau'}`);
+    }
   }
 
   async function pushServerSessions() {
     if (!state.storage.available) return;
     try {
-      await fetch('/api/ai/sessions', {
+      const response = await fetch('/api/ai/sessions', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sessions: state.data.sessions.slice(0, 80), projects: state.data.projects.slice(0, 40) }),
+        headers: workspaceHeaders({ 'Content-Type': 'application/json', Accept: 'application/json' }),
+        body: JSON.stringify({
+          workspaceId: state.data.workspaceId,
+          sessions: state.data.sessions.slice(0, 80),
+          projects: state.data.projects.slice(0, 40),
+          activeSessionId: state.data.activeSessionId,
+          activeProjectId: state.data.activeProjectId,
+        }),
       });
-    } catch { /* silencieux : la copie locale est déjà écrite */ }
+      const payload = await response.json().catch(() => null);
+      if (!response.ok || !payload?.ok) {
+        setSync('error', `Enregistrement échoué : ${payload?.error || `HTTP ${response.status}`}`);
+        return;
+      }
+      setSync('ok', `Enregistré · ${fmtDate(payload.savedAt)}`);
+    } catch (error) {
+      setSync('error', `Enregistrement échoué : ${error?.message || 'réseau'}`);
+    }
+  }
+
+  async function patchServer(target, id, action) {
+    if (!state.storage.available || !id) return;
+    try {
+      const response = await fetch('/api/ai/sessions', {
+        method: 'PATCH',
+        headers: workspaceHeaders({ 'Content-Type': 'application/json', Accept: 'application/json' }),
+        body: JSON.stringify({ workspaceId: state.data.workspaceId, target, id, action }),
+      });
+      const payload = await response.json().catch(() => null);
+      if (!response.ok || !payload?.ok) {
+        setSync('error', `Action serveur échouée : ${payload?.error || `HTTP ${response.status}`}`);
+        return;
+      }
+      setSync('ok', `Enregistré · ${fmtDate(payload.savedAt)}`);
+    } catch (error) {
+      setSync('error', `Action serveur échouée : ${error?.message || 'réseau'}`);
+    }
+  }
+
+  function scheduleServerSearch(value) {
+    clearTimeout(state.searchTimer);
+    const query = String(value || '').trim();
+    if (!query || !state.storage.available) {
+      state.searchSeq += 1;
+      state.remoteSearch = null;
+      return;
+    }
+    state.remoteSearch = { query, loading: true, sessions: [], projects: [], error: null };
+    state.searchTimer = setTimeout(() => fetchServerSearch(query), 260);
+  }
+
+  async function fetchServerSearch(query) {
+    const seq = ++state.searchSeq;
+    try {
+      const response = await fetch(`/api/ai/sessions?q=${encodeURIComponent(query)}`, {
+        headers: workspaceHeaders({ Accept: 'application/json' }), cache: 'no-store',
+      });
+      const payload = await response.json().catch(() => null);
+      if (seq !== state.searchSeq) return;
+      if (!response.ok || !payload?.ok || !payload.matches) {
+        state.remoteSearch = { query, loading: false, sessions: [], projects: [], error: payload?.error || `HTTP ${response.status}` };
+      } else {
+        const foundSessions = Array.isArray(payload.matches.sessions) ? payload.matches.sessions : [];
+        const foundProjects = Array.isArray(payload.matches.projects) ? payload.matches.projects : [];
+        for (const session of foundSessions) {
+          if (session?.id && !state.data.sessions.some((entry) => entry.id === session.id)) state.data.sessions.unshift(session);
+        }
+        for (const project of foundProjects) {
+          if (project?.id && !state.data.projects.some((entry) => entry.id === project.id)) state.data.projects.unshift(project);
+        }
+        state.remoteSearch = { query, loading: false, sessions: foundSessions, projects: foundProjects, error: null };
+      }
+    } catch (error) {
+      if (seq !== state.searchSeq) return;
+      state.remoteSearch = { query, loading: false, sessions: [], projects: [], error: String(error?.message || error) };
+    }
+    if (state.search.trim() === query) renderSideBody();
+  }
+
+  function renderStorageNote() {
+    const note = $('#aiw-storage-note');
+    if (!note) return;
+    const available = state.storage.available;
+    const kind = String(state.storage.kind || '').toUpperCase() || 'serveur';
+    const sync = state.sync || {};
+    let label = available ? `Sessions synchronisées localement et côté serveur (${kind}).` : 'Stockage local uniquement — stockage serveur absent du Worker.';
+    let dot = available ? 'ok' : '';
+    if (available && sync.status === 'saving') label = sync.message || 'Enregistrement…';
+    if (available && sync.status === 'ok') label = sync.message || 'Synchronisé';
+    if (available && sync.status === 'error') {
+      label = sync.message || 'Synchronisation en échec';
+      dot = 'err';
+    }
+    note.innerHTML = `<div class="aiw-storage-line"><span class="aiw-dot ${dot}"></span><span>${escapeHTML(label)}</span></div>
+      ${available ? `<div class="aiw-sync-row"><span>Espace</span><code title="Code d’espace de synchronisation">${escapeHTML(state.data.workspaceId)}</code><button type="button" data-sync-copy>Copier</button></div>
+      <form class="aiw-sync-form" data-sync-join><input name="code" maxlength="64" placeholder="Code de sync…" aria-label="Code de synchronisation" autocomplete="off"><button type="submit">Rejoindre</button></form>` : ''}`;
+  }
+
+  function copyWorkspaceCode() {
+    const code = state.data.workspaceId;
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(code).then(() => window.toast?.(`Code d’espace copié : ${code}`)).catch(() => window.toast?.(`Copiez le code d’espace : ${code}`));
+    } else window.toast?.(`Copiez le code d’espace : ${code}`);
+  }
+
+  function onStorageClick(event) {
+    if (event.target.closest('[data-sync-copy]')) copyWorkspaceCode();
+  }
+
+  function onStorageSubmit(event) {
+    const form = event.target.closest('[data-sync-join]');
+    if (!form) return;
+    event.preventDefault();
+    const code = validWorkspaceId(form.elements.code?.value);
+    if (!code) {
+      window.toast?.('Code invalide : 6 à 64 lettres, chiffres, tirets ou soulignés.');
+      return;
+    }
+    joinWorkspace(code);
+  }
+
+  function joinWorkspace(code) {
+    clearTimeout(state.searchTimer);
+    state.searchSeq += 1;
+    state.search = '';
+    state.remoteSearch = null;
+    const enabled = state.data.enabledTools;
+    state.data = { ...defaultData(code), enabledTools: Array.isArray(enabled) ? enabled : null };
+    writeLocal();
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set('aiw', code);
+      window.history?.replaceState?.(null, '', url);
+    } catch { /* URL inchangée si historique indisponible */ }
+    setSync(state.storage.available ? 'saving' : 'idle', state.storage.available ? 'Connexion à l’espace…' : '');
+    renderSidebar();
+    renderMessages();
+    renderContextStrip();
+    if (state.storage.available) syncServerSessions({ pullOnly: true });
+    else window.toast?.(`Espace local ${code} actif (stockage serveur absent).`);
   }
 
   /* ---------- Rendu latéral ---------- */
@@ -530,12 +754,7 @@
       button.classList.toggle('active', active);
       button.setAttribute('aria-selected', String(active));
     });
-    const note = $('#aiw-storage-note');
-    if (note) {
-      note.innerHTML = state.storage.available
-        ? '<span class="aiw-dot ok"></span> Sessions synchronisées localement et côté serveur (KV).'
-        : '<span class="aiw-dot"></span> Stockage local uniquement — stockage serveur absent du Worker.';
-    }
+    renderStorageNote();
     renderSideBody();
   }
 
@@ -557,55 +776,86 @@
     }).join('');
   }
 
+  function projectRows(projects) {
+    if (!projects.length) return '';
+    return projects.map((entry) => `<article class="aiw-project-row ${entry.id === state.data.activeProjectId ? 'active' : ''}">
+      ${state.activeTab === 'archives'
+        ? `<div class="aiw-session-open"><strong>${escapeHTML(entry.name)}</strong><small>Projet · ${escapeHTML(entry.zone?.label || 'Zone non liée')} · ${entry.layers?.length || 0} couche${(entry.layers?.length || 0) > 1 ? 's' : ''}</small></div><div class="aiw-row-actions"><button type="button" data-project-archive="${escapeHTML(entry.id)}" title="Restaurer le projet">↩</button><button type="button" data-project-delete="${escapeHTML(entry.id)}" title="Supprimer">×</button></div>`
+        : `<button type="button" class="aiw-session-open" data-project-select="${escapeHTML(entry.id)}"><strong>${escapeHTML(entry.name)}</strong><small>${escapeHTML(entry.zone?.label || 'Zone non liée')} · ${entry.layers?.length || 0} couche${(entry.layers?.length || 0) > 1 ? 's' : ''}</small></button><div class="aiw-row-actions"><button type="button" data-project-link="${escapeHTML(entry.id)}" title="Lier la zone et les couches actuelles">⌖</button><button type="button" data-project-archive="${escapeHTML(entry.id)}" title="Archiver le projet">▣</button><button type="button" data-project-delete="${escapeHTML(entry.id)}" title="Supprimer">×</button></div>`}
+    </article>`).join('');
+  }
+
   function renderSideBody() {
     const body = $('#aiw-side-body');
     if (!body) return;
     if (state.activeTab === 'sessions') {
-      const needle = norm(state.search);
-      const rows = state.data.sessions
-        .filter((session) => !session.archived)
-        .filter((session) => !needle || norm(`${session.title} ${session.messages.map((message) => message.content).join(' ')}`).includes(needle))
-        .sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
-      body.innerHTML = `<div class="aiw-side-heading"><span>${rows.length} session${rows.length > 1 ? 's' : ''}</span><button type="button" class="aiw-link" data-session-new>Nouvelle</button></div>${sessionRows(rows)}`;
+      const query = state.search.trim();
+      const remote = query && state.remoteSearch && state.remoteSearch.query === query ? state.remoteSearch : null;
+      let rows;
+      if (remote && !remote.error) {
+        rows = remote.sessions.filter((session) => !session.archived).sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
+      } else {
+        const needle = norm(query);
+        rows = state.data.sessions
+          .filter((session) => !session.archived)
+          .filter((session) => !needle || norm(`${session.title} ${session.messages.map((message) => message.content).join(' ')}`).includes(needle))
+          .sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
+      }
+      const remoteNote = remote?.loading ? '<div class="aiw-empty">Recherche serveur…</div>'
+        : remote?.error ? `<div class="aiw-empty">Recherche serveur en échec (${escapeHTML(remote.error)}) — résultats locaux affichés.</div>`
+        : remote && remote.sessions.length !== rows.length ? `<div class="aiw-empty">${remote.sessions.length} résultat${remote.sessions.length > 1 ? 's' : ''} côté serveur.</div>` : '';
+      const projectMatches = remote && !remote.error && remote.projects?.length
+        ? `<div class="aiw-side-heading"><span>${remote.projects.length} projet${remote.projects.length > 1 ? 's' : ''} trouvé${remote.projects.length > 1 ? 's' : ''}</span></div>${projectRows(remote.projects.filter((project) => !project.archived))}`
+        : '';
+      body.innerHTML = `<div class="aiw-side-heading"><span>${rows.length} session${rows.length > 1 ? 's' : ''}</span><button type="button" class="aiw-link" data-session-new>Nouvelle</button></div>${remoteNote}${sessionRows(rows)}${projectMatches}`;
       return;
     }
     if (state.activeTab === 'projects') {
       const project = activeProject();
+      const projects = state.data.projects.filter((entry) => !entry.archived);
       body.innerHTML = `<form class="aiw-inline-form" data-project-create>
           <input name="name" maxlength="80" placeholder="Nom du projet…" aria-label="Nom du nouveau projet" required>
           <button type="submit">Créer</button>
         </form>
-        ${project ? `<div class="aiw-project-active"><small>Projet actif</small><strong>${escapeHTML(project.name)}</strong><span>${escapeHTML(project.zone?.label || 'Zone non liée')} · ${project.layers?.length || 0} couche${(project.layers?.length || 0) > 1 ? 's' : ''}</span><div class="aiw-row-actions"><button type="button" data-project-link="${escapeHTML(project.id)}">Lier la zone actuelle</button><button type="button" data-project-delete="${escapeHTML(project.id)}">Supprimer</button></div></div>` : ''}
-        <div class="aiw-list">${state.data.projects.length ? state.data.projects.map((entry) => `<article class="aiw-project-row ${entry.id === state.data.activeProjectId ? 'active' : ''}">
-          <button type="button" class="aiw-session-open" data-project-select="${escapeHTML(entry.id)}"><strong>${escapeHTML(entry.name)}</strong><small>${escapeHTML(entry.zone?.label || 'Zone non liée')} · ${entry.layers?.length || 0} couche${(entry.layers?.length || 0) > 1 ? 's' : ''}</small></button>
-          <div class="aiw-row-actions"><button type="button" data-project-link="${escapeHTML(entry.id)}" title="Lier la zone et les couches actuelles">⌖</button><button type="button" data-project-delete="${escapeHTML(entry.id)}" title="Supprimer">×</button></div>
-        </article>`).join('') : '<div class="aiw-empty">Créez un projet pour lier une zone, des couches et des sessions.</div>'}</div>`;
+        ${project ? `<div class="aiw-project-active"><small>Projet actif</small><strong>${escapeHTML(project.name)}</strong><span>${escapeHTML(project.zone?.label || 'Zone non liée')} · ${project.layers?.length || 0} couche${(project.layers?.length || 0) > 1 ? 's' : ''}</span><div class="aiw-row-actions"><button type="button" data-project-link="${escapeHTML(project.id)}">Lier la zone actuelle</button><button type="button" data-project-archive="${escapeHTML(project.id)}">Archiver</button><button type="button" data-project-delete="${escapeHTML(project.id)}">Supprimer</button></div></div>` : ''}
+        <div class="aiw-list">${projects.length ? projectRows(projects) : '<div class="aiw-empty">Créez un projet pour lier une zone, des couches et des sessions.</div>'}</div>`;
       return;
     }
     if (state.activeTab === 'tools') {
       const tools = state.catalog?.tools || [];
-      body.innerHTML = `<div class="aiw-side-heading"><span>${tools.length} outils ATLAS</span><button type="button" class="aiw-link" data-tools-all>${enabledTools().length === tools.length ? 'Tout désactiver' : 'Tout activer'}</button></div>
-        <div class="aiw-list">${tools.length ? tools.map((tool) => `<label class="aiw-check-row"><input type="checkbox" data-tool-toggle="${escapeHTML(tool.id)}" ${isToolEnabled(tool.id) ? 'checked' : ''}><span><strong>${escapeHTML(tool.label)}</strong><small>${escapeHTML(tool.description)}</small>${tool.route ? `<code>${escapeHTML(tool.route)}</code>` : ''}</span></label>`).join('') : '<div class="aiw-empty">Catalogue d’outils indisponible.</div>'}</div>`;
+      const activeCount = enabledTools().length;
+      body.innerHTML = `<div class="aiw-side-heading"><span>${activeCount}/${tools.length} outils actifs</span><button type="button" class="aiw-link" data-tools-all>${activeCount === tools.length ? 'Tout désactiver' : 'Tout activer'}</button></div>
+        <div class="aiw-list">${tools.length ? tools.map((tool) => {
+          const last = state.toolStates[tool.id];
+          const stateLine = last
+            ? `<small class="aiw-tool-state ${last.status === 'error' ? 'err' : 'ok'}">${last.status === 'error' ? 'Échec' : 'OK'} · ${escapeHTML(last.message || '')} · ${escapeHTML(fmtDate(last.at))}</small>`
+            : '<small class="aiw-tool-state">Aucun appel encore.</small>';
+          return `<label class="aiw-check-row"><input type="checkbox" data-tool-toggle="${escapeHTML(tool.id)}" ${isToolEnabled(tool.id) ? 'checked' : ''}><span><strong>${escapeHTML(tool.label)}</strong><small>${escapeHTML(tool.description)}</small>${tool.route ? `<code>${escapeHTML(Array.isArray(tool.route) ? tool.route.join(', ') : tool.route)}</code>` : ''}${stateLine}</span></label>`;
+        }).join('') : '<div class="aiw-empty">Catalogue d’outils indisponible.</div>'}</div>`;
       return;
     }
     if (state.activeTab === 'connectors') {
       const native = state.catalog?.connectors || [];
       const mcp = state.catalog?.mcp || [];
-      body.innerHTML = `<div class="aiw-side-heading"><span>${native.length} natifs · ${mcp.length} MCP</span>${state.connectorId ? '<button type="button" class="aiw-link" data-connector-clear>Retirer</button>' : ''}</div>
+      const mcpLayers = state.catalog?.mcpLayers || [];
+      body.innerHTML = `<div class="aiw-side-heading"><span>${native.length} natifs · ${mcp.length} MCP · ${mcpLayers.length} couches</span>${state.connectorId ? '<button type="button" class="aiw-link" data-connector-clear>Retirer</button>' : ''}</div>
         <div class="aiw-list">${native.map((connector) => `<article class="aiw-connector-row ${state.connectorId === connector.id ? 'active' : ''}"><div><strong>${escapeHTML(connector.label)}</strong><small>${escapeHTML(connector.theme || 'Connecteur natif')} · ${fmt(connector.points)} points${connector.lines ? ` · ${fmt(connector.lines)} lignes` : ''}</small><code>${escapeHTML(connector.endpoint || connector.source || '')}</code></div><button type="button" data-connector-use="${escapeHTML(connector.id)}">${state.connectorId === connector.id ? 'Actif' : 'Utiliser'}</button></article>`).join('')}
-        ${mcp.map((connector) => `<article class="aiw-connector-row ${state.connectorId === connector.id ? 'active' : ''}"><div><strong>${escapeHTML(connector.label)}</strong><small>MCP · ${escapeHTML(connector.transport || 'local')} · ${escapeHTML(connector.source || '')}</small></div><button type="button" data-connector-use="${escapeHTML(connector.id)}">${state.connectorId === connector.id ? 'Actif' : 'Utiliser'}</button></article>`).join('')}
+        ${mcp.map((connector) => `<article class="aiw-connector-row ${state.connectorId === connector.id ? 'active' : ''}"><div><strong>${escapeHTML(connector.label)}</strong><small>MCP · ${escapeHTML(connector.transport || 'local')}${connector.transport === 'stdio' || connector.transport === 'http-local' ? ' (non joignable depuis le Worker)' : ''} · ${escapeHTML(connector.endpoint || connector.source || '')}</small></div><button type="button" data-connector-use="${escapeHTML(connector.id)}">${state.connectorId === connector.id ? 'Actif' : 'Utiliser'}</button></article>`).join('')}
         ${!native.length && !mcp.length ? '<div class="aiw-empty">Aucun connecteur catalogué.</div>' : ''}</div>`;
       return;
     }
     if (state.activeTab === 'skills') {
       const skills = state.catalog?.skills || [];
       body.innerHTML = `<div class="aiw-side-heading"><span>${skills.length} skills</span>${state.skillId ? '<button type="button" class="aiw-link" data-skill-clear>Retirer</button>' : ''}</div>
-        <div class="aiw-list">${skills.length ? skills.map((skill) => `<article class="aiw-skill-row ${state.skillId === skill.id ? 'active' : ''}"><div><strong>${escapeHTML(skill.name)}</strong><small>${escapeHTML(skill.description || '')}</small><code>${escapeHTML(skill.source || '')}</code></div><button type="button" data-skill-use="${escapeHTML(skill.id)}">${state.skillId === skill.id ? 'Active' : 'Activer'}</button></article>`).join('') : '<div class="aiw-empty">Aucun skill catalogué.</div>'}</div>`;
+        <div class="aiw-list">${skills.length ? skills.map((skill) => `<article class="aiw-skill-row ${state.skillId === skill.id ? 'active' : ''}"><div><strong>${escapeHTML(skill.name)}</strong><small>${escapeHTML(skill.description || '')}</small><code>${escapeHTML(skill.source || '')}${skill.tool ? ` · exécutable via ${escapeHTML(skill.tool)}` : ''}</code></div><button type="button" data-skill-use="${escapeHTML(skill.id)}">${state.skillId === skill.id ? 'Active' : 'Activer'}</button></article>`).join('') : '<div class="aiw-empty">Aucun skill catalogué.</div>'}</div>`;
       return;
     }
     if (state.activeTab === 'archives') {
       const rows = state.data.sessions.filter((session) => session.archived).sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
-      body.innerHTML = `<div class="aiw-side-heading"><span>${rows.length} archive${rows.length > 1 ? 's' : ''}</span></div>${sessionRows(rows)}`;
+      const projects = state.data.projects.filter((project) => project.archived).sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
+      body.innerHTML = `<div class="aiw-side-heading"><span>${rows.length + projects.length} archive${rows.length + projects.length > 1 ? 's' : ''}</span></div>
+        ${projects.length ? `<div class="aiw-side-heading"><span>${projects.length} projet${projects.length > 1 ? 's' : ''} archivé${projects.length > 1 ? 's' : ''}</span></div>${projectRows(projects)}` : ''}
+        ${rows.length ? sessionRows(rows) : (!projects.length ? '<div class="aiw-empty">Aucune session ni projet archivé. Utilisez ▣ pour archiver.</div>' : '')}`;
     }
   }
 
@@ -618,6 +868,7 @@
     if (target.dataset.sessionDelete) return deleteSession(target.dataset.sessionDelete);
     if (target.dataset.projectSelect) return selectProject(target.dataset.projectSelect);
     if (target.dataset.projectLink) return linkProjectZone(target.dataset.projectLink);
+    if (target.dataset.projectArchive) return toggleProjectArchive(target.dataset.projectArchive);
     if (target.dataset.projectDelete) return deleteProject(target.dataset.projectDelete);
     if (target.dataset.toolsAll !== undefined) {
       const all = (state.catalog?.tools || []).map((tool) => tool.id);
@@ -688,6 +939,7 @@
     if (!state.data.sessions.some((session) => session.id === id)) return;
     state.data.activeSessionId = id;
     persist();
+    patchServer('session', id, 'select');
     setSidebar(false);
     renderSidebar();
     renderMessages();
@@ -721,19 +973,40 @@
     session.archived = !session.archived;
     session.updatedAt = nowIso();
     if (session.archived && state.data.activeSessionId === id) {
-      state.data.activeSessionId = state.data.sessions.find((entry) => !entry.archived)?.id || null;
+      const next = state.data.sessions
+        .filter((entry) => !entry.archived)
+        .sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')))[0];
+      state.data.activeSessionId = next?.id || null;
     }
     persist();
+    patchServer('session', id, session.archived ? 'archive' : 'restore');
     renderSidebar();
     renderMessages();
+    renderContextStrip();
   }
 
   function deleteSession(id) {
     state.data.sessions = state.data.sessions.filter((session) => session.id !== id);
     if (state.data.activeSessionId === id) state.data.activeSessionId = state.data.sessions.find((session) => !session.archived)?.id || null;
     persist();
+    patchServer('session', id, 'delete');
     renderSidebar();
     renderMessages();
+    renderContextStrip();
+  }
+
+  function toggleProjectArchive(id) {
+    const project = state.data.projects.find((entry) => entry.id === id);
+    if (!project) return;
+    project.archived = !project.archived;
+    project.updatedAt = nowIso();
+    if (project.archived && state.data.activeProjectId === id) {
+      state.data.activeProjectId = state.data.projects.find((entry) => !entry.archived)?.id || null;
+    }
+    persist();
+    patchServer('project', id, project.archived ? 'archive' : 'restore');
+    renderSidebar();
+    renderContextStrip();
   }
 
   function selectProject(id) {
@@ -742,6 +1015,7 @@
     const session = activeSession();
     if (session && !session.messages.length) session.projectId = id;
     persist();
+    patchServer('project', id, 'select');
     renderSideBody();
     renderContextStrip();
   }
@@ -761,9 +1035,10 @@
 
   function deleteProject(id) {
     state.data.projects = state.data.projects.filter((project) => project.id !== id);
-    if (state.data.activeProjectId === id) state.data.activeProjectId = state.data.projects[0]?.id || null;
+    if (state.data.activeProjectId === id) state.data.activeProjectId = state.data.projects.find((project) => !project.archived)?.id || null;
     for (const session of state.data.sessions) if (session.projectId === id) session.projectId = null;
     persist();
+    patchServer('project', id, 'delete');
     renderSideBody();
     renderContextStrip();
   }
@@ -1051,6 +1326,7 @@
       assistant.cards = local.cards || [];
       assistant.tools = local.tools || [];
       assistant.actions = local.actions || [];
+      for (const tool of assistant.tools) noteToolState(tool?.name, tool?.result);
       for (const action of assistant.actions) await applyAction(action, { background: true });
     }
     if (assistant.mode === 'pending') assistant.mode = 'local';
@@ -1082,6 +1358,7 @@
         updateBadge();
       } else if (eventName === 'tool') {
         assistant.tools.push(data);
+        noteToolState(data.name, data.result);
         const card = cardFromTool(data);
         if (card) assistant.cards.push(card);
         if (data.result?.action) {
@@ -1127,6 +1404,18 @@
   }
 
   /* ---------- Cartes issues des outils réels ---------- */
+  function noteToolState(name, result) {
+    const raw = String(name || '').trim();
+    if (!raw) return;
+    const mapped = raw.startsWith('local:') ? raw.replace(/^local:/, 'atlas_').replace(/-/g, '_') : raw;
+    const ok = result?.ok !== false && !result?.error;
+    const detail = ok
+      ? (result?.label || result?.route || result?.tool || result?.server || result?.message || 'résultat reçu')
+      : (result?.error || result?.code || 'échec');
+    state.toolStates[mapped] = { status: ok ? 'ok' : 'error', message: String(detail).slice(0, 140), at: nowIso() };
+    if (state.activeTab === 'tools') renderSideBody();
+  }
+
   function cardFromTool(tool) {
     const result = tool?.result || {};
     const name = tool?.name || '';
@@ -1279,8 +1568,109 @@
     const tools = [];
     const cards = [];
     const actions = [];
+    const skillId = state.skillId;
+    const selectedConnector = [...(state.catalog?.connectors || []), ...(state.catalog?.mcp || [])]
+      .find((entry) => entry.id === state.connectorId) || null;
+    const connectorTool = selectedConnector && selectedConnector.kind !== 'mcp' ? selectedConnector : null;
+    const mcpServer = selectedConnector && selectedConnector.kind === 'mcp' ? selectedConnector : null;
+    const zoneMatch = zoneLayerMatch(text);
+    const hasOtherIntent = Boolean(zoneMatch) || /\b(sources?|services?|trajet|itineraire|itinéraire|distance|referentiel|référentiel|naf|effectif|wfs|couches|liste des couches|catalogue|cas d['’]usage)\b/.test(q);
 
-    if (/\b(couches|liste des couches|catalogue)\b/.test(q)) {
+    if (connectorTool && (hasOtherIntent === false || /\b(connecteur|instantane|instantané|seisme|séisme|inondation|cyclone|incendie|maritime|alerte|alertes)\b/.test(q))) {
+      const { ok, status, payload } = await fetchJson(`/atlas/connectors/${encodeURIComponent(connectorTool.id)}.json`);
+      tools.push({ name: 'local:connector', args: { id: connectorTool.id }, result: payload || { ok: false, error: `HTTP ${status}` } });
+      if (!ok || !payload || payload.error) {
+        return { content: `${intro}\n\nLe connecteur natif \`${connectorTool.id}\` n’a pas pu être lu : ${payload?.error || `HTTP ${status}`}`, cards, tools, actions };
+      }
+      const content = [
+        intro,
+        '',
+        `**${payload.label || connectorTool.label}** : ${fmt(payload.points ?? connectorTool.points)} points · ${fmt(payload.lines ?? connectorTool.lines ?? 0)} lignes.`,
+        `Source : ${payload.source || connectorTool.source || '—'} (${payload.license || connectorTool.license || 'licence non renseignée'}).`,
+        payload.snapshot?.at ? `Instantané : ${payload.snapshot.at}.` : '',
+        payload.note ? `Note : ${payload.note}` : '',
+      ].filter(Boolean).join('\n');
+      cards.push({
+        kind: 'connecteur',
+        title: payload.label || connectorTool.label,
+        summary: `${fmt(payload.points ?? connectorTool.points)} points · ${fmt(payload.lines ?? connectorTool.lines ?? 0)} lignes`,
+        facts: [
+          { label: 'Source', value: payload.source || connectorTool.source || '—' },
+          { label: 'Licence', value: payload.license || connectorTool.license || '—' },
+          { label: 'Relevé', value: payload.snapshot?.at || payload.measured?.testedAt || '—' },
+        ],
+        source: payload.endpoint || connectorTool.endpoint || '',
+      });
+      return { content, cards, tools, actions };
+    }
+
+    if (mcpServer && (hasOtherIntent === false || /\b(mcp|outils?|serveur|appelle)\b/.test(q))) {
+      const { ok, status, payload } = await fetchJson(`/api/ai/mcp?server=${encodeURIComponent(mcpServer.id)}`);
+      tools.push({ name: 'local:mcp', args: { server: mcpServer.id }, result: payload || { ok: false, error: `HTTP ${status}` } });
+      if (!ok || !payload?.ok) {
+        const detail = payload?.error || `HTTP ${status}`;
+        return { content: `${intro}\n\nLe serveur MCP \`${mcpServer.id}\` a échoué : ${detail}${payload?.code ? ` (${payload.code})` : ''}`, cards, tools, actions };
+      }
+      const availableTools = Array.isArray(payload.tools) ? payload.tools : [];
+      const callMatch = /\b(?:appelle|outil)\s+([a-z0-9_-]+)/i.exec(text);
+      const chosen = callMatch ? availableTools.find((entry) => entry.name === callMatch[1]) : null;
+      if (chosen) {
+        const response = await fetch('/api/ai/mcp', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ server: mcpServer.id, tool: chosen.name, arguments: {} }),
+        }).then(async (res) => ({ ok: res.ok, status: res.status, payload: await res.json().catch(() => null) })).catch((error) => ({ ok: false, status: 0, payload: { error: String(error?.message || error) } }));
+        tools.push({ name: 'local:mcp', args: { server: mcpServer.id, tool: chosen.name }, result: response.payload });
+        if (!response.ok || !response.payload?.ok) {
+          return { content: `${intro}\n\nL’outil MCP \`${chosen.name}\` a échoué : ${response.payload?.error || `HTTP ${response.status}`}`, cards, tools, actions };
+        }
+        return { content: `${intro}\n\n**${mcpServer.label || mcpServer.id} · ${chosen.name}**\n\n${response.payload.text || '(réponse vide)'}`, cards, tools, actions };
+      }
+      const content = [
+        intro,
+        '',
+        `**${mcpServer.label || mcpServer.id}** : ${availableTools.length} outil${availableTools.length > 1 ? 's' : ''} MCP réel${availableTools.length > 1 ? 's' : ''}.`,
+        ...availableTools.slice(0, 12).map((entry) => `- \`${entry.name}\` · ${entry.description || entry.title || ''}`),
+        availableTools.length > 12 ? `… et ${availableTools.length - 12} autre(s).` : '',
+      ].filter(Boolean).join('\n');
+      cards.push({
+        kind: 'mcp',
+        title: mcpServer.label || mcpServer.id,
+        summary: `${availableTools.length} outil(s) MCP listé(s)`,
+        facts: [{ label: 'Transport', value: mcpServer.transport || '—' }, { label: 'Point d’accès', value: mcpServer.endpoint || '—' }],
+        source: mcpServer.endpoint || '',
+      });
+      return { content, cards, tools, actions };
+    }
+
+    if (/\b(cas d['’]usage|catalogue des cas)\b/.test(q)) {
+      const term = /(?:cas d['’]usage|catalogue des cas)\s*(?:de |du |sur |pour )?(.*)$/i.exec(text)?.[1]?.trim() || '';
+      const url = `/api/atlas/catalogue-cas?limit=5${term ? `&q=${encodeURIComponent(term)}` : ''}`;
+      const { ok, status, payload } = await fetchJson(url);
+      tools.push({ name: 'local:cases', args: { q: term }, result: payload || { ok: false, error: `HTTP ${status}` } });
+      if (!ok || !payload?.ok) {
+        return { content: `${intro}\n\nLe catalogue des cas d’usage a échoué : ${payload?.error || `HTTP ${status}`}`, cards, tools, actions };
+      }
+      const cases = Array.isArray(payload.cases) ? payload.cases : [];
+      const content = [
+        intro,
+        '',
+        `**Catalogue des cas d’usage** : ${fmt(payload.filtered)} cas filtré${payload.filtered > 1 ? 's' : ''} sur ${fmt(payload.total)}${term ? ` pour « ${term} »` : ''}.`,
+        ...cases.slice(0, 5).map((entry) => `- \`${entry.id}\` · ${entry.famille} / ${entry.secteur} · ${entry.decision}`),
+      ].join('\n');
+      cards.push({
+        kind: 'cas',
+        title: 'Catalogue des cas d’usage',
+        summary: `${fmt(payload.filtered)} cas sur ${fmt(payload.total)}`,
+        facts: [
+          { label: 'Page', value: `${fmt(payload.page)}/${fmt(payload.pages)}` },
+          { label: 'Filtre', value: term || 'aucun' },
+        ],
+        source: '/api/atlas/catalogue-cas',
+      });
+      return { content, cards, tools, actions };
+    }
+
+    if (skillId === 'atlas:couches' || /\b(couches|liste des couches|catalogue)\b/.test(q)) {
       const lines = [
         intro,
         '',
@@ -1293,7 +1683,7 @@
       return { content: lines.join('\n'), cards, tools, actions };
     }
 
-    if (/\b(sources?|services?)\b/.test(q) && !zoneLayerMatch(text)) {
+    if (skillId === 'atlas:sources-zone' || (/\b(sources?|services?)\b/.test(q) && !zoneMatch)) {
       const url = `/api/atlas/zone-sources?country=fr${bbox ? `&bbox=${encodeURIComponent(bbox)}` : ''}`;
       const { ok, status, payload } = await fetchJson(url);
       tools.push({ name: 'local:zone-sources', args: { country: 'fr', bbox }, result: payload });
@@ -1322,7 +1712,7 @@
       return { content, cards, tools, actions };
     }
 
-    if (/\b(trajet|itineraire|itinéraire|distance)\b/.test(q)) {
+    if (skillId === 'atlas:trajet' || /\b(trajet|itineraire|itinéraire|distance)\b/.test(q)) {
       const match = /(?:de\s+)?(.+?)\s*(?:->|→|vers|a|à)\s*(.+)$/i.exec(text.replace(/^.*?(?:trajet|itineraire|itinéraire|distance)\s*/i, ''));
       if (!match) {
         return { content: `${intro}\n\nPrécisez le trajet : \`trajet Lyon -> Grenoble\`.`, cards, tools, actions };
@@ -1364,7 +1754,7 @@
       return { content, cards, tools, actions };
     }
 
-    if (/\b(referentiel|référentiel|naf|effectif)\b/.test(q)) {
+    if (skillId === 'atlas:referentiels' || /\b(referentiel|référentiel|naf|effectif)\b/.test(q)) {
       const name = /effectif/.test(q) ? 'effectif' : 'naf';
       const url = `/api/atlas/zone-referentials?name=${name}`;
       const { ok, status, payload } = await fetchJson(url);
@@ -1393,8 +1783,8 @@
       return { content, cards, tools, actions };
     }
 
-    if (/\bwfs\b/.test(q)) {
-      const layer = wfsLayerMatch(text);
+    if (skillId === 'atlas:wfs-zone' || /\bwfs\b/.test(q)) {
+      const layer = wfsLayerMatch(text) || wfsLayers.find((entry) => entry.id === context.layer || entry.key === context.layer) || null;
       if (!layer) {
         return { content: `${intro}\n\nCouches WFS disponibles : ${wfsLayers.map((entry) => `\`${entry.key}\``).join(', ') || 'catalogue indisponible'}.`, cards, tools, actions };
       }
@@ -1431,7 +1821,7 @@
       return { content, cards, tools, actions };
     }
 
-    const layer = zoneLayerMatch(text);
+    const layer = zoneMatch || (skillId === 'atlas:zone-analyse' ? zoneLayers.find((entry) => entry.id === context.layer || entry.key === context.layer) || null : null);
     if (layer) {
       if (!bbox) return { content: `${intro}\n\nAucune bbox disponible : cadrez le globe puis réessayez.`, cards, tools, actions };
       const url = `/api/atlas/zone-flux?layer=${encodeURIComponent(layer.key)}&bbox=${encodeURIComponent(bbox)}&zoom=${encodeURIComponent(zoom)}`;

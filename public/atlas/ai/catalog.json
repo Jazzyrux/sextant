@@ -1,8 +1,9 @@
 {
-  "version": 1,
+  "version": 2,
   "skills": [
     {
       "id": "atlas:zone-analyse",
+      "tool": "atlas_zone_flux",
       "name": "Analyser une zone avec les flux réels",
       "description": "Interroge /api/atlas/zone-flux pour la couche et la bbox du contexte, puis rend les chiffres exacts et le blocage éventuel.",
       "source": "scripts/atlas-ai-catalog.mjs",
@@ -10,6 +11,7 @@
     },
     {
       "id": "atlas:sources-zone",
+      "tool": "atlas_zone_sources",
       "name": "Découvrir les sources d’une zone",
       "description": "Interroge /api/atlas/zone-sources pour le pays et la bbox du contexte.",
       "source": "scripts/atlas-ai-catalog.mjs",
@@ -17,6 +19,7 @@
     },
     {
       "id": "atlas:trajet",
+      "tool": "atlas_zone_travel",
       "name": "Calculer un trajet réel",
       "description": "Interroge /api/atlas/zone-travel avec les lieux ou coordonnées demandés.",
       "source": "scripts/atlas-ai-catalog.mjs",
@@ -24,6 +27,7 @@
     },
     {
       "id": "atlas:referentiels",
+      "tool": "atlas_zone_referentials",
       "name": "Lire un référentiel NAF ou effectif",
       "description": "Interroge /api/atlas/zone-referentials pour le référentiel demandé.",
       "source": "scripts/atlas-ai-catalog.mjs",
@@ -31,6 +35,7 @@
     },
     {
       "id": "atlas:wfs-zone",
+      "tool": "atlas_wfs_zone",
       "name": "Lire un flux WFS par zone",
       "description": "Interroge /api/atlas/wfs-zone pour une couche WFS et la bbox du contexte.",
       "source": "scripts/atlas-ai-catalog.mjs",
@@ -38,6 +43,7 @@
     },
     {
       "id": "atlas:couches",
+      "tool": "atlas_list_layers",
       "name": "Choisir une couche réelle",
       "description": "Liste les couches ATLAS disponibles et sélectionne celle qui correspond à la demande.",
       "source": "scripts/atlas-ai-catalog.mjs",
@@ -1762,212 +1768,292 @@
   ],
   "mcp": [
     {
-      "id": "ouv-us-alertes-nws",
-      "label": "Alertes météorologiques actives avec polygone · NOAA/NWS (États-Unis)",
+      "id": "mcp-eurostat",
+      "label": "Serveur MCP eurostat.caseyjhand.com",
       "kind": "mcp",
-      "transport": "public-data",
-      "source": "public/atlas/mcp-nws.js"
-    },
-    {
-      "id": "ouv-fr-altitude-communes",
-      "label": "Altitude · communes de France de 5 000 habitants ou plus (Open-Meteo)",
-      "kind": "mcp",
-      "transport": "public-data",
-      "source": "public/atlas/mcp-open-meteo.js"
-    },
-    {
-      "id": "ouv-europe-bovins-nuts2",
-      "label": "Cheptel bovin 2024 par région NUTS 2 · Europe (Eurostat)",
-      "kind": "mcp",
-      "transport": "public-data",
+      "transport": "http",
+      "endpoint": "https://eurostat.caseyjhand.com/mcp",
       "source": "public/atlas/mcp-eurostat.js"
-    },
-    {
-      "id": "ouv-fr-inondation-communes",
-      "label": "Débit fluvial prévu et pression de crue · grandes communes (Open-Meteo Flood)",
-      "kind": "mcp",
-      "transport": "public-data",
-      "source": "public/atlas/mcp-open-meteo.js"
-    },
-    {
-      "id": "ouv-monde-depenses-sante",
-      "label": "Dépenses de santé · pays du monde (Banque mondiale)",
-      "kind": "mcp",
-      "transport": "public-data",
-      "source": "public/atlas/mcp-worldbank.js"
-    },
-    {
-      "id": "ouv-monde-esperance-vie",
-      "label": "Espérance de vie à la naissance · pays du monde (Banque mondiale)",
-      "kind": "mcp",
-      "transport": "public-data",
-      "source": "public/atlas/mcp-worldbank.js"
-    },
-    {
-      "id": "ouv-fr-gares-osm",
-      "label": "Gares ferroviaires de France · OpenStreetMap",
-      "kind": "mcp",
-      "transport": "public-data",
-      "source": "public/atlas/mcp-openstreetmap.js"
-    },
-    {
-      "id": "ouv-monde-inflation",
-      "label": "Inflation des prix à la consommation · pays du monde (Banque mondiale)",
-      "kind": "mcp",
-      "transport": "public-data",
-      "source": "public/atlas/mcp-worldbank.js"
-    },
-    {
-      "id": "ouv-monde-meteo-capitales",
-      "label": "Météo actuelle et prévision du jour · capitales du monde (Open-Meteo)",
-      "kind": "mcp",
-      "transport": "public-data",
-      "source": "public/atlas/mcp-open-meteo.js"
-    },
-    {
-      "id": "ouv-fr-meteo-communes",
-      "label": "Météo actuelle et prévision du jour · communes de France (Open-Meteo)",
-      "kind": "mcp",
-      "transport": "public-data",
-      "source": "public/atlas/mcp-open-meteo.js"
-    },
-    {
-      "id": "ouv-monde-mer-capitales",
-      "label": "Météo marine actuelle · capitales littorales du monde (Open-Meteo)",
-      "kind": "mcp",
-      "transport": "public-data",
-      "source": "public/atlas/mcp-open-meteo.js"
-    },
-    {
-      "id": "ouv-fr-normales-1991-2020-chefs-lieux",
-      "label": "Normales thermiques 1991-2020 · 101 chefs-lieux de département (Open-Meteo Climate)",
-      "kind": "mcp",
-      "transport": "public-data",
-      "source": "public/atlas/mcp-open-meteo.js"
-    },
-    {
-      "id": "ouv-fr-phares-osm",
-      "label": "Phares de France · OpenStreetMap",
-      "kind": "mcp",
-      "transport": "public-data",
-      "source": "public/atlas/mcp-openstreetmap.js"
-    },
-    {
-      "id": "ouv-europe-pib-nuts2",
-      "label": "PIB 2024 par région NUTS 2 · Europe (Eurostat)",
-      "kind": "mcp",
-      "transport": "public-data",
-      "source": "public/atlas/mcp-eurostat.js"
-    },
-    {
-      "id": "ouv-monde-pib-habitant",
-      "label": "PIB par habitant · pays du monde (Banque mondiale)",
-      "kind": "mcp",
-      "transport": "public-data",
-      "source": "public/atlas/mcp-worldbank.js"
-    },
-    {
-      "id": "ouv-europe-pib-habitant-nuts2",
-      "label": "PIB par habitant 2024 par région NUTS 2 · Europe (Eurostat)",
-      "kind": "mcp",
-      "transport": "public-data",
-      "source": "public/atlas/mcp-eurostat.js"
-    },
-    {
-      "id": "ouv-fr-plus-beaux-villages",
-      "label": "Plus beaux villages de France · communes labellisées (data.gouv.fr)",
-      "kind": "mcp",
-      "transport": "public-data",
-      "source": "public/atlas/mcp-data-gouv.js"
-    },
-    {
-      "id": "ouv-fr-population-nuts3",
-      "label": "Population par région NUTS 3 · France (Eurostat)",
-      "kind": "mcp",
-      "transport": "public-data",
-      "source": "public/atlas/mcp-eurostat.js"
-    },
-    {
-      "id": "ouv-fr-ensemble-7j-chefs-lieux",
-      "label": "Prévision d’ensemble à 7 jours · 101 chefs-lieux (Open-Meteo Ensemble)",
-      "kind": "mcp",
-      "transport": "public-data",
-      "source": "public/atlas/mcp-open-meteo.js"
-    },
-    {
-      "id": "ouv-monde-qualite-air-capitales",
-      "label": "Qualité de l’air actuelle · capitales du monde (Open-Meteo)",
-      "kind": "mcp",
-      "transport": "public-data",
-      "source": "public/atlas/mcp-open-meteo.js"
     },
     {
       "id": "mcp-local",
       "label": "Serveur MCP local /mcp",
       "kind": "mcp",
       "transport": "http-local",
+      "endpoint": null,
       "source": "server/mcp"
+    },
+    {
+      "id": "mcp-data-gouv",
+      "label": "Serveur MCP mcp.data.gouv.fr",
+      "kind": "mcp",
+      "transport": "http",
+      "endpoint": "https://mcp.data.gouv.fr/mcp",
+      "source": "public/atlas/mcp-data-gouv.js"
+    },
+    {
+      "id": "mcp-nws",
+      "label": "Serveur MCP nws.caseyjhand.com",
+      "kind": "mcp",
+      "transport": "http",
+      "endpoint": "https://nws.caseyjhand.com/mcp",
+      "source": "public/atlas/mcp-nws.js"
+    },
+    {
+      "id": "mcp-open-meteo",
+      "label": "Serveur MCP open-meteo.caseyjhand.com",
+      "kind": "mcp",
+      "transport": "http",
+      "endpoint": "https://open-meteo.caseyjhand.com/mcp",
+      "source": "public/atlas/mcp-open-meteo.js"
+    },
+    {
+      "id": "mcp-openstreetmap",
+      "label": "Serveur MCP openstreetmap.caseyjhand.com",
+      "kind": "mcp",
+      "transport": "http",
+      "endpoint": "https://openstreetmap.caseyjhand.com/mcp",
+      "source": "public/atlas/mcp-openstreetmap.js"
     },
     {
       "id": "mcp-sextant-3d",
       "label": "Serveur MCP Sextant 3D (stdio local)",
       "kind": "mcp",
       "transport": "stdio",
+      "endpoint": null,
       "source": "mcp/sextant-3d"
+    },
+    {
+      "id": "mcp-worldbank",
+      "label": "Serveur MCP worldbank.caseyjhand.com",
+      "kind": "mcp",
+      "transport": "http",
+      "endpoint": "https://worldbank.caseyjhand.com/mcp",
+      "source": "public/atlas/mcp-worldbank.js"
+    }
+  ],
+  "mcpLayers": [
+    {
+      "id": "ouv-us-alertes-nws",
+      "label": "Alertes météorologiques actives avec polygone · NOAA/NWS (États-Unis)",
+      "kind": "mcpLayer",
+      "transport": "public-data",
+      "server": "mcp-nws",
+      "source": "public/atlas/mcp-nws.js"
+    },
+    {
+      "id": "ouv-fr-altitude-communes",
+      "label": "Altitude · communes de France de 5 000 habitants ou plus (Open-Meteo)",
+      "kind": "mcpLayer",
+      "transport": "public-data",
+      "server": "mcp-open-meteo",
+      "source": "public/atlas/mcp-open-meteo.js"
+    },
+    {
+      "id": "ouv-europe-bovins-nuts2",
+      "label": "Cheptel bovin 2024 par région NUTS 2 · Europe (Eurostat)",
+      "kind": "mcpLayer",
+      "transport": "public-data",
+      "server": "mcp-eurostat",
+      "source": "public/atlas/mcp-eurostat.js"
+    },
+    {
+      "id": "ouv-fr-inondation-communes",
+      "label": "Débit fluvial prévu et pression de crue · grandes communes (Open-Meteo Flood)",
+      "kind": "mcpLayer",
+      "transport": "public-data",
+      "server": "mcp-open-meteo",
+      "source": "public/atlas/mcp-open-meteo.js"
+    },
+    {
+      "id": "ouv-monde-depenses-sante",
+      "label": "Dépenses de santé · pays du monde (Banque mondiale)",
+      "kind": "mcpLayer",
+      "transport": "public-data",
+      "server": "mcp-worldbank",
+      "source": "public/atlas/mcp-worldbank.js"
+    },
+    {
+      "id": "ouv-monde-esperance-vie",
+      "label": "Espérance de vie à la naissance · pays du monde (Banque mondiale)",
+      "kind": "mcpLayer",
+      "transport": "public-data",
+      "server": "mcp-worldbank",
+      "source": "public/atlas/mcp-worldbank.js"
+    },
+    {
+      "id": "ouv-fr-gares-osm",
+      "label": "Gares ferroviaires de France · OpenStreetMap",
+      "kind": "mcpLayer",
+      "transport": "public-data",
+      "server": "mcp-openstreetmap",
+      "source": "public/atlas/mcp-openstreetmap.js"
+    },
+    {
+      "id": "ouv-monde-inflation",
+      "label": "Inflation des prix à la consommation · pays du monde (Banque mondiale)",
+      "kind": "mcpLayer",
+      "transport": "public-data",
+      "server": "mcp-worldbank",
+      "source": "public/atlas/mcp-worldbank.js"
+    },
+    {
+      "id": "ouv-monde-meteo-capitales",
+      "label": "Météo actuelle et prévision du jour · capitales du monde (Open-Meteo)",
+      "kind": "mcpLayer",
+      "transport": "public-data",
+      "server": "mcp-open-meteo",
+      "source": "public/atlas/mcp-open-meteo.js"
+    },
+    {
+      "id": "ouv-fr-meteo-communes",
+      "label": "Météo actuelle et prévision du jour · communes de France (Open-Meteo)",
+      "kind": "mcpLayer",
+      "transport": "public-data",
+      "server": "mcp-open-meteo",
+      "source": "public/atlas/mcp-open-meteo.js"
+    },
+    {
+      "id": "ouv-monde-mer-capitales",
+      "label": "Météo marine actuelle · capitales littorales du monde (Open-Meteo)",
+      "kind": "mcpLayer",
+      "transport": "public-data",
+      "server": "mcp-open-meteo",
+      "source": "public/atlas/mcp-open-meteo.js"
+    },
+    {
+      "id": "ouv-fr-normales-1991-2020-chefs-lieux",
+      "label": "Normales thermiques 1991-2020 · 101 chefs-lieux de département (Open-Meteo Climate)",
+      "kind": "mcpLayer",
+      "transport": "public-data",
+      "server": "mcp-open-meteo",
+      "source": "public/atlas/mcp-open-meteo.js"
+    },
+    {
+      "id": "ouv-fr-phares-osm",
+      "label": "Phares de France · OpenStreetMap",
+      "kind": "mcpLayer",
+      "transport": "public-data",
+      "server": "mcp-openstreetmap",
+      "source": "public/atlas/mcp-openstreetmap.js"
+    },
+    {
+      "id": "ouv-europe-pib-nuts2",
+      "label": "PIB 2024 par région NUTS 2 · Europe (Eurostat)",
+      "kind": "mcpLayer",
+      "transport": "public-data",
+      "server": "mcp-eurostat",
+      "source": "public/atlas/mcp-eurostat.js"
+    },
+    {
+      "id": "ouv-monde-pib-habitant",
+      "label": "PIB par habitant · pays du monde (Banque mondiale)",
+      "kind": "mcpLayer",
+      "transport": "public-data",
+      "server": "mcp-worldbank",
+      "source": "public/atlas/mcp-worldbank.js"
+    },
+    {
+      "id": "ouv-europe-pib-habitant-nuts2",
+      "label": "PIB par habitant 2024 par région NUTS 2 · Europe (Eurostat)",
+      "kind": "mcpLayer",
+      "transport": "public-data",
+      "server": "mcp-eurostat",
+      "source": "public/atlas/mcp-eurostat.js"
+    },
+    {
+      "id": "ouv-fr-plus-beaux-villages",
+      "label": "Plus beaux villages de France · communes labellisées (data.gouv.fr)",
+      "kind": "mcpLayer",
+      "transport": "public-data",
+      "server": "mcp-data-gouv",
+      "source": "public/atlas/mcp-data-gouv.js"
+    },
+    {
+      "id": "ouv-fr-population-nuts3",
+      "label": "Population par région NUTS 3 · France (Eurostat)",
+      "kind": "mcpLayer",
+      "transport": "public-data",
+      "server": "mcp-eurostat",
+      "source": "public/atlas/mcp-eurostat.js"
+    },
+    {
+      "id": "ouv-fr-ensemble-7j-chefs-lieux",
+      "label": "Prévision d’ensemble à 7 jours · 101 chefs-lieux (Open-Meteo Ensemble)",
+      "kind": "mcpLayer",
+      "transport": "public-data",
+      "server": "mcp-open-meteo",
+      "source": "public/atlas/mcp-open-meteo.js"
+    },
+    {
+      "id": "ouv-monde-qualite-air-capitales",
+      "label": "Qualité de l’air actuelle · capitales du monde (Open-Meteo)",
+      "kind": "mcpLayer",
+      "transport": "public-data",
+      "server": "mcp-open-meteo",
+      "source": "public/atlas/mcp-open-meteo.js"
     },
     {
       "id": "ouv-fr-stations-meteo",
       "label": "Stations Météo-France · métadonnées (data.gouv.fr)",
-      "kind": "mcp",
+      "kind": "mcpLayer",
       "transport": "public-data",
+      "server": "mcp-data-gouv",
       "source": "public/atlas/mcp-data-gouv.js"
     },
     {
       "id": "ouv-fr-carburants",
       "label": "Stations-service et prix des carburants · data.gouv.fr",
-      "kind": "mcp",
+      "kind": "mcpLayer",
       "transport": "public-data",
+      "server": "mcp-data-gouv",
       "source": "public/atlas/mcp-data-gouv.js"
     },
     {
       "id": "ouv-fr-france-services",
       "label": "Structures labellisées France services · France (data.gouv.fr)",
-      "kind": "mcp",
+      "kind": "mcpLayer",
       "transport": "public-data",
+      "server": "mcp-data-gouv",
       "source": "public/atlas/mcp-data-gouv.js"
     },
     {
       "id": "ouv-monde-chomage",
       "label": "Taux de chômage · pays du monde (Banque mondiale)",
-      "kind": "mcp",
+      "kind": "mcpLayer",
       "transport": "public-data",
+      "server": "mcp-worldbank",
       "source": "public/atlas/mcp-worldbank.js"
     },
     {
       "id": "ouv-europe-chomage-nuts2",
       "label": "Taux de chômage 2024 par région NUTS 2 · Europe (Eurostat)",
-      "kind": "mcp",
+      "kind": "mcpLayer",
       "transport": "public-data",
+      "server": "mcp-eurostat",
       "source": "public/atlas/mcp-eurostat.js"
     },
     {
       "id": "ouv-fr-temperature-2024-communes",
       "label": "Température moyenne 2024 · communes de France de 25 000 habitants ou plus (Open-Meteo)",
-      "kind": "mcp",
+      "kind": "mcpLayer",
       "transport": "public-data",
+      "server": "mcp-open-meteo",
       "source": "public/atlas/mcp-open-meteo.js"
     },
     {
       "id": "ouv-fr-villes-fleuries",
       "label": "Villes et villages fleuris 2022 · communes labellisées (data.gouv.fr)",
-      "kind": "mcp",
+      "kind": "mcpLayer",
       "transport": "public-data",
+      "server": "mcp-data-gouv",
       "source": "public/atlas/mcp-data-gouv.js"
     }
   ],
   "counts": {
     "skills": 238,
     "connectors": 6,
-    "mcp": 29
+    "mcp": 8,
+    "mcpLayers": 27
   }
 }

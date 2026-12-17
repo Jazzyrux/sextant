@@ -10,6 +10,7 @@
 export const BUILTIN_SKILLS = Object.freeze([
   Object.freeze({
     id: 'atlas:zone-analyse',
+    tool: 'atlas_zone_flux',
     name: 'Analyser une zone avec les flux réels',
     description: 'Interroge /api/atlas/zone-flux pour la couche et la bbox du contexte, puis rend les chiffres exacts et le blocage éventuel.',
     source: 'scripts/atlas-ai-catalog.mjs',
@@ -22,6 +23,7 @@ export const BUILTIN_SKILLS = Object.freeze([
   }),
   Object.freeze({
     id: 'atlas:sources-zone',
+    tool: 'atlas_zone_sources',
     name: 'Découvrir les sources d’une zone',
     description: 'Interroge /api/atlas/zone-sources pour le pays et la bbox du contexte.',
     source: 'scripts/atlas-ai-catalog.mjs',
@@ -33,6 +35,7 @@ export const BUILTIN_SKILLS = Object.freeze([
   }),
   Object.freeze({
     id: 'atlas:trajet',
+    tool: 'atlas_zone_travel',
     name: 'Calculer un trajet réel',
     description: 'Interroge /api/atlas/zone-travel avec les lieux ou coordonnées demandés.',
     source: 'scripts/atlas-ai-catalog.mjs',
@@ -44,6 +47,7 @@ export const BUILTIN_SKILLS = Object.freeze([
   }),
   Object.freeze({
     id: 'atlas:referentiels',
+    tool: 'atlas_zone_referentials',
     name: 'Lire un référentiel NAF ou effectif',
     description: 'Interroge /api/atlas/zone-referentials pour le référentiel demandé.',
     source: 'scripts/atlas-ai-catalog.mjs',
@@ -55,6 +59,7 @@ export const BUILTIN_SKILLS = Object.freeze([
   }),
   Object.freeze({
     id: 'atlas:wfs-zone',
+    tool: 'atlas_wfs_zone',
     name: 'Lire un flux WFS par zone',
     description: 'Interroge /api/atlas/wfs-zone pour une couche WFS et la bbox du contexte.',
     source: 'scripts/atlas-ai-catalog.mjs',
@@ -66,6 +71,7 @@ export const BUILTIN_SKILLS = Object.freeze([
   }),
   Object.freeze({
     id: 'atlas:couches',
+    tool: 'atlas_list_layers',
     name: 'Choisir une couche réelle',
     description: 'Liste les couches ATLAS disponibles et sélectionne celle qui correspond à la demande.',
     source: 'scripts/atlas-ai-catalog.mjs',

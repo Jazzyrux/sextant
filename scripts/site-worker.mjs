@@ -6,6 +6,7 @@ import { zoneFluxRoute, zoneSourcesRoute, zoneTravelRoute, zoneReferentialsRoute
 import { ZONE_FLUX_LAYERS } from '../src/layers/franceIgn/zoneFlux.js';
 import { FLUX_LAYERS } from '../src/layers/franceIgn/wfsFlux.js';
 import { BUILTIN_SKILLS } from './atlas-ai-catalog.mjs';
+import { createAtlasService } from './atlas-service.mjs';
 
 /**
  * Le Worker du site publié.
@@ -1539,6 +1540,8 @@ const AI_CHAT_MAX_STEPS = 4;
 const AI_CHAT_TIMEOUT_MS = 22000;
 const AI_CHAT_MAX_BODY = 96 * 1024;
 const AI_CHAT_MAX_MESSAGES = 32;
+const AI_SESSIONS_MAX_BODY = 512 * 1024;
+const AI_MCP_TIMEOUT_MS = 12000;
 const AI_CHAT_MAX_CONTENT = 8000;
 
 function aiZoneLayers() {
@@ -1564,11 +1567,16 @@ function aiToolCatalog() {
     { id: 'atlas_globe_focus', label: 'Cadrer le globe', description: 'Ramène le globe sur une zone ou un objet.', route: null, params: ['lat', 'lon', 'zoom', 'layerId', 'label', 'bbox'] },
     { id: 'atlas_select_layer', label: 'Sélectionner une couche', description: 'Affiche ou masque une couche réelle sur le globe.', route: null, params: ['layerId', 'on'] },
     { id: 'atlas_list_layers', label: 'Lister les couches', description: 'Liste les identifiants réels des couches ATLAS.', route: null, params: [] },
+    { id: 'atlas_route', label: 'Route ATLAS en lecture', description: 'Interroge une route ATLAS réelle en lecture : inventaire, zones, catalogue des cas d’usage, WFS, actualités, air, routes, taxis, GTFS, FIRMS, StarNet.', route: AI_ROUTE_WHITELIST, params: ['path', 'params'] },
+    { id: 'atlas_cases', label: 'Catalogue des cas d’usage', description: 'Cherche et filtre les 10 000 cas d’usage B2B réels : q, famille, secteur, type, source, page, limit.', route: CASE_CATALOGUE_ROUTE, params: ['q', 'famille', 'secteur', 'type', 'source', 'page', 'limit'] },
+    { id: 'atlas_compute', label: 'Calcul ATLAS', description: 'Appelle un calcul ATLAS réel : plans, shards, marché ou collaboration (service ATLAS requis).', route: ['/api/atlas/plans', '/api/atlas/shards', '/api/atlas/market', '/api/atlas/collab'], params: ['path', 'body'] },
+    { id: 'atlas_mcp', label: 'Serveur MCP', description: 'Liste les outils ou appelle un outil d’un serveur MCP public réel (data.gouv, NWS, Open-Meteo, Eurostat, Banque mondiale, OSM).', route: null, params: ['server', 'tool', 'arguments'] },
+    { id: 'atlas_skill', label: 'Exécuter un skill', description: 'Exécute un skill intégré ATLAS ou rend la procédure d’un skill du dépôt.', route: null, params: ['id', 'args'] },
   ];
 }
 
 async function aiReadCatalogAsset(env, requestUrl) {
-  const empty = { skills: [], connectors: [], mcp: [] };
+  const empty = { skills: [], connectors: [], mcp: [], mcpLayers: [] };
   try {
     if (!env?.ASSETS?.fetch) return empty;
     const response = await env.ASSETS.fetch(new Request(new URL('/atlas/ai/catalog.json', requestUrl), { method: 'GET' }));
@@ -1579,10 +1587,90 @@ async function aiReadCatalogAsset(env, requestUrl) {
       skills: Array.isArray(data.skills) ? data.skills : [],
       connectors: Array.isArray(data.connectors) ? data.connectors : [],
       mcp: Array.isArray(data.mcp) ? data.mcp : [],
+      mcpLayers: Array.isArray(data.mcpLayers) ? data.mcpLayers : [],
     };
   } catch {
     return empty;
   }
+}
+
+/* ---------- Stockage serveur : R2 ou KV, clé par espace de travail ---------- */
+function aiStorage(env) {
+  const binding = env?.AI_SESSIONS;
+  if (!binding || typeof binding.get !== 'function' || typeof binding.put !== 'function') return null;
+  const kind = typeof binding.createMultipartUpload === 'function' ? 'r2' : 'kv';
+  return { kind, binding };
+}
+
+function aiWorkspaceId(request, url, body) {
+  const raw = request?.headers?.get?.('x-atlas-workspace') || url?.searchParams?.get?.('workspace') || body?.workspace || '';
+  const clean = String(raw || '').trim();
+  return /^[a-zA-Z0-9_-]{6,64}$/.test(clean) ? clean : 'default';
+}
+
+function aiStorageKey(workspaceId) {
+  return workspaceId && workspaceId !== 'default' ? `atlas-ai-sessions/${workspaceId}.json` : 'atlas-ai-sessions';
+}
+
+async function aiStorageRead(env, key) {
+  const slot = aiStorage(env);
+  if (!slot) return null;
+  const raw = await slot.binding.get(key);
+  if (!raw) return null;
+  if (typeof raw === 'string') return raw ? JSON.parse(raw) : null;
+  if (typeof raw.text === 'function') {
+    const text = await raw.text();
+    return text ? JSON.parse(text) : null;
+  }
+  if (typeof raw.json === 'function') return raw.json();
+  return null;
+}
+
+async function aiStorageWrite(env, key, payload) {
+  const slot = aiStorage(env);
+  if (!slot) throw new Error('AI_SESSIONS absent');
+  await slot.binding.put(key, JSON.stringify(payload));
+}
+
+function aiNormText(value) {
+  return String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+
+function aiNormalizeWorkspace(raw, workspaceId, touch = false) {
+  const now = new Date().toISOString();
+  const sessions = (Array.isArray(raw?.sessions) ? raw.sessions : [])
+    .filter((session) => session && typeof session.id === 'string' && session.id && Array.isArray(session.messages))
+    .slice(0, 80)
+    .map((session) => ({
+      ...session,
+      id: session.id.slice(0, 100),
+      title: String(session.title || 'Nouvelle conversation').slice(0, 160),
+      messages: session.messages.slice(0, 200),
+      archived: Boolean(session.archived),
+      updatedAt: typeof session.updatedAt === 'string' ? session.updatedAt : now,
+    }));
+  const projects = (Array.isArray(raw?.projects) ? raw.projects : [])
+    .filter((project) => project && typeof project.id === 'string' && project.id)
+    .slice(0, 40)
+    .map((project) => ({
+      ...project,
+      id: project.id.slice(0, 100),
+      name: String(project.name || 'Projet').slice(0, 120),
+      archived: Boolean(project.archived),
+      updatedAt: typeof project.updatedAt === 'string' ? project.updatedAt : now,
+    }));
+  const activeSessionId = sessions.some((session) => session.id === raw?.activeSessionId) ? raw.activeSessionId : null;
+  const activeProjectId = projects.some((project) => project.id === raw?.activeProjectId) ? raw.activeProjectId : null;
+  return {
+    version: 2,
+    workspaceId,
+    sessions,
+    projects,
+    activeSessionId,
+    activeProjectId,
+    updatedAt: touch ? now : (typeof raw?.updatedAt === 'string' ? raw.updatedAt : null),
+    savedAt: touch ? now : (typeof raw?.savedAt === 'string' ? raw.savedAt : null),
+  };
 }
 
 async function aiCatalogRoute(request, env) {
@@ -1590,6 +1678,7 @@ async function aiCatalogRoute(request, env) {
   const seen = new Set(BUILTIN_SKILLS.map((skill) => skill.id));
   const skills = [...BUILTIN_SKILLS, ...asset.skills.filter((skill) => skill?.id && !seen.has(skill.id))];
   const keyed = aiKeyedConfig(env);
+  const slot = aiStorage(env);
   return json(200, {
     ok: true,
     tools: aiToolCatalog(),
@@ -1597,9 +1686,10 @@ async function aiCatalogRoute(request, env) {
     skills,
     connectors: asset.connectors,
     mcp: asset.mcp,
+    mcpLayers: asset.mcpLayers,
     storage: {
-      available: Boolean(env?.AI_SESSIONS?.get && env?.AI_SESSIONS?.put),
-      kind: env?.AI_SESSIONS ? 'kv' : 'none',
+      available: Boolean(slot),
+      kind: slot?.kind || 'none',
     },
     ai: {
       keyed: Boolean(keyed),
@@ -1610,48 +1700,101 @@ async function aiCatalogRoute(request, env) {
   });
 }
 
-async function aiSessionsRoute(request, env) {
+async function aiSessionsRoute(request, env, url) {
+  const slot = aiStorage(env);
   const unavailable = () => json(503, {
     ok: false,
     code: 'STORAGE_UNAVAILABLE',
-    error: 'Stockage serveur absent : aucune liaison KV/D1 AI_SESSIONS dans le Worker.',
+    error: 'Stockage serveur absent : aucune liaison R2/KV AI_SESSIONS dans le Worker.',
     missing: ['AI_SESSIONS'],
     storage: { available: false, kind: 'none' },
   });
+  if (!slot) return unavailable();
+  const origin = request.headers.get('Origin');
+  if (request.method !== 'GET' && origin && origin !== new URL(request.url).origin)
+    return json(403, { error: 'Origine refusée', code: 'ORIGIN_DENIED' });
+  const storage = { available: true, kind: slot.kind };
   if (request.method === 'GET') {
-    if (!env?.AI_SESSIONS?.get) return unavailable();
+    const workspaceId = aiWorkspaceId(request, url);
     try {
-      const raw = await env.AI_SESSIONS.get('atlas-ai-sessions');
-      const parsed = raw ? JSON.parse(raw) : { sessions: [], projects: [] };
-      return json(200, { ok: true, storage: { available: true, kind: 'kv' }, ...parsed });
+      const stored = await aiStorageRead(env, aiStorageKey(workspaceId));
+      const data = aiNormalizeWorkspace(stored || {}, workspaceId, false);
+      const q = String(url.searchParams.get('q') || '').trim().slice(0, 120);
+      let matches = null;
+      if (q) {
+        const needle = aiNormText(q);
+        const projectName = (id) => data.projects.find((project) => project.id === id)?.name || '';
+        const sessions = data.sessions.filter((session) => aiNormText(`${session.title} ${projectName(session.projectId)} ${session.messages.map((message) => message?.content || '').join(' ')}`).includes(needle));
+        const projects = data.projects.filter((project) => aiNormText(`${project.name} ${project.zone?.label || ''}`).includes(needle));
+        matches = { query: q, sessions, projects };
+      }
+      return json(200, { ok: true, storage, ...data, ...(matches ? { matches } : {}) });
     } catch (error) {
       return json(502, { ok: false, code: 'STORAGE_READ_FAILED', error: aiSafeError(error, null) });
     }
   }
+  let body;
+  try {
+    const raw = await request.text();
+    if (raw.length > AI_SESSIONS_MAX_BODY) return json(413, { ok: false, error: 'Corps trop grand', code: 'BODY_TOO_LARGE' });
+    body = JSON.parse(raw || '{}');
+  } catch {
+    return json(400, { ok: false, error: 'Corps JSON invalide', code: 'INVALID_JSON' });
+  }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return json(400, { ok: false, error: 'Objet attendu', code: 'INVALID_BODY' });
+  const workspaceId = aiWorkspaceId(request, url, body);
   if (request.method === 'POST') {
-    if (!env?.AI_SESSIONS?.put) return unavailable();
-    let body;
+    const incoming = aiNormalizeWorkspace(body, workspaceId, true);
     try {
-      const raw = await request.text();
-      if (raw.length > AI_CHAT_MAX_BODY) return json(413, { ok: false, error: 'Corps trop grand', code: 'BODY_TOO_LARGE' });
-      body = JSON.parse(raw || '{}');
-    } catch {
-      return json(400, { ok: false, error: 'Corps JSON invalide', code: 'INVALID_JSON' });
-    }
-    if (!body || typeof body !== 'object' || Array.isArray(body)) return json(400, { ok: false, error: 'Objet attendu', code: 'INVALID_BODY' });
-    const payload = {
-      sessions: Array.isArray(body.sessions) ? body.sessions.slice(0, 80) : [],
-      projects: Array.isArray(body.projects) ? body.projects.slice(0, 40) : [],
-      savedAt: new Date().toISOString(),
-    };
-    try {
-      await env.AI_SESSIONS.put('atlas-ai-sessions', JSON.stringify(payload));
-      return json(200, { ok: true, storage: { available: true, kind: 'kv' }, savedAt: payload.savedAt });
+      await aiStorageWrite(env, aiStorageKey(workspaceId), incoming);
+      return json(200, { ok: true, storage, ...incoming });
     } catch (error) {
       return json(502, { ok: false, code: 'STORAGE_WRITE_FAILED', error: aiSafeError(error, null) });
     }
   }
-  return json(405, { error: 'GET ou POST seulement', code: 'METHOD_NOT_ALLOWED' });
+  if (request.method === 'PATCH') {
+    const action = String(body.action || '').trim();
+    const target = body.target === 'project' ? 'project' : 'session';
+    const id = String(body.id || '').trim();
+    if (!['archive', 'restore', 'delete', 'select'].includes(action)) return json(400, { ok: false, error: 'Action attendue : archive, restore, delete ou select', code: 'INVALID_ACTION' });
+    try {
+      const stored = await aiStorageRead(env, aiStorageKey(workspaceId));
+      const data = aiNormalizeWorkspace(stored || {}, workspaceId, false);
+      const list = target === 'project' ? data.projects : data.sessions;
+      const item = list.find((entry) => entry.id === id);
+      if (!item) return json(404, { ok: false, error: `${target === 'project' ? 'Projet' : 'Session'} introuvable`, code: 'NOT_FOUND' });
+      const now = new Date().toISOString();
+      if (action === 'archive' || action === 'restore') {
+        item.archived = action === 'archive';
+        item.updatedAt = now;
+        if (target === 'session' && action === 'archive' && data.activeSessionId === id) {
+          const next = data.sessions.filter((session) => !session.archived).sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')))[0];
+          data.activeSessionId = next?.id || null;
+        }
+      } else if (action === 'delete') {
+        if (target === 'project') {
+          data.projects = data.projects.filter((project) => project.id !== id);
+          if (data.activeProjectId === id) data.activeProjectId = data.projects[0]?.id || null;
+          for (const session of data.sessions) if (session.projectId === id) session.projectId = null;
+        } else {
+          data.sessions = data.sessions.filter((session) => session.id !== id);
+          if (data.activeSessionId === id) {
+            const next = data.sessions.filter((session) => !session.archived).sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')))[0];
+            data.activeSessionId = next?.id || null;
+          }
+        }
+      } else if (action === 'select') {
+        if (target === 'project') data.activeProjectId = id;
+        else data.activeSessionId = id;
+      }
+      const saved = aiNormalizeWorkspace({ ...data, workspaceId }, workspaceId, true);
+      await aiStorageWrite(env, aiStorageKey(workspaceId), saved);
+      return json(200, { ok: true, storage, ...saved });
+    } catch (error) {
+      return json(502, { ok: false, code: 'STORAGE_WRITE_FAILED', error: aiSafeError(error, null) });
+    }
+  }
+  return json(405, { error: 'GET, POST ou PATCH seulement', code: 'METHOD_NOT_ALLOWED' });
 }
 
 function aiPickProperties(properties) {
@@ -1714,8 +1857,240 @@ function aiBboxString(value) {
   return String(value || '').trim();
 }
 
+function aiTrimPayload(value, depth = 0) {
+  if (depth > 4) return null;
+  if (typeof value === 'string') return value.slice(0, 700);
+  if (typeof value === 'number' || typeof value === 'boolean' || value === null) return value;
+  if (Array.isArray(value)) return value.slice(0, 24).map((entry) => aiTrimPayload(entry, depth + 1));
+  if (value && typeof value === 'object') {
+    const out = {};
+    for (const [key, entry] of Object.entries(value).slice(0, 40)) out[key] = aiTrimPayload(entry, depth + 1);
+    return out;
+  }
+  return null;
+}
+
+const AI_ROUTE_WHITELIST = Object.freeze([
+  '/api/atlas/inventory', '/api/atlas/zones', '/api/atlas/catalogue-cas', '/api/atlas/wfs', '/api/atlas/news',
+  '/api/atlas/air', '/api/atlas/roads', '/api/atlas/taxis', '/api/atlas/gtfs',
+  '/api/firms', '/api/firms/status', '/api/starnet', '/api/starnet/map',
+  '/api/starnet/offices', '/api/starnet/api/intel/summary', '/api/starnet/api/platform/summary',
+]);
+
+async function aiAtlasRead(path, params, env) {
+  const cleanPath = String(path || '').trim().replace(/\/+$/, '') || '/';
+  const allowed = AI_ROUTE_WHITELIST.includes(cleanPath) || cleanPath.startsWith('/api/starnet/');
+  if (!allowed) return { ok: false, status: 400, error: `Route lecture non autorisée : ${cleanPath}` };
+  const url = new URL(`https://atlas.internal${cleanPath}`);
+  for (const [key, value] of Object.entries(params || {})) {
+    if (value !== undefined && value !== null && value !== '') url.searchParams.set(key, String(value));
+  }
+  const request = new Request(url, { method: 'GET' });
+  let response;
+  if (cleanPath === '/api/atlas/inventory') response = await inventory(request, env);
+  else if (cleanPath === '/api/atlas/zones') response = await zonesRoute(request, env);
+  else if (cleanPath === CASE_CATALOGUE_ROUTE) response = await caseCatalogueRoute(request, env);
+  else if (cleanPath === '/api/atlas/wfs') response = await relaisDonnees(request, url);
+  else if (cleanPath === '/api/atlas/news') response = await newsSearch(env, url);
+  else if (cleanPath === '/api/atlas/air') response = await relaisAir(url, env);
+  else if (cleanPath === '/api/atlas/roads') response = await relaisRoutes(request, url);
+  else if (cleanPath === '/api/atlas/taxis') response = await taxisRoute(request, env);
+  else if (cleanPath === '/api/atlas/gtfs') response = await relaisGtfs(request, url);
+  else if (cleanPath === '/api/firms') response = await firmsAuPoint(env, url);
+  else if (cleanPath === '/api/firms/status') response = await firmsStatus(env);
+  else {
+    const service = env?.ATLAS_SERVICE?.fetch ? env.ATLAS_SERVICE : createAtlasService(env);
+    if (!service?.fetch) return { ok: false, status: 503, error: 'Service StarNet non relié.', route: cleanPath };
+    response = await service.fetch(new Request(url, { method: 'GET' }));
+  }
+  const payload = await response.json().catch(() => null);
+  const ok = response.status < 400 && payload?.ok !== false && !payload?.error;
+  return {
+    ok, status: response.status, route: cleanPath, params: aiTrimPayload(params || {}),
+    data: aiTrimPayload(payload),
+    ...(ok ? {} : { error: String(payload?.error || payload?.reason || `HTTP ${response.status}`).slice(0, 400) }),
+  };
+}
+
+async function aiAtlasCompute(path, body, env) {
+  const cleanPath = String(path || '').trim().replace(/\/+$/, '');
+  if (!['/api/atlas/plans', '/api/atlas/shards', '/api/atlas/market', '/api/atlas/collab'].includes(cleanPath))
+    return { ok: false, status: 400, error: `Calcul non autorisé : ${cleanPath}` };
+  const service = env?.ATLAS_SERVICE?.fetch ? env.ATLAS_SERVICE : null;
+  if (!service?.fetch) return { ok: false, status: 503, code: 'ATLAS_SERVICE_UNAVAILABLE', error: 'Service ATLAS de calcul non relié dans ce déploiement.', route: cleanPath };
+  const response = await service.fetch(new Request(`https://atlas.internal${cleanPath}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body && typeof body === 'object' ? body : {}),
+  }));
+  const payload = await response.json().catch(() => null);
+  const ok = response.status < 400 && payload?.ok !== false && !payload?.error;
+  return { ok, status: response.status, route: cleanPath, data: aiTrimPayload(payload), ...(ok ? {} : { error: String(payload?.error || `HTTP ${response.status}`).slice(0, 400) }) };
+}
+
+/* ---------- Client MCP Streamable HTTP (serveurs publics sans clé) ---------- */
+const aiMcpCache = new Map();
+
+function aiMcpMessages(text, contentType) {
+  const out = [];
+  const raw = String(text || '');
+  if (/text\/event-stream/i.test(contentType || '') || /^\s*(event|data):/m.test(raw)) {
+    for (const block of raw.split(/\r?\n\r?\n/)) {
+      const data = block.split(/\r?\n/).filter((line) => line.startsWith('data:')).map((line) => line.slice(5).trim()).join('\n');
+      if (!data) continue;
+      try { out.push(JSON.parse(data)); } catch { /* notification non JSON ignorée */ }
+    }
+    return out;
+  }
+  try {
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) out.push(...parsed);
+    else if (parsed && typeof parsed === 'object') out.push(parsed);
+  } catch { /* corps vide ou non JSON */ }
+  return out;
+}
+
+async function aiMcpPost(endpoint, message, sessionId) {
+  const headers = {
+    'Content-Type': 'application/json',
+    'Accept': 'application/json, text/event-stream',
+    'MCP-Protocol-Version': '2025-03-26',
+  };
+  if (sessionId) headers['Mcp-Session-Id'] = sessionId;
+  const response = await fetch(endpoint, {
+    method: 'POST', headers, body: JSON.stringify(message), signal: AbortSignal.timeout(AI_MCP_TIMEOUT_MS),
+  });
+  const text = await response.text();
+  return {
+    ok: response.ok, status: response.status,
+    sid: response.headers.get('mcp-session-id') || sessionId || null,
+    messages: aiMcpMessages(text, response.headers.get('content-type') || ''),
+  };
+}
+
+async function aiMcpInitialize(endpoint) {
+  const res = await aiMcpPost(endpoint, {
+    jsonrpc: '2.0', id: 1, method: 'initialize',
+    params: { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'atlas-ai', version: '2' } },
+  }, null);
+  if (!res.ok) return { ok: false, status: res.status, error: `MCP HTTP ${res.status}` };
+  const reply = res.messages.find((message) => message && message.id === 1);
+  if (reply?.error) return { ok: false, status: 502, code: 'MCP_INIT_FAILED', error: String(reply.error.message || 'Initialisation MCP refusée').slice(0, 400) };
+  if (res.sid) await aiMcpPost(endpoint, { jsonrpc: '2.0', method: 'notifications/initialized' }, res.sid).catch(() => {});
+  return { ok: true, sid: res.sid };
+}
+
+function aiMcpEndpoint(server) {
+  if (!server || server.kind !== 'mcp') return { error: 'Serveur MCP inconnu.' };
+  if (server.transport !== 'http' || !server.endpoint)
+    return { code: 'MCP_LOCAL_UNAVAILABLE', error: `Le serveur MCP « ${server.label || server.id} » est local (${server.transport || 'stdio'}) : il n’est pas joignable depuis le Worker publié.` };
+  let endpoint;
+  try { endpoint = new URL(server.endpoint); } catch { return { code: 'MCP_ENDPOINT_INVALID', error: 'Point d’accès MCP invalide.' }; }
+  if (endpoint.protocol !== 'https:' || endpoint.username || endpoint.password)
+    return { code: 'MCP_ENDPOINT_INVALID', error: 'Le point d’accès MCP doit être HTTPS sans identifiants.' };
+  return { endpoint: endpoint.href };
+}
+
+async function aiMcpRpc(server, method, params) {
+  const target = aiMcpEndpoint(server);
+  if (target.error) return { ok: false, code: target.code || 'MCP_UNAVAILABLE', error: target.error };
+  const started = Date.now();
+  try {
+    const init = await aiMcpInitialize(target.endpoint);
+    if (!init.ok) return { ...init, server: server.id, ms: Date.now() - started };
+    const res = await aiMcpPost(target.endpoint, { jsonrpc: '2.0', id: 2, method, params }, init.sid);
+    if (!res.ok) return { ok: false, status: res.status, server: server.id, code: 'MCP_HTTP_ERROR', error: `MCP HTTP ${res.status}`, ms: Date.now() - started };
+    const reply = res.messages.find((message) => message && message.id === 2) || res.messages.find((message) => message && (message.result || message.error));
+    if (reply?.error) return { ok: false, status: 502, server: server.id, code: 'MCP_ERROR', error: String(reply.error.message || 'Erreur MCP').slice(0, 500), ms: Date.now() - started };
+    return { ok: true, status: res.status, server: server.id, result: reply?.result ?? null, ms: Date.now() - started };
+  } catch (error) {
+    return { ok: false, code: 'MCP_UNREACHABLE', server: server.id, error: aiSafeError(error, null), ms: Date.now() - started };
+  }
+}
+
+async function aiMcpListTools(server) {
+  const cacheKey = server?.endpoint || server?.id;
+  const cached = cacheKey ? aiMcpCache.get(cacheKey) : null;
+  if (cached && Date.now() - cached.at < 5 * 60 * 1000) return { ok: true, server: server.id, tools: cached.tools, cached: true };
+  const reply = await aiMcpRpc(server, 'tools/list', {});
+  if (!reply.ok) return reply;
+  const tools = (Array.isArray(reply.result?.tools) ? reply.result.tools : []).map((tool) => ({
+    name: String(tool?.name || ''), title: String(tool?.title || tool?.name || ''),
+    description: String(tool?.description || '').slice(0, 300),
+  })).filter((tool) => tool.name);
+  if (cacheKey) aiMcpCache.set(cacheKey, { at: Date.now(), tools });
+  return { ok: true, server: server.id, label: server.label || server.id, tools, count: tools.length, ms: reply.ms };
+}
+
+async function aiMcpCallTool(server, toolName, args) {
+  const name = String(toolName || '').trim();
+  if (!name) return { ok: false, code: 'MCP_TOOL_REQUIRED', error: 'Nom d’outil MCP requis.' };
+  const reply = await aiMcpRpc(server, 'tools/call', { name, arguments: args && typeof args === 'object' && !Array.isArray(args) ? args : {} });
+  if (!reply.ok) return reply;
+  const result = reply.result || {};
+  const text = (Array.isArray(result.content) ? result.content : [])
+    .filter((entry) => entry && entry.type === 'text' && typeof entry.text === 'string')
+    .map((entry) => entry.text).join('\n').trim();
+  const truncated = text.length > 12000;
+  const body = text.slice(0, 12000);
+  if (result.isError) return { ok: false, code: 'MCP_TOOL_ERROR', server: server.id, tool: name, error: body.slice(0, 600), text: body, truncated, ms: reply.ms };
+  return {
+    ok: true, server: server.id, label: server.label || server.id, tool: name,
+    text: body || (result.structuredContent ? JSON.stringify(result.structuredContent).slice(0, 12000) : ''),
+    truncated, hasStructured: Boolean(result.structuredContent), ms: reply.ms,
+  };
+}
+
+async function aiMcpRoute(request, env, url) {
+  const asset = await aiReadCatalogAsset(env, request.url);
+  if (request.method === 'GET') {
+    const serverId = String(url.searchParams.get('server') || '').trim();
+    if (!serverId) return json(200, { ok: true, servers: asset.mcp, layers: asset.mcpLayers.length });
+    const server = asset.mcp.find((entry) => entry.id === serverId);
+    if (!server) return json(404, { ok: false, code: 'MCP_UNKNOWN', error: `Serveur MCP inconnu : ${serverId}` });
+    const reply = await aiMcpListTools(server);
+    return json(reply.ok ? 200 : (reply.code === 'MCP_LOCAL_UNAVAILABLE' ? 409 : 502), { ...reply, endpoint: server.endpoint || null, transport: server.transport || null });
+  }
+  if (request.method === 'POST') {
+    const origin = request.headers.get('Origin');
+    if (origin && origin !== new URL(request.url).origin) return json(403, { ok: false, code: 'ORIGIN_DENIED', error: 'Origine refusée' });
+    let body;
+    try {
+      const raw = await request.text();
+      if (raw.length > 32 * 1024) return json(413, { ok: false, code: 'BODY_TOO_LARGE', error: 'Corps trop grand' });
+      body = JSON.parse(raw || '{}');
+    } catch { return json(400, { ok: false, code: 'INVALID_JSON', error: 'Corps JSON invalide' }); }
+    const server = asset.mcp.find((entry) => entry.id === String(body?.server || '').trim());
+    if (!server) return json(404, { ok: false, code: 'MCP_UNKNOWN', error: 'Serveur MCP inconnu.' });
+    const reply = await aiMcpCallTool(server, body?.tool, body?.arguments);
+    return json(reply.ok ? 200 : (reply.code === 'MCP_LOCAL_UNAVAILABLE' ? 409 : 502), reply);
+  }
+  return json(405, { ok: false, code: 'METHOD_NOT_ALLOWED', error: 'GET ou POST seulement' });
+}
+
+async function aiSkillTool(skillId, args, options) {
+  const asset = await aiReadCatalogAsset(options.env, options.requestUrl);
+  const skills = [...BUILTIN_SKILLS, ...asset.skills];
+  const skill = skills.find((entry) => entry.id === skillId || entry.name === skillId);
+  if (!skill) return { ok: false, code: 'SKILL_UNKNOWN', error: `Skill inconnu : ${skillId}` };
+  const builtin = {
+    'atlas:zone-analyse': ['atlas_zone_flux', { ...args }],
+    'atlas:sources-zone': ['atlas_zone_sources', { ...args }],
+    'atlas:trajet': ['atlas_zone_travel', { ...args }],
+    'atlas:referentiels': ['atlas_zone_referentials', { ...args }],
+    'atlas:wfs-zone': ['atlas_wfs_zone', { ...args }],
+    'atlas:couches': ['atlas_list_layers', {}],
+  }[skill.id];
+  if (!builtin) {
+    return {
+      ok: true, id: skill.id, name: skill.name, procedure: String(skill.procedure || skill.description || '').slice(0, 1800),
+      executable: false, note: 'Skill procédural : applique cette procédure avec les outils ATLAS disponibles, sans inventer de donnée.',
+    };
+  }
+  const result = await aiExecuteTool(builtin[0], builtin[1], { ...options, _skillDispatch: true });
+  return { ok: result?.ok !== false, skill: skill.id, name: skill.name, tool: builtin[0], result };
+}
+
 async function aiExecuteTool(name, args, options) {
-  const { env, context = {}, requestUrl, connectors = [] } = options;
+  const { env, context = {}, requestUrl, connectors = [], mcpServers = [] } = options;
   const a = args && typeof args === 'object' && !Array.isArray(args) ? args : {};
   const bbox = aiBboxString(a.bbox || context.bbox);
   const zoom = Number(a.zoom ?? context.zoom ?? context.camera?.zoom ?? 500);
@@ -1836,17 +2211,57 @@ async function aiExecuteTool(name, args, options) {
         globe: points[0] ? { type: 'focus', lat: Number(points[0].lat), lon: Number(points[0].lon), zoom: 4, layerId: null, label: known.label } : null,
       };
     }
+    if (name === 'atlas_route') {
+      return await aiAtlasRead(a.path, a.params || {}, env);
+    }
+    if (name === 'atlas_cases') {
+      const params = {};
+      for (const key of ['q', 'famille', 'secteur', 'type', 'source', 'page', 'limit']) {
+        if (a[key] !== undefined && a[key] !== null && a[key] !== '') params[key] = a[key];
+      }
+      const { status, payload } = await aiCallAtlasRoute(caseCatalogueRoute, CASE_CATALOGUE_ROUTE, params, env);
+      if (status >= 400 || !payload?.ok) {
+        return { ok: false, status, route: CASE_CATALOGUE_ROUTE, error: payload?.error || `HTTP ${status}`, blocked: payload?.blocked || null };
+      }
+      return {
+        ok: true, route: CASE_CATALOGUE_ROUTE, total: payload.total, filtered: payload.filtered,
+        page: payload.page, pages: payload.pages, limit: payload.limit, filters: payload.filters,
+        cases: (Array.isArray(payload.cases) ? payload.cases : []).slice(0, 10).map((entry) => ({
+          id: entry.id, famille: entry.famille, secteur: entry.secteur, client: entry.client,
+          decision: entry.decision, sortie: entry.sortie, territoire: entry.territoire,
+          methode: entry.methode, sources: entry.sources, livrable: entry.livrable,
+        })),
+        facets: Object.fromEntries(Object.entries(payload.facets && typeof payload.facets === 'object' ? payload.facets : {})
+          .map(([key, value]) => [key, Array.isArray(value) ? value.slice(0, 6) : value])),
+        meta: payload.meta,
+      };
+    }
+    if (name === 'atlas_compute') {
+      return await aiAtlasCompute(a.path, a.body || {}, env);
+    }
+    if (name === 'atlas_mcp') {
+      const servers = mcpServers.length ? mcpServers : (await aiReadCatalogAsset(env, requestUrl)).mcp;
+      const serverId = String(a.server || context.connector || '').trim();
+      const server = servers.find((entry) => entry.id === serverId);
+      if (!server) return { ok: false, code: 'MCP_UNKNOWN', error: serverId ? `Serveur MCP inconnu : ${serverId}` : `Choisissez un serveur MCP : ${servers.map((entry) => entry.id).join(', ')}` };
+      if (!a.tool) return await aiMcpListTools(server);
+      return await aiMcpCallTool(server, a.tool, a.arguments || {});
+    }
+    if (name === 'atlas_skill') {
+      return await aiSkillTool(String(a.id || '').trim(), a.args && typeof a.args === 'object' ? a.args : {}, options);
+    }
     return { ok: false, error: `Outil inconnu : ${name}` };
   } catch (error) {
     return { ok: false, error: aiSafeError(error, null) };
   }
 }
 
-function aiChatToolDefinitions({ enabledTools, connectors }) {
-  const allowed = Array.isArray(enabledTools) && enabledTools.length ? new Set(enabledTools) : null;
+function aiChatToolDefinitions({ enabledTools, connectors, mcpServers = [] }) {
+  const allowed = Array.isArray(enabledTools) ? new Set(enabledTools) : null;
   const zoneKeys = Object.keys(ZONE_FLUX_LAYERS);
   const wfsKeys = Object.keys(FLUX_LAYERS);
   const connectorIds = connectors.map((entry) => entry.id);
+  const mcpIds = mcpServers.map((entry) => entry.id);
   const tools = [
     {
       name: 'atlas_zone_flux',
@@ -1909,6 +2324,48 @@ function aiChatToolDefinitions({ enabledTools, connectors }) {
       name: 'atlas_list_layers',
       description: 'Liste les identifiants réels des couches zone-flux et WFS.',
       parameters: { type: 'object', properties: {}, required: [] },
+    },
+    {
+      name: 'atlas_route',
+      description: 'Interroge en lecture une route ATLAS réelle : inventaire, zones (layer requis), WFS, actualités, air, routes, taxis, GTFS, FIRMS, StarNet. Retourne les données réelles tronquées et le statut exact.',
+      parameters: { type: 'object', properties: {
+        path: { type: 'string', enum: AI_ROUTE_WHITELIST },
+        params: { type: 'object', description: 'Paramètres de requête, par exemple { layer: "fr-population-communes", bbox: "w,s,e,n" }.' },
+      }, required: ['path'] },
+    },
+    {
+      name: 'atlas_cases',
+      description: 'Cherche dans le catalogue réel des 10 000 cas d’usage B2B : texte libre q, filtres famille, secteur, type, source, page et limit. Retourne le nombre total, filtré, les facettes et les cas réels.',
+      parameters: { type: 'object', properties: {
+        q: { type: 'string', description: 'Recherche texte (secteur, décision, client, territoire, méthode).' },
+        famille: { type: 'string' }, secteur: { type: 'string' }, type: { type: 'string' }, source: { type: 'string' },
+        page: { type: 'number' }, limit: { type: 'number', description: '1 à 200, défaut 40.' },
+      }, required: [] },
+    },
+    {
+      name: 'atlas_compute',
+      description: 'Appelle un calcul ATLAS réel (plans, shards, marché, collaboration). Si le service ATLAS n’est pas relié, recopie le 503 exact.',
+      parameters: { type: 'object', properties: {
+        path: { type: 'string', enum: ['/api/atlas/plans', '/api/atlas/shards', '/api/atlas/market', '/api/atlas/collab'] },
+        body: { type: 'object', description: 'Corps JSON du calcul.' },
+      }, required: ['path'] },
+    },
+    {
+      name: 'atlas_mcp',
+      description: 'Serveurs MCP publics réels (data.gouv, NWS, Open-Meteo, Eurostat, Banque mondiale, OpenStreetMap). Sans tool, liste les outils. Avec tool et arguments, appelle l’outil MCP et rend son texte réel.',
+      parameters: { type: 'object', properties: {
+        server: { type: 'string', enum: mcpIds.length ? mcpIds : ['mcp-data-gouv'], description: 'Identifiant du serveur MCP.' },
+        tool: { type: 'string', description: 'Nom exact de l’outil MCP, tel que rendu par la liste.' },
+        arguments: { type: 'object', description: 'Arguments JSON de l’outil MCP.' },
+      }, required: ['server'] },
+    },
+    {
+      name: 'atlas_skill',
+      description: 'Exécute un skill intégré ATLAS (atlas:zone-analyse, atlas:sources-zone, atlas:trajet, atlas:referentiels, atlas:wfs-zone, atlas:couches) avec ses arguments, ou rend la procédure d’un skill du dépôt.',
+      parameters: { type: 'object', properties: {
+        id: { type: 'string', description: 'Identifiant du skill, par exemple atlas:zone-analyse.' },
+        args: { type: 'object', description: 'Arguments transmis à l’outil du skill.' },
+      }, required: ['id'] },
     },
   ];
   return tools.filter((tool) => !allowed || allowed.has(tool.name));
@@ -1978,7 +2435,7 @@ async function aiChatWithProvider(provider, system, messages, toolDefs, options)
       let args = {};
       try { args = JSON.parse(call?.function?.arguments || '{}'); } catch { args = {}; }
       const toolResult = await aiExecuteTool(name, args, {
-        env: options.env, context: options.context, requestUrl: options.requestUrl, connectors: options.connectors,
+        env: options.env, context: options.context, requestUrl: options.requestUrl, connectors: options.connectors, mcpServers: options.mcpServers,
       });
       toolEvents.push({ name, args, result: toolResult });
       if (toolResult?.action) actions.push(toolResult.action);
@@ -2073,8 +2530,9 @@ async function aiChatRoute(request, env) {
     `Contexte JSON : ${JSON.stringify(context).slice(0, 6000)}`,
     skill ? `Skill active « ${skill.name} » : ${String(skill.procedure || skill.description || '').slice(0, 1200)}` : '',
     connector ? `Connecteur actif « ${connector.label} » (${connector.kind}, ${connector.transport || 'natif'}) : ${connector.endpoint || connector.source || ''}` : '',
+    'Outils étendus : atlas_route pour les lectures ATLAS, atlas_cases pour les 10 000 cas d’usage B2B, atlas_compute pour les calculs, atlas_mcp pour les serveurs MCP publics réels, atlas_skill pour exécuter un skill.',
   ].filter(Boolean).join('\n');
-  const toolDefs = aiChatToolDefinitions({ enabledTools, connectors: asset.connectors });
+  const toolDefs = aiChatToolDefinitions({ enabledTools, connectors: asset.connectors, mcpServers: asset.mcp });
   const providers = aiProviderList(env);
   const started = Date.now();
   const deadline = started + AI_CHAT_TIMEOUT_MS;
@@ -2090,7 +2548,7 @@ async function aiChatRoute(request, env) {
       break;
     }
     const result = await aiChatWithProvider(provider, system, clean, toolDefs, {
-      env, context, requestUrl: request.url, connectors: asset.connectors, deadline,
+      env, context, requestUrl: request.url, connectors: asset.connectors, mcpServers: asset.mcp, deadline,
     });
     const meta = { provider: provider.id, mode: provider.keyless ? 'keyless' : 'key', model: provider.model };
     if (result.ok) {
@@ -2130,7 +2588,10 @@ async function aiRoute(request, env, url) {
     return aiCatalogRoute(request, env);
   }
   if (sub === '/sessions') {
-    return aiSessionsRoute(request, env);
+    return aiSessionsRoute(request, env, url);
+  }
+  if (sub === '/mcp') {
+    return aiMcpRoute(request, env, url);
   }
   if (sub === '/chat') {
     if (method !== 'POST') return json(405, { error: 'POST seulement', code: 'METHOD_NOT_ALLOWED' });

@@ -79,66 +79,90 @@ async function nativeConnectors() {
   }));
 }
 
-async function mcpConnectors() {
+async function mcpCatalog() {
   const dir = resolve(root, 'public/atlas');
   const entries = existsSync(dir) ? await readdir(dir) : [];
-  const found = new Map();
+  const servers = new Map();
+  const layers = new Map();
   for (const name of entries.filter((entry) => /^mcp-.+\.js$/.test(entry)).sort()) {
     const source = await readFile(resolve(dir, name), 'utf8');
+    const endpointMatch = source.match(/https:\/\/[a-z0-9.-]+\/mcp\b/i);
+    const endpoint = endpointMatch ? endpointMatch[0] : null;
+    const serverId = `mcp-${name.slice(4, -3)}`;
+    if (endpoint) {
+      let host = endpoint;
+      try { host = new URL(endpoint).host; } catch { /* hôte brut conservé */ }
+      servers.set(serverId, {
+        id: serverId,
+        label: `Serveur MCP ${host}`,
+        kind: 'mcp',
+        transport: 'http',
+        endpoint,
+        source: `public/atlas/${name}`,
+      });
+    }
     const pattern = /id:\s*['"]([^'"]+)['"][\s\S]{0,500}?label:\s*['"]([^'"]+)['"]/g;
     for (const match of source.matchAll(pattern)) {
       const id = match[1].trim();
-      if (!id || found.has(id)) continue;
-      found.set(id, {
+      if (!id || layers.has(id)) continue;
+      layers.set(id, {
         id,
         label: match[2].trim(),
-        kind: 'mcp',
+        kind: 'mcpLayer',
         transport: 'public-data',
+        server: endpoint ? serverId : null,
         source: `public/atlas/${name}`,
       });
     }
   }
   if (existsSync(resolve(root, 'mcp/sextant-3d/server.mjs'))) {
-    found.set('mcp-sextant-3d', {
+    servers.set('mcp-sextant-3d', {
       id: 'mcp-sextant-3d',
       label: 'Serveur MCP Sextant 3D (stdio local)',
       kind: 'mcp',
       transport: 'stdio',
+      endpoint: null,
       source: 'mcp/sextant-3d',
     });
   }
   if (existsSync(resolve(root, 'server/mcp/server.js'))) {
-    found.set('mcp-local', {
+    servers.set('mcp-local', {
       id: 'mcp-local',
       label: 'Serveur MCP local /mcp',
       kind: 'mcp',
       transport: 'http-local',
+      endpoint: null,
       source: 'server/mcp',
     });
   }
-  return [...found.values()].sort((a, b) => a.label.localeCompare(b.label, 'fr'));
+  return {
+    mcp: [...servers.values()].sort((a, b) => a.label.localeCompare(b.label, 'fr')),
+    mcpLayers: [...layers.values()].sort((a, b) => a.label.localeCompare(b.label, 'fr')),
+  };
 }
 
-const [skills, connectors, mcp] = await Promise.all([
+const [skills, connectors, mcpData] = await Promise.all([
   repoSkills(),
   nativeConnectors(),
-  mcpConnectors(),
+  mcpCatalog(),
 ]);
 
 const catalog = {
-  version: 1,
+  version: 2,
   skills: [...BUILTIN_SKILLS, ...skills],
   connectors,
-  mcp,
+  mcp: mcpData.mcp,
+  mcpLayers: mcpData.mcpLayers,
   counts: {
     skills: BUILTIN_SKILLS.length + skills.length,
     connectors: connectors.length,
-    mcp: mcp.length,
+    mcp: mcpData.mcp.length,
+    mcpLayers: mcpData.mcpLayers.length,
   },
 };
 
 await mkdir(outDir, { recursive: true });
 await writeFile(outFile, JSON.stringify(catalog, null, 2) + '\n');
 console.log(
-  `ATLAS AI catalog: ${catalog.counts.skills} skills, ${catalog.counts.connectors} connecteurs natifs, ${catalog.counts.mcp} serveurs MCP`,
+  `ATLAS AI catalog: ${catalog.counts.skills} skills, ${catalog.counts.connectors} connecteurs natifs, ${catalog.counts.mcp} serveurs MCP, ${catalog.counts.mcpLayers} couches MCP`,
 );
