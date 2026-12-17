@@ -31,7 +31,7 @@ const GEORISQUES_ENDPOINT = 'https://www.georisques.gouv.fr/services';
 const CADASTRE_BASE_DEFAULT = 'https://cadastre.data.gouv.fr/bundler/cadastre-etalab';
 const CADASTRE_DATASERVICE_URL = 'https://www.data.gouv.fr/api/1/dataservices/?q=cadastre&page_size=20';
 const DVF_BASE = 'https://files.data.gouv.fr/geo-dvf/latest/csv/';
-const GEO_API_COMMUNES = 'https://geo.api.gouv.fr/communes';
+export const GEO_API_COMMUNES = 'https://geo.api.gouv.fr/communes';
 
 const COMMUNE_DISCOVERY = Object.freeze({
   allTitles: Object.freeze([/limites?\s+administratives?/i, /-\s*commune\s*$/i]),
@@ -968,7 +968,7 @@ export async function queryBanIndex({
   return queryBan({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBytes });
 }
 
-export async function resolveCommunes({ bbox, fetchImpl, clock, maxCommunes }) {
+export async function resolveCommunes({ bbox, fetchImpl, clock, maxCommunes, maxPages, maxBytes }) {
   const caps = await readCapabilities(GEOPF_ENDPOINT, { fetchImpl, clock, layer: 'communes', provider: 'admin-express' });
   const ft = selectWfsFeatureType(caps, COMMUNE_DISCOVERY, 'Limites administratives — commune', {
     layer: 'communes',
@@ -988,8 +988,8 @@ export async function resolveCommunes({ bbox, fetchImpl, clock, maxCommunes }) {
       fetchImpl,
       clock,
       maxObjects: maxCommunes,
-      maxPages: 4,
-      maxBytes: 8 * 1024 * 1024,
+      maxPages: Number(maxPages) || 4,
+      maxBytes: Number(maxBytes) || 8 * 1024 * 1024,
       paramStyle: 'lower',
       bboxOrder: 'lonlat',
       titleFn: null,
@@ -1299,7 +1299,7 @@ function parcelTitle(props, fallback) {
   return parts.length ? `Parcelle ${parts.join(' · ')}` : `Parcelle ${fallback}`;
 }
 
-async function fetchParcelPage({ base, code, bbox, fetchImpl, clock, layer, provider, maxBytes, bytesBefore }) {
+async function fetchParcelPage({ base, code, bbox, fetchImpl, clock, layer, provider, maxBytes, bytesBefore, aggregate = false }) {
   const url = `${base}/communes/${encodeURIComponent(code)}/geojson/parcelles`;
   const res = await requestText(url, fetchImpl, clock, {
     timeoutMs: 30000,
@@ -1354,6 +1354,7 @@ async function fetchParcelPage({ base, code, bbox, fetchImpl, clock, layer, prov
   }
   const features = Array.isArray(json?.features) ? json.features : [];
   const records = [];
+  const summary = { count: 0, surface: 0 };
   let unplaced = 0;
   for (let i = 0; i < features.length; i += 1) {
     const row = features[i];
@@ -1363,6 +1364,13 @@ async function fetchParcelPage({ base, code, bbox, fetchImpl, clock, layer, prov
       continue;
     }
     if (!boundsIntersect(bounds, bbox)) continue;
+    if (aggregate) {
+      summary.count += 1;
+      const raw = row?.properties?.contenance ?? row?.properties?.surface;
+      const num = typeof raw === 'number' ? raw : Number(String(raw ?? '').replace(',', '.'));
+      if (Number.isFinite(num) && num > 0) summary.surface += num;
+      continue;
+    }
     let converted;
     try {
       converted = recordFromFeature(row, {
@@ -1400,17 +1408,19 @@ async function fetchParcelPage({ base, code, bbox, fetchImpl, clock, layer, prov
     latencyMs: res.latencyMs,
     features: features.length,
     records,
+    summary,
     unplaced,
   };
 }
 
-async function queryCadastre({ bbox, fetchImpl, clock, maxCommunes, maxBytes, maxObjects, maxPages }) {
+async function queryCadastre({ bbox, fetchImpl, clock, maxCommunes, maxBytes, maxObjects, maxPages, aggregate = false }) {
   const spec = ZONE_FLUX_LAYERS.cadastre;
   const baseInfo = await discoverCadastreBase({ fetchImpl, clock });
   const resolved = await resolveCommunes({ bbox, fetchImpl, clock, maxCommunes });
   const base = baseInfo.base;
   const requests = [];
   const recordsById = new Map();
+  const summaryRecords = [];
   let bytes = 0;
   let latencyMs = 0;
   let pages = 0;
@@ -1431,6 +1441,7 @@ async function queryCadastre({ bbox, fetchImpl, clock, maxCommunes, maxBytes, ma
         provider: spec.key,
         maxBytes,
         bytesBefore: bytes,
+        aggregate,
       });
     } catch (error) {
       throw error;
@@ -1444,6 +1455,34 @@ async function queryCadastre({ bbox, fetchImpl, clock, maxCommunes, maxBytes, ma
       unplaced += page.unplaced;
       for (const record of page.records) recordsById.set(record.id, record);
       targets.push(commune.code);
+      if (aggregate) {
+        const summary = page.summary || { count: 0, surface: 0 };
+        const center = commune.center || (commune.bounds ? [(commune.bounds[0] + commune.bounds[2]) / 2, (commune.bounds[1] + commune.bounds[3]) / 2] : null);
+        if (center && Number.isFinite(center[0]) && Number.isFinite(center[1])) {
+          summaryRecords.push({
+            id: `cadastre-summary:${commune.code}`,
+            title: `Parcelles cadastrales — ${commune.name || commune.code} (${summary.count})`, // i18n-ignore: libellé ATLAS en français
+            kind: 'parcel-summary',
+            source: spec.source.name,
+            sourceUrl: base,
+            geometry: 'point',
+            lat: center[1],
+            lon: center[0],
+            parts: [],
+            vertices: 1,
+            lengthKm: 0,
+            bounds: [round6(center[0]), round6(center[1]), round6(center[0]), round6(center[1])],
+            properties: {
+              commune_flux: commune.code,
+              nb_parcelles: summary.count,
+              contenance: summary.surface,
+              surface: summary.surface,
+            },
+            derived: false,
+          });
+        }
+        continue;
+      }
       if (recordsById.size > (Number(maxObjects) || ZONE_FLUX_MAX_OBJECTS)) {
         throw new ZoneFluxError('Plafond technique d’objets atteint', blockage('Plafond technique d’objets atteint', {
           request: page.url,
@@ -1543,21 +1582,22 @@ async function queryCadastre({ bbox, fetchImpl, clock, maxCommunes, maxBytes, ma
       }
     }
   }
-  const records = [...recordsById.values()];
+  const records = aggregate ? summaryRecords : [...recordsById.values()];
   return {
     records,
     unplacedRecords: [],
     objects: records.length,
-    objectsRead: fetchedObjects,
+    objectsRead: aggregate ? records.length : fetchedObjects,
     unplaced,
-    matched: fetchedObjects,
+    matched: aggregate ? records.length : fetchedObjects,
     pages,
     bytes,
     latencyMs,
     complete: true,
-    geometryKind: 'polygon',
+    geometryKind: aggregate ? 'point' : 'polygon',
+    aggregate: Boolean(aggregate),
     typeName: null,
-    title: 'Parcelles cadastrales — API Etalab', // i18n-ignore: libellé ATLAS en français
+    title: aggregate ? 'Parcelles cadastrales — synthèse par commune (API Etalab)' : 'Parcelles cadastrales — API Etalab', // i18n-ignore: libellé ATLAS en français
     crs: 'EPSG:4326',
     bboxCrs: 'EPSG:4326',
     source: spec.source,
@@ -1785,11 +1825,165 @@ async function fetchDvfYear({ year, commune, department, bbox, fetchImpl, clock,
   };
 }
 
+async function fetchDvfDepartmentYear({ year, department, bbox, fetchImpl, clock, layer, provider, bytesBefore, maxBytes }) {
+  const url = `${DVF_BASE}${year}/departements/${department}.csv.gz`;
+  const started = nowMs(clock);
+  let response;
+  let raw;
+  let latencyMs = 0;
+  try {
+    response = await fetchImpl(url, {
+      headers: {
+        Accept: 'application/gzip, text/csv, */*',
+        'User-Agent': 'Sextant-ATLAS/1.0 (flux par zone)',
+      },
+      signal: plusSignal(30000),
+    });
+    const buffer = await response.arrayBuffer();
+    raw = new Uint8Array(buffer);
+    latencyMs = Math.max(0, Math.round(nowMs(clock) - started));
+  } catch (error) {
+    throw new ZoneFluxError('Fichier départemental DVF en échec', blockage('Fichier départemental DVF en échec', {
+      request: url,
+      responseStatus: null,
+      response: String(error?.message || error).slice(0, 300),
+      objectsRead: 0,
+      pages: 1,
+      bytes: bytesBefore,
+      latencyMs: 0,
+      layer,
+      provider,
+    }));
+  }
+  const status = Number.isFinite(Number(response?.status)) ? Number(response.status) : null;
+  const rawBytes = raw.byteLength;
+  if (!response?.ok) {
+    if (status === 404) {
+      return { missing: true, year, department, url, status: 404, bytes: rawBytes, latencyMs, records: [], unplaced: 0, rows: 0 };
+    }
+    throw new ZoneFluxError('Fichier départemental DVF en échec', blockage('Fichier départemental DVF en échec', {
+      request: url,
+      responseStatus: status,
+      response: new TextDecoder().decode(raw.slice(0, 300)),
+      objectsRead: 0,
+      pages: 1,
+      bytes: bytesBefore + rawBytes,
+      latencyMs,
+      layer,
+      provider,
+    }));
+  }
+  if (Number.isFinite(Number(maxBytes)) && bytesBefore + rawBytes > Number(maxBytes)) {
+    throw new ZoneFluxError('Plafond technique d’octets atteint', blockage('Plafond technique d’octets atteint', {
+      request: url,
+      responseStatus: status,
+      response: `octets lus=${bytesBefore + rawBytes} · limite=${maxBytes}`,
+      pages: 1,
+      bytes: bytesBefore + rawBytes,
+      latencyMs,
+      limit: { maxBytes },
+      layer,
+      provider,
+    }));
+  }
+  let text = '';
+  try {
+    const stream = new Response(raw).body.pipeThrough(new DecompressionStream('gzip'));
+    text = await new Response(stream).text();
+  } catch {
+    text = new TextDecoder().decode(raw);
+  }
+  const parsed = parseCsv(text);
+  const index = new Map(parsed.headers.map((h, i) => [h, i]));
+  const valueAt = (row, name) => {
+    const i = index.get(name);
+    return i == null ? '' : String(row[i] ?? '').trim();
+  };
+  const lonIdx = index.get('longitude');
+  const latIdx = index.get('latitude');
+  const [west, south, east, north] = bbox;
+  const records = [];
+  let unplaced = 0;
+  for (let r = 0; r < parsed.rows.length; r += 1) {
+    const row = parsed.rows[r];
+    const lon = lonIdx == null ? null : dvfNumber(row[lonIdx]);
+    const lat = latIdx == null ? null : dvfNumber(row[latIdx]);
+    if (lon == null || lat == null || !Number.isFinite(lon) || !Number.isFinite(lat)
+      || Math.abs(lon) > 180 || Math.abs(lat) > 90 || (lon === 0 && lat === 0)) {
+      unplaced += 1;
+      continue;
+    }
+    if (lon < west || lon > east || lat < south || lat > north) continue;
+    const props = {};
+    for (let c = 0; c < parsed.headers.length; c += 1) {
+      const key = parsed.headers[c];
+      const rawValue = String(row[c] ?? '').trim();
+      if (rawValue === '') continue;
+      if (['valeur_fonciere', 'surface_reelle_bati', 'surface_terrain', 'nombre_pieces_principales', 'nombre_lots', 'longitude', 'latitude'].includes(key)) {
+        const num = dvfNumber(rawValue);
+        props[key] = num ?? rawValue;
+      } else props[key] = rawValue;
+    }
+    const valeur = Number(props.valeur_fonciere);
+    const surface = Number(props.surface_reelle_bati);
+    const prixM2 = Number.isFinite(valeur) && Number.isFinite(surface) && valeur > 0 && surface > 0
+      ? Math.round((valeur / surface) * 100) / 100
+      : null;
+    const mutation = valueAt(row, 'id_mutation') || 'ligne';
+    const parcelle = valueAt(row, 'id_parcelle');
+    const communeCode = valueAt(row, 'code_commune') || department;
+    const id = `${year}:${mutation}:${parcelle}:${r}`;
+    const record = {
+      id,
+      title: '',
+      kind: 'sale',
+      source: ZONE_FLUX_LAYERS.dvf.source.name,
+      sourceUrl: url,
+      geometry: 'point',
+      lat,
+      lon,
+      parts: [],
+      vertices: 1,
+      lengthKm: 0,
+      bounds: [round6(lon), round6(lat), round6(lon), round6(lat)],
+      prixM2,
+      date: valueAt(row, 'date_mutation') || String(year),
+      annee: year,
+      properties: {
+        ...props,
+        annee: year,
+        commune_flux: communeCode,
+        ...(prixM2 != null ? { prixM2 } : {}),
+      },
+      derived: false,
+    };
+    record.title = dvfTitle(record.properties, id);
+    records.push(record);
+  }
+  return {
+    missing: false,
+    year,
+    department,
+    url,
+    status,
+    bytes: rawBytes,
+    latencyMs,
+    rows: parsed.rows.length,
+    records,
+    unplaced,
+  };
+}
+
 async function queryDvf({ bbox, fetchImpl, clock, maxCommunes, maxBytes, maxObjects, maxPages }) {
   const spec = ZONE_FLUX_LAYERS.dvf;
   const yearsInfo = await listDvfYears({ fetchImpl, clock });
   const years = yearsInfo.years;
-  const resolved = await resolveCommunes({ bbox, fetchImpl, clock, maxCommunes });
+  const resolved = await resolveCommunes({
+    bbox, fetchImpl, clock,
+    maxCommunes: Math.max(Number(maxCommunes) || 32, 900),
+    maxPages: 10,
+    maxBytes: 64 * 1024 * 1024,
+  });
   const requests = [];
   const files = [];
   const missingYears = [];
@@ -1877,7 +2071,108 @@ async function queryDvf({ bbox, fetchImpl, clock, maxCommunes, maxBytes, maxObje
     }
   }
 
-  for (const commune of resolved.communes) {
+  if (resolved.communes.length > 12) {
+    const departments = [...new Set(resolved.communes.map((c) => c.department).filter(Boolean))].slice(0, 4);
+    const newestFirst = [...years].reverse();
+    for (const department of departments) {
+      let found = false;
+      for (const year of newestFirst) {
+        if (pages + 1 > pageLimit) {
+          throw new ZoneFluxError('Plafond technique de pages atteint', blockage('Plafond technique de pages atteint', {
+            request: DVF_BASE,
+            responseStatus: null,
+            response: `pages=${pages} · département=${department} · millésime=${year}`,
+            objectsRead: recordsById.size,
+            matched,
+            pages,
+            bytes,
+            latencyMs,
+            limit: { maxPages: pageLimit },
+            layer: spec.key,
+            provider: spec.key,
+          }));
+        }
+        const page = await fetchDvfDepartmentYear({
+          year,
+          department,
+          bbox,
+          fetchImpl,
+          clock,
+          layer: spec.key,
+          provider: spec.key,
+          bytesBefore: bytes,
+          maxBytes,
+        });
+        bytes += page.bytes;
+        latencyMs += page.latencyMs;
+        requests.push({ url: page.url, status: page.status, year, commune: null, department, departmentFile: true, bytes: page.bytes, latencyMs: page.latencyMs, missing: Boolean(page.missing) });
+        if (page.missing) {
+          missingYears.push({ year, commune: null, department, url: page.url, status: 404, bytes: page.bytes, latencyMs: page.latencyMs });
+          continue;
+        }
+        pages += 1;
+        filesFound += 1;
+        found = true;
+        files.push({
+          year,
+          commune: null,
+          department,
+          source: 'departement',
+          url: page.url,
+          status: page.status,
+          bytes: page.bytes,
+          latencyMs: page.latencyMs,
+          rows: page.rows,
+          records: page.records.length,
+          unplaced: page.unplaced,
+        });
+        targets.push(`dep:${department}`);
+        rowsRead += page.rows;
+        unplaced += page.unplaced;
+        matched += page.records.length;
+        for (const record of page.records) recordsById.set(record.id, record);
+        if (recordsById.size > objectLimit) {
+          throw new ZoneFluxError('Plafond technique d’objets atteint', blockage('Plafond technique d’objets atteint', {
+            request: page.url,
+            responseStatus: page.status,
+            response: `objets=${recordsById.size}`,
+            objectsRead: recordsById.size,
+            matched,
+            pages,
+            bytes,
+            latencyMs,
+            limit: { maxObjects: objectLimit },
+            layer: spec.key,
+            provider: spec.key,
+          }));
+        }
+        break;
+      }
+      if (!found) {
+        missingYears.push({
+          year: null,
+          commune: null,
+          department,
+          status: 404,
+          reason: 'Aucun fichier départemental DVF publié pour ce département',
+        });
+      }
+    }
+    if (!filesFound) {
+      throw new ZoneFluxError('DVF non publié pour ce département', blockage('DVF non publié pour ce département', {
+        request: missingYears.at(-1)?.url || DVF_BASE,
+        responseStatus: 404,
+        response: `départements=${departments.join(',')} · millésimes tentés=${newestFirst.join(',')} · aucun fichier départemental publié par la source officielle DVF`,
+        objectsRead: 0,
+        matched: 0,
+        pages,
+        bytes,
+        latencyMs,
+        layer: spec.key,
+        provider: spec.key,
+      }));
+    }
+  } else for (const commune of resolved.communes) {
     // Première tentative sur la commune publiée (ex. 01001) pour chaque millésime.
     const tentative = [];
     let found = 0;
@@ -1981,42 +2276,22 @@ async function queryDvf({ bbox, fetchImpl, clock, maxCommunes, maxBytes, maxObje
         provider: spec.key,
       }));
     }
-    // Toutes les réponses sont 404 : absence de fichiers pour la zone, ce qui
-    // est un résultat vide explicite et chiffré (pas une troncature).
-    return {
-      records: [],
-      unplacedRecords: [],
-      objects: 0,
+    // Toutes les réponses sont 404 : absence de fichiers pour la zone
+    // (ex. Moselle, Bas-Rhin, Haut-Rhin non publiés par la source DVF). On
+    // remonte un blocage chiffré pour ne jamais produire un résultat à zéro
+    // qui laisserait croire à une absence de ventes.
+    throw new ZoneFluxError('DVF non publié pour cette zone', blockage('DVF non publié pour cette zone', {
+      request: missingYears.at(-1)?.url || DVF_BASE,
+      responseStatus: 404,
+      response: `communes=${resolved.communes.map((c) => c.code).join(',')} · millésimes tentés=${years.join(',')} · ${requests.length} fichier(s) communal(aux) introuvable(s) · aucun fichier publié par la source officielle DVF`,
       objectsRead: rowsRead,
-      unplaced,
       matched: 0,
       pages,
       bytes,
       latencyMs,
-      complete: true,
-      geometryKind: 'point',
-      typeName: null,
-      title: 'DVF — fichiers communaux ciblés', // i18n-ignore: libellé ATLAS en français
-      crs: 'EPSG:4326',
-      bboxCrs: 'EPSG:4326',
-      source: spec.source,
-      provider: spec.key,
       layer: spec.key,
-      layerId: spec.id,
-      label: spec.label,
-      unit: spec.unit,
-      years,
-      communes: resolved.communes.map((c) => ({ code: c.code, name: c.name, department: c.department })),
-      targets,
-      files,
-      missingYears,
-      requests,
-      allMissing: true,
-      discovery: {
-        years: { years, request: yearsInfo.request, bytes: yearsInfo.bytes, latencyMs: yearsInfo.latencyMs },
-        communes: resolved.discovery,
-      },
-    };
+      provider: spec.key,
+    }));
   }
   const records = [...recordsById.values()];
   return {
@@ -2431,6 +2706,7 @@ export async function queryZoneFlux({
   osrmMinIntervalMs = undefined,
   osrmTableBases = undefined,
   forceRefresh = false,
+  aggregate = false,
 } = {}) {
   const spec = layerSpec(layerId);
   if (!spec) {
@@ -2478,6 +2754,7 @@ export async function queryZoneFlux({
     osrmTableBases,
     naf: filters.naf,
     effectif: filters.effectif,
+    aggregate: Boolean(aggregate),
     spec,
     resolveCommunes,
   };

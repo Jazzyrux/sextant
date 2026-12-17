@@ -68,7 +68,7 @@ export const EXTRACTEURS = Object.freeze({
     };
   },
   cadastre: (feature) => {
-    const parcelles = nombreDe(feature, 'parcelles', 'count');
+    const parcelles = nombreDe(feature, 'parcelles', 'nb_parcelles', 'count');
     const surface = nombreDe(feature, 'contenance', 'surface');
     return {
       metriques: { parcelles: parcelles != null && parcelles >= 0 ? parcelles : 1 },
@@ -859,13 +859,16 @@ export async function runSimulationEngine(input = {}) {
   let failedRequired = 0;
   for (const layer of recipe.couches) {
     const entry = couches[layer];
-    if (!entry || entry.ok === false || entry.blocked) {
+    const coucheVide = Boolean(entry && entry.ok !== false && !entry.blocked && entry.meta?.blocked && !(Array.isArray(entry.features) && entry.features.length));
+    if (!entry || entry.ok === false || entry.blocked || coucheVide) {
       failedRequired += 1;
-      const details = entry?.blocked || {};
+      const details = entry?.blocked || (coucheVide ? entry?.meta?.blocked : null) || {};
       blocages.push(blocage(
-        entry?.blocked ? 'source_bloquee' : 'source_indisponible',
+        (entry?.blocked || coucheVide) ? 'source_bloquee' : 'source_indisponible',
         `zone-flux:${layer}`,
-        details.reason || details.erreur || `Couche réelle « ${layer} » indisponible pour cette zone.`,
+        details.reason || details.erreur || (coucheVide
+          ? `Couche réelle « ${layer} » vide : aucun objet localisé dans la bbox demandée.`
+          : `Couche réelle « ${layer} » indisponible pour cette zone.`),
         {
           sourcesDemandees: totalRequired,
           sourcesDisponibles: totalRequired - failedRequired,

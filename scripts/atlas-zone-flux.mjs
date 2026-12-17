@@ -224,6 +224,7 @@ export async function zoneFluxRoute(request, env, options = {}) {
       maxBytes: options.maxBytes,
       maxCommunes: options.maxCommunes,
       maxGeocode: maxGeocodeRaw,
+      aggregate: Boolean(options.aggregate || url.searchParams.get('aggregate') === '1'),
       forceRefresh: Boolean(options.forceRefresh || url.searchParams.get('refresh') === '1'),
     });
     return json(200, request.method === 'HEAD' ? {} : result, {

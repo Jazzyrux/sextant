@@ -22,6 +22,7 @@ import {
   tirerEchantillonQualite,
 } from '../src/layers/atlas/simulationQualite.js';
 import { SIMULATION_ROUTE, simulationRoute } from './atlas-simulation.mjs';
+import { QUALITE_SNAPSHOT_DEFAUT } from '../src/layers/atlas/simulationQualiteSnapshot.js';
 
 export const QUALITE_ROUTE = '/api/atlas/simulation-qualite';
 
@@ -212,6 +213,25 @@ export async function simulationQualiteRoute(request, env, options = {}) {
     types = [...new Set(asked)];
   }
   const clock = typeof options.clock === 'function' ? options.clock : null;
+  const refresh = url.searchParams.get('refresh') === '1' || url.searchParams.get('recalcul') === '1';
+  const snapshot = options.snapshot || QUALITE_SNAPSHOT_DEFAUT;
+  const isDefaultQuery = !refresh
+    && !url.searchParams.has('parType')
+    && !url.searchParams.has('types')
+    && !url.searchParams.has('scope')
+    && sample === QUALITE_ECHANTILLON_DEFAUT
+    && String(seed) === String(QUALITE_GRAINE_DEFAUT);
+  if (isDefaultQuery && snapshot && snapshot.ok === true) {
+    const headers = {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'public, max-age=300',
+      'X-Atlas-Qualite-Echantillon': String(snapshot.echantillon?.taille ?? QUALITE_ECHANTILLON_DEFAUT),
+      'X-Atlas-Qualite-Reels': String(snapshot.resultats?.reels ?? 0),
+      'X-Atlas-Qualite-Bloques': String(snapshot.resultats?.bloques ?? 0),
+      'X-Atlas-Qualite-Snapshot': '1',
+    };
+    return new Response(request.method === 'HEAD' ? null : JSON.stringify(snapshot), { status: 200, headers });
+  }
   let rapport;
   try {
     rapport = await runSimulationQualite(env, {

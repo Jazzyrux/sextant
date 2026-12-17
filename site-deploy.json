@@ -68,6 +68,11 @@
       "path": "src/layers/atlas/simulationQualite.js"
     },
     {
+      "name": "src/layers/atlas/simulationQualiteSnapshot.js",
+      "type": "esm",
+      "path": "src/layers/atlas/simulationQualiteSnapshot.js"
+    },
+    {
       "name": "scripts/atlas-zones.mjs",
       "type": "esm",
       "path": "scripts/atlas-zones.mjs"

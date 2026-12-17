@@ -24,6 +24,7 @@ import {
   queryCadastreCommune,
   registerZoneCacheReset,
   ZONE_FLUX_DISCOVERY_TTL_MS,
+  GEO_API_COMMUNES,
 } from './zoneFlux.js';
 
 const DATAGOUV_DATASERVICES = 'https://www.data.gouv.fr/api/1/dataservices/?';
@@ -59,6 +60,7 @@ const OSRM_TABLE_BASES = Object.freeze([
 ]);
 
 const CACHE = new Map();
+let staleEntreprisesService = null;
 
 const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, Math.max(0, ms)));
 
@@ -75,6 +77,7 @@ function makePacer({ clock, sleep = defaultSleep, intervalMs }) {
 
 export function resetZoneBusinessCaches() {
   CACHE.clear();
+  staleEntreprisesService = null;
   osrmLastAt.clear();
 }
 registerZoneCacheReset(resetZoneBusinessCaches);
@@ -703,8 +706,12 @@ async function discoverEntreprisesService({ fetchImpl, clock, forceRefresh = fal
     timeoutMs: 25000,
     layer: 'entreprises',
     provider: 'entreprises',
+    retry: 2,
   });
   if (!res.ok) {
+    if (staleEntreprisesService && [429, 500, 502, 503, 504].includes(Number(res.status))) {
+      return { ...staleEntreprisesService, cached: true, stale: true };
+    }
     throw new ZoneFluxError('OpenAPI entreprises en échec', blockage('OpenAPI entreprises en échec', {
       request: openapiUrl,
       responseStatus: res.status,
@@ -733,9 +740,13 @@ async function discoverEntreprisesService({ fetchImpl, clock, forceRefresh = fal
     const page = names.find((n) => /^page$/i.test(n)) || 'page';
     const perPage = names.find((n) => /^(per_?page|page_?size|limit)$/i.test(n)) || 'per_page';
     const matchingLimit = names.find((n) => /limite.*matching|matching.*etab/i.test(n));
-    const commune = names.find((n) => /^code.*commune$|^commune$/i.test(n))
+                const commune = names.find((n) => /^code.*commune$|^commune$/i.test(n))
       || params.find((p) => /commune.*insee|code.*commune/i.test(`${p?.name || ''} ${p?.description || ''}`))?.name;
     const postcode = names.find((n) => /^code.*postal$|^postal$/i.test(n));
+    const departement = names.find((n) => /^departement$/i.test(n))
+      || params.find((p) => /^departement$/i.test(String(p?.name || '')))?.name;
+    const region = names.find((n) => /^region$/i.test(n))
+      || params.find((p) => /^region$/i.test(String(p?.name || '')))?.name;
     if (lat && lon && radius && !geo) {
       const radiusParam = params.find((p) => p.name === radius);
       const radiusText = `${radiusParam?.description || ''} ${radiusParam?.schema?.description || ''}`;
@@ -755,13 +766,13 @@ async function discoverEntreprisesService({ fetchImpl, clock, forceRefresh = fal
       geo = {
         path,
         url: new URL(path, openapi?.servers?.[0]?.url || ds.base).href,
-        params: { lat, lon, radius, activity, effectif, page, perPage, matchingLimit },
+        params: { lat, lon, radius, activity, effectif, page, perPage, matchingLimit, departement, region },
         maxRadiusKm,
         maxPerPage,
         maxMatching,
       };
     } else if ((activity || commune || postcode) && !textSearch) {
-      textSearch = { path, url: new URL(path, openapi?.servers?.[0]?.url || ds.base).href, params: { page, perPage, activity, effectif, commune, postcode } };
+      textSearch = { path, url: new URL(path, openapi?.servers?.[0]?.url || ds.base).href, params: { page, perPage, activity, effectif, commune, postcode, departement, region } };
     }
   }
   let effectifReferenceUrl = null;
@@ -802,7 +813,53 @@ async function discoverEntreprisesService({ fetchImpl, clock, forceRefresh = fal
     },
     cached: false,
   };
+  staleEntreprisesService = value;
   cacheSet(key, value, ZONE_FLUX_DISCOVERY_TTL_MS, clock, 16);
+  return value;
+}
+
+async function reverseDepartmentAt(lon, lat, { fetchImpl, clock }) {
+  const key = `geo-dept|${Math.round(lat * 1000)}|${Math.round(lon * 1000)}`;
+  const cached = cacheGet(key, clock);
+  if (cached) return { ...cached, cached: true };
+  const url = `${GEO_API_COMMUNES}?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&fields=code,codeDepartement`;
+  const res = await requestText(url, fetchImpl, clock, {
+    timeoutMs: 20000,
+    layer: 'entreprises',
+    provider: 'entreprises',
+  });
+  if (!res.ok) {
+    throw new ZoneFluxError('Département introuvable pour la zone entreprises', blockage('Département introuvable pour la zone entreprises', {
+      request: url,
+      responseStatus: res.status,
+      response: String(res.text || '').slice(0, 300),
+      bytes: res.bytes,
+      latencyMs: res.latencyMs,
+      layer: 'entreprises',
+      provider: 'entreprises',
+    }));
+  }
+  let rows = [];
+  try {
+    const body = JSON.parse(res.text);
+    rows = Array.isArray(body) ? body : (Array.isArray(body?.communes) ? body.communes : []);
+  } catch {
+    rows = [];
+  }
+  const department = String(rows[0]?.codeDepartement || '').trim();
+  if (!department) {
+    throw new ZoneFluxError('Département introuvable pour la zone entreprises', blockage('Département introuvable pour la zone entreprises', {
+      request: url,
+      responseStatus: res.status,
+      response: 'codeDepartement absent de la réponse géographique',
+      bytes: res.bytes,
+      latencyMs: res.latencyMs,
+      layer: 'entreprises',
+      provider: 'entreprises',
+    }));
+  }
+  const value = { department, request: url, bytes: res.bytes, latencyMs: res.latencyMs };
+  cacheSet(key, value, ZONE_FLUX_DISCOVERY_TTL_MS, clock, 32);
   return value;
 }
 
@@ -928,20 +985,29 @@ async function queryEntreprises({ bbox, fetchImpl, clock, maxObjects, maxPages, 
   const center = { lon: (west + east) / 2, lat: (south + north) / 2 };
   const corners = [[west, south], [east, south], [east, north], [west, north]];
   const requiredRadius = Math.max(...corners.map((corner) => haversineKm([center.lon, center.lat], corner)));
+  let geoMode = 'radius';
+  let departmentFilter = null;
+  const searchService = service.textSearch && service.textSearch.params?.departement ? service.textSearch : null;
+  const canFilterDepartment = Boolean(service.params?.departement || searchService);
   if (requiredRadius > service.maxRadiusKm) {
-    throw new ZoneFluxError('Zone trop grande pour le service entreprises', blockage('Zone trop grande pour le service entreprises', {
-      request: service.endpointUrl,
-      responseStatus: null,
-      response: `rayon requis ${Math.round(requiredRadius * 100) / 100} km · rayon maximal ${service.maxRadiusKm} km`,
-      objectsRead: 0,
-      matched: 0,
-      pages: 0,
-      bytes: 0,
-      latencyMs: 0,
-      limit: { maxRadiusKm: service.maxRadiusKm, requiredRadiusKm: Math.round(requiredRadius * 100) / 100 },
-      layer: spec.key,
-      provider: spec.key,
-    }));
+    if (!canFilterDepartment) {
+      throw new ZoneFluxError('Zone trop grande pour le service entreprises', blockage('Zone trop grande pour le service entreprises', {
+        request: service.endpointUrl,
+        responseStatus: null,
+        response: `rayon requis ${Math.round(requiredRadius * 100) / 100} km · rayon maximal ${service.maxRadiusKm} km`,
+        objectsRead: 0,
+        matched: 0,
+        pages: 0,
+        bytes: 0,
+        latencyMs: 0,
+        limit: { maxRadiusKm: service.maxRadiusKm, requiredRadiusKm: Math.round(requiredRadius * 100) / 100 },
+        layer: spec.key,
+        provider: spec.key,
+      }));
+    }
+    const reversed = await reverseDepartmentAt(center.lon, center.lat, { fetchImpl, clock });
+    departmentFilter = reversed.department;
+    geoMode = 'department';
   }
   const radiusKm = Math.max(0.001, Math.ceil(requiredRadius * 1000) / 1000);
   const pageSize = Math.max(1, Math.min(service.maxPerPage, 25));
@@ -984,7 +1050,9 @@ async function queryEntreprises({ bbox, fetchImpl, clock, maxObjects, maxPages, 
         }));
       }
       const url = new URL(urlBase);
-      if (params.lat && params.lon && params.radius) {
+      if (geoMode === 'department' && params.departement && departmentFilter) {
+        url.searchParams.set(params.departement, departmentFilter);
+      } else if (params.lat && params.lon && params.radius) {
         url.searchParams.set(params.lat, String(center.lat));
         url.searchParams.set(params.lon, String(center.lon));
         url.searchParams.set(params.radius, String(radiusKm));
@@ -1111,8 +1179,16 @@ async function queryEntreprises({ bbox, fetchImpl, clock, maxObjects, maxPages, 
   }
 
   let yielded = null;
+  const deptSearch = geoMode === 'department' && !service.params?.departement ? searchService : null;
   try {
-    yielded = await fetchTarget({ urlBase: service.endpointUrl, params: service.params, retry: 3 });
+    yielded = await fetchTarget({
+      urlBase: deptSearch ? deptSearch.url : service.endpointUrl,
+      params: deptSearch ? { ...service.params, ...deptSearch.params } : service.params,
+      retry: 3,
+      pageBudget: geoMode === 'department'
+        ? Math.max(pageLimit, 200)
+        : Math.max(pageLimit, 120),
+    });
   } catch (error) {
     const status = error?.details?.responseStatus ?? null;
     const retryable = status == null || [429, 500, 502, 503, 504].includes(status);
@@ -1147,7 +1223,7 @@ async function queryEntreprises({ bbox, fetchImpl, clock, maxObjects, maxPages, 
         params: search.params,
         extraParams: { [search.params.commune]: commune.code },
         retry: 2,
-        pageBudget: pageLimit + pages,
+        pageBudget: Math.max(pageLimit + pages, 120),
       });
       for (const row of result.rows) allRows.push(row);
     }
@@ -1305,6 +1381,8 @@ async function queryEntreprises({ bbox, fetchImpl, clock, maxObjects, maxPages, 
       endpoint: service.endpointUrl,
       radiusKm,
       center,
+      geoMode,
+      departmentFilter,
       pageSize,
       pages,
       totalResults,
@@ -1517,6 +1595,179 @@ function extractMeasureValue(observation) {
   return null;
 }
 
+async function fetchGeoDepartmentCommunes(department, { fetchImpl, clock }) {
+  const key = `geo-communes|${department}`;
+  const cached = cacheGet(key, clock);
+  if (cached) return { ...cached, cached: true };
+  const url = `${GEO_API_COMMUNES}?codeDepartement=${encodeURIComponent(department)}&fields=nom,code,population,centre,codeDepartement`;
+  const res = await requestText(url, fetchImpl, clock, {
+    timeoutMs: 25000,
+    layer: 'population',
+    provider: 'population',
+  });
+  if (!res.ok) {
+    throw new ZoneFluxError('API géographique en échec', blockage('API géographique en échec', {
+      request: url,
+      responseStatus: res.status,
+      response: String(res.text || '').slice(0, 300),
+      bytes: res.bytes,
+      latencyMs: res.latencyMs,
+      layer: 'population',
+      provider: 'population',
+    }));
+  }
+  let rows = [];
+  try {
+    const body = JSON.parse(res.text);
+    rows = Array.isArray(body) ? body : (Array.isArray(body?.communes) ? body.communes : []);
+  } catch {
+    rows = [];
+  }
+  if (!rows.length) {
+    throw new ZoneFluxError('API géographique sans communes', blockage('API géographique sans communes', {
+      request: url,
+      responseStatus: res.status,
+      response: 'tableau de communes vide',
+      bytes: res.bytes,
+      latencyMs: res.latencyMs,
+      layer: 'population',
+      provider: 'population',
+    }));
+  }
+  const value = { rows, request: url, status: res.status, bytes: res.bytes, latencyMs: res.latencyMs, cached: false };
+  cacheSet(key, value, ZONE_FLUX_DISCOVERY_TTL_MS, clock, 32);
+  return value;
+}
+
+async function queryPopulationGeo({ bbox, resolved, spec, fetchImpl, clock }) {
+  const [west, south, east, north] = bbox;
+  try {
+    let communes = resolved?.communes || [];
+    let discoveryCommunes = resolved?.discovery || null;
+    if (!communes.length) {
+      const reversed = await reverseDepartmentAt((west + east) / 2, (south + north) / 2, { fetchImpl, clock });
+      const geo = await fetchGeoDepartmentCommunes(reversed.department, { fetchImpl, clock });
+      discoveryCommunes = { geoApi: { request: geo.request, bytes: geo.bytes, latencyMs: geo.latencyMs } };
+      communes = geo.rows.map((row) => {
+        const coords = Array.isArray(row?.centre?.coordinates) ? row.centre.coordinates : null;
+        const lon = coords ? Number(coords[0]) : null;
+        const lat = coords ? Number(coords[1]) : null;
+        return {
+          code: String(row.code || ''),
+          name: String(row.nom || row.code || ''),
+          department: String(row.codeDepartement || reversed.department),
+          center: lon != null && lat != null ? [lon, lat] : null,
+          bounds: lon != null && lat != null ? [lon, lat, lon, lat] : null,
+        };
+      }).filter((commune) => commune.code && commune.center
+        && commune.center[0] >= west && commune.center[0] <= east
+        && commune.center[1] >= south && commune.center[1] <= north);
+    }
+    if (!communes.length) return null;
+    const departments = [...new Set(communes.map((c) => c.department).filter(Boolean))].slice(0, 12);
+    const populationByCode = new Map();
+    const requests = [];
+    let bytes = 0;
+    let latencyMs = 0;
+    for (const department of departments) {
+      const geo = await fetchGeoDepartmentCommunes(department, { fetchImpl, clock });
+      bytes += geo.bytes;
+      latencyMs += geo.latencyMs;
+      requests.push({ url: geo.request, status: geo.status, bytes: geo.bytes, latencyMs: geo.latencyMs, department });
+      for (const row of geo.rows) {
+        if (row?.code) populationByCode.set(String(row.code), row);
+      }
+    }
+    const records = [];
+    const missingCommunes = [];
+    for (const commune of communes) {
+      const row = populationByCode.get(commune.code);
+      const value = Number(row?.population);
+      if (!row || !Number.isFinite(value) || value < 0) {
+        missingCommunes.push({ code: commune.code, name: commune.name, reason: 'Population absente de l’API géographique' });
+        continue;
+      }
+      const coords = Array.isArray(row?.centre?.coordinates) ? row.centre.coordinates : null;
+      const center = commune.center || (coords ? [Number(coords[0]), Number(coords[1])] : null);
+      if (!center || !Number.isFinite(center[0]) || !Number.isFinite(center[1])) continue;
+      records.push(makePointRecord({
+        id: `population:${commune.code}`,
+        title: `${commune.name} — ${value} habitants`, // i18n-ignore: libellé ATLAS en français
+        kind: 'commune-population',
+        lat: center[1],
+        lon: center[0],
+        properties: {
+          code_insee: commune.code,
+          nom: commune.name || row.nom || commune.code,
+          population: value,
+          population_municipale: value,
+          mesures: { POP_MUN: value },
+          departement: commune.department,
+          source_dataset: 'geo.api.gouv.fr/communes',
+        },
+        sourceName: 'INSEE — API géographique (geo.api.gouv.fr)',
+        sourceUrl: GEO_API_COMMUNES,
+      }));
+    }
+    const blockages = [];
+    if (!records.length) {
+      blockages.push(exclusionBlockage('Zone vide : aucune commune peuplée localisée dans la bbox', {
+        request: requests.at(-1)?.url || GEO_API_COMMUNES,
+        responseStatus: 200,
+        objectsRead: requests.length,
+        matched: communes.length,
+        pages: requests.length,
+        bytes,
+        latencyMs,
+        layer: spec.key,
+        provider: spec.key,
+      }, communes.length));
+    }
+    return {
+      records,
+      unplacedRecords: [],
+      objects: records.length,
+      objectsRead: requests.length,
+      unplaced: 0,
+      matched: communes.length,
+      pages: requests.length,
+      bytes,
+      latencyMs: Math.round(latencyMs),
+      complete: true,
+      geometryKind: 'point',
+      typeName: null,
+      title: 'INSEE — API géographique (geo.api.gouv.fr)', // i18n-ignore: libellé ATLAS en français
+      crs: 'EPSG:4326',
+      bboxCrs: 'EPSG:4326',
+      source: {
+        name: 'INSEE — API géographique (geo.api.gouv.fr)',
+        endpoint: GEO_API_COMMUNES,
+        license: spec.source.license,
+      },
+      provider: spec.key,
+      layer: spec.key,
+      layerId: spec.id,
+      label: spec.label,
+      unit: spec.unit,
+      millesime: null,
+      dataset: 'geo.api.gouv.fr/communes',
+      populationMeasure: 'POP_MUN',
+      geoMode: 'COM',
+      communes: communes.map((c) => ({ code: c.code, name: c.name, department: c.department })),
+      missingCommunes,
+      requests,
+      blockages,
+      empty: records.length === 0,
+      discovery: {
+        geoApi: { endpoint: GEO_API_COMMUNES, departments },
+        communes: discoveryCommunes,
+      },
+    };
+  } catch {
+    return null;
+  }
+}
+
 async function queryPopulation({ bbox, fetchImpl, clock, maxCommunes, maxBytes, sleep, melodiMinIntervalMs, forceRefresh = false }) {
   const spec = ZONE_FLUX_LAYERS.population;
   const byteLimit = Math.max(1, Number(maxBytes) || 32 * 1024 * 1024);
@@ -1524,8 +1775,26 @@ async function queryPopulation({ bbox, fetchImpl, clock, maxCommunes, maxBytes, 
     ? Math.max(0, Number(melodiMinIntervalMs))
     : MELODI_MIN_INTERVAL_MS;
   const paceMelodi = makePacer({ clock, sleep, intervalMs: melodiIntervalMs });
+  let resolved;
+  try {
+    resolved = await resolveCommunes({
+      bbox, fetchImpl, clock,
+      maxCommunes: Math.max(Number(maxCommunes) || 32, 1500),
+      maxPages: 12,
+      maxBytes: 64 * 1024 * 1024,
+    });
+  } catch (error) {
+    if (error instanceof ZoneFluxError && /Trop de communes dans la zone/i.test(error.message)) {
+      const geo = await queryPopulationGeo({ bbox, resolved: null, spec, fetchImpl, clock });
+      if (geo) return geo;
+    }
+    throw error;
+  }
+  if (resolved.communes.length > 12) {
+    const geo = await queryPopulationGeo({ bbox, resolved, spec, fetchImpl, clock });
+    if (geo) return geo;
+  }
   const service = await discoverMelodi({ fetchImpl, clock, forceRefresh });
-  const resolved = await resolveCommunes({ bbox, fetchImpl, clock, maxCommunes });
   const [west, south, east, north] = bbox;
   let pages = 0;
   let bytes = 0;
@@ -1919,6 +2188,8 @@ async function discoverPermisResources({ fetchImpl, clock, forceRefresh = false 
       metadataLatencyMs: metaRes.latencyMs,
     });
   }
+  const housingResources = resources.filter((resource) => (resource.columns || []).some((name) => /nb.*lgt/i.test(String(name))));
+  const selectedResources = housingResources.length ? housingResources : resources;
   if (!resources.length) {
     throw new ZoneFluxError('Aucune ressource DiDo exploitable', blockage('Aucune ressource DiDo exploitable', {
       request: search.url,
@@ -1934,7 +2205,8 @@ async function discoverPermisResources({ fetchImpl, clock, forceRefresh = false 
     datasetTitle: localizedText(dataset.title),
     organization: localizedText(dataset?.organization?.name),
     request: search.url,
-    resources,
+    resources: selectedResources,
+    allResources: resources,
     blockages,
     discovery: {
       dataset: { request: search.url, bytes: search.bytes, latencyMs: search.latencyMs, resources: chosen.length },
@@ -2827,7 +3099,12 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
   const byteLimit = Math.max(1, Number(maxBytes) || 32 * 1024 * 1024);
   const geocodeLimit = Math.max(1, Number(maxGeocode) || DEFAULT_MAX_GEOCODE);
   const resourcesInfo = await discoverPermisResources({ fetchImpl, clock, forceRefresh });
-  const resolved = await resolveCommunes({ bbox, fetchImpl, clock, maxCommunes });
+  const resolved = await resolveCommunes({
+    bbox, fetchImpl, clock,
+    maxCommunes: Math.max(Number(maxCommunes) || 32, 1500),
+    maxPages: 12,
+    maxBytes: 64 * 1024 * 1024,
+  });
   const [west, south, east, north] = bbox;
   let pages = 0;
   let bytes = 0;
@@ -2839,15 +3116,29 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
   const rows = [];
   const requests = [];
   const blockages = [...(resourcesInfo.blockages || [])];
+  let deptModeUsed = false;
 
   for (const resource of resourcesInfo.resources) {
-    for (const commune of resolved.communes) {
-      // 1) Fichier CSV filtré par commune : une requête par ressource et par
-      // commune, sans pagination (le fichier national reste sur le serveur).
+    const communeByCode = new Map(resolved.communes.map((c) => [String(c.code), c]));
+    const depColumn = (resource.columns || []).find((name) => /^DEP_CODE$|^dep$/i.test(String(name)));
+    const deptMode = resolved.communes.length > 12 && Boolean(depColumn);
+    if (deptMode) deptModeUsed = true;
+    const departments = deptMode
+      ? [...new Set(resolved.communes.map((c) => c.department).filter(Boolean))].slice(0, 4).map((dept) => ({ __dept: dept, code: null }))
+      : [];
+    const targets = deptMode ? departments : resolved.communes;
+    for (const commune of targets) {
+      const isDept = Boolean(commune.__dept);
+      const targetByteLimit = isDept ? Math.max(byteLimit, 512 * 1024 * 1024) : byteLimit;
+      const targetObjectLimit = isDept ? Math.max(objectLimit, 200000) : objectLimit;
+      const filterColumn = isDept ? depColumn : resource.communeColumn;
+      const filterValue = isDept ? commune.__dept : commune.code;
+      // 1) Fichier CSV filtré par commune ou par département : sans
+      // pagination (le fichier national reste sur le serveur).
       if (resource.urls.csvUrl) {
         const csvUrl = new URL(resource.urls.csvUrl);
         csvUrl.searchParams.set('millesime', String(resource.millesime));
-        csvUrl.searchParams.set(resource.communeColumn, `eq:${commune.code}`);
+        csvUrl.searchParams.set(filterColumn, `eq:${filterValue}`);
         lastRequest = csvUrl.href;
         const csvRes = await fetchChecked(csvUrl.href, fetchImpl, clock, {
           timeoutMs: 30000,
@@ -2864,7 +3155,7 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
         bytes += csvRes.bytes;
         latencyMs += csvRes.latencyMs;
         lastStatus = csvRes.status;
-        if (bytes > byteLimit) {
+        if (bytes > targetByteLimit) {
           throw new ZoneFluxError('Plafond technique d’octets atteint', blockage('Plafond technique d’octets atteint', {
             request: lastRequest,
             responseStatus: lastStatus,
@@ -2874,7 +3165,7 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
             pages,
             bytes,
             latencyMs,
-            limit: { maxBytes: byteLimit },
+            limit: { maxBytes: targetByteLimit },
             layer: spec.key,
             provider: spec.key,
           }));
@@ -2886,10 +3177,13 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
             pages += 1;
             const originalByLower = new Map((resource.columns || []).map((name) => [String(name).toLowerCase(), name]));
             const keyFor = (header) => originalByLower.get(header) || header;
-            const data = parsed.rows.map((row) => Object.fromEntries(parsed.headers.map((h, i) => [keyFor(h), row[i] ?? ''])));
-            requests.push({ url: csvUrl.href, status: csvRes.status, page: 1, bytes: csvRes.bytes, latencyMs: csvRes.latencyMs, rows: data.length, resource: resource.rid, commune: commune.code, mode: 'csv' });
+            let data = parsed.rows.map((row) => Object.fromEntries(parsed.headers.map((h, i) => [keyFor(h), row[i] ?? ''])));
+            if (isDept) {
+              data = data.filter((row) => communeByCode.has(String(row?.[resource.communeColumn] ?? '').trim()));
+            }
+            requests.push({ url: csvUrl.href, status: csvRes.status, page: 1, bytes: csvRes.bytes, latencyMs: csvRes.latencyMs, rows: data.length, resource: resource.rid, commune: isDept ? null : commune.code, ...(isDept ? { department: commune.__dept } : {}), mode: 'csv' });
             rowsRead += data.length;
-            if (rowsRead > objectLimit) {
+            if (rowsRead > targetObjectLimit) {
               throw new ZoneFluxError('Plafond technique d’objets atteint', blockage('Plafond technique d’objets atteint', {
                 request: lastRequest,
                 responseStatus: lastStatus,
@@ -2899,12 +3193,15 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
                 pages,
                 bytes,
                 latencyMs,
-                limit: { maxObjects: objectLimit },
+                limit: { maxObjects: targetObjectLimit },
                 layer: spec.key,
                 provider: spec.key,
               }));
             }
-            for (const row of data) rows.push({ row, resource, commune });
+            for (const row of data) {
+              const owner = isDept ? communeByCode.get(String(row?.[resource.communeColumn] ?? '').trim()) : commune;
+              if (owner) rows.push({ row, resource, commune: owner });
+            }
             continue;
           }
         }
@@ -2932,7 +3229,7 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
         url.searchParams.set('millesime', String(resource.millesime));
         url.searchParams.set('page', String(page));
         url.searchParams.set('pageSize', String(PERMIS_PAGE_SIZE));
-        url.searchParams.set(resource.communeColumn, `eq:${commune.code}`);
+        url.searchParams.set(filterColumn, `eq:${filterValue}`);
         lastRequest = url.href;
         const res = await fetchChecked(url.href, fetchImpl, clock, {
           timeoutMs: 30000,
@@ -2948,7 +3245,7 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
         bytes += res.bytes;
         latencyMs += res.latencyMs;
         lastStatus = res.status;
-        if (bytes > byteLimit) {
+        if (bytes > targetByteLimit) {
           throw new ZoneFluxError('Plafond technique d’octets atteint', blockage('Plafond technique d’octets atteint', {
             request: lastRequest,
             responseStatus: lastStatus,
@@ -2958,7 +3255,7 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
             pages,
             bytes,
             latencyMs,
-            limit: { maxBytes: byteLimit },
+            limit: { maxBytes: targetByteLimit },
             layer: spec.key,
             provider: spec.key,
           }));
@@ -2972,9 +3269,12 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
         const pageTotal = Number(body?.total);
         if (Number.isFinite(pageTotal)) totalRows += handled === 0 ? pageTotal : 0;
         const data = Array.isArray(body?.data) ? body.data : [];
-        requests.push({ url: url.href, status: res.status, page, bytes: res.bytes, latencyMs: res.latencyMs, rows: data.length, resource: resource.rid, commune: commune.code });
-        rowsRead += data.length;
-        if (rowsRead > objectLimit) {
+        const keptData = isDept
+          ? data.filter((row) => communeByCode.has(String(row?.[resource.communeColumn] ?? '').trim()))
+          : data;
+        requests.push({ url: url.href, status: res.status, page, bytes: res.bytes, latencyMs: res.latencyMs, rows: keptData.length, resource: resource.rid, commune: isDept ? null : commune.code, ...(isDept ? { department: commune.__dept } : {}) });
+        rowsRead += keptData.length;
+        if (rowsRead > targetObjectLimit) {
           throw new ZoneFluxError('Plafond technique d’objets atteint', blockage('Plafond technique d’objets atteint', {
             request: lastRequest,
             responseStatus: lastStatus,
@@ -2984,13 +3284,14 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
             pages,
             bytes,
             latencyMs,
-            limit: { maxObjects: objectLimit },
+            limit: { maxObjects: targetObjectLimit },
             layer: spec.key,
             provider: spec.key,
           }));
         }
-        for (const row of data) {
-          rows.push({ row, resource, commune });
+        for (const row of keptData) {
+          const owner = isDept ? communeByCode.get(String(row?.[resource.communeColumn] ?? '').trim()) : commune;
+          if (owner) rows.push({ row, resource, commune: owner });
         }
         handled += data.length;
         if (!data.length) break;
@@ -3121,7 +3422,7 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
   // 2 bis) Cadastre Etalab : parcelle du dossier (section + numéro), puis lieu-dit.
   // Le point est un point intérieur de la parcelle ou du lieu-dit, jamais le centre
   // de la commune.
-  const cadastrePending = prepared.filter((item) => !item.method && item.cadastreRefs.length);
+  const cadastrePending = deptModeUsed ? [] : prepared.filter((item) => !item.method && item.cadastreRefs.length);
   if (cadastrePending.length) {
     const byCommune = new Map();
     for (const item of cadastrePending) {
@@ -3337,7 +3638,7 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
           }));
           continue;
         }
-      }
+      } else {
       const coarseType = String(outcome.geocode.type || '').toLowerCase();
       const hasSpecific = Boolean(item.parts.number || item.parts.street || item.parts.lieuDit);
       if (hasSpecific && ['municipality', 'city', 'region', 'department', 'country'].includes(coarseType)) {
@@ -3362,6 +3663,7 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
       } else {
         method = 'geocode';
         point = { lat: outcome.geocode.lat, lon: outcome.geocode.lon, label: outcome.geocode.label };
+      }
       }
     }
     resolvedByMethod[method] = (resolvedByMethod[method] || 0) + 1;

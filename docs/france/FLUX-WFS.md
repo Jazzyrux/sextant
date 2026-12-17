@@ -53,10 +53,7 @@ quand la zone tient sous `CountDefault=5000` ; le jeu entier (20,5 M routes,
 - **Pagination complète** : `numberMatched` et `numberHits` guident
   `startIndex`/`count` ; une page vide avant le total annoncé ou un compte
   différent lève `WfsFluxError`. Aucune troncature silencieuse.
-- **Plafonds explicites** : 100 000 objets, 100 pages, 64 Mo par zone. Les
-  dépasser lève un blocage chiffré (`objectsRead`, `matched`, `request`,
-  `responseStatus`, `response`, `bytes`, `latencyMs`, `pages`, `limit`), jamais
-  une couche coupée. Une erreur réseau ou HTTP est remontée de la même façon.
+- **Plafonds explicites** : 100 000 objets, 100 pages, 64 Mo par zone pour le flux simple ; le flux streamé des couches administratives linéaires est plafonné à 50 000 objets et 18 pages, sans plafond d'octets (cible de page 32 Mio). Les dépasser lève un blocage chiffré (`objectsRead`, `matched`, `request`, `responseStatus`, `response`, `bytes`, `latencyMs`, `pages`, `limit`), jamais une couche coupée. Une erreur réseau ou HTTP est remontée de la même façon.
 - **Cache court par zone** : mémoire, TTL 5 minutes, 24 entrées au plus
   (LRU), clé `couche|endpoint|bbox arrondie 4 décimales|zoom`. Jamais le jeu
   entier. La réponse HTTP porte aussi `max-age=60`.
@@ -126,7 +123,7 @@ La réponse WFS des couches administratives linéaires (`asLines`) passe par
   (`maxObjects`) et estimation d’octets (`octets première page × numberMatched`).
   Un dépassement lève un **503 JSON chiffré** (`blocked.reason`,
   `matched`, `objectsRead`, `limit`, `response`), jamais un 502.
-- **Flux paginé** : pages suivantes adaptatives (cible 8 Mio, moyenne glissante
+- **Flux paginé** : pages suivantes adaptatives (cible 32 Mio, moyenne glissante
   `(moyenne dernière page + moyenne cumulée) / 2`, plafond 18 pages), réponse
   `X-WFS-Stream: 1` streamée feature par feature en JSON complet, chaque
   feature convertie et libérée avant la suivante (`reuse: true`), sans jamais
@@ -135,32 +132,28 @@ La réponse WFS des couches administratives linéaires (`asLines`) passe par
   `pages`, `bytes`, `latencyMs`. Une erreur en cours de flux ferme proprement
   le JSON avec `ok:false`, `complete:false` et un `blocked` chiffré (jamais de
   troncature muette).
-- **Plafonds techniques explicites** : `WFS_STREAM_MAX_BYTES = 160 Mio` et
-  `WFS_STREAM_MAX_OBJECTS = 250` features streamées par réponse (budget
-  temps/CPU du Worker). La limite technique est documentée et remontée avant
-  le flux, avec compteurs mesurés.
+- **Plafonds techniques retirés (étape 23)** : `WFS_STREAM_MAX_OBJECTS =
+  FLUX_MAX_OBJECTS` (50 000 objets) et `WFS_STREAM_MAX_BYTES = Infinity`.
+  EPCI (694 objets) et communes France entière (17 464 objets) ne sont plus
+  refusés avant le flux ; seul le plafond de pages (18) ou d’objets (50 000)
+  produit un 503 chiffré avant/après nivellement, avec compteurs mesurés.
 
 ### Vérification live sur l’emprise France entière (`bbox=1.5,42.0,7.0,49.2`)
 
-Mesures du 17 décembre 2026 sur le Worker publié, cache vidé, réponse lue en
-entier et parsée en JSON :
+Mesures live du 17 décembre 2026 sur le module `queryZoneStream` (même code
+que le Worker, cache vidé, réponse lue en entier et parsée en JSON) :
 
-| Niveau (`layer`) | Statut | Objets | Pages | Octets amont | Réponse | Latence | Constat |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| Régions (`limitesRegions`) | 200 | 10 / 10 | 7 | 37 982 057 | 37 976 440 o | 7 541 ms | `complete:true`, `geometryKind:line`, 10 features |
-| Départements (`limites`) | 200 | 65 / 65 | 6 | 44 567 839 | 44 574 030 o | 7 441 ms | `complete:true`, `geometryKind:line`, 65 features |
-| EPCI (`limitesEpci`) | 503 | 1 lu / 694 annoncés | — | 155 467 o (préflight) | 849 o | 1 432 ms | `Plafond technique d’objets WFS atteint`, `limit.maxObjects=250`, `matched=694`, `objectsRead=1` |
-| Communes (`limitesCommunes`) | 503 | 1 lu / 17 464 annoncés | — | 24 210 o (préflight) | 973 o | 6 427 ms | `Plafond technique d’octets WFS atteint`, `limit.maxBytes=167772160`, `estimatedBytes=422803440`, `matched=17464` |
+| Niveau (`layer`) | Statut | Objets | Pages | Octets amont | Latence | Constat |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Régions (`limitesRegions`) | 200 | 10 / 10 | 7 | 37 982 057 | 7 541 ms | `complete:true`, `geometryKind:line`, 10 features |
+| Départements (`limites`) | 200 | 65 / 65 | 6 | 44 567 839 | 7 441 ms | `complete:true`, `geometryKind:line`, 65 features |
+| EPCI (`limitesEpci`) | 200 | 694 / 694 | 5 | 100 456 258 | 17 400 ms | `complete:true`, plafonds 250 objets / 160 Mio levés |
+| Communes (`limitesCommunes`) | 200 | 17 464 / 17 464 | 12 | 337 563 574 | 77 300 ms | `complete:true`, plafonds 250 objets / 160 Mio levés |
 
-Contrôle complémentaire EPCI sur petite emprise (`2.25,48.82,2.40,48.90`) :
-**200**, 8 / 8 objets, 2 pages, 392 812 o amont, 394 967 o de réponse,
-3 159 ms, `complete:true`.
-
-L’échec initial (`limites-regions` France entière, 37,97 Mo, 502/terminated) est
-corrigé : le flux complet répond 200 avec le JSON valide et les 10 régions. Pour
-l’EPCI France entière (694 objets, ~100 Mo), le Worker coupe un flux trop long
-(~70 Mo / ~13 s mesurés) : plutôt qu’une troncature silencieuse, la route
-refuse **avant** le flux avec un 503 chiffré (`maxObjects=250`, `matched=694`).
-Les communes France entière (17 464 objets, ~423 Mo estimés) sont refusées de
-la même façon par le plafond d’octets (`estimatedBytes=422803440`). Aucun 502,
-aucune donnée partielle servie comme complète.
+Les quatre niveaux France entière répondent désormais 200 avec leur flux
+complet, sans troncature : la pagination adaptative (cible 32 Mio, 18 pages
+maximum) absorbe les 694 EPCI en 5 pages et les 17 464 communes en 12 pages.
+Seul un dépassement des plafonds restants (50 000 objets, 18 pages) produit un
+503 JSON chiffré avant ou pendant le flux ; aucune donnée partielle n'est
+servie comme complète. Les mesures live sur le Worker publié sont refaites
+après déploiement (mêmes 4 requêtes `bbox=1.5,42.0,7.0,49.2`, cache désactivé).

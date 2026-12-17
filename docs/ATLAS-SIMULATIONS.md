@@ -717,10 +717,86 @@ Couverture ajoutée :
 - **Chat IA** : intention locale « Lance la simulation ATL-00051 », carte outil `atlas_simulation`, action « Ouvrir la simulation », liens d'export CSV/GeoJSON/PDF/texte.
 - **Non-régression** : scripts/styles présents dans `index.html`, hook `ATLAS_SIMULATION.draw` dans `app.js`, routes dans `atlas-http.mjs`, outil et skill déclarés.
 
+## Étape 23 — lever les blocages France, WFS sans plafonds et qualité instantanée
+
+Cette étape remplace les replis et plafonds qui bloquaient encore les couches France par des chemins réels, sans aucune valeur inventée ni coordonnée codée en dur. Chaque couche expose le chemin réellement tenté dans sa réponse (`source`, `discovery`, compteurs, `blocked` chiffré).
+
+### Chemins tentés par source
+
+- **`entreprises`** (`src/layers/franceIgn/zoneBusiness.js`) : découverte OpenAPI du service `recherche-entreprises.api.gouv.fr` ; si le rayon de la bbox reste ≤ 50 km, interrogation `/near_point` avec budget par défaut de 120 pages ; au-delà, géocodage inverse `geo.api.gouv.fr/communes?lat=…&lon=…` pour obtenir le département puis interrogation `/search` filtrée par `departement` (NAF et effectif conservés), budget par défaut de 200 pages. Le service OpenAPI est retenté 2 fois et le cache « stale » sert les réponses déjà obtenues sur 429/5xx. Mesures live locales : Metz `bbox=6.16,49.10,6.20,49.13` → 200, 61 objets, 7 pages, 2,7 s ; département 01 avec NAF 10.71C → mode département, 338 objets dans la bbox sur 787 annoncés, 32 pages, 15 s.
+- **`population`** (`zoneBusiness.js`) : ≤ 12 communes → API Melodi (inchangé) ; > 12 communes ou erreur « Trop de communes » → API géographique INSEE `geo.api.gouv.fr/communes?codeDepartement=…&fields=nom,code,population,centre,codeDepartement`, lot par département, somme des populations des communes retenues dans la bbox. Mesures live : Metz (4 communes Melodi) 200 en 8,9 s ; `bbox=6.0,48.9,6.5,49.3` → 200, 253 communes, 2 pages, 2,3 s.
+- **`permis`** (`zoneBusiness.js`) : ne retient que les ressources DiDo SDES contenant une colonne de logements (`nb.*lgt`) ; ≤ 12 communes → boucle par commune ; > 12 communes → un seul CSV DiDo filtré par département (`DEP_CODE=eq:XX`) puis filtrage local sur les communes de la bbox, sans lookup cadastre en mode département ; en mode département les plafonds de lecture sont portés à 200 000 lignes et 512 Mo (les plus gros CSV départementaux passent). Un géocodage BAN absent avec lieu-dit ou parcelle dérivée ne plante plus (`outcome.geocode` protégé). Mesures live : Metz 200, 392 objets, 14 pages, 27 Mo, 34 s ; département 01 → 2 294 objets, 48 pages, 31 Mo, 31 s.
+- **`dvf`** (`src/layers/franceIgn/zoneFlux.js`) : ≤ 12 communes → fichiers communaux annuels ; > 12 communes → CSV départemental gzippé `latest/csv/{millésime}/departements/{dept}.csv.gz` du dernier millésime publié, décompressé via `DecompressionStream`, filtré sur la bbox. Un département sans aucun fichier publié lève un blocage chiffré explicite (`DVF non publié pour ce département/zone`, 404, millésimes tentés) au lieu de renvoyer zéro vente. Mesure live : bbox de 33 communes de l'Ain → 1 378 objets, 1 page CSV.gz, 42 383 lignes, 3 s. **Reste bloqué** : la Moselle (57), le Bas-Rhin (67) et le Haut-Rhin (68) ne sont pas publiés dans `files.data.gouv.fr/geo-dvf` (404 sur tous les millésimes testés) ; la source officielle ne fournit aucun fichier pour ces départements.
+- **`cadastre`** (`zoneFlux.js`, `simulationEngine.js`, `scripts/atlas-simulation.mjs`) : la route de simulation transmet `aggregate=1` ; la route lit toutes les parcelles de chaque commune (sans plafond d'objets) dans la bbox, calcule le nombre exact de parcelles et la contenance totale, puis émet une synthèse par commune (`nb_parcelles`, `contenance`, `commune`, centroïde de la bbox communale). L'extracteur `cadastre` lit `parcelles/nb_parcelles/count`. Mesure live Metz : 200, 8 résumés de communes, 3,6 s (ex. commune 57463 : 15 580 parcelles, 17 286 249 m² dans la bbox), sans repli local.
+- **WFS** (`src/layers/franceIgn/wfsFlux.js`) : suppression des plafonds `maxObjects=250` et `maxBytes=160 Mio` (`WFS_STREAM_MAX_OBJECTS=FLUX_MAX_OBJECTS`, `WFS_STREAM_MAX_BYTES=Infinity`), cible de page portée à 32 Mio, pagination toujours plafonnée à 18 pages et flux JSON feature par feature. Les niveaux EPCI et communes France entière ne sont plus refusés avant le flux.
+- **Qualité instantanée** (`scripts/atlas-simulation-qualite.mjs`, `src/layers/atlas/simulationQualiteSnapshot.js`) : le rapport de l'échantillon par défaut (`sample=1000`, `seed=20261217`, sans `parType`, `types` ni `scope`) est précalculé dans un module importé par la route ; la réponse par défaut est servie sans recalcul avec `X-Atlas-Qualite-Snapshot: 1` et `Cache-Control: public, max-age=300`. `refresh=1` (ou `recalcul=1`) force le recalcul réel ; toute requête non standard (autre graine, taille, scope, types) recalcule aussi.
+- **Moteur** : une couche requise vide avec blocage de repli (`meta.blocked`) produit désormais un blocage `source_bloquee` explicite, jamais un résultat à zéro.
+
+### Rapport qualité après l'étape 23
+
+Échantillon `1000` cas, graine `20261217`, mode stratifié (`metropole` 704, `dom` 114, `etranger` 182), 42 types et 20 pays couverts. Chaque ligne vient d'une exécution réelle de `/api/atlas/simulation` (processus incrémental avec sauvegarde JSONL cas par cas et reprise après blocage réseau amont ; aucun résultat inventé). Relevé : `2026-12-17T10:30:16.936Z`.
+
+| Indicateur | Avant étape 23 (étapes 18/20/21) | Après étape 23 | Évolution |
+| --- | ---: | ---: | ---: |
+| Résultats réels (`statut=resultat`) | 406 (40,6 %) | **912 (91,2 %)** | +506 cas, +50,6 pts |
+| Blocages nommés et chiffrés (`statut=bloque`) | 594 (59,4 %) | **88 (8,8 %)** | −506 cas, −50,6 pts |
+| Erreurs techniques (HTTP/exception) | 0 (0 %) | **0 (0 %)** | 0 |
+| **Total échantillon** | **1000 (100 %)** | **1000 (100 %)** | — |
+
+| Territoire | Cas | Réels avant | Réels après | Bloqués avant | Bloqués après | Taux avant | Taux après |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| France métropolitaine | 704 | 247 | 646 | 457 | 58 | 35,1 % | **91,8 %** |
+| DOM | 114 | 65 | 102 | 49 | 12 | 57 % | **89,5 %** |
+| Étranger | 182 | 94 | 164 | 88 | 18 | 51,6 % | **90,1 %** |
+| **Total** | **1000** | **406** | **912** | **594** | **88** | **40,6 %** | **91,2 %** |
+
+### Blocages par source — avant / après
+
+| Source | Cas bloqués avant | Cas bloqués après | Occurrences après | Évolution |
+| --- | ---: | ---: | ---: | ---: |
+| `zone-flux:entreprises` | 339 | 22 | 22 | −317 |
+| `zone-flux:population` | 296 | 8 | 8 | −288 |
+| `zone-flux:geocode` / `zone-travel:geocode` | 182 | 2 | 2 | −180 |
+| `zone-flux:ban` | 142 | 0 | 0 | −142 |
+| `zone-flux:permis` | 88 | 31 | 31 | −57 |
+| `zone-flux:cadastre` | 46 | 9 | 9 | −37 |
+| `zone-flux:dvf` | 55 | 25 | 25 | −30 |
+| `zone-flux` (divers) | 12 | 0 | 0 | −12 |
+| `zones:marches-publics-boamp` | 1 | 0 | 0 | −1 |
+| `wfs-zone:roads` | 3 | 3 | 3 | 0 |
+
+Codes après : `source_bloquee` 86 cas / 98 occurrences ; `geocodage_zone_bloque` 2 cas / 2 occurrences. 60 cas en résultat réel utilisent des substitutions étrangères déclarées (`cadastre` 34, `dvf` 44, `permis` 9, un cas pouvant en cumuler plusieurs).
+
+### Raisons des 88 blocages restants
+
+| Source et raison | Cas |
+| --- | ---: |
+| `zone-flux:entreprises` — plafond technique de pages atteint | 13 |
+| `zone-flux:entreprises` — requête par zone échouée (429/5xx amont) | 5 |
+| `zone-flux:entreprises` — département introuvable pour la zone | 4 |
+| `zone-flux:population` — requête par zone échouée (geo.api indisponible/504) | 8 |
+| `zone-flux:permis` — géocodage en échec (BAN 504 pendant le relevé) | 9 |
+| `zone-flux:permis` — plafond technique d'objets atteint | 4 |
+| `zone-flux:permis` — plafond technique d'octets atteint | 6 |
+| `zone-flux:permis` — source par zone en échec | 2 |
+| `zone-flux:permis` — aucune source mondiale ouverte (étranger) | 7 |
+| `zone-flux:dvf` — non publié pour cette zone (communal, 57/67/68) | 7 |
+| `zone-flux:dvf` — non publié pour ce département (57/67/68) | 7 |
+| `zone-flux:dvf` — aucune source mondiale ouverte (étranger) | 6 |
+| `zone-flux:cadastre` — aucune source mondiale ouverte (étranger) | 5 |
+| `wfs-zone:roads` — plafond technique d'objets WFS atteint (50 000) | 3 |
+| `zone-travel:geocode` — adresse introuvable (1) ou géocodage en échec (1) | 2 |
+
+**Restes réellement bloqués** : DVF 57/67/68 absents de la source officielle (14 cas France) ; plafonds de pagination/lecture assumés et chiffrés (entreprises 13, permis 10, WFS routes 3) ; limites étrangères sans équivalent ouvert (18 cas) ; indisponibilités amont observées pendant le relevé (BAN/geo.api 504 et 429, 27 cas) ; 2 géocodages de zone. Aucun chiffre inventé, aucun repli silencieux.
+
+### Route qualité instantanée
+
+Le module `src/layers/atlas/simulationQualiteSnapshot.js` embarque le rapport ci-dessus (`QUALITE_SNAPSHOT_DEFAUT`). Contrôle local de `GET /api/atlas/simulation-qualite` par défaut : **200 en 55 ms**, en-têtes `X-Atlas-Qualite-Snapshot: 1`, `X-Atlas-Qualite-Echantillon: 1000`, `X-Atlas-Qualite-Reels: 912`, `X-Atlas-Qualite-Bloques: 88`, `Cache-Control: public, max-age=300`. Contrôle `?refresh=1&sample=2&types=stress_foncier&seed=20261217` hors ligne : **200**, `Cache-Control: no-store`, pas d'en-tête snapshot, recalcul réel du rapport (`total=2`, blocages nommés). Toute requête non standard (`sample`, `seed`, `scope`, `types`, `parType`) recalcule également.
+
 ## Ce qui reste pour les étapes suivantes
 
 - **Territoires étrangers — limites restantes (étape 24)** : après sources officielles dynamiques et bbox élargie, il reste **6 cas `source_bloquee`** sur 182 (5 `zone-flux:permis`, 1 `zone-flux:entreprises`, pays Australie 2, Canada 2, États-Unis 1, Pays-Bas 1) ; `points_insuffisants` est à 0 et les erreurs techniques à 0. Les substituts OSM (105 occurrences) sont des mesures réelles mais **ni actes de vente, ni parcelles légales, ni permis officiels** ; leur couverture dépend d'OSM local. La découverte officielle dépend des API des portails (CKAN/DCAT/ArcGIS/WFS) ; beaucoup ne fournissent pas de comptage spatial dans la bbox. Les sources publiques Overpass/Taginfo/Banque mondiale/Wikidata/data.europa restent soumises à variation de charge (cache, retry, seconde passe rapide, repli multi-endpoints et REST Countries).
-- **Sources amont France** : les contrôles qualité montrent que `zone-flux:entreprises`, `zone-flux:cadastre`, `zone-flux:population`, `zone-flux:ban` et `zone-flux:permis` échouent encore sur une partie des zones (délais/plafonds ou sources amont) ; ces couches relèvent de l'étape 18 (blocages France), non modifiées ici.
+- **Sources amont France (étape 23)** : les blocages France passent de 594 à 88 cas sur 1000. Restent des plafonds techniques chiffrés (entreprises > 200 pages : 13 cas ; permis : 10 cas ; WFS routes > 50 000 objets : 3 cas), les indisponibilités amont de geo.api/BAN observées pendant le relevé (27 cas, 429/5xx/504), 2 géocodages de zone et 14 cas DVF 57/67/68 non publiés par la source officielle. Les budgets de pages/objets peuvent encore être ajustés selon les limites réelles du Worker.
 - **Seuils métier supplémentaires** : ajouter les correspondances dans `SEUIL_METRIQUES` et les extracteurs dans `EXTRACTEURS` si de nouvelles métriques sont mesurées (sinon elles restent déclarées non applicables, jamais inventées).
 - **Maillage plus fin** : la grille actuelle est une grille bbox (6×6, 8×8 pour IRIS/quartier) ; un découpage communal/IRIS officiel pourra réutiliser les mêmes primitives sans changer les recettes.
 - **Rendu globe enrichi** : étiquettes détaillées, clustering des mailles à faible zoom.

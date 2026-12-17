@@ -645,6 +645,7 @@ export async function simulationRoute(request, env, options = {}) {
           bbox: bbox ? bbox.join(',') : '',
           zoom: 500,
           naf: layer === 'entreprises' && nafInfo?.code ? nafInfo.code : undefined,
+          aggregate: layer === 'cadastre' ? '1' : undefined,
         }, env, options);
         if (result.status >= 400 || !result.body || result.body.ok === false) {
           couches[layer] = { ok: false, features: [], meta: null, blocked: blockedDetails(result.body, `Couche ${layer} indisponible`) };

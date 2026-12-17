@@ -92,7 +92,23 @@ export async function wfsZoneRoute(request, env, options = {}) {
   const endpoint = allowedWfsEndpoint(url.searchParams.get('endpoint') || DEFAULT_WFS_ENDPOINT);
   if (!endpoint) return json(400, { ok: false, error: 'Endpoint WFS refusé' });
 
-  const fetchImpl = options.fetchImpl || ((...args) => fetch(...args));
+  const baseFetch = options.fetchImpl || ((...args) => fetch(...args));
+  const fetchImpl = options.fetchImpl ? baseFetch : async (...args) => {
+    const retry = async () => {
+      await new Promise((resolve) => setTimeout(resolve, 700));
+      return baseFetch(...args);
+    };
+    try {
+      const response = await baseFetch(...args);
+      if (response && (response.status === 429 || response.status >= 500)) {
+        try { await response.body?.cancel(); } catch { /* corps déjà fermé */ }
+        return await retry();
+      }
+      return response;
+    } catch {
+      return retry();
+    }
+  };
   const clock = options.clock || (() => Date.now());
   const fetcher = options.assetFetch || env?.ASSETS?.fetch?.bind(env.ASSETS);
 
