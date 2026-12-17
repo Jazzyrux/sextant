@@ -89,6 +89,45 @@ async function callAtlasRoute(routeFn, path, params, env, options) {
 
 const GEO_API = 'https://geo.api.gouv.fr';
 const GEO_API_CACHE = new Map();
+const BBOX_DEPARTEMENT_MARGE_DEG = 0.01;
+
+function bboxDeCentresDeCommunes(communes) {
+  if (!Array.isArray(communes) || communes.length < 2) return null;
+  let minLon = Infinity;
+  let minLat = Infinity;
+  let maxLon = -Infinity;
+  let maxLat = -Infinity;
+  let centres = 0;
+  for (const commune of communes) {
+    const coords = commune?.centre?.coordinates;
+    if (!Array.isArray(coords) || coords.length < 2) continue;
+    const lon = Number(coords[0]);
+    const lat = Number(coords[1]);
+    if (!Number.isFinite(lon) || !Number.isFinite(lat)) continue;
+    centres += 1;
+    if (lon < minLon) minLon = lon;
+    if (lon > maxLon) maxLon = lon;
+    if (lat < minLat) minLat = lat;
+    if (lat > maxLat) maxLat = lat;
+  }
+  if (centres < 2 || maxLon - minLon < 0.05 || maxLat - minLat < 0.05) return null;
+  return [
+    Math.max(-180, Number((minLon - BBOX_DEPARTEMENT_MARGE_DEG).toFixed(5))),
+    Math.max(-85, Number((minLat - BBOX_DEPARTEMENT_MARGE_DEG).toFixed(5))),
+    Math.min(180, Number((maxLon + BBOX_DEPARTEMENT_MARGE_DEG).toFixed(5))),
+    Math.min(85, Number((maxLat + BBOX_DEPARTEMENT_MARGE_DEG).toFixed(5))),
+  ];
+}
+
+async function chargerBboxDepartement(code, options) {
+  try {
+    const url = `${GEO_API}/departements/${encodeURIComponent(code)}/communes?fields=nom,code,centre&limit=1000`;
+    const communes = await fetchGeoApiJson(url, options);
+    return bboxDeCentresDeCommunes(communes);
+  } catch {
+    return null;
+  }
+}
 
 async function fetchGeoApiJson(url, options) {
   const fetchImpl = typeof options?.fetchImpl === 'function' ? options.fetchImpl : (...args) => fetch(...args);
@@ -193,7 +232,7 @@ function blockedDetailsGeocodageMonde(resolved, label) {
   };
 }
 
-async function resoudreBbox({ zoneLabel, niveau, env, options, etranger = false, autoriserMonde = false }) {
+export async function resoudreBbox({ zoneLabel, niveau, env, options, etranger = false, autoriserMonde = false, bboxDepartementale = false }) {
   const label = String(zoneLabel || '').trim();
   const labelEtranger = etranger || /^.+?\s+[—–]\s+.+$/.test(label);
   if (labelEtranger) {
@@ -232,9 +271,12 @@ async function resoudreBbox({ zoneLabel, niveau, env, options, etranger = false,
     const lon = officiel.lon;
     const rayon = RAYONS_NIVEAU[String(niveau || '').toLowerCase()] ?? 0.25;
     const dLon = rayon / Math.max(0.2, Math.cos((lat * Math.PI) / 180));
+    const bboxOfficielle = bboxDepartementale && officiel.type === 'departement' && officiel.code
+      ? await chargerBboxDepartement(officiel.code, options)
+      : null;
     return {
       ok: true,
-      bbox: [
+      bbox: bboxOfficielle || [
         Math.max(-180, Number((lon - dLon).toFixed(5))),
         Math.max(-85, Number((lat - rayon).toFixed(5))),
         Math.min(180, Number((lon + dLon).toFixed(5))),
@@ -610,6 +652,7 @@ export async function simulationRoute(request, env, options = {}) {
       options,
       etranger: estEtranger,
       autoriserMonde: !caseData,
+      bboxDepartementale: Array.isArray(recipe.zones) && recipe.zones.length > 0,
     });
     if (!resolved.ok) {
       const blockedResult = reponseBloqueeZone({

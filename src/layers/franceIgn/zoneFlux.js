@@ -33,6 +33,38 @@ const CADASTRE_DATASERVICE_URL = 'https://www.data.gouv.fr/api/1/dataservices/?q
 const DVF_BASE = 'https://files.data.gouv.fr/geo-dvf/latest/csv/';
 const DVF_OFFICIAL_DATASET = 'https://www.data.gouv.fr/fr/datasets/demandes-de-valeurs-foncieres/';
 const DVF_ABSENCE_NOTE = 'source officielle DVF (DGFiP via data.gouv.fr) : l’Alsace, la Moselle et Mayotte ne sont pas publiées (Livre foncier ou régime local)';
+const DVF_ABSENCE_SOURCES = Object.freeze([
+  Object.freeze({
+    source: 'DGFiP — DVF (data.gouv.fr)',
+    url: DVF_OFFICIAL_DATASET,
+    reponse: 'HTTP 200 ; périmètre officiel : hors Alsace (67/68), Moselle (57) et Mayotte (976) ; 6 fichiers nationaux .txt.zip 200',
+  }),
+  Object.freeze({
+    source: 'DGFiP — geo-dvf fichiers départementaux 2021–2025',
+    url: DVF_BASE,
+    reponse: 'HTTP 404 NoSuchKey pour 57/67/68/976 à chaque millésime 2021–2025 ; témoin 75 : HTTP 200',
+  }),
+  Object.freeze({
+    source: 'DGFiP — DVF géolocalisées 2021 S2–2026 S1',
+    url: 'https://www.data.gouv.fr/fr/datasets/demandes-de-valeurs-foncieres-geolocalisees/',
+    reponse: 'HTTP 200 ; 7 ressources dérivées de la DVF DGFiP (même exclusion)',
+  }),
+  Object.freeze({
+    source: 'Cerema — DVF+ open-data API mutations',
+    url: 'https://apidf-preprod.cerema.fr/dvf_opendata/mutations/?code_insee=57463',
+    reponse: 'HTTP 200 {"count":0} pour 57463, 67482, 68066, 97611 ; témoin 54395 : count=33433',
+  }),
+  Object.freeze({
+    source: 'Livre foncier Alsace-Moselle (EPELFI / AMALFI)',
+    url: 'https://livrefoncier.alsace-moselle.fr/',
+    reponse: 'HTTP 200 ; copies délivrées à la demande (payantes), aucune base ouverte de mutations',
+  }),
+  Object.freeze({
+    source: 'Compilation data.gouv.fr non officielle',
+    url: 'https://www.data.gouv.fr/fr/datasets/compilation-des-donnees-de-valeurs-foncieres-dvf-par-departement/',
+    reponse: 'HTTP 200 ; 57/67/68 : en-tête seul (664 o, 0 ligne), 976 absent ; écartée (non officielle)',
+  }),
+]);
 export const GEO_API_COMMUNES = 'https://geo.api.gouv.fr/communes';
 
 const COMMUNE_DISCOVERY = Object.freeze({
@@ -208,6 +240,9 @@ function blockage(reason, fields = {}) {
     layer: fields.layer ?? null,
     provider: fields.provider ?? null,
     typeName: fields.typeName ?? null,
+    ...(fields.sourceUrl ? { sourceUrl: fields.sourceUrl } : {}),
+    ...(fields.explication ? { explication: fields.explication } : {}),
+    ...(fields.sourcesTestees ? { sourcesTestees: fields.sourcesTestees } : {}),
     at: fields.at ?? null,
   };
 }
@@ -2176,6 +2211,7 @@ async function queryDvf({ bbox, fetchImpl, clock, maxCommunes, maxBytes, maxObje
         response: `départements=${departments.join(',')} · millésimes tentés=${newestFirst.join(',')} · ${requests.length} fichier(s) testé(s) HTTP 404 (${missingYears.map((m) => m.url || `${DVF_BASE}${m.year || newestFirst.at(-1)}/departements/${m.department}.csv.gz`).slice(-2).join(', ')}) · ${DVF_ABSENCE_NOTE} · ${DVF_OFFICIAL_DATASET}`,
         sourceUrl: DVF_OFFICIAL_DATASET,
         explication: DVF_ABSENCE_NOTE,
+        sourcesTestees: DVF_ABSENCE_SOURCES,
         objectsRead: 0,
         matched: 0,
         pages,
@@ -2299,6 +2335,7 @@ async function queryDvf({ bbox, fetchImpl, clock, maxCommunes, maxBytes, maxObje
       response: `communes=${resolved.communes.map((c) => c.code).join(',')} · départements=${[...new Set(resolved.communes.map((c) => c.department).filter(Boolean))].join(',')} · millésimes tentés=${years.join(',')} · ${requests.length} fichier(s) testé(s) HTTP 404 (${missingYears.map((m) => m.url).filter(Boolean).slice(-2).join(', ')}) · ${DVF_ABSENCE_NOTE} · ${DVF_OFFICIAL_DATASET}`,
       sourceUrl: DVF_OFFICIAL_DATASET,
       explication: DVF_ABSENCE_NOTE,
+      sourcesTestees: DVF_ABSENCE_SOURCES,
       objectsRead: rowsRead,
       matched: 0,
       pages,

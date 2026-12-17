@@ -3,7 +3,7 @@
 > Fichier tenu à jour par une commande. Ne pas modifier à la main :
 > `node mcp/sextant-3d/apprentissages-index.mjs` le régénère, et `coffre_apprendre` l’appelle après chaque écriture.
 
-Entrées : 106. Types : decision (7), best_practice (24), piege (23), fait_verifie (49), fait_non_verifie (3).
+Entrées : 107. Types : decision (7), best_practice (24), piege (23), fait_verifie (50), fait_non_verifie (3).
 
 ## decision
 
@@ -85,6 +85,7 @@ Entrées : 106. Types : decision (7), best_practice (24), piege (23), fait_verif
 | 2026-12-17 | fait_verifie | ATLAS étape 28 : plafond CPU Worker WFS, relais brut EPCI/communes, qualité 977/23 | freebuff/7313222726db7432d79f4b14 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-17-atlas-etape-28-plafond-cpu-worker-wfs-relais-brut-epci-commu]] |
 | 2026-12-17 | fait_verifie | ATLAS étape 29 : Token Harbor prioritaire, modèle :free dynamique et 429 avec Retry-After | freebuff/5220083374105c0ee33de59c | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-17-atlas-etape-29-token-harbor-prioritaire-modele-free-dynamiqu]] |
 | 2026-12-17 | fait_verifie | Étape 30 : WFS routes sans plafond, DVF et permis étrangers nommés | freebuff/5220083374105c0ee33de59c | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-17-etape-30-wfs-routes-sans-plafond-dvf-et-permis-etrangers-nom]] |
+| 2026-12-17 | fait_verifie | Étape 31 — DVF 57/67/68/976 nommé et BOAMP Haute-Marne réparé | freebuff/5220083374105c0ee33de59c | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-17-etape-31-dvf-57-67-68-976-nomme-et-boamp-haute-marne-repare]] |
 | 2026-12-17 | fait_verifie | WFS France entière sur Workers : streamer par pages et refuser chiffré au-delà de 250 objets ou 160 Mio | chat étape 21 WFS France entière | [[INDEX]] | [[apprentissages/2026-12-17-wfs-france-entiere-sur-workers-streamer-par-pages-et-refuser]] |
 | 2026-12-16 | fait_verifie | Actualités 20 points graine 20261217 : 118 articles pertinents sur 20 fiches, zéro hors sujet | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-actualites-20-points-graine-20261217-118-articles-pertinents]] |
 | 2026-12-16 | fait_verifie | ATLAS — ADS-B : cache Worker 45 s, registre serveur de 7 sources, quarantaine 180 s et dernier état connu | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-ads-b-cache-worker-45-s-registre-serveur-de-7-sources-]] |

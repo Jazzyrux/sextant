@@ -60,6 +60,34 @@ enrichit le blocage chiffré avec la source, l’URL testée exacte, le statut
 `sourceUrl`, `explication`, `request` (dernier fichier testé) et `response`
 (`HTTP 404 (...)` + `Livre foncier ou régime local` + URL data.gouv.fr).
 
+### Étape 31 — toutes les sources officielles testées le 17 décembre 2026
+
+Aucune source officielle ouverte ne publie de ventes localisables pour la
+Moselle (57), le Bas-Rhin (67), le Haut-Rhin (68) ni Mayotte (976). Mesures
+live :
+
+| Source testée | URL / requête | Réponse exacte |
+| --- | --- | --- |
+| DGFiP — DVF brute (6 millésimes 2021 S2–2026 S1) | `https://www.data.gouv.fr/fr/datasets/demandes-de-valeurs-foncieres/` et ses 6 `.txt.zip` | Page 200 ; 6 fichiers 200 (31,9 à 87,2 Mo) ; périmètre officiel : hors Alsace, Moselle et Mayotte |
+| DGFiP — geo-dvf départemental 2021–2025 | `https://files.data.gouv.fr/geo-dvf/latest/csv/<année>/departements/<département>.csv.gz` | 404 `NoSuchKey` pour 57, 67, 68 et 976 aux 5 millésimes ; témoins 54 et 75 : 200 aux 5 millésimes |
+| DGFiP — DVF géolocalisées 2021 S2–2026 S1 | `https://www.data.gouv.fr/fr/datasets/demandes-de-valeurs-foncieres-geolocalisees/` (7 ressources) | 7 ressources HTTP 200 (51,7 à 609,5 Mo), dérivées de la DVF DGFiP : même exclusion |
+| Cerema — DVF+ open-data API mutations | `https://apidf-preprod.cerema.fr/dvf_opendata/mutations/?code_insee=57463&page_size=1` | 200 `{"count":0,"next":null,"previous":null,"results":[]}` pour 57463 (Metz), 67482 (Strasbourg), 68066 (Colmar), 97611 (Mamoudzou) ; témoin 54395 (Nancy) : `count=33433`, témoin 54095 : 22 |
+| Cerema — DVF+ open-data (page et dépôt) | `https://datafoncier.cerema.fr/donnees/autres-donnees-foncieres/dvfplus-open-data` et `https://cerema.app.box.com/v/dvfplus-opendata` | 200 ; même source DVF+ que l’API, aucun millésime 57/67/68/976 |
+| Compilation data.gouv.fr non officielle | `https://www.data.gouv.fr/fr/datasets/compilation-des-donnees-de-valeurs-foncieres-dvf-par-departement/` | 57/67/68 : HTTP 200, `content-length: 664`, 1 ligne d’en-tête, 0 vente ; 976 absent (100 ressources) ; compte utilisateur sans organisation, licence `notspecified` : écartée |
+| Livre foncier Alsace-Moselle (EPELFI / AMALFI) | `https://www.epelfi.fr/` et `https://livrefoncier.alsace-moselle.fr/` (copies : `.../amalfi/demande-de-copies/`) | 200 ; copies délivrées à la demande et payantes, aucune base ouverte de mutations |
+| ADSN / PERVAL | `https://www.perval.fr/` (redirige vers `/v2/`) | 200 ; base notariale professionnelle payante, pas d’open data |
+| Strasbourg | `https://data.strasbourg.eu/api/explore/v2.1/catalog/datasets?where=search("DVF")` et `search("valeurs foncieres")` | 200 `{"total_count": 0, "results": []}` |
+| Grand Est | `https://datagrandest.fr/` et `https://datagrandest.fr/datahub/?q=valeurs+foncieres` | 200 ; aucune couche DVF 57/67/68 |
+| Mayotte | `https://www.mayotte.fr/open-data` | 200 ; seuls délibérations et DECP publiés, aucun jeu de ventes |
+| data.gouv.fr (recherche) | API `/api/1/datasets/?q=` pour `Mayotte foncier`, `Alsace foncier`, `Mayotte DVF`, `transactions immobilieres Mayotte` | `total: 0` pour chaque requête |
+| IGN / Etalab | WFS `https://data.geopf.fr/wfs/ows?...GetCapabilities`, `https://apicarto.ign.fr/api/cadastre/parcelle?code_insee=57463`, `https://cadastre.data.gouv.fr/dvf` | WFS 200 (5 537 478 o, aucune couche DVF/mutation) ; parcelles 200 sans prix ; page DVF 200 indique « sauf à Mayotte et en Alsace-Moselle » |
+| INSEE | `https://api.insee.fr/` et recherche data.gouv.fr `INSEE valeurs foncieres` | API 404 ; recherche 0 ; aucune source de mutations localisables |
+
+Le blocage `zoneFlux.js` porte désormais, en plus de `sourceUrl`,
+`explication`, `request` et `response`, le tableau `sourcesTestees` (6 entrées
+nommées avec URL et réponse mesurée) ; `blockage()` conserve ces champs. Les
+14 cas DVF restent donc bloqués nommément, sans substitut inventé.
+
 ## Ce qui est posé sur la carte
 
 `public/data/layers/fr-dvf-sales.json` (4 610 449 o) :

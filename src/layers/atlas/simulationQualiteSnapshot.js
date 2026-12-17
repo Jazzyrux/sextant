@@ -60,27 +60,25 @@ export const QUALITE_SNAPSHOT_DEFAUT = {
       "dom": 114,
       "etranger": 182
     },
-    "parTypeEffectif": null,
-    "cible": "stratifie_territoires",
-    "sample": 1000
+    "parTypeEffectif": null
   },
-  "generatedAt": "2026-12-17T18:08:31.682Z",
+  "generatedAt": "2026-12-17T20:31:23.692Z",
   "resultats": {
     "total": 1000,
-    "reels": 979,
-    "bloques": 21,
+    "reels": 980,
+    "bloques": 20,
     "erreurs": 0,
-    "tauxReels": 97.9,
-    "tauxBloques": 2.1
+    "tauxReels": 98,
+    "tauxBloques": 2
   },
   "parTerritoire": {
     "metropole": {
       "total": 704,
-      "reels": 697,
-      "bloques": 7,
+      "reels": 698,
+      "bloques": 6,
       "erreurs": 0,
-      "tauxReels": 99,
-      "tauxBloques": 1
+      "tauxReels": 99.1,
+      "tauxBloques": 0.9
     },
     "etranger": {
       "total": 182,
@@ -118,11 +116,11 @@ export const QUALITE_SNAPSHOT_DEFAUT = {
     },
     "Australie": {
       "total": 18,
-      "reels": 16,
-      "bloques": 2,
+      "reels": 15,
+      "bloques": 3,
       "erreurs": 0,
-      "tauxReels": 88.9,
-      "tauxBloques": 11.1
+      "tauxReels": 83.3,
+      "tauxBloques": 16.7
     },
     "Autriche": {
       "total": 2,
@@ -254,37 +252,37 @@ export const QUALITE_SNAPSHOT_DEFAUT = {
     },
     "Suisse": {
       "total": 16,
-      "reels": 15,
-      "bloques": 1,
+      "reels": 16,
+      "bloques": 0,
       "erreurs": 0,
-      "tauxReels": 93.8,
-      "tauxBloques": 6.3
+      "tauxReels": 100,
+      "tauxBloques": 0
     }
   },
   "parType": {
-    "permis_pipeline": {
+    "isochrones_acces": {
       "total": 26,
-      "reels": 25,
-      "bloques": 1,
+      "reels": 26,
+      "bloques": 0,
       "erreurs": 0,
       "parTerritoire": {
         "metropole": {
-          "total": 17,
-          "reels": 17,
+          "total": 19,
+          "reels": 19,
+          "bloques": 0,
+          "erreurs": 0,
+          "tauxReels": 100,
+          "tauxBloques": 0
+        },
+        "dom": {
+          "total": 2,
+          "reels": 2,
           "bloques": 0,
           "erreurs": 0,
           "tauxReels": 100,
           "tauxBloques": 0
         },
         "etranger": {
-          "total": 4,
-          "reels": 3,
-          "bloques": 1,
-          "erreurs": 0,
-          "tauxReels": 75,
-          "tauxBloques": 25
-        },
-        "dom": {
           "total": 5,
           "reels": 5,
           "bloques": 0,
@@ -293,8 +291,178 @@ export const QUALITE_SNAPSHOT_DEFAUT = {
           "tauxBloques": 0
         }
       },
-      "tauxReels": 96.2,
-      "tauxBloques": 3.8
+      "tauxReels": 100,
+      "tauxBloques": 0
+    },
+    "simulation_choc": {
+      "total": 19,
+      "reels": 19,
+      "bloques": 0,
+      "erreurs": 0,
+      "parTerritoire": {
+        "metropole": {
+          "total": 16,
+          "reels": 16,
+          "bloques": 0,
+          "erreurs": 0,
+          "tauxReels": 100,
+          "tauxBloques": 0
+        },
+        "dom": {
+          "total": 1,
+          "reels": 1,
+          "bloques": 0,
+          "erreurs": 0,
+          "tauxReels": 100,
+          "tauxBloques": 0
+        },
+        "etranger": {
+          "total": 2,
+          "reels": 2,
+          "bloques": 0,
+          "erreurs": 0,
+          "tauxReels": 100,
+          "tauxBloques": 0
+        }
+      },
+      "tauxReels": 100,
+      "tauxBloques": 0
+    },
+    "charge_voirie": {
+      "total": 15,
+      "reels": 15,
+      "bloques": 0,
+      "erreurs": 0,
+      "parTerritoire": {
+        "metropole": {
+          "total": 7,
+          "reels": 7,
+          "bloques": 0,
+          "erreurs": 0,
+          "tauxReels": 100,
+          "tauxBloques": 0
+        },
+        "etranger": {
+          "total": 6,
+          "reels": 6,
+          "bloques": 0,
+          "erreurs": 0,
+          "tauxReels": 100,
+          "tauxBloques": 0
+        },
+        "dom": {
+          "total": 2,
+          "reels": 2,
+          "bloques": 0,
+          "erreurs": 0,
+          "tauxReels": 100,
+          "tauxBloques": 0
+        }
+      },
+      "tauxReels": 100,
+      "tauxBloques": 0
+    },
+    "calibrage_rh": {
+      "total": 28,
+      "reels": 28,
+      "bloques": 0,
+      "erreurs": 0,
+      "parTerritoire": {
+        "metropole": {
+          "total": 19,
+          "reels": 19,
+          "bloques": 0,
+          "erreurs": 0,
+          "tauxReels": 100,
+          "tauxBloques": 0
+        },
+        "etranger": {
+          "total": 5,
+          "reels": 5,
+          "bloques": 0,
+          "erreurs": 0,
+          "tauxReels": 100,
+          "tauxBloques": 0
+        },
+        "dom": {
+          "total": 4,
+          "reels": 4,
+          "bloques": 0,
+          "erreurs": 0,
+          "tauxReels": 100,
+          "tauxBloques": 0
+        }
+      },
+      "tauxReels": 100,
+      "tauxBloques": 0
+    },
+    "franchise_maillage": {
+      "total": 18,
+      "reels": 17,
+      "bloques": 1,
+      "erreurs": 0,
+      "parTerritoire": {
+        "metropole": {
+          "total": 11,
+          "reels": 11,
+          "bloques": 0,
+          "erreurs": 0,
+          "tauxReels": 100,
+          "tauxBloques": 0
+        },
+        "dom": {
+          "total": 4,
+          "reels": 3,
+          "bloques": 1,
+          "erreurs": 0,
+          "tauxReels": 75,
+          "tauxBloques": 25
+        },
+        "etranger": {
+          "total": 3,
+          "reels": 3,
+          "bloques": 0,
+          "erreurs": 0,
+          "tauxReels": 100,
+          "tauxBloques": 0
+        }
+      },
+      "tauxReels": 94.4,
+      "tauxBloques": 5.6
+    },
+    "contraintes_patrimoine": {
+      "total": 26,
+      "reels": 26,
+      "bloques": 0,
+      "erreurs": 0,
+      "parTerritoire": {
+        "metropole": {
+          "total": 18,
+          "reels": 18,
+          "bloques": 0,
+          "erreurs": 0,
+          "tauxReels": 100,
+          "tauxBloques": 0
+        },
+        "etranger": {
+          "total": 7,
+          "reels": 7,
+          "bloques": 0,
+          "erreurs": 0,
+          "tauxReels": 100,
+          "tauxBloques": 0
+        },
+        "dom": {
+          "total": 1,
+          "reels": 1,
+          "bloques": 0,
+          "erreurs": 0,
+          "tauxReels": 100,
+          "tauxBloques": 0
+        }
+      },
+      "tauxReels": 100,
+      "tauxBloques": 0
     },
     "mobilite_employes": {
       "total": 30,
@@ -330,73 +498,39 @@ export const QUALITE_SNAPSHOT_DEFAUT = {
       "tauxReels": 100,
       "tauxBloques": 0
     },
-    "charge_voirie": {
-      "total": 15,
-      "reels": 15,
-      "bloques": 0,
-      "erreurs": 0,
-      "parTerritoire": {
-        "etranger": {
-          "total": 6,
-          "reels": 6,
-          "bloques": 0,
-          "erreurs": 0,
-          "tauxReels": 100,
-          "tauxBloques": 0
-        },
-        "metropole": {
-          "total": 7,
-          "reels": 7,
-          "bloques": 0,
-          "erreurs": 0,
-          "tauxReels": 100,
-          "tauxBloques": 0
-        },
-        "dom": {
-          "total": 2,
-          "reels": 2,
-          "bloques": 0,
-          "erreurs": 0,
-          "tauxReels": 100,
-          "tauxBloques": 0
-        }
-      },
-      "tauxReels": 100,
-      "tauxBloques": 0
-    },
-    "contraintes_patrimoine": {
+    "permis_pipeline": {
       "total": 26,
-      "reels": 26,
-      "bloques": 0,
+      "reels": 24,
+      "bloques": 2,
       "erreurs": 0,
       "parTerritoire": {
-        "etranger": {
-          "total": 7,
-          "reels": 7,
+        "metropole": {
+          "total": 17,
+          "reels": 17,
           "bloques": 0,
           "erreurs": 0,
           "tauxReels": 100,
           "tauxBloques": 0
         },
-        "metropole": {
-          "total": 18,
-          "reels": 18,
-          "bloques": 0,
+        "etranger": {
+          "total": 4,
+          "reels": 2,
+          "bloques": 2,
           "erreurs": 0,
-          "tauxReels": 100,
-          "tauxBloques": 0
+          "tauxReels": 50,
+          "tauxBloques": 50
         },
         "dom": {
-          "total": 1,
-          "reels": 1,
+          "total": 5,
+          "reels": 5,
           "bloques": 0,
           "erreurs": 0,
           "tauxReels": 100,
           "tauxBloques": 0
         }
       },
-      "tauxReels": 100,
-      "tauxBloques": 0
+      "tauxReels": 92.3,
+      "tauxBloques": 7.7
     },
     "couverture_equipements": {
       "total": 28,
@@ -500,31 +634,31 @@ export const QUALITE_SNAPSHOT_DEFAUT = {
       "tauxReels": 91.7,
       "tauxBloques": 8.3
     },
-    "flux_frequentation": {
-      "total": 19,
-      "reels": 19,
+    "reseau_partenaires": {
+      "total": 38,
+      "reels": 38,
       "bloques": 0,
       "erreurs": 0,
       "parTerritoire": {
         "etranger": {
-          "total": 4,
-          "reels": 4,
+          "total": 11,
+          "reels": 11,
           "bloques": 0,
           "erreurs": 0,
           "tauxReels": 100,
           "tauxBloques": 0
         },
         "metropole": {
-          "total": 12,
-          "reels": 12,
+          "total": 21,
+          "reels": 21,
           "bloques": 0,
           "erreurs": 0,
           "tauxReels": 100,
           "tauxBloques": 0
         },
         "dom": {
-          "total": 3,
-          "reels": 3,
+          "total": 6,
+          "reels": 6,
           "bloques": 0,
           "erreurs": 0,
           "tauxReels": 100,
@@ -602,227 +736,23 @@ export const QUALITE_SNAPSHOT_DEFAUT = {
       "tauxReels": 100,
       "tauxBloques": 0
     },
-    "calibrage_rh": {
-      "total": 28,
-      "reels": 28,
+    "densite_concurrentielle": {
+      "total": 26,
+      "reels": 26,
       "bloques": 0,
       "erreurs": 0,
       "parTerritoire": {
         "etranger": {
-          "total": 5,
-          "reels": 5,
-          "bloques": 0,
-          "erreurs": 0,
-          "tauxReels": 100,
-          "tauxBloques": 0
-        },
-        "metropole": {
-          "total": 19,
-          "reels": 19,
-          "bloques": 0,
-          "erreurs": 0,
-          "tauxReels": 100,
-          "tauxBloques": 0
-        },
-        "dom": {
           "total": 4,
           "reels": 4,
           "bloques": 0,
           "erreurs": 0,
           "tauxReels": 100,
           "tauxBloques": 0
-        }
-      },
-      "tauxReels": 100,
-      "tauxBloques": 0
-    },
-    "reseau_partenaires": {
-      "total": 38,
-      "reels": 38,
-      "bloques": 0,
-      "erreurs": 0,
-      "parTerritoire": {
-        "etranger": {
-          "total": 11,
-          "reels": 11,
-          "bloques": 0,
-          "erreurs": 0,
-          "tauxReels": 100,
-          "tauxBloques": 0
         },
         "metropole": {
-          "total": 21,
-          "reels": 21,
-          "bloques": 0,
-          "erreurs": 0,
-          "tauxReels": 100,
-          "tauxBloques": 0
-        },
-        "dom": {
-          "total": 6,
-          "reels": 6,
-          "bloques": 0,
-          "erreurs": 0,
-          "tauxReels": 100,
-          "tauxBloques": 0
-        }
-      },
-      "tauxReels": 100,
-      "tauxBloques": 0
-    },
-    "ciblage_renovation": {
-      "total": 25,
-      "reels": 24,
-      "bloques": 1,
-      "erreurs": 0,
-      "parTerritoire": {
-        "etranger": {
-          "total": 8,
-          "reels": 8,
-          "bloques": 0,
-          "erreurs": 0,
-          "tauxReels": 100,
-          "tauxBloques": 0
-        },
-        "metropole": {
-          "total": 14,
-          "reels": 13,
-          "bloques": 1,
-          "erreurs": 0,
-          "tauxReels": 92.9,
-          "tauxBloques": 7.1
-        },
-        "dom": {
-          "total": 3,
-          "reels": 3,
-          "bloques": 0,
-          "erreurs": 0,
-          "tauxReels": 100,
-          "tauxBloques": 0
-        }
-      },
-      "tauxReels": 96,
-      "tauxBloques": 4
-    },
-    "isochrones_acces": {
-      "total": 26,
-      "reels": 26,
-      "bloques": 0,
-      "erreurs": 0,
-      "parTerritoire": {
-        "metropole": {
-          "total": 19,
-          "reels": 19,
-          "bloques": 0,
-          "erreurs": 0,
-          "tauxReels": 100,
-          "tauxBloques": 0
-        },
-        "dom": {
-          "total": 2,
-          "reels": 2,
-          "bloques": 0,
-          "erreurs": 0,
-          "tauxReels": 100,
-          "tauxBloques": 0
-        },
-        "etranger": {
-          "total": 5,
-          "reels": 5,
-          "bloques": 0,
-          "erreurs": 0,
-          "tauxReels": 100,
-          "tauxBloques": 0
-        }
-      },
-      "tauxReels": 100,
-      "tauxBloques": 0
-    },
-    "simulation_choc": {
-      "total": 19,
-      "reels": 19,
-      "bloques": 0,
-      "erreurs": 0,
-      "parTerritoire": {
-        "metropole": {
-          "total": 16,
-          "reels": 16,
-          "bloques": 0,
-          "erreurs": 0,
-          "tauxReels": 100,
-          "tauxBloques": 0
-        },
-        "dom": {
-          "total": 1,
-          "reels": 1,
-          "bloques": 0,
-          "erreurs": 0,
-          "tauxReels": 100,
-          "tauxBloques": 0
-        },
-        "etranger": {
-          "total": 2,
-          "reels": 2,
-          "bloques": 0,
-          "erreurs": 0,
-          "tauxReels": 100,
-          "tauxBloques": 0
-        }
-      },
-      "tauxReels": 100,
-      "tauxBloques": 0
-    },
-    "franchise_maillage": {
-      "total": 18,
-      "reels": 17,
-      "bloques": 1,
-      "erreurs": 0,
-      "parTerritoire": {
-        "metropole": {
-          "total": 11,
-          "reels": 11,
-          "bloques": 0,
-          "erreurs": 0,
-          "tauxReels": 100,
-          "tauxBloques": 0
-        },
-        "dom": {
-          "total": 4,
-          "reels": 3,
-          "bloques": 1,
-          "erreurs": 0,
-          "tauxReels": 75,
-          "tauxBloques": 25
-        },
-        "etranger": {
-          "total": 3,
-          "reels": 3,
-          "bloques": 0,
-          "erreurs": 0,
-          "tauxReels": 100,
-          "tauxBloques": 0
-        }
-      },
-      "tauxReels": 94.4,
-      "tauxBloques": 5.6
-    },
-    "benchmark_territoires": {
-      "total": 23,
-      "reels": 23,
-      "bloques": 0,
-      "erreurs": 0,
-      "parTerritoire": {
-        "etranger": {
-          "total": 5,
-          "reels": 5,
-          "bloques": 0,
-          "erreurs": 0,
-          "tauxReels": 100,
-          "tauxBloques": 0
-        },
-        "metropole": {
-          "total": 16,
-          "reels": 16,
+          "total": 20,
+          "reels": 20,
           "bloques": 0,
           "erreurs": 0,
           "tauxReels": 100,
@@ -874,9 +804,9 @@ export const QUALITE_SNAPSHOT_DEFAUT = {
       "tauxReels": 100,
       "tauxBloques": 0
     },
-    "densite_concurrentielle": {
-      "total": 26,
-      "reels": 26,
+    "flux_frequentation": {
+      "total": 19,
+      "reels": 19,
       "bloques": 0,
       "erreurs": 0,
       "parTerritoire": {
@@ -889,84 +819,16 @@ export const QUALITE_SNAPSHOT_DEFAUT = {
           "tauxBloques": 0
         },
         "metropole": {
-          "total": 20,
-          "reels": 20,
+          "total": 12,
+          "reels": 12,
           "bloques": 0,
           "erreurs": 0,
           "tauxReels": 100,
           "tauxBloques": 0
         },
         "dom": {
-          "total": 2,
-          "reels": 2,
-          "bloques": 0,
-          "erreurs": 0,
-          "tauxReels": 100,
-          "tauxBloques": 0
-        }
-      },
-      "tauxReels": 100,
-      "tauxBloques": 0
-    },
-    "mixite_locative": {
-      "total": 22,
-      "reels": 21,
-      "bloques": 1,
-      "erreurs": 0,
-      "parTerritoire": {
-        "etranger": {
-          "total": 5,
-          "reels": 5,
-          "bloques": 0,
-          "erreurs": 0,
-          "tauxReels": 100,
-          "tauxBloques": 0
-        },
-        "metropole": {
-          "total": 13,
-          "reels": 13,
-          "bloques": 0,
-          "erreurs": 0,
-          "tauxReels": 100,
-          "tauxBloques": 0
-        },
-        "dom": {
-          "total": 4,
+          "total": 3,
           "reels": 3,
-          "bloques": 1,
-          "erreurs": 0,
-          "tauxReels": 75,
-          "tauxBloques": 25
-        }
-      },
-      "tauxReels": 95.5,
-      "tauxBloques": 4.5
-    },
-    "chalandise_captive": {
-      "total": 29,
-      "reels": 29,
-      "bloques": 0,
-      "erreurs": 0,
-      "parTerritoire": {
-        "etranger": {
-          "total": 6,
-          "reels": 6,
-          "bloques": 0,
-          "erreurs": 0,
-          "tauxReels": 100,
-          "tauxBloques": 0
-        },
-        "metropole": {
-          "total": 19,
-          "reels": 19,
-          "bloques": 0,
-          "erreurs": 0,
-          "tauxReels": 100,
-          "tauxBloques": 0
-        },
-        "dom": {
-          "total": 4,
-          "reels": 4,
           "bloques": 0,
           "erreurs": 0,
           "tauxReels": 100,
@@ -1012,8 +874,8 @@ export const QUALITE_SNAPSHOT_DEFAUT = {
     },
     "veille_marches": {
       "total": 25,
-      "reels": 24,
-      "bloques": 1,
+      "reels": 25,
+      "bloques": 0,
       "erreurs": 0,
       "parTerritoire": {
         "etranger": {
@@ -1026,11 +888,79 @@ export const QUALITE_SNAPSHOT_DEFAUT = {
         },
         "metropole": {
           "total": 18,
-          "reels": 17,
+          "reels": 18,
+          "bloques": 0,
+          "erreurs": 0,
+          "tauxReels": 100,
+          "tauxBloques": 0
+        },
+        "dom": {
+          "total": 3,
+          "reels": 3,
+          "bloques": 0,
+          "erreurs": 0,
+          "tauxReels": 100,
+          "tauxBloques": 0
+        }
+      },
+      "tauxReels": 100,
+      "tauxBloques": 0
+    },
+    "chalandise_captive": {
+      "total": 29,
+      "reels": 29,
+      "bloques": 0,
+      "erreurs": 0,
+      "parTerritoire": {
+        "etranger": {
+          "total": 6,
+          "reels": 6,
+          "bloques": 0,
+          "erreurs": 0,
+          "tauxReels": 100,
+          "tauxBloques": 0
+        },
+        "metropole": {
+          "total": 19,
+          "reels": 19,
+          "bloques": 0,
+          "erreurs": 0,
+          "tauxReels": 100,
+          "tauxBloques": 0
+        },
+        "dom": {
+          "total": 4,
+          "reels": 4,
+          "bloques": 0,
+          "erreurs": 0,
+          "tauxReels": 100,
+          "tauxBloques": 0
+        }
+      },
+      "tauxReels": 100,
+      "tauxBloques": 0
+    },
+    "ciblage_renovation": {
+      "total": 25,
+      "reels": 24,
+      "bloques": 1,
+      "erreurs": 0,
+      "parTerritoire": {
+        "etranger": {
+          "total": 8,
+          "reels": 8,
+          "bloques": 0,
+          "erreurs": 0,
+          "tauxReels": 100,
+          "tauxBloques": 0
+        },
+        "metropole": {
+          "total": 14,
+          "reels": 13,
           "bloques": 1,
           "erreurs": 0,
-          "tauxReels": 94.4,
-          "tauxBloques": 5.6
+          "tauxReels": 92.9,
+          "tauxBloques": 7.1
         },
         "dom": {
           "total": 3,
@@ -1043,40 +973,6 @@ export const QUALITE_SNAPSHOT_DEFAUT = {
       },
       "tauxReels": 96,
       "tauxBloques": 4
-    },
-    "zap_artificialisation": {
-      "total": 26,
-      "reels": 24,
-      "bloques": 2,
-      "erreurs": 0,
-      "parTerritoire": {
-        "etranger": {
-          "total": 5,
-          "reels": 3,
-          "bloques": 2,
-          "erreurs": 0,
-          "tauxReels": 60,
-          "tauxBloques": 40
-        },
-        "dom": {
-          "total": 6,
-          "reels": 6,
-          "bloques": 0,
-          "erreurs": 0,
-          "tauxReels": 100,
-          "tauxBloques": 0
-        },
-        "metropole": {
-          "total": 15,
-          "reels": 15,
-          "bloques": 0,
-          "erreurs": 0,
-          "tauxReels": 100,
-          "tauxBloques": 0
-        }
-      },
-      "tauxReels": 92.3,
-      "tauxBloques": 7.7
     },
     "veille_concurrentielle": {
       "total": 20,
@@ -1112,23 +1008,57 @@ export const QUALITE_SNAPSHOT_DEFAUT = {
       "tauxReels": 100,
       "tauxBloques": 0
     },
-    "reconversion_friche": {
+    "mixite_locative": {
       "total": 22,
-      "reels": 22,
-      "bloques": 0,
+      "reels": 21,
+      "bloques": 1,
       "erreurs": 0,
       "parTerritoire": {
         "etranger": {
-          "total": 6,
-          "reels": 6,
+          "total": 5,
+          "reels": 5,
           "bloques": 0,
           "erreurs": 0,
           "tauxReels": 100,
           "tauxBloques": 0
         },
         "metropole": {
-          "total": 14,
-          "reels": 14,
+          "total": 13,
+          "reels": 13,
+          "bloques": 0,
+          "erreurs": 0,
+          "tauxReels": 100,
+          "tauxBloques": 0
+        },
+        "dom": {
+          "total": 4,
+          "reels": 3,
+          "bloques": 1,
+          "erreurs": 0,
+          "tauxReels": 75,
+          "tauxBloques": 25
+        }
+      },
+      "tauxReels": 95.5,
+      "tauxBloques": 4.5
+    },
+    "benchmark_territoires": {
+      "total": 23,
+      "reels": 23,
+      "bloques": 0,
+      "erreurs": 0,
+      "parTerritoire": {
+        "etranger": {
+          "total": 5,
+          "reels": 5,
+          "bloques": 0,
+          "erreurs": 0,
+          "tauxReels": 100,
+          "tauxBloques": 0
+        },
+        "metropole": {
+          "total": 16,
+          "reels": 16,
           "bloques": 0,
           "erreurs": 0,
           "tauxReels": 100,
@@ -1146,65 +1076,15 @@ export const QUALITE_SNAPSHOT_DEFAUT = {
       "tauxReels": 100,
       "tauxBloques": 0
     },
-    "vacance_logement": {
-      "total": 22,
-      "reels": 20,
-      "bloques": 2,
-      "erreurs": 0,
-      "parTerritoire": {
-        "etranger": {
-          "total": 3,
-          "reels": 3,
-          "bloques": 0,
-          "erreurs": 0,
-          "tauxReels": 100,
-          "tauxBloques": 0
-        },
-        "metropole": {
-          "total": 17,
-          "reels": 15,
-          "bloques": 2,
-          "erreurs": 0,
-          "tauxReels": 88.2,
-          "tauxBloques": 11.8
-        },
-        "dom": {
-          "total": 2,
-          "reels": 2,
-          "bloques": 0,
-          "erreurs": 0,
-          "tauxReels": 100,
-          "tauxBloques": 0
-        }
-      },
-      "tauxReels": 90.9,
-      "tauxBloques": 9.1
-    },
-    "reseau_logistique": {
-      "total": 27,
-      "reels": 27,
+    "dynamique_prix": {
+      "total": 15,
+      "reels": 15,
       "bloques": 0,
       "erreurs": 0,
       "parTerritoire": {
-        "etranger": {
-          "total": 6,
-          "reels": 6,
-          "bloques": 0,
-          "erreurs": 0,
-          "tauxReels": 100,
-          "tauxBloques": 0
-        },
         "metropole": {
-          "total": 16,
-          "reels": 16,
-          "bloques": 0,
-          "erreurs": 0,
-          "tauxReels": 100,
-          "tauxBloques": 0
-        },
-        "dom": {
-          "total": 5,
-          "reels": 5,
+          "total": 15,
+          "reels": 15,
           "bloques": 0,
           "erreurs": 0,
           "tauxReels": 100,
@@ -1240,12 +1120,62 @@ export const QUALITE_SNAPSHOT_DEFAUT = {
       "tauxReels": 90,
       "tauxBloques": 10
     },
-    "dynamique_prix": {
-      "total": 15,
-      "reels": 15,
+    "reconversion_friche": {
+      "total": 22,
+      "reels": 22,
       "bloques": 0,
       "erreurs": 0,
       "parTerritoire": {
+        "etranger": {
+          "total": 6,
+          "reels": 6,
+          "bloques": 0,
+          "erreurs": 0,
+          "tauxReels": 100,
+          "tauxBloques": 0
+        },
+        "metropole": {
+          "total": 14,
+          "reels": 14,
+          "bloques": 0,
+          "erreurs": 0,
+          "tauxReels": 100,
+          "tauxBloques": 0
+        },
+        "dom": {
+          "total": 2,
+          "reels": 2,
+          "bloques": 0,
+          "erreurs": 0,
+          "tauxReels": 100,
+          "tauxBloques": 0
+        }
+      },
+      "tauxReels": 100,
+      "tauxBloques": 0
+    },
+    "zap_artificialisation": {
+      "total": 26,
+      "reels": 24,
+      "bloques": 2,
+      "erreurs": 0,
+      "parTerritoire": {
+        "etranger": {
+          "total": 5,
+          "reels": 3,
+          "bloques": 2,
+          "erreurs": 0,
+          "tauxReels": 60,
+          "tauxBloques": 40
+        },
+        "dom": {
+          "total": 6,
+          "reels": 6,
+          "bloques": 0,
+          "erreurs": 0,
+          "tauxReels": 100,
+          "tauxBloques": 0
+        },
         "metropole": {
           "total": 15,
           "reels": 15,
@@ -1255,8 +1185,42 @@ export const QUALITE_SNAPSHOT_DEFAUT = {
           "tauxBloques": 0
         }
       },
-      "tauxReels": 100,
-      "tauxBloques": 0
+      "tauxReels": 92.3,
+      "tauxBloques": 7.7
+    },
+    "vacance_logement": {
+      "total": 22,
+      "reels": 20,
+      "bloques": 2,
+      "erreurs": 0,
+      "parTerritoire": {
+        "etranger": {
+          "total": 3,
+          "reels": 3,
+          "bloques": 0,
+          "erreurs": 0,
+          "tauxReels": 100,
+          "tauxBloques": 0
+        },
+        "metropole": {
+          "total": 17,
+          "reels": 15,
+          "bloques": 2,
+          "erreurs": 0,
+          "tauxReels": 88.2,
+          "tauxBloques": 11.8
+        },
+        "dom": {
+          "total": 2,
+          "reels": 2,
+          "bloques": 0,
+          "erreurs": 0,
+          "tauxReels": 100,
+          "tauxBloques": 0
+        }
+      },
+      "tauxReels": 90.9,
+      "tauxBloques": 9.1
     },
     "prospection_entreprises": {
       "total": 21,
@@ -1292,40 +1256,6 @@ export const QUALITE_SNAPSHOT_DEFAUT = {
       "tauxReels": 100,
       "tauxBloques": 0
     },
-    "controle_urbanisme": {
-      "total": 23,
-      "reels": 21,
-      "bloques": 2,
-      "erreurs": 0,
-      "parTerritoire": {
-        "etranger": {
-          "total": 4,
-          "reels": 2,
-          "bloques": 2,
-          "erreurs": 0,
-          "tauxReels": 50,
-          "tauxBloques": 50
-        },
-        "metropole": {
-          "total": 17,
-          "reels": 17,
-          "bloques": 0,
-          "erreurs": 0,
-          "tauxReels": 100,
-          "tauxBloques": 0
-        },
-        "dom": {
-          "total": 2,
-          "reels": 2,
-          "bloques": 0,
-          "erreurs": 0,
-          "tauxReels": 100,
-          "tauxBloques": 0
-        }
-      },
-      "tauxReels": 91.3,
-      "tauxBloques": 8.7
-    },
     "maintenance_parc": {
       "total": 21,
       "reels": 21,
@@ -1351,6 +1281,40 @@ export const QUALITE_SNAPSHOT_DEFAUT = {
         "dom": {
           "total": 2,
           "reels": 2,
+          "bloques": 0,
+          "erreurs": 0,
+          "tauxReels": 100,
+          "tauxBloques": 0
+        }
+      },
+      "tauxReels": 100,
+      "tauxBloques": 0
+    },
+    "resilience_approvisionnement": {
+      "total": 25,
+      "reels": 25,
+      "bloques": 0,
+      "erreurs": 0,
+      "parTerritoire": {
+        "metropole": {
+          "total": 19,
+          "reels": 19,
+          "bloques": 0,
+          "erreurs": 0,
+          "tauxReels": 100,
+          "tauxBloques": 0
+        },
+        "dom": {
+          "total": 3,
+          "reels": 3,
+          "bloques": 0,
+          "erreurs": 0,
+          "tauxReels": 100,
+          "tauxBloques": 0
+        },
+        "etranger": {
+          "total": 3,
+          "reels": 3,
           "bloques": 0,
           "erreurs": 0,
           "tauxReels": 100,
@@ -1394,31 +1358,31 @@ export const QUALITE_SNAPSHOT_DEFAUT = {
       "tauxReels": 94.1,
       "tauxBloques": 5.9
     },
-    "resilience_approvisionnement": {
-      "total": 25,
-      "reels": 25,
+    "reseau_logistique": {
+      "total": 27,
+      "reels": 27,
       "bloques": 0,
       "erreurs": 0,
       "parTerritoire": {
         "metropole": {
-          "total": 19,
-          "reels": 19,
-          "bloques": 0,
-          "erreurs": 0,
-          "tauxReels": 100,
-          "tauxBloques": 0
-        },
-        "dom": {
-          "total": 3,
-          "reels": 3,
+          "total": 16,
+          "reels": 16,
           "bloques": 0,
           "erreurs": 0,
           "tauxReels": 100,
           "tauxBloques": 0
         },
         "etranger": {
-          "total": 3,
-          "reels": 3,
+          "total": 6,
+          "reels": 6,
+          "bloques": 0,
+          "erreurs": 0,
+          "tauxReels": 100,
+          "tauxBloques": 0
+        },
+        "dom": {
+          "total": 5,
+          "reels": 5,
           "bloques": 0,
           "erreurs": 0,
           "tauxReels": 100,
@@ -1462,40 +1426,6 @@ export const QUALITE_SNAPSHOT_DEFAUT = {
       "tauxReels": 100,
       "tauxBloques": 0
     },
-    "foncier_agricole": {
-      "total": 23,
-      "reels": 22,
-      "bloques": 1,
-      "erreurs": 0,
-      "parTerritoire": {
-        "metropole": {
-          "total": 18,
-          "reels": 17,
-          "bloques": 1,
-          "erreurs": 0,
-          "tauxReels": 94.4,
-          "tauxBloques": 5.6
-        },
-        "dom": {
-          "total": 2,
-          "reels": 2,
-          "bloques": 0,
-          "erreurs": 0,
-          "tauxReels": 100,
-          "tauxBloques": 0
-        },
-        "etranger": {
-          "total": 3,
-          "reels": 3,
-          "bloques": 0,
-          "erreurs": 0,
-          "tauxReels": 100,
-          "tauxBloques": 0
-        }
-      },
-      "tauxReels": 95.7,
-      "tauxBloques": 4.3
-    },
     "tournee_terrain": {
       "total": 24,
       "reels": 24,
@@ -1529,6 +1459,74 @@ export const QUALITE_SNAPSHOT_DEFAUT = {
       },
       "tauxReels": 100,
       "tauxBloques": 0
+    },
+    "controle_urbanisme": {
+      "total": 23,
+      "reels": 22,
+      "bloques": 1,
+      "erreurs": 0,
+      "parTerritoire": {
+        "metropole": {
+          "total": 17,
+          "reels": 17,
+          "bloques": 0,
+          "erreurs": 0,
+          "tauxReels": 100,
+          "tauxBloques": 0
+        },
+        "etranger": {
+          "total": 4,
+          "reels": 3,
+          "bloques": 1,
+          "erreurs": 0,
+          "tauxReels": 75,
+          "tauxBloques": 25
+        },
+        "dom": {
+          "total": 2,
+          "reels": 2,
+          "bloques": 0,
+          "erreurs": 0,
+          "tauxReels": 100,
+          "tauxBloques": 0
+        }
+      },
+      "tauxReels": 95.7,
+      "tauxBloques": 4.3
+    },
+    "foncier_agricole": {
+      "total": 23,
+      "reels": 22,
+      "bloques": 1,
+      "erreurs": 0,
+      "parTerritoire": {
+        "metropole": {
+          "total": 18,
+          "reels": 17,
+          "bloques": 1,
+          "erreurs": 0,
+          "tauxReels": 94.4,
+          "tauxBloques": 5.6
+        },
+        "dom": {
+          "total": 2,
+          "reels": 2,
+          "bloques": 0,
+          "erreurs": 0,
+          "tauxReels": 100,
+          "tauxBloques": 0
+        },
+        "etranger": {
+          "total": 3,
+          "reels": 3,
+          "bloques": 0,
+          "erreurs": 0,
+          "tauxReels": 100,
+          "tauxBloques": 0
+        }
+      },
+      "tauxReels": 95.7,
+      "tauxBloques": 4.3
     },
     "accessibilite_pmr": {
       "total": 27,
@@ -1680,11 +1678,11 @@ export const QUALITE_SNAPSHOT_DEFAUT = {
         "part": null
       },
       {
-        "source": "zones:marches-publics-boamp",
+        "source": "zone-flux:cadastre",
         "cas": 1,
         "occurrences": 1,
         "codes": {
-          "source_indisponible": 1
+          "source_bloquee": 1
         },
         "part": null
       }
@@ -1693,19 +1691,11 @@ export const QUALITE_SNAPSHOT_DEFAUT = {
       {
         "code": "source_bloquee",
         "cas": 20,
-        "occurrences": 20,
+        "occurrences": 21,
         "sources": {
           "zone-flux:permis": 6,
+          "zone-flux:cadastre": 1,
           "zone-flux:dvf": 14
-        },
-        "part": null
-      },
-      {
-        "code": "source_indisponible",
-        "cas": 1,
-        "occurrences": 1,
-        "sources": {
-          "zones:marches-publics-boamp": 1
         },
         "part": null
       }
@@ -1714,13 +1704,13 @@ export const QUALITE_SNAPSHOT_DEFAUT = {
   "substitutions": {
     "cas": 72,
     "parCouche": {
-      "cadastre": 41,
+      "cadastre": 42,
       "dvf": 54,
       "permis": 12
     },
     "parOrigine": {
       "officielle": 14,
-      "osm": 93
+      "osm": 94
     },
     "sourcesOfficielles": [
       {
@@ -1789,23 +1779,10 @@ export const QUALITE_SNAPSHOT_DEFAUT = {
         }
       },
       {
-        "source": "data.europa.eu — Autorisation de construire - Dossier (opendata.swiss)",
-        "url": "https://vector.sitg.ge.ch/arcgis/rest/services/SIT_AUTOR_DOSSIER/MapServer",
-        "licence": "http://dcat-ap.ch/vocabulary/licenses/terms_open",
-        "origine": "Jeu de données officiel « Autorisation de construire - Dossier » publié par Office des autorisations de construire via le catalogue DCAT data.europa.eu (Switzerland)",
-        "cas": 1,
-        "couches": {
-          "permis": 1
-        },
-        "portees": {
-          "bbox du territoire résolu": 1
-        }
-      },
-      {
-        "source": "Open Data Soft — Liegenschaften: Parzellen (data.bs.ch)",
-        "url": "https://data.bs.ch/explore/dataset/100201/",
-        "licence": "CC BY 4.0",
-        "origine": "Jeu de données officiel « Liegenschaften: Parzellen » publié par Grundbuch- und Vermessungsamt sur le portail Open Data Soft data.bs.ch",
+        "source": "ArcGIS Hub — Wallonia - Plan parcellaire cadastral - situation au 01/01/2016",
+        "url": "https://www.arcgis.com/home/item.html?id=fa0bdeb9e1474208a8bf3b70cd6bcec3",
+        "licence": "custom",
+        "origine": "Jeu de données officiel « Wallonia - Plan parcellaire cadastral - situation au 01/01/2016 » publié par Esri BeLux Online Public Data via ArcGIS Hub (service geoservices.wallonie.be)",
         "cas": 1,
         "couches": {
           "cadastre": 1
@@ -1839,10 +1816,23 @@ export const QUALITE_SNAPSHOT_DEFAUT = {
         "portees": {
           "filtre officiel County=Dublin (territoire résolu)": 1
         }
+      },
+      {
+        "source": "Portail officiel opendata.swiss (CKAN) — Autorisation de construire - Objet",
+        "url": "https://opendata.swiss/dataset/autorisation-de-construire-objet1",
+        "licence": "https://opendata.swiss/terms-of-use#terms_open",
+        "origine": "Jeu de données officiel « Autorisation de construire - Objet » publié par Kanton Genf Canton of Geneva Canton de Genève Cantone di Ginevra sur https://opendata.swiss (source Wikidata P8402 (open data portal), site officiel P856)",
+        "cas": 1,
+        "couches": {
+          "permis": 1
+        },
+        "portees": {
+          "bbox du territoire résolu": 1
+        }
       }
     ]
   },
-  "note": "Chiffres issus d’exécutions réelles de /api/atlas/simulation ; relevé 1000 du 2026-12-17 (970 réels / 30 bloqués) fusionné avec la relance de 9 cas bloqués par indisponibilités transitoires (tous repassés résultat) : 979 réels / 21 bloqués / 0 erreur.",
+  "note": "Chiffres issus d’exécutions réelles de /api/atlas/simulation ; relevé 1000 (graine 20261217) du 2026-12-17 avec relances des blocages transitoires et des cas recalculés après restriction de la bbox départementale aux couches zonales : 980 réels / 20 bloqués / 0 erreur.",
   "catalogue": {
     "total": 10000,
     "shardsRead": 10,

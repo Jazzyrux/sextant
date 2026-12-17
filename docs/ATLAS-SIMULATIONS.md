@@ -991,10 +991,50 @@ Aucun des six cas ne dispose d'une source officielle ouverte donnant un comptage
 - `npm run lint` (0), `npm run lint:atlas` (0, 21 scripts), `npm run check:boundaries` (0), `npm run build` (0, 244 assets / 13 848 sources), `node --test mcp/sextant-3d/*.test.mjs` (46/46).
 - `node mcp/sextant-3d/apprentissages-index.mjs --check` : 0.
 
+## Étape 31 — DVF Alsace-Moselle-Mayotte et BOAMP Haute-Marne
+
+### Relevé complet 1 000 cas (graine 20261217)
+
+| Indicateur | Étape 30 (avant) | Étape 31 (après) |
+|---|---|---|
+| Réels | 979 (97,9 %) | 980 (98,0 %) |
+| Bloqués | 21 cas | 20 cas / 21 occurrences |
+| Erreurs | 0 | 0 |
+| Métropole | 697/704 | 698/704 (99,1 %) |
+| DOM | 106/114 | 106/114 (93,0 %) |
+| Étranger | 176/182 | 176/182 (96,7 %) |
+
+Rapport : `generatedAt: 2026-12-17T20:31:23.692Z`. Blocages après : `zone-flux:dvf` **14 cas** (Mayotte 8 : Mamoudzou 4 et département 976 4 ; Metz 2 ; Strasbourg/Eurométropole 3 ; Bas-Rhin département 1), `zone-flux:permis` **6 cas** étrangers (Australie 3 : NSW, Victoria, Wimmera ; Canada 2 : Ontario, Colombie-Britannique ; États-Unis 1 : Texas) ; `ATL-07614` porte en plus un second blocage `zone-flux:cadastre` (21 occurrences pour 20 cas). Aucun cas `erreur`, aucune substitution inventée.
+
+Relevé brut : **967 réels / 33 bloqués / 0 erreur**. Relance des 15 blocages transitoires (6 DVF étrangers, 3 géocodages, 2 matrices de trajet, 1 météo, 1 points insuffisants, 1 permis France, 1 entreprises) : 13 repassés `resultat` ; `ATL-00715` reste d'abord bloqué (`Trop de communes dans la zone`), `ATL-04918` (Ontario) bascule du DVF transitoire vers son blocage structurel `zone-flux:permis` → **980 réels / 20 bloqués**. Le contrôle de non-régression de la bbox départementale (voir ci-dessous) recalcule 5 cas : `ATL-07351` redevient bloqué DVF (Bas-Rhin), `ATL-00715`, `ATL-01476`, `ATL-02341` et `ATL-05006` sont `resultat` → **980 réels / 20 bloqués / 0 erreur** consolidés.
+
+### BOAMP Haute-Marne : bbox départementale dynamique, limitée aux couches zonales
+
+- **Cause** : pour un cas `veille_marches` au niveau département 52, la bbox était un carré fixe de ±0,35° autour du chef-lieu (Chaumont, nord `48,4465`), alors que l'unique point BOAMP dérivé du département est posé au centre de la commune la plus peuplée, Saint-Dizier (`48,6319, 4,9399`), hors de cette bbox. Le cas `ATL-01476` répondait donc 503 avec `zones:marches-publics-boamp` sans objet dans la zone.
+- **Correction** (`scripts/atlas-simulation.mjs`) : pour un département et une recette qui interroge des couches zonales (`recipe.zones` non vide, ici `marches-publics-boamp`), la bbox est calculée depuis les centres de **toutes** les communes du département via `https://geo.api.gouv.fr/departements/{code}/communes?fields=nom,code,centre&limit=1000`, avec marge de `0,01°` (`bboxDeCentresDeCommunes`, `chargerBboxDepartement`, cache par département). Si l'appel échoue ou ne renvoie aucun centre, repli sur l'ancien carré du chef-lieu. `resoudreBbox` est exportée pour les tests.
+- **Portée volontairement limitée** : le drapeau `bboxDepartementale` n'est activé que si la recette a des `zones`. Les recettes DVF/permis au niveau département gardent l'ancienne bbox : une bbox départementale large contient des communes des départements voisins et peut faire lire leurs fichiers publiés (contrôle observé sur `ATL-07351` et `ATL-02341`) ; cette restriction évite ce faux positif.
+- **Mesure** : bbox du département 52 = `[4.7062, 47.6023, 5.8643, 48.6736]` (marge comprise), Saint-Dizier y est inclus ; `ATL-01476` répond HTTP 200, `ok: true`, `statut: resultat`, score 100, 0 blocage. Métropole : 697/704 → 698/704.
+
+### DVF 57/67/68/976 : toutes les sources officielles testées, 14 absences nommées
+
+Aucune source officielle ouverte ne donne de ventes localisables pour la Moselle (57), le Bas-Rhin (67), le Haut-Rhin (68) ni Mayotte (976). Preuves détaillées (URLs et réponses exactes) dans `docs/france/DVF.md` :
+
+- DGFiP : page officielle et 6 `.txt.zip` 200, périmètre hors Alsace/Moselle/Mayotte ; geo-dvf départemental 2021–2025 **404 `NoSuchKey`** pour 57/67/68/976 (témoins 54 et 75 : 200) ; DVF géolocalisées 7 ressources 200, même exclusion.
+- Cerema DVF+ API mutations : `count: 0` pour Metz 57463, Strasbourg 67482, Colmar 68066 et Mamoudzou 97611 ; témoin Nancy 54395 : `count: 33433` ; témoin 54095 : 22.
+- Compilation data.gouv non officielle : 57/67/68 fichiers 200 de 664 octets (en-tête seul, 0 vente), 976 absent, compte sans organisation et licence `notspecified` → écartée.
+- Livre foncier/portails : EPELFI et livre foncier Alsace-Moselle 200 (copies payantes), PERVAL/ADSN 200 (base payante), Strasbourg `total_count: 0`, DataGrandEst/Mayotte ouverts sans DVF, recherches data.gouv sans résultat, IGN WFS/cadastre sans mutation, INSEE 404 / 0.
+- **Code** (`src/layers/franceIgn/zoneFlux.js`) : `DVF_ABSENCE_SOURCES` nomme les 6 sources testées avec URL et réponse ; `blockage()` propage désormais `sourceUrl`, `explication` et `sourcesTestees` (avant perdus) ; les deux blocages DVF de simulation les portent. Les 14 cas restent bloqués nommément, sans chiffre inventé.
+
+### Tests et vérifications
+
+- `tests/atlas-etape31-dvf-boamp.test.mjs` : 3/3 (bbox départementale 52 couvre Saint-Dizier avec `bboxDepartementale: true`, repli chef-lieu sans centres et sans option, preuves DVF 57/URLA/Cerema/compilation).
+- Tests ciblés : `atlas-etape31-dvf-boamp`, `atlas-etape30-france-restes`, `atlas-simulations` : 12/12 ; `atlas-etape19-qualite` vérifie le snapshot 980/20.
+- `npm run lint` (0), `npm run lint:atlas` (0), `npm run check:boundaries` (0), `npm run build` (0, 244 assets / 13 848 sources), `node --test mcp/sextant-3d/*.test.mjs` (46/46), `node mcp/sextant-3d/apprentissages-index.mjs --check` (0).
+
 ## Ce qui reste pour les étapes suivantes
 
 - **Territoires étrangers — limites restantes (étape 24)** : après sources officielles dynamiques et bbox élargie, il reste **6 cas `source_bloquee`** sur 182 (5 `zone-flux:permis`, 1 `zone-flux:entreprises`, pays Australie 2, Canada 2, États-Unis 1, Pays-Bas 1) ; `points_insuffisants` est à 0 et les erreurs techniques à 0. Les substituts OSM (105 occurrences) sont des mesures réelles mais **ni actes de vente, ni parcelles légales, ni permis officiels** ; leur couverture dépend d'OSM local. La découverte officielle dépend des API des portails (CKAN/DCAT/ArcGIS/WFS) ; beaucoup ne fournissent pas de comptage spatial dans la bbox. Les sources publiques Overpass/Taginfo/Banque mondiale/Wikidata/data.europa restent soumises à variation de charge (cache, retry, seconde passe rapide, repli multi-endpoints et REST Countries).
-- **Sources amont France (étape 23)** : les blocages France passent de 594 à 88 cas sur 1000. Restent des plafonds techniques chiffrés (entreprises > 200 pages : 13 cas ; permis : 10 cas ; WFS routes > 50 000 objets : 3 cas), les indisponibilités amont de geo.api/BAN observées pendant le relevé (27 cas, 429/5xx/504), 2 géocodages de zone et 14 cas DVF 57/67/68 non publiés par la source officielle. Les budgets de pages/objets peuvent encore être ajustés selon les limites réelles du Worker.
+- **Sources amont France (étape 23)** : les blocages France passent de 594 à 88 cas sur 1000. Restent des plafonds techniques chiffrés (entreprises > 200 pages : 13 cas ; permis : 10 cas ; WFS routes > 50 000 objets : 3 cas), les indisponibilités amont de geo.api/BAN observées pendant le relevé (27 cas, 429/5xx/504), 2 géocodages de zone et 14 cas DVF 57/67/68/976 non publiés par la source officielle (source nommée, réponses et URL dans le blocage). Les budgets de pages/objets peuvent encore être ajustés selon les limites réelles du Worker.
 - **Seuils métier supplémentaires** : ajouter les correspondances dans `SEUIL_METRIQUES` et les extracteurs dans `EXTRACTEURS` si de nouvelles métriques sont mesurées (sinon elles restent déclarées non applicables, jamais inventées).
 - **Maillage plus fin** : la grille actuelle est une grille bbox (6×6, 8×8 pour IRIS/quartier) ; un découpage communal/IRIS officiel pourra réutiliser les mêmes primitives sans changer les recettes.
 - **Rendu globe enrichi** : étiquettes détaillées, clustering des mailles à faible zoom.
