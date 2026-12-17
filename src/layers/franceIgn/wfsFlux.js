@@ -2342,6 +2342,9 @@ export async function queryZoneDirect({
   });
 }
 
+/** Pages WFS lues par réponse en mode curseur (transport, pas un plafond de données). */
+export const WFS_RAW_SLICE_PAGES = 6;
+
 export async function queryZoneRaw({
   layerId = 'limitesEpci',
   title = null,
@@ -2352,6 +2355,8 @@ export async function queryZoneRaw({
   clock = () => Date.now(),
   pageSize = 5000,
   pageConcurrency = 6,
+  startIndex = 0,
+  slicePages = null,
 } = {}) {
   const zone = parseBbox(bbox);
   if (!zone) throw new WfsFluxError('bbox invalide', blockage('bbox invalide : quatre nombres [w,s,e,n] attendus', { layer: layerId || null }));
@@ -2409,6 +2414,36 @@ export async function queryZoneRaw({
   }
   const size = Math.max(1, Math.min(5000, Number(pageSize) || 5000));
   const pageCount = Math.max(0, Math.ceil(matched / size));
+  // Mode curseur : chaque réponse couvre au plus `slicePages` pages source
+  // (transport borné pour la limite de sous-requêtes Worker). Le client
+  // enchaîne `nextStartIndex` jusqu'à `done` : aucun plafond d'objets, de pages
+  // ni d'octets, pour n'importe quelle zone et n'importe quelle couche WFS.
+  const sliceLimit = Number.isFinite(Number(slicePages)) && Number(slicePages) > 0
+    ? Math.trunc(Number(slicePages))
+    : null;
+  const chunked = sliceLimit != null;
+  const requestedStart = Number(startIndex);
+  const chunkStart = chunked && Number.isFinite(requestedStart) && requestedStart > 0
+    ? Math.trunc(requestedStart)
+    : 0;
+  if (chunked && chunkStart % size !== 0) {
+    throw fail('Curseur WFS brut désaligné', {
+      request: hitsUrl.href,
+      responseStatus: lastStatus,
+      response: `startIndex=${chunkStart} · pageSize=${size}`,
+      objectsRead: 0,
+      matched,
+      pages: 0,
+      bytes: 0,
+      latencyMs: Math.max(0, Math.round(nowMs(clock) - startedAt)),
+    });
+  }
+  const firstPage = chunked ? Math.min(pageCount, Math.trunc(chunkStart / size)) : 0;
+  const lastPageExclusive = chunked ? Math.min(pageCount, firstPage + sliceLimit) : pageCount;
+  const chunkDone = !chunked || lastPageExclusive >= pageCount;
+  const chunkEnd = Math.min(matched, lastPageExclusive * size);
+  const chunkObjects = chunked ? Math.max(0, chunkEnd - chunkStart) : matched;
+  const nextStartIndex = chunkDone ? null : chunkEnd;
   const encoder = new TextEncoder();
   const head = {
     layer: service.key,
@@ -2429,21 +2464,35 @@ export async function queryZoneRaw({
     zone: { bbox: zone, zoom: safeZoom, key: cacheKey },
     streamed: true,
     rawRelay: true,
+    ...(chunked ? {
+      chunked: true,
+      startIndex: chunkStart,
+      pageSize: size,
+      totalPages: pageCount,
+    } : {}),
   };
   const headerChunk = `${JSON.stringify(head).slice(0, -1)},"features":[`;
   const buildFooter = () => {
     const at = nowMs(clock);
     const tail = {
       ok: true,
-      objects: matched,
-      objectsRead: matched,
-      placed: matched,
+      objects: chunkObjects,
+      objectsRead: chunkObjects,
+      placed: chunkObjects,
       unplaced: 0,
       matched,
       pages,
       bytes: totalBytes,
       latencyMs: Math.max(0, Math.round(nowMs(clock) - startedAt)),
       complete: true,
+      ...(chunked ? {
+        chunked: true,
+        startIndex: chunkStart,
+        nextStartIndex,
+        done: chunkDone,
+        pageSize: size,
+        totalPages: pageCount,
+      } : {}),
       cached: false,
       fetchedAtMs: at,
       fetchedAt: new Date(at).toISOString(),
@@ -2470,6 +2519,12 @@ export async function queryZoneRaw({
         pages,
         bytes: totalBytes,
         complete: false,
+        ...(chunked ? {
+          chunked: true,
+          startIndex: chunkStart,
+          nextStartIndex: null,
+          done: false,
+        } : {}),
         fetchedAt: new Date(at).toISOString(),
       };
       flushOut(controller);
@@ -2481,7 +2536,7 @@ export async function queryZoneRaw({
   };
   let started = false;
   let done = false;
-  let pageIndex = 0;
+  let pageIndex = firstPage;
   let reader = null;
   let prefixDone = false;
   let prefixBuf = new Uint8Array(0);
@@ -2577,10 +2632,10 @@ export async function queryZoneRaw({
   };
   const concurrency = Math.max(1, Math.min(8, Math.trunc(Number(pageConcurrency) || 6)));
   const prefetched = new Map();
-  let nextPageToFetch = 0;
+  let nextPageToFetch = firstPage;
   const schedulePageFetches = () => {
     if (done) return;
-    while (nextPageToFetch < pageCount && prefetched.size < concurrency) {
+    while (nextPageToFetch < lastPageExclusive && prefetched.size < concurrency) {
       const idx = nextPageToFetch++;
       const startIndex = idx * size;
       const count = Math.min(size, matched - startIndex);
@@ -2622,7 +2677,7 @@ export async function queryZoneRaw({
         }
         while (true) {
           if (!reader) {
-            if (pageIndex >= pageCount) {
+            if (pageIndex >= lastPageExclusive) {
               done = true;
               flushOut(controller);
               controller.enqueue(encoder.encode(buildFooter()));

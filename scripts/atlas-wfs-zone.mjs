@@ -21,6 +21,7 @@ import {
   queryZoneStream,
   queryZoneRaw,
   queryZoneDirect,
+  WFS_RAW_SLICE_PAGES,
 } from '../src/layers/franceIgn/wfsFlux.js';
 
 export const WFS_ZONE_ROUTE = '/api/atlas/wfs-zone';
@@ -93,6 +94,17 @@ export async function wfsZoneRoute(request, env, options = {}) {
   if (!Number.isFinite(zoom) || zoom <= 0) return json(400, { ok: false, error: 'zoom invalide' });
   const endpoint = allowedWfsEndpoint(url.searchParams.get('endpoint') || DEFAULT_WFS_ENDPOINT);
   if (!endpoint) return json(400, { ok: false, error: 'Endpoint WFS refusé' });
+  const startRaw = url.searchParams.get('startIndex');
+  let startIndex = null;
+  if (startRaw != null && startRaw !== '') {
+    if (!/^\d+$/.test(startRaw)) {
+      return json(400, { ok: false, error: 'startIndex invalide : entier positif ou nul attendu' });
+    }
+    startIndex = Number(startRaw);
+  }
+  const sliceOptions = startIndex != null
+    ? { startIndex, slicePages: options.slicePages ?? WFS_RAW_SLICE_PAGES }
+    : {};
 
   const baseFetch = options.fetchImpl || ((...args) => fetch(...args));
   const fetchImpl = options.fetchImpl ? baseFetch : async (...args) => {
@@ -143,6 +155,7 @@ export async function wfsZoneRoute(request, env, options = {}) {
         zoom,
         fetchImpl,
         clock,
+        ...sliceOptions,
       });
       return new Response(opened.stream, {
         status: 200,
@@ -169,6 +182,7 @@ export async function wfsZoneRoute(request, env, options = {}) {
         clock,
         pageSize: options.pageSize,
         pageConcurrency: options.pageConcurrency,
+        ...sliceOptions,
       });
       return new Response(opened.stream, {
         status: 200,

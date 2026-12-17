@@ -256,42 +256,114 @@
     if (!def) throw new Error(`Couche flux inconnue : ${id}`);
     const bbox = options.bbox || viewBBox(cam);
     const zoom = Number(cam?.zoom || 1);
-    const url = `/api/atlas/wfs-zone?layer=${encodeURIComponent(def.key)}&bbox=${bbox.map((n) => Number(n).toFixed(5)).join(',')}&zoom=${Number(zoom.toFixed(2))}`;
-    let response = null;
-    let payload = null;
-    try {
-      response = await fetch(url, {
-        headers: { Accept: 'application/json' },
-        cache: 'no-store',
-        signal: options.signal,
-      });
-      payload = await response.json().catch(() => null);
-    } catch {
-      response = null;
-      payload = null;
-    }
-    if (!response?.ok || !payload || payload.ok === false) {
-      const blocked = payload?.blocked || {
-        reason: payload?.error || `HTTP ${response?.status || 'réseau'}`,
-        request: url,
-        responseStatus: response?.status ?? null,
-        response: null,
-        objectsRead: 0,
-        matched: null,
-        pages: 0,
-        bytes: 0,
-        latencyMs: 0,
-      };
-      if (payload?.fallbackLayer || def.fallback) {
-        const fallback = await readFallback(def, bbox, options);
-        if (fallback) return fallback;
-      }
+    const baseUrl = `/api/atlas/wfs-zone?layer=${encodeURIComponent(def.key)}&bbox=${bbox.map((n) => Number(n).toFixed(5)).join(',')}&zoom=${Number(zoom.toFixed(2))}`;
+    const raiseBlocked = (blocked) => {
       const error = new Error(
         `Flux WFS bloqué : ${blocked.reason} · objets lus ${blocked.objectsRead ?? 0}${blocked.matched != null ? `/${blocked.matched}` : ''} · ${blocked.bytes ?? 0} o · ${blocked.latencyMs ?? 0} ms`,
       );
       error.blocked = blocked;
-      throw error;
+      return error;
+    };
+    // Curseur : le serveur renvoie une tranche de la zone (startIndex,
+    // nextStartIndex, done). On enchaîne jusqu'à `done` et on assemble tout :
+    // aucun plafond d'objets, de pages ni d'octets, pour toute couche WFS.
+    let firstPayload = null;
+    let response = null;
+    const features = [];
+    let pages = 0;
+    let bytes = 0;
+    let latencyMs = 0;
+    let chunks = 0;
+    let cursor = 0;
+    let lastUrl = baseUrl;
+    for (;;) {
+      const url = `${baseUrl}&startIndex=${encodeURIComponent(cursor)}`;
+      lastUrl = url;
+      response = null;
+      let payload = null;
+      try {
+        response = await fetch(url, {
+          headers: { Accept: 'application/json' },
+          cache: 'no-store',
+          signal: options.signal,
+        });
+        payload = await response.json().catch(() => null);
+      } catch {
+        response = null;
+        payload = null;
+      }
+      if (!response?.ok || !payload || payload.ok === false) {
+        const blocked = payload?.blocked || {
+          reason: payload?.error || `HTTP ${response?.status || 'réseau'}`,
+          request: url,
+          responseStatus: response?.status ?? null,
+          response: null,
+          objectsRead: features.length,
+          matched: firstPayload?.matched ?? null,
+          pages,
+          bytes,
+          latencyMs,
+        };
+        if (payload?.fallbackLayer || def.fallback) {
+          const fallback = await readFallback(def, bbox, options);
+          if (fallback) return fallback;
+        }
+        throw raiseBlocked(blocked);
+      }
+      if (!firstPayload) firstPayload = payload;
+      const chunk = Array.isArray(payload.features) ? payload.features : [];
+      for (const feature of chunk) features.push(feature);
+      pages += Number(payload.pages || 0);
+      bytes += Number(payload.bytes || 0);
+      latencyMs += Number(payload.latencyMs || 0);
+      chunks += 1;
+      const next = payload.nextStartIndex;
+      const done = payload.done === true || next == null;
+      if (done) break;
+      if (!(Number(next) > cursor)) {
+        throw raiseBlocked({
+          reason: 'Curseur WFS non progressif',
+          request: url,
+          responseStatus: response?.status ?? null,
+          response: `startIndex=${cursor} · nextStartIndex=${next}`,
+          objectsRead: features.length,
+          matched: firstPayload.matched ?? null,
+          pages,
+          bytes,
+          latencyMs,
+        });
+      }
+      cursor = Number(next);
     }
+    const matched = firstPayload.matched != null && Number.isFinite(Number(firstPayload.matched))
+      ? Number(firstPayload.matched)
+      : null;
+    if (firstPayload.rawRelay === true && matched != null && features.length !== matched) {
+      throw raiseBlocked({
+        reason: 'Pagination WFS incomplète : nombre d’objets reçus différent du nombre annoncé',
+        request: lastUrl,
+        responseStatus: response?.status ?? null,
+        response: `features=${features.length} · matched=${matched}`,
+        objectsRead: features.length,
+        matched,
+        pages,
+        bytes,
+        latencyMs,
+      });
+    }
+    const payload = {
+      ...firstPayload,
+      features,
+      objects: features.length,
+      objectsRead: features.length,
+      placed: features.length,
+      unplaced: 0,
+      pages,
+      bytes,
+      latencyMs,
+      ...(firstPayload.chunked ? { chunks, nextStartIndex: null, done: true } : {}),
+      ...(firstPayload.rawRelay === true && matched != null ? { complete: true } : {}),
+    };
     const kind = (payload.geometryKind === 'surface' && !payload.asLines) ? 'polygons' : 'lines';
     return {
       kind,
