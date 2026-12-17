@@ -1054,9 +1054,32 @@ Aucune source officielle ouverte ne donne de ventes localisables pour la Moselle
 - `tests/atlas-etape33-simulation-wfs-curseur.test.mjs` : 3/3 ; `tests/atlas-etape32-wfs-curseur.test.mjs` : 3/3 ; `tests/atlas-etape30-france-restes.test.mjs` + `tests/atlas-simulations.test.mjs` : 9/9 ; `tests/atlas-simulations-engine.test.mjs` : 5/5 → **20/20** sur le lot ciblé.
 - `npm run lint` (0), `npm run lint:atlas` (0, 21 scripts), `npm run check:boundaries` (0), `npm run build` (0, 244 assets / 13 848 sources), `node --test mcp/sextant-3d/*.test.mjs` (46/46), `node mcp/sextant-3d/apprentissages-index.mjs --check` (0).
 
+## Étape 35 — la simulation Worker passe par une tranche par invocation
+
+### Ce qui a changé
+
+- **Mode tranche sans état serveur** : `/api/atlas/simulation` accepte `wfsOnly=1` (ou `wfsStartIndex`) et renvoie une seule tranche WFS avec son état : `ok`, `wfsOnly`, `statut:'tranche'`, `wfsLayer`, `wfsLayers`, `startIndex`, `nextStartIndex`, `done`, `matched`, `objects`, `pages`, `bytes`, `latencyMs`, `chunked`, `complete` et `features`. `wfsLayer` est optionnel quand le type n'a qu'une couche WFS brute (cas `roads`), sinon il est requis ; `wfsStartIndex` doit être un entier ≥ 0.
+- **Enchaînement Worker** : en runtime Worker, la simulation parente demande chaque tranche à `/api/atlas/simulation?...&wfsOnly=1` par un sous-appel HTTP vers elle-même. Chaque tranche est donc une **invocation Worker séparée** avec son propre quota de 50 sous-requêtes ; le parent boucle `nextStartIndex` jusqu'à `done`, assemble les features et finalise le calcul dans le moteur partagé. Aucun état serveur, aucun hardcode de couche ou de zone, aucun plafond de données.
+- **Node et compatibilité** : l'appel direct Node reste complet et inchangé (`chargerWfsZoneComplet` enchaîne les tranches dans le même processus) ; la route sans `wfsOnly`/`wfsStartIndex` garde son comportement. Blocages nommés et chiffrés : tranche en échec (`Tranche WFS N en échec : …`), curseur non progressif, `matched` incohérent entre tranches, total `features.length !== matched` (`Pagination WFS incomplète`).
+- **Routeur et front** : aucune modification de `scripts/site-worker.mjs`, `public/atlas/`, `site-deploy.json` ni `src/services/aiProviders.js` ; seuls `scripts/atlas-simulation.mjs`, les tests et les docs changent.
+
+### Test de coupure
+
+`tests/atlas-etape35-simulation-worker-tranches.test.mjs` : 12 objets simulés, `pageSize=2`, `slicePages=2`, quota de 6 sous-requêtes par invocation. En un seul appel, la 2e tranche coupe après le quota (`Tranche WFS 2 en échec`). En chaînant 3 invocations `wfsOnly` (5 sous-requêtes chacune), les 12 features sont assemblées (6 pages, 3 tranches, `done:true`) avec des compteurs `matched`, `objects`, `objectsRead`, `pages`, `bytes`, `chunks`, `done`, `nextStartIndex` et un ordre de features identiques au mode direct sans quota.
+
+### Preuves Node
+
+- **Landes `ATL-02352`** : HTTP 200, `statut: resultat`, score 52,8, 0 blocage ; `wfs:roads` `objets:145 923 = objetsLus:145 923`, `pages:30`, `bytes:124 261 010`, 5 requêtes `hits` (5 tranches), 30 pages `GetFeature`, durée 52,4 s ; `numberMatched` WFS indépendant = 145 923.
+- **Oise `ATL-08682`** : HTTP 200, `statut: resultat`, score 31,2, 0 blocage ; `wfs:roads` `objets:180 005 = objetsLus:180 005`, `pages:37`, `bytes:138 716 063`, 7 requêtes `hits` (7 tranches), durée 53,5 s.
+
+### Tests et vérifications
+
+- Tests ciblés (`etape35`, `etape33`, `etape32`, `etape30`, `simulations`) : **18/18** ; avec `atlas-simulations-engine` : **23/23**.
+- `npm run lint` (0), `npm run lint:atlas` (0, 21 scripts), `npm run check:boundaries` (0), `npm run build` (0, 244 assets / 13 848 sources), `node --test mcp/sextant-3d/*.test.mjs` (46/46), `node mcp/sextant-3d/apprentissages-index.mjs --check` (0).
+
 ## Ce qui reste pour les étapes suivantes
 
-- **Worker — quota de sous-requêtes** : la simulation consomme désormais le transport par tranches et la preuve Node est complète ; dans une même invocation Worker, le quota plateforme de 50 sous-requêtes reste une limite si toutes les tranches y sont appelées. Une invocation par tranche (ou une sortie de calcul dédiée) reste à valider en ligne.
+- **Worker — validation en ligne** : le code fait une invocation par tranche en runtime Worker, mais aucun déploiement n'a été fait ici ; il reste à publier le commit et à mesurer en production le comportement du sous-appel à soi-même (`/api/atlas/simulation?...&wfsOnly=1`), le quota de sous-requêtes du parent, la mémoire et le CPU sur Landes/Oise.
 
 - **Territoires étrangers — limites restantes (étape 24)** : après sources officielles dynamiques et bbox élargie, il reste **6 cas `source_bloquee`** sur 182 (5 `zone-flux:permis`, 1 `zone-flux:entreprises`, pays Australie 2, Canada 2, États-Unis 1, Pays-Bas 1) ; `points_insuffisants` est à 0 et les erreurs techniques à 0. Les substituts OSM (105 occurrences) sont des mesures réelles mais **ni actes de vente, ni parcelles légales, ni permis officiels** ; leur couverture dépend d'OSM local. La découverte officielle dépend des API des portails (CKAN/DCAT/ArcGIS/WFS) ; beaucoup ne fournissent pas de comptage spatial dans la bbox. Les sources publiques Overpass/Taginfo/Banque mondiale/Wikidata/data.europa restent soumises à variation de charge (cache, retry, seconde passe rapide, repli multi-endpoints et REST Countries).
 - **Sources amont France (étape 23)** : les blocages France passent de 594 à 88 cas sur 1000. Restent des plafonds techniques chiffrés (entreprises > 200 pages : 13 cas ; permis : 10 cas ; WFS routes : plus de plafond applicatif depuis l'étape 30, simulation par tranches depuis l'étape 33), les indisponibilités amont de geo.api/BAN observées pendant le relevé (27 cas, 429/5xx/504), 2 géocodages de zone et 14 cas DVF 57/67/68/976 non publiés par la source officielle (source nommée, réponses et URL dans le blocage). Les budgets de pages/objets peuvent encore être ajustés selon les limites réelles du Worker.

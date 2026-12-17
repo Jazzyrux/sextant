@@ -339,3 +339,70 @@ chaque tranche reste sous le quota et la carte dessine 100 % des routes.
   `tests/atlas-etape30-france-restes.test.mjs` + `tests/atlas-simulations.test.mjs`
   verts (15/15 sur le lot ciblé).
 
+## Étape 35 — simulation Worker : une tranche WFS par invocation
+
+### Mode reprenable sans état serveur
+
+- **Route** (`/api/atlas/simulation`) : un mode tranche est activé par `wfsOnly=1`
+  (ou par la présence de `wfsStartIndex`). Paramètres : `cas` ou `type`, `bbox`
+  (ou `zone`), `wfsLayer` (optionnel si le type n’a qu’une couche WFS brute),
+  `wfsStartIndex` (entier ≥ 0, défaut 0). La réponse HTTP 200 porte
+  `ok:true`, `wfsOnly:true`, `statut:'tranche'`, `wfsLayer`, `wfsLayers`,
+  `startIndex`, `nextStartIndex`, `done`, `matched`, `objects`, `pages`,
+  `bytes`, `latencyMs`, `chunked`, `complete` et les `features` de la seule
+  tranche. Une tranche en échec renvoie 503 avec `statut:'bloque'`, `blocked`
+  et un blocage numéroté `source_bloquee` `wfs-zone:<couche>` ; un index
+  invalide, une couche inconnue ou une bbox absente renvoient 400 nommé.
+- **Worker de production** : en runtime Worker (`WebSocketPair` ou
+  `navigator.userAgent` Cloudflare), la simulation parente appelle chaque
+  tranche par un sous-appel HTTP vers elle-même (`/api/atlas/simulation`
+  `wfsOnly=1`). Chaque tranche s’exécute donc dans une invocation Worker
+  séparée, avec son propre quota de 50 sous-requêtes ; le parent boucle
+  `nextStartIndex` jusqu’à `done`, assemble les features et finalise le calcul
+  avec le moteur partagé. Aucun état n’est conservé côté serveur, aucune couche
+  ni zone n’est codée en dur, et aucun plafond de données n’est ajouté.
+- **Node** : le chemin direct reste complet et inchangé ; `chargerWfsZoneComplet`
+  enchaîne les tranches dans le même processus (mêmes compteurs, aucun appel
+  HTTP à soi-même). La route sans `wfsOnly`/`wfsStartIndex` garde son
+  comportement précédent.
+- **Contrôles** : tranche en échec → `Tranche WFS N en échec : …` avec
+  compteurs cumulés ; curseur non progressif → `Curseur WFS non progressif :
+  nextStartIndex ne progresse pas` ; `matched` incohérent → `Pagination WFS
+  incohérente` ; total incomplet → `Pagination WFS incomplète` (`features=… ·
+  matched=…`).
+
+### Test de coupure après N sous-requêtes
+
+`tests/atlas-etape35-simulation-worker-tranches.test.mjs` simule 12 objets,
+`pageSize=2`, `slicePages=2` et un quota de **6 sous-requêtes par invocation** :
+
+- en un seul appel, la 2e tranche coupe (`Tranche WFS 2 en échec`) après le quota ;
+- en chaînant 3 invocations `wfsOnly` (5 sous-requêtes chacune, sous le quota),
+  l’assemblage donne 12/12 features, 6 pages, 3 tranches, `done:true` ;
+- les compteurs `matched`, `objects`, `objectsRead`, `pages`, `bytes`, `chunks`,
+  `done`, `nextStartIndex` et l’ordre des features sont **identiques au mode
+  direct** sans quota.
+
+### Preuve Node — Landes `ATL-02352` (17 décembre 2026)
+
+- `GET /api/atlas/simulation?cas=ATL-02352` : **HTTP 200**, `ok:true`,
+  `statut: resultat`, score **52,8**, **0 blocage** ; `wfs:roads` :
+  `objets:145 923`, `objetsLus:145 923`, `pages:30`, `bytes:124 261 010`,
+  `fallback:false` ; 5 requêtes `hits` (5 tranches), 30 pages `GetFeature`,
+  durée murale 52,4 s.
+- Comptage WFS indépendant `resultType=hits` : `numberMatched=145 923` ;
+  `features.length === matched` vérifié.
+- Autre cas routes, Oise `ATL-08682` : **HTTP 200, `statut: resultat`**, score 31,2,
+  0 blocage ; `wfs:roads` `objets:180 005`, `objetsLus:180 005`, `pages:37`,
+  `bytes:138 716 063`, 7 tranches, durée murale 53,5 s.
+- Aucune modification de `public/atlas/`, `site-deploy.json`,
+  `src/services/aiProviders.js` ni du routeur `scripts/site-worker.mjs`.
+
+### Tests
+
+- `tests/atlas-etape35-simulation-worker-tranches.test.mjs` : 3/3 (mode
+  `wfsOnly`, coupure + enchaînement égal au direct, curseur non progressif).
+- `tests/atlas-etape33-simulation-wfs-curseur.test.mjs` : 3/3 ;
+  `tests/atlas-etape32-wfs-curseur.test.mjs` : 3/3 ; `tests/atlas-etape30-france-restes.test.mjs`
+  + `tests/atlas-simulations.test.mjs` : 9/9 → **18/18** sur le lot ciblé.
+

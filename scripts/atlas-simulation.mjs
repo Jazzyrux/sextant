@@ -66,6 +66,56 @@ function blockedDetails(body, fallbackReason) {
   };
 }
 
+function estRuntimeWorker() {
+  return typeof WebSocketPair !== 'undefined'
+    || (typeof navigator !== 'undefined' && /Cloudflare-Workers/i.test(navigator.userAgent || ''));
+}
+
+/**
+ * En invocation Worker, chaque tranche est demandée à la route simulation
+ * elle-même (donc une invocation Worker séparée, avec son propre quota de
+ * sous-requêtes) ; aucune donnée n’est conservée côté serveur. En Node ou en
+ * test, l’appel direct enchaîne les tranches dans le même processus.
+ */
+function creerTransportTranchesWfsWorker({ request, type }) {
+  return async (params) => {
+    const chunkUrl = new URL(SIMULATION_ROUTE, request.url);
+    chunkUrl.searchParams.set('type', type);
+    chunkUrl.searchParams.set('wfsOnly', '1');
+    chunkUrl.searchParams.set('wfsLayer', params.layer);
+    if (params.bbox) chunkUrl.searchParams.set('bbox', params.bbox);
+    chunkUrl.searchParams.set('wfsStartIndex', String(params.startIndex ?? 0));
+    try {
+      const response = await fetch(chunkUrl.href, {
+        headers: { Accept: 'application/json' },
+        cache: 'no-store',
+      });
+      const body = await response.json().catch(() => null);
+      return { status: response.status, body };
+    } catch (error) {
+      const reason = String(error?.message || error).slice(0, 200);
+      return {
+        status: 503,
+        body: {
+          ok: false,
+          error: reason,
+          blocked: {
+            reason,
+            request: chunkUrl.href,
+            responseStatus: null,
+            response: reason,
+            objectsRead: 0,
+            matched: null,
+            pages: 0,
+            bytes: 0,
+            latencyMs: 0,
+          },
+        },
+      };
+    }
+  };
+}
+
 /**
  * Lit une couche WFS via le transport par tranches de /api/atlas/wfs-zone
  * (curseur startIndex → nextStartIndex/done) et assemble toutes les features.
@@ -73,9 +123,12 @@ function blockedDetails(body, fallbackReason) {
  * comportement d’appel unique ; une tranche en échec ou incomplète produit un
  * blocage nommé et chiffré.
  */
-export async function chargerWfsZoneComplet({ layer, bbox, env, options = {} }) {
+export async function chargerWfsZoneComplet({ layer, bbox, env, options = {}, chargerTranche = null }) {
   const features = [];
   const paramsBase = { layer, bbox: bbox ? bbox.join(',') : '', zoom: 500 };
+  const lireTranche = typeof chargerTranche === 'function'
+    ? chargerTranche
+    : (params) => callAtlasRoute(wfsZoneRoute, WFS_ZONE_ROUTE, params, env, options);
   let firstBody = null;
   let cursor = 0;
   let chunks = 0;
@@ -85,8 +138,8 @@ export async function chargerWfsZoneComplet({ layer, bbox, env, options = {} }) 
   let matched = null;
   let lastRequest = null;
   for (;;) {
-    const result = await callAtlasRoute(wfsZoneRoute, WFS_ZONE_ROUTE, { ...paramsBase, startIndex: cursor }, env, options);
-    const payload = result.body;
+    const result = await lireTranche({ ...paramsBase, startIndex: cursor });
+    const payload = result?.body;
     if (result.status >= 400 || !payload || payload.ok === false) {
       if (chunks === 0) return result;
       const blocked = blockedDetails(payload, `Couche WFS ${layer} indisponible`);
@@ -766,6 +819,23 @@ export async function simulationRoute(request, env, options = {}) {
   const parms = { zone, niveau, critere_score: critereScore, seuils, filtres, rendu: renduRaw };
   const exportsUrls = exportUrls(url);
 
+  const wfsOnlyParam = String(url.searchParams.get('wfsOnly') || '').toLowerCase();
+  const wfsStartRaw = url.searchParams.get('wfsStartIndex');
+  const modeTrancheWfs = ['1', 'true', 'oui'].includes(wfsOnlyParam)
+    || (wfsStartRaw != null && wfsStartRaw !== '');
+  if (modeTrancheWfs && wfsStartRaw != null && wfsStartRaw !== '' && !/^\d+$/.test(String(wfsStartRaw))) {
+    return json(400, {
+      ok: false,
+      wfsOnly: true,
+      error: 'wfsStartIndex invalide : entier positif ou nul attendu',
+      blocked: {
+        code: 'wfs_start_index_invalide',
+        source: 'simulation:wfs',
+        raison: 'wfsStartIndex invalide : entier positif ou nul attendu',
+        chiffres: { wfsStartIndex: String(wfsStartRaw).slice(0, 40) },
+      },
+    });
+  }
   const bboxRaw = url.searchParams.get('bbox');
   const scopeCas = caseData ? territoireScope(caseData) : null;
   const estEtranger = scopeCas?.scope === 'etranger'
@@ -807,6 +877,138 @@ export async function simulationRoute(request, env, options = {}) {
     monde = Boolean(resolved.monde);
   }
 
+  if (modeTrancheWfs) {
+    const wfsLayers = Array.isArray(recipe.wfs) ? recipe.wfs.filter(Boolean) : [];
+    if (!wfsLayers.length) {
+      return json(400, {
+        ok: false,
+        wfsOnly: true,
+        error: `Le type ${type} n’a aucune couche WFS brute`,
+        blocked: {
+          code: 'wfs_absent',
+          source: 'simulation:wfs',
+          raison: `Le type ${type} n’a aucune couche WFS brute.`,
+          chiffres: { couchesWfs: 0, wfsLayers: [] },
+        },
+      });
+    }
+    const wfsLayerParam = String(url.searchParams.get('wfsLayer') || '').trim();
+    if (wfsLayerParam && !wfsLayers.includes(wfsLayerParam)) {
+      return json(400, {
+        ok: false,
+        wfsOnly: true,
+        error: `Couche WFS inconnue pour ce type : ${wfsLayerParam}`,
+        blocked: {
+          code: 'wfs_layer_inconnue',
+          source: 'simulation:wfs',
+          raison: `Couche WFS attendue parmi : ${wfsLayers.join(', ')}.`,
+          chiffres: { couchesWfs: wfsLayers.length, wfsLayers },
+        },
+      });
+    }
+    if (!wfsLayerParam && wfsLayers.length > 1) {
+      return json(400, {
+        ok: false,
+        wfsOnly: true,
+        error: 'wfsLayer requis pour choisir la couche WFS',
+        blocked: {
+          code: 'wfs_layer_manquante',
+          source: 'simulation:wfs',
+          raison: `Plusieurs couches WFS existent pour ce type : ${wfsLayers.join(', ')}.`,
+          chiffres: { couchesWfs: wfsLayers.length, wfsLayers },
+        },
+      });
+    }
+    const wfsLayer = wfsLayerParam || wfsLayers[0];
+    if (!bbox || bbox.length !== 4) {
+      return json(400, {
+        ok: false,
+        wfsOnly: true,
+        error: 'bbox requise pour une tranche WFS',
+        blocked: {
+          code: 'bbox_manquante',
+          source: 'simulation:wfs',
+          raison: 'Une tranche WFS exige une bbox valide (w,s,e,n).',
+          chiffres: { wfsLayer, wfsLayers },
+        },
+      });
+    }
+    const startIndex = Number(wfsStartRaw != null && wfsStartRaw !== '' ? wfsStartRaw : 0);
+    const result = await callAtlasRoute(wfsZoneRoute, WFS_ZONE_ROUTE, {
+      layer: wfsLayer,
+      bbox: bbox.join(','),
+      zoom: 500,
+      startIndex,
+    }, env, options);
+    if (result.status >= 400 || !result.body || result.body.ok === false) {
+      const blocked = blockedDetails(result.body, `Tranche WFS ${wfsLayer} indisponible`);
+      return json(503, {
+        ok: false,
+        wfsOnly: true,
+        statut: 'bloque',
+        cas,
+        type,
+        wfsLayer,
+        wfsLayers,
+        bbox,
+        wfsStartIndex: startIndex,
+        startIndex,
+        nextStartIndex: null,
+        done: false,
+        matched: blocked.matched,
+        pages: blocked.pages,
+        bytes: blocked.bytes,
+        latencyMs: blocked.latencyMs,
+        blocked,
+        blocages: [{
+          rang: 1,
+          code: 'source_bloquee',
+          source: `wfs-zone:${wfsLayer}`,
+          raison: blocked.reason,
+          chiffres: {
+            sourcesDemandees: 1,
+            sourcesDisponibles: 0,
+            sourcesManquantes: 1,
+            objetsLus: blocked.objectsRead,
+            matched: blocked.matched,
+            pages: blocked.pages,
+            bytes: blocked.bytes,
+            latencyMs: blocked.latencyMs,
+            responseStatus: blocked.responseStatus,
+          },
+        }],
+      });
+    }
+    const body = result.body;
+    const features = Array.isArray(body.features) ? body.features : [];
+    return json(200, {
+      ...body,
+      ok: true,
+      wfsOnly: true,
+      statut: 'tranche',
+      cas,
+      type,
+      wfsLayer,
+      wfsLayers,
+      bbox,
+      wfsStartIndex: startIndex,
+      startIndex: body.startIndex ?? startIndex,
+      nextStartIndex: body.nextStartIndex ?? null,
+      done: body.chunked === true ? body.done === true : true,
+      matched: body.matched ?? null,
+      pages: Number(body.pages || 0),
+      bytes: Number(body.bytes || 0),
+      latencyMs: Number(body.latencyMs || 0),
+      objects: Number(body.objects ?? features.length),
+      features,
+    });
+  }
+
+  const transportTrancheWfs = !monde
+    ? (typeof options.chargerTrancheWfs === 'function'
+      ? options.chargerTrancheWfs
+      : (estRuntimeWorker() ? creerTransportTranchesWfsWorker({ request, type }) : null))
+    : null;
   const couches = {};
   const wfs = {};
   const zones = {};
@@ -856,7 +1058,7 @@ export async function simulationRoute(request, env, options = {}) {
         }
       }),
       ...(recipe.wfs || []).map(async (layer) => {
-        const result = await chargerWfsZoneComplet({ layer, bbox, env, options });
+        const result = await chargerWfsZoneComplet({ layer, bbox, env, options, chargerTranche: transportTrancheWfs });
         if (result.status >= 400 || !result.body || result.body.ok === false) {
           wfs[layer] = { ok: false, features: [], meta: null, blocked: blockedDetails(result.body, `Couche WFS ${layer} indisponible`) };
         } else {
