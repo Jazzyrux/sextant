@@ -1031,10 +1031,35 @@ Aucune source officielle ouverte ne donne de ventes localisables pour la Moselle
 - Tests ciblés : `atlas-etape31-dvf-boamp`, `atlas-etape30-france-restes`, `atlas-simulations` : 12/12 ; `atlas-etape19-qualite` vérifie le snapshot 980/20.
 - `npm run lint` (0), `npm run lint:atlas` (0), `npm run check:boundaries` (0), `npm run build` (0, 244 assets / 13 848 sources), `node --test mcp/sextant-3d/*.test.mjs` (46/46), `node mcp/sextant-3d/apprentissages-index.mjs --check` (0).
 
+## Étape 33 — la simulation serveur consomme le curseur WFS
+
+### Ce qui a changé
+
+- **Transport par tranches dans la simulation** : `scripts/atlas-simulation.mjs` remplace l'appel WFS unique par `chargerWfsZoneComplet`. Le chargeur appelle `/api/atlas/wfs-zone` avec `startIndex=0`, enchaîne `nextStartIndex` jusqu'à `done`, concatène les `features` et additionne `pages`, `bytes`, `latencyMs` et `chunks`. Une seule logique est partagée par Node et le Worker ; la route sans `startIndex` garde son comportement d'appel unique et les couches non brutes (flux `stream`/`direct`) restent en un appel.
+- **Contrôles nommés** : une tranche en erreur donne `Tranche WFS N en échec : …` avec compteurs cumulés ; un `nextStartIndex` non progressif donne `Curseur WFS non progressif` ; un `matched` incohérent entre tranches donne `Pagination WFS incohérente` ; un total `features.length !== matched` donne `Pagination WFS incomplète : nombre d’objets reçus différent du nombre annoncé` (`features=… · matched=…`).
+- **Code et test** : `scripts/atlas-simulation.mjs` ; `tests/atlas-etape33-simulation-wfs-curseur.test.mjs` (3 cas : assemblage de tranches, échec de tranche, tranche manquante).
+
+### Preuve Node — Landes `ATL-02352`
+
+- `GET /api/atlas/simulation?cas=ATL-02352` en Node : **HTTP 200, `ok:true`, `statut: resultat`, score 52,8, 0 blocage**. Source `wfs:roads` : `ok:true`, `objets:145 923`, `objetsLus:145 923`, `pages:30`, `bytes:124 261 010`, `fallback:false`.
+- Comptage WFS indépendant (`resultType=hits`, bbox Landes) : `numberMatched=145 923` ; `features.length === matched` est vérifié par la simulation.
+- Traces réseau : **5 requêtes `hits`** (5 tranches), 30 pages `GetFeature`, durée murale 38,9 s ; mêmes 145 923 objets et 124 261 010 octets qu'à l'étape 30.
+
+### Contrôle France (non-régression)
+
+`node scripts/run-atlas-simulation-qualite.mjs --sample=100 --seed=20261217 --scope=metropole` : **34 cas, 31 réels (91,2 %), 3 bloqués, 0 erreur** ; les 3 blocages sont `zone-flux:entreprises` (source amont momentanément indisponible), aucun blocage WFS et aucune erreur. Le chemin France hors WFS n'est pas modifié.
+
+### Tests et vérifications
+
+- `tests/atlas-etape33-simulation-wfs-curseur.test.mjs` : 3/3 ; `tests/atlas-etape32-wfs-curseur.test.mjs` : 3/3 ; `tests/atlas-etape30-france-restes.test.mjs` + `tests/atlas-simulations.test.mjs` : 9/9 ; `tests/atlas-simulations-engine.test.mjs` : 5/5 → **20/20** sur le lot ciblé.
+- `npm run lint` (0), `npm run lint:atlas` (0, 21 scripts), `npm run check:boundaries` (0), `npm run build` (0, 244 assets / 13 848 sources), `node --test mcp/sextant-3d/*.test.mjs` (46/46), `node mcp/sextant-3d/apprentissages-index.mjs --check` (0).
+
 ## Ce qui reste pour les étapes suivantes
 
+- **Worker — quota de sous-requêtes** : la simulation consomme désormais le transport par tranches et la preuve Node est complète ; dans une même invocation Worker, le quota plateforme de 50 sous-requêtes reste une limite si toutes les tranches y sont appelées. Une invocation par tranche (ou une sortie de calcul dédiée) reste à valider en ligne.
+
 - **Territoires étrangers — limites restantes (étape 24)** : après sources officielles dynamiques et bbox élargie, il reste **6 cas `source_bloquee`** sur 182 (5 `zone-flux:permis`, 1 `zone-flux:entreprises`, pays Australie 2, Canada 2, États-Unis 1, Pays-Bas 1) ; `points_insuffisants` est à 0 et les erreurs techniques à 0. Les substituts OSM (105 occurrences) sont des mesures réelles mais **ni actes de vente, ni parcelles légales, ni permis officiels** ; leur couverture dépend d'OSM local. La découverte officielle dépend des API des portails (CKAN/DCAT/ArcGIS/WFS) ; beaucoup ne fournissent pas de comptage spatial dans la bbox. Les sources publiques Overpass/Taginfo/Banque mondiale/Wikidata/data.europa restent soumises à variation de charge (cache, retry, seconde passe rapide, repli multi-endpoints et REST Countries).
-- **Sources amont France (étape 23)** : les blocages France passent de 594 à 88 cas sur 1000. Restent des plafonds techniques chiffrés (entreprises > 200 pages : 13 cas ; permis : 10 cas ; WFS routes > 50 000 objets : 3 cas), les indisponibilités amont de geo.api/BAN observées pendant le relevé (27 cas, 429/5xx/504), 2 géocodages de zone et 14 cas DVF 57/67/68/976 non publiés par la source officielle (source nommée, réponses et URL dans le blocage). Les budgets de pages/objets peuvent encore être ajustés selon les limites réelles du Worker.
+- **Sources amont France (étape 23)** : les blocages France passent de 594 à 88 cas sur 1000. Restent des plafonds techniques chiffrés (entreprises > 200 pages : 13 cas ; permis : 10 cas ; WFS routes : plus de plafond applicatif depuis l'étape 30, simulation par tranches depuis l'étape 33), les indisponibilités amont de geo.api/BAN observées pendant le relevé (27 cas, 429/5xx/504), 2 géocodages de zone et 14 cas DVF 57/67/68/976 non publiés par la source officielle (source nommée, réponses et URL dans le blocage). Les budgets de pages/objets peuvent encore être ajustés selon les limites réelles du Worker.
 - **Seuils métier supplémentaires** : ajouter les correspondances dans `SEUIL_METRIQUES` et les extracteurs dans `EXTRACTEURS` si de nouvelles métriques sont mesurées (sinon elles restent déclarées non applicables, jamais inventées).
 - **Maillage plus fin** : la grille actuelle est une grille bbox (6×6, 8×8 pour IRIS/quartier) ; un découpage communal/IRIS officiel pourra réutiliser les mêmes primitives sans changer les recettes.
 - **Rendu globe enrichi** : étiquettes détaillées, clustering des mailles à faible zoom.

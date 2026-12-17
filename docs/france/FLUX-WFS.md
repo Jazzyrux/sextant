@@ -296,3 +296,46 @@ au relevé Node de l’étape 30. Le plafond de sous-requêtes par invocation re
 une limite de la plateforme Worker, mais il n’arrête plus le téléchargement :
 chaque tranche reste sous le quota et la carte dessine 100 % des routes.
 
+## Étape 33 — la simulation serveur consomme le curseur WFS
+
+### Ce qui a changé
+
+- **Une seule logique de transport** : `scripts/atlas-simulation.mjs` utilise
+  désormais `chargerWfsZoneComplet` pour toute couche WFS. Ce chargeur appelle
+  `/api/atlas/wfs-zone` avec `startIndex=0`, puis enchaîne `nextStartIndex`
+  jusqu’à `done` ; il concatène les `features` et additionne `pages`, `bytes`,
+  `latencyMs` et `chunks`. Le chemin Node et le chemin Worker partagent ce même
+  code ; la route garde son comportement d’appel unique quand `startIndex` est
+  absent, et les couches non brutes (un seul appel) ne changent pas.
+- **Contrôles nommés** : une tranche en erreur (statut HTTP ou `ok:false`) donne
+  `Tranche WFS N en échec : …` avec les compteurs cumulés (`objectsRead`,
+  `matched`, `pages`, `bytes`, `latencyMs`, `responseStatus`) ; un curseur non
+  progressif, un `matched` incohérent entre tranches ou un total
+  `features.length !== matched` donnent respectivement `Curseur WFS non
+  progressif`, `Pagination WFS incohérente` et `Pagination WFS incomplète :
+  nombre d’objets reçus différent du nombre annoncé` (`features=… · matched=…`).
+- **Portée** : route directe sans `startIndex`, front `public/atlas/wfs-flux.js`,
+  flux WFS `stream`/`direct` et autres couches non touchés.
+
+### Preuve Node — cas Landes `ATL-02352` (17 décembre 2026)
+
+- Requête `GET /api/atlas/simulation?cas=ATL-02352` en Node, sans forcer les
+  options de tranche : **HTTP 200, `ok:true`, `statut: resultat`, score 52,8,
+  0 blocage** ; source `wfs:roads` : `ok:true`, `objets:145 923`,
+  `objetsLus:145 923`, `pages:30`, `bytes:124 261 010`, `fallback:false`.
+- Comptage WFS `resultType=hits` indépendant sur la bbox Landes :
+  `numberMatched=145 923`. Le total `features.length === matched` est donc
+  vérifié par la simulation.
+- Traces réseau : **5 requêtes `hits`** (5 tranches) et 30 pages `GetFeature`
+  assemblées, durée murale 38,9 s ; mêmes 145 923 objets et 124 261 010 octets
+  qu’au relevé Node de l’étape 30.
+
+### Tests
+
+- `tests/atlas-etape33-simulation-wfs-curseur.test.mjs` : 3/3 (assemblage de
+  2 tranches / 5 features / 30 pages simulées, échec de la 2e tranche nommé
+  avec compteurs cumulés, tranche manquante refusée par `features === matched`).
+- `tests/atlas-etape32-wfs-curseur.test.mjs` : 3/3 (curseur route et front) ;
+  `tests/atlas-etape30-france-restes.test.mjs` + `tests/atlas-simulations.test.mjs`
+  verts (15/15 sur le lot ciblé).
+

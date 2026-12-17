@@ -66,6 +66,145 @@ function blockedDetails(body, fallbackReason) {
   };
 }
 
+/**
+ * Lit une couche WFS via le transport par tranches de /api/atlas/wfs-zone
+ * (curseur startIndex → nextStartIndex/done) et assemble toutes les features.
+ * Un seul chemin pour Node et le Worker : sans tranche, la route garde son
+ * comportement d’appel unique ; une tranche en échec ou incomplète produit un
+ * blocage nommé et chiffré.
+ */
+export async function chargerWfsZoneComplet({ layer, bbox, env, options = {} }) {
+  const features = [];
+  const paramsBase = { layer, bbox: bbox ? bbox.join(',') : '', zoom: 500 };
+  let firstBody = null;
+  let cursor = 0;
+  let chunks = 0;
+  let pages = 0;
+  let bytes = 0;
+  let latencyMs = 0;
+  let matched = null;
+  let lastRequest = null;
+  for (;;) {
+    const result = await callAtlasRoute(wfsZoneRoute, WFS_ZONE_ROUTE, { ...paramsBase, startIndex: cursor }, env, options);
+    const payload = result.body;
+    if (result.status >= 400 || !payload || payload.ok === false) {
+      if (chunks === 0) return result;
+      const blocked = blockedDetails(payload, `Couche WFS ${layer} indisponible`);
+      return {
+        status: 503,
+        body: {
+          ok: false,
+          error: payload?.error || blocked.reason,
+          blocked: {
+            ...blocked,
+            reason: `Tranche WFS ${chunks + 1} en échec : ${blocked.reason}`,
+            request: blocked.request || lastRequest,
+            responseStatus: blocked.responseStatus ?? result.status ?? null,
+            objectsRead: Math.max(features.length, Number(blocked.objectsRead || 0)),
+            matched: matched ?? blocked.matched,
+            pages: pages + Number(blocked.pages || 0),
+            bytes: bytes + Number(blocked.bytes || 0),
+            latencyMs: latencyMs + Number(blocked.latencyMs || 0),
+          },
+        },
+      };
+    }
+    if (!firstBody) {
+      firstBody = payload;
+      matched = payload.matched != null && Number.isFinite(Number(payload.matched)) ? Number(payload.matched) : null;
+    } else if (matched != null && payload.matched != null && Number.isFinite(Number(payload.matched)) && Number(payload.matched) !== matched) {
+      return {
+        status: 503,
+        body: {
+          ok: false,
+          error: 'Comptage WFS incohérent entre tranches',
+          blocked: {
+            reason: 'Pagination WFS incohérente : nombre annoncé différent entre tranches',
+            request: payload.request?.last || lastRequest,
+            responseStatus: result.status,
+            response: `matched=${matched} puis ${payload.matched} à startIndex=${cursor}`,
+            objectsRead: features.length,
+            matched,
+            pages,
+            bytes,
+            latencyMs,
+          },
+        },
+      };
+    }
+    const chunk = Array.isArray(payload.features) ? payload.features : [];
+    for (const feature of chunk) features.push(feature);
+    pages += Number(payload.pages || 0);
+    bytes += Number(payload.bytes || 0);
+    latencyMs += Number(payload.latencyMs || 0);
+    lastRequest = payload.request?.last || lastRequest;
+    chunks += 1;
+    if (payload.chunked !== true) break;
+    if (payload.done === true || payload.nextStartIndex == null) break;
+    const next = Number(payload.nextStartIndex);
+    if (!Number.isFinite(next) || next <= cursor) {
+      return {
+        status: 503,
+        body: {
+          ok: false,
+          error: 'Curseur WFS non progressif',
+          blocked: {
+            reason: 'Curseur WFS non progressif : nextStartIndex ne progresse pas',
+            request: payload.request?.last || lastRequest,
+            responseStatus: result.status,
+            response: `startIndex=${cursor} · nextStartIndex=${payload.nextStartIndex}`,
+            objectsRead: features.length,
+            matched,
+            pages,
+            bytes,
+            latencyMs,
+          },
+        },
+      };
+    }
+    cursor = next;
+  }
+  const body = {
+    ...firstBody,
+    ok: true,
+    features,
+    objects: features.length,
+    objectsRead: features.length,
+    placed: features.length,
+    unplaced: 0,
+    pages,
+    bytes,
+    latencyMs,
+    complete: true,
+    ...(firstBody.chunked === true ? { chunks, nextStartIndex: null, done: true } : {}),
+    request: {
+      ...(firstBody.request && typeof firstBody.request === 'object' ? firstBody.request : {}),
+      last: lastRequest ?? firstBody.request?.last ?? null,
+    },
+  };
+  if (body.rawRelay === true && matched != null && features.length !== matched) {
+    return {
+      status: 503,
+      body: {
+        ok: false,
+        error: `Flux WFS brut incomplet : ${features.length} objet(s) reçu(s) sur ${matched} annoncé(s)`,
+        blocked: {
+          reason: 'Pagination WFS incomplète : nombre d’objets reçus différent du nombre annoncé',
+          request: body.request?.last || null,
+          responseStatus: firstBody.responseStatus ?? null,
+          response: `features=${features.length} · matched=${matched}`,
+          objectsRead: features.length,
+          matched,
+          pages,
+          bytes,
+          latencyMs,
+        },
+      },
+    };
+  }
+  return { status: 200, body };
+}
+
 async function callAtlasRoute(routeFn, path, params, env, options) {
   const url = new URL(`https://atlas.internal${path}`);
   for (const [key, value] of Object.entries(params || {})) {
@@ -717,37 +856,13 @@ export async function simulationRoute(request, env, options = {}) {
         }
       }),
       ...(recipe.wfs || []).map(async (layer) => {
-        const result = await callAtlasRoute(wfsZoneRoute, WFS_ZONE_ROUTE, {
-          layer,
-          bbox: bbox ? bbox.join(',') : '',
-          zoom: 500,
-        }, env, options);
+        const result = await chargerWfsZoneComplet({ layer, bbox, env, options });
         if (result.status >= 400 || !result.body || result.body.ok === false) {
           wfs[layer] = { ok: false, features: [], meta: null, blocked: blockedDetails(result.body, `Couche WFS ${layer} indisponible`) };
         } else {
           const body = result.body;
           const features = Array.isArray(body.features) ? body.features : [];
-          const matched = body.matched != null && Number.isFinite(Number(body.matched)) ? Number(body.matched) : null;
-          if (body.rawRelay === true && matched != null && features.length !== matched) {
-            const incomplete = {
-              ok: false,
-              error: `Flux WFS brut incomplet : ${features.length} objet(s) reçu(s) sur ${matched} annoncé(s)`,
-              blocked: {
-                reason: 'Pagination WFS incomplète : nombre d’objets reçus différent du nombre annoncé',
-                request: body.request?.last || null,
-                responseStatus: body.responseStatus ?? null,
-                response: `features=${features.length} · matched=${matched}`,
-                objectsRead: features.length,
-                matched,
-                pages: Number(body.pages || 0),
-                bytes: Number(body.bytes || 0),
-                latencyMs: Number(body.latencyMs || 0),
-              },
-            };
-            wfs[layer] = { ok: false, features: [], meta: null, blocked: blockedDetails(incomplete, `Couche WFS ${layer} incomplète`) };
-          } else {
-            wfs[layer] = { ok: true, features, meta: body };
-          }
+          wfs[layer] = { ok: true, features, meta: body };
         }
       }),
       ...(recipe.zones || []).map(async (layer) => {
