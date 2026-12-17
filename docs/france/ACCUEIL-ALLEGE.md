@@ -76,3 +76,21 @@ catalogue taxis ; un clic sur la carte charge la fiche de lieu et les modules
 optionnels ; relief au repos 0 `render()` et 0 long task ; Landes zoom 198 :
 244 357 routes dessinées ; mobile 390×844 : 0 contrôle visible < 44 px,
 `scrollWidth` 390.
+
+## Mesure en ligne après UNE publication
+
+Publication production `req-atlas-etape38-20261217-1` (site publié, secrets
+Token Harbor et NASA intacts). Accueil 1440×900, cache désactivé, un essai :
+FCP/LCP 452 ms, `load` 499 ms, `responseEnd` 304 ms, HTML 9 946 o transférés /
+31 456 o décodés, 10 ressources à `load`, 167 après 2,5 s (36 JS, 13 CSS,
+2 API, 109 tuiles ; 1,259 Mo transférés / 3,600 Mo décodés ; JS 827 Ko /
+2,906 Mo décodés), 0 erreur console, 0 réponse en erreur.
+
+Au repos, l’IA, la fiche de lieu, les modules optionnels, l’état PLU et le
+catalogue taxis ne sont pas chargés. Vérifié en ligne : l’IA se charge et
+s’ouvre depuis le tiroir ATLAS IA ; le tiroir Couches charge l’état PLU et le
+catalogue taxis ; un clic sur la carte charge la fiche de lieu et les modules
+optionnels ; relief 0 `render()` et 0 long task au repos ; Landes zoom 198 :
+244 357 routes dessinées. `/api/ai/status` : Token Harbor,
+`deepseek-v4.1-flash:free`, joignable. `/api/atlas/simulation-qualite` :
+980 réels / 20 bloqués / 0 erreur.
