@@ -1,3 +1,4 @@
+import { caseCatalogueRoute, CASE_CATALOGUE_ROUTE } from './atlas-case-catalogue.mjs';
 import { zonesRoute } from './atlas-zones.mjs';
 import { taxisRoute } from './atlas-taxis.mjs';
 import { wfsZoneRoute, WFS_ZONE_ROUTE } from './atlas-wfs-zone.mjs';
@@ -857,6 +858,7 @@ export default {
       for(const key of ['authorization','content-type']) if(request.headers.has(key))headers.set(key,request.headers.get(key));
       return env.ATLAS_SERVICE.fetch(new Request(request,{headers,redirect:'manual'}));
     }
+    if (url.pathname === CASE_CATALOGUE_ROUTE) return caseCatalogueRoute(request, env);
     if (url.pathname === '/api/atlas/zones') return zonesRoute(request, env);
     if (url.pathname === ROUTE_TAXIS) {
       if (request.method !== 'GET' && request.method !== 'HEAD')

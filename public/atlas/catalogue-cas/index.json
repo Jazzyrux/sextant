@@ -1,0 +1,1502 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-17",
+  "total": 10000,
+  "shards": [
+    {
+      "file": "cases-01.json",
+      "count": 1000,
+      "first": "ATL-00001",
+      "last": "ATL-01000"
+    },
+    {
+      "file": "cases-02.json",
+      "count": 1000,
+      "first": "ATL-01001",
+      "last": "ATL-02000"
+    },
+    {
+      "file": "cases-03.json",
+      "count": 1000,
+      "first": "ATL-02001",
+      "last": "ATL-03000"
+    },
+    {
+      "file": "cases-04.json",
+      "count": 1000,
+      "first": "ATL-03001",
+      "last": "ATL-04000"
+    },
+    {
+      "file": "cases-05.json",
+      "count": 1000,
+      "first": "ATL-04001",
+      "last": "ATL-05000"
+    },
+    {
+      "file": "cases-06.json",
+      "count": 1000,
+      "first": "ATL-05001",
+      "last": "ATL-06000"
+    },
+    {
+      "file": "cases-07.json",
+      "count": 1000,
+      "first": "ATL-06001",
+      "last": "ATL-07000"
+    },
+    {
+      "file": "cases-08.json",
+      "count": 1000,
+      "first": "ATL-07001",
+      "last": "ATL-08000"
+    },
+    {
+      "file": "cases-09.json",
+      "count": 1000,
+      "first": "ATL-08001",
+      "last": "ATL-09000"
+    },
+    {
+      "file": "cases-10.json",
+      "count": 1000,
+      "first": "ATL-09001",
+      "last": "ATL-10000"
+    }
+  ],
+  "families": [
+    {
+      "id": "commerce",
+      "label": "Commerce et distribution",
+      "count": 500
+    },
+    {
+      "id": "immobilier",
+      "label": "Immobilier et construction",
+      "count": 500
+    },
+    {
+      "id": "energie",
+      "label": "Énergie et transition",
+      "count": 500
+    },
+    {
+      "id": "sante",
+      "label": "Santé et médico-social",
+      "count": 500
+    },
+    {
+      "id": "industrie",
+      "label": "Industrie et logistique",
+      "count": 500
+    },
+    {
+      "id": "agriculture",
+      "label": "Agriculture et alimentation",
+      "count": 500
+    },
+    {
+      "id": "mobilite",
+      "label": "Mobilité et transports",
+      "count": 500
+    },
+    {
+      "id": "collectivites",
+      "label": "Collectivités et services publics",
+      "count": 500
+    },
+    {
+      "id": "tourisme",
+      "label": "Tourisme et loisirs",
+      "count": 500
+    },
+    {
+      "id": "finance",
+      "label": "Banque, assurance et finance",
+      "count": 500
+    },
+    {
+      "id": "numerique",
+      "label": "Numérique et télécoms",
+      "count": 500
+    },
+    {
+      "id": "education",
+      "label": "Éducation et formation",
+      "count": 500
+    },
+    {
+      "id": "environnement",
+      "label": "Environnement et eau",
+      "count": 500
+    },
+    {
+      "id": "btp",
+      "label": "BTP et infrastructures",
+      "count": 500
+    },
+    {
+      "id": "services",
+      "label": "Services aux entreprises",
+      "count": 500
+    },
+    {
+      "id": "sport",
+      "label": "Sport et bien-être",
+      "count": 500
+    },
+    {
+      "id": "culture",
+      "label": "Culture et médias",
+      "count": 500
+    },
+    {
+      "id": "securite",
+      "label": "Sécurité et urgences",
+      "count": 500
+    },
+    {
+      "id": "maritime",
+      "label": "Maritime et portuaire",
+      "count": 500
+    },
+    {
+      "id": "aerospatial",
+      "label": "Aéronautique et spatial",
+      "count": 500
+    }
+  ],
+  "sectors": [
+    {
+      "label": "Boulangerie-pâtisserie",
+      "famille": "Commerce et distribution",
+      "count": 125
+    },
+    {
+      "label": "Restauration commerciale",
+      "famille": "Commerce et distribution",
+      "count": 125
+    },
+    {
+      "label": "Grande distribution et proximité",
+      "famille": "Commerce et distribution",
+      "count": 125
+    },
+    {
+      "label": "Franchise et réseaux de vente",
+      "famille": "Commerce et distribution",
+      "count": 125
+    },
+    {
+      "label": "Promotion immobilière",
+      "famille": "Immobilier et construction",
+      "count": 125
+    },
+    {
+      "label": "Bailleur social",
+      "famille": "Immobilier et construction",
+      "count": 125
+    },
+    {
+      "label": "Agence immobilière et gestion locative",
+      "famille": "Immobilier et construction",
+      "count": 125
+    },
+    {
+      "label": "Entreprise générale du bâtiment",
+      "famille": "Immobilier et construction",
+      "count": 125
+    },
+    {
+      "label": "Installateur photovoltaïque",
+      "famille": "Énergie et transition",
+      "count": 125
+    },
+    {
+      "label": "Réseau de chaleur et efficacité énergétique",
+      "famille": "Énergie et transition",
+      "count": 125
+    },
+    {
+      "label": "Mobilité électrique et recharge",
+      "famille": "Énergie et transition",
+      "count": 125
+    },
+    {
+      "label": "Méthanisation et énergies renouvelables",
+      "famille": "Énergie et transition",
+      "count": 125
+    },
+    {
+      "label": "Clinique et hôpital privé",
+      "famille": "Santé et médico-social",
+      "count": 125
+    },
+    {
+      "label": "EHPAD et résidence autonomie",
+      "famille": "Santé et médico-social",
+      "count": 125
+    },
+    {
+      "label": "Officine et réseau de proximité santé",
+      "famille": "Santé et médico-social",
+      "count": 125
+    },
+    {
+      "label": "Maison de santé et télémédecine",
+      "famille": "Santé et médico-social",
+      "count": 125
+    },
+    {
+      "label": "Entrepôt et plateforme logistique",
+      "famille": "Industrie et logistique",
+      "count": 125
+    },
+    {
+      "label": "Industrie agroalimentaire",
+      "famille": "Industrie et logistique",
+      "count": 125
+    },
+    {
+      "label": "Industrie manufacturière",
+      "famille": "Industrie et logistique",
+      "count": 125
+    },
+    {
+      "label": "Transporteur et messagerie",
+      "famille": "Industrie et logistique",
+      "count": 125
+    },
+    {
+      "label": "Coopérative agricole",
+      "famille": "Agriculture et alimentation",
+      "count": 125
+    },
+    {
+      "label": "Viticulture et œnologie",
+      "famille": "Agriculture et alimentation",
+      "count": 125
+    },
+    {
+      "label": "Élevage et filière animale",
+      "famille": "Agriculture et alimentation",
+      "count": 125
+    },
+    {
+      "label": "Maraîchage et circuits courts",
+      "famille": "Agriculture et alimentation",
+      "count": 125
+    },
+    {
+      "label": "Réseau de transport public",
+      "famille": "Mobilité et transports",
+      "count": 125
+    },
+    {
+      "label": "Exploitation ferroviaire et gares",
+      "famille": "Mobilité et transports",
+      "count": 125
+    },
+    {
+      "label": "Mobilité partagée et vélo",
+      "famille": "Mobilité et transports",
+      "count": 125
+    },
+    {
+      "label": "Parking et mobilité urbaine",
+      "famille": "Mobilité et transports",
+      "count": 125
+    },
+    {
+      "label": "Commune et services municipaux",
+      "famille": "Collectivités et services publics",
+      "count": 125
+    },
+    {
+      "label": "Intercommunalité et EPCI",
+      "famille": "Collectivités et services publics",
+      "count": 125
+    },
+    {
+      "label": "Département et solidarités",
+      "famille": "Collectivités et services publics",
+      "count": 125
+    },
+    {
+      "label": "Gestion de l’eau et des déchets",
+      "famille": "Collectivités et services publics",
+      "count": 125
+    },
+    {
+      "label": "Hôtellerie et hébergement",
+      "famille": "Tourisme et loisirs",
+      "count": 125
+    },
+    {
+      "label": "Camping et plein air",
+      "famille": "Tourisme et loisirs",
+      "count": 125
+    },
+    {
+      "label": "Patrimoine et musées",
+      "famille": "Tourisme et loisirs",
+      "count": 125
+    },
+    {
+      "label": "Parc de loisirs et événementiel",
+      "famille": "Tourisme et loisirs",
+      "count": 125
+    },
+    {
+      "label": "Banque de détail et agences",
+      "famille": "Banque, assurance et finance",
+      "count": 125
+    },
+    {
+      "label": "Assurance et gestion des risques",
+      "famille": "Banque, assurance et finance",
+      "count": 125
+    },
+    {
+      "label": "Crédit immobilier et courtage",
+      "famille": "Banque, assurance et finance",
+      "count": 125
+    },
+    {
+      "label": "Recouvrement et inclusion financière",
+      "famille": "Banque, assurance et finance",
+      "count": 125
+    },
+    {
+      "label": "Réseau fibre et télécoms",
+      "famille": "Numérique et télécoms",
+      "count": 125
+    },
+    {
+      "label": "Data center et cloud",
+      "famille": "Numérique et télécoms",
+      "count": 125
+    },
+    {
+      "label": "Cybersécurité et services numériques",
+      "famille": "Numérique et télécoms",
+      "count": 125
+    },
+    {
+      "label": "Média local et publicité",
+      "famille": "Numérique et télécoms",
+      "count": 125
+    },
+    {
+      "label": "Réseau scolaire et périscolaire",
+      "famille": "Éducation et formation",
+      "count": 125
+    },
+    {
+      "label": "Enseignement supérieur et recherche",
+      "famille": "Éducation et formation",
+      "count": 125
+    },
+    {
+      "label": "Formation professionnelle et apprentissage",
+      "famille": "Éducation et formation",
+      "count": 125
+    },
+    {
+      "label": "Petite enfance et crèches",
+      "famille": "Éducation et formation",
+      "count": 125
+    },
+    {
+      "label": "Assainissement et gestion de l’eau",
+      "famille": "Environnement et eau",
+      "count": 125
+    },
+    {
+      "label": "Économie circulaire et déchets",
+      "famille": "Environnement et eau",
+      "count": 125
+    },
+    {
+      "label": "Dépollution et sols",
+      "famille": "Environnement et eau",
+      "count": 125
+    },
+    {
+      "label": "Biodiversité et risques naturels",
+      "famille": "Environnement et eau",
+      "count": 125
+    },
+    {
+      "label": "Travaux publics et voiries",
+      "famille": "BTP et infrastructures",
+      "count": 125
+    },
+    {
+      "label": "Réseaux électriques et télécoms",
+      "famille": "BTP et infrastructures",
+      "count": 125
+    },
+    {
+      "label": "Génie civil et ouvrages d’art",
+      "famille": "BTP et infrastructures",
+      "count": 125
+    },
+    {
+      "label": "Rénovation urbaine et démolition",
+      "famille": "BTP et infrastructures",
+      "count": 125
+    },
+    {
+      "label": "Conseil et ingénierie",
+      "famille": "Services aux entreprises",
+      "count": 125
+    },
+    {
+      "label": "Comptabilité et expertise",
+      "famille": "Services aux entreprises",
+      "count": 125
+    },
+    {
+      "label": "Nettoyage et facility management",
+      "famille": "Services aux entreprises",
+      "count": 125
+    },
+    {
+      "label": "Sécurité privée et intérim",
+      "famille": "Services aux entreprises",
+      "count": 125
+    },
+    {
+      "label": "Salle de sport et fitness",
+      "famille": "Sport et bien-être",
+      "count": 125
+    },
+    {
+      "label": "Équipement et événement sportif",
+      "famille": "Sport et bien-être",
+      "count": 125
+    },
+    {
+      "label": "Centre aquatique et thermal",
+      "famille": "Sport et bien-être",
+      "count": 125
+    },
+    {
+      "label": "Santé et bien-être",
+      "famille": "Sport et bien-être",
+      "count": 125
+    },
+    {
+      "label": "Cinéma et audiovisuel",
+      "famille": "Culture et médias",
+      "count": 125
+    },
+    {
+      "label": "Théâtre et spectacle vivant",
+      "famille": "Culture et médias",
+      "count": 125
+    },
+    {
+      "label": "Presse et radio locales",
+      "famille": "Culture et médias",
+      "count": 125
+    },
+    {
+      "label": "Édition et médiathèques",
+      "famille": "Culture et médias",
+      "count": 125
+    },
+    {
+      "label": "Sapeurs-pompiers et secours",
+      "famille": "Sécurité et urgences",
+      "count": 125
+    },
+    {
+      "label": "Sécurité civile et gestion de crise",
+      "famille": "Sécurité et urgences",
+      "count": 125
+    },
+    {
+      "label": "Vidéoprotection et sûreté",
+      "famille": "Sécurité et urgences",
+      "count": 125
+    },
+    {
+      "label": "Protection des infrastructures critiques",
+      "famille": "Sécurité et urgences",
+      "count": 125
+    },
+    {
+      "label": "Port de commerce et logistique",
+      "famille": "Maritime et portuaire",
+      "count": 125
+    },
+    {
+      "label": "Port de plaisance et capitainerie",
+      "famille": "Maritime et portuaire",
+      "count": 125
+    },
+    {
+      "label": "Pêche et aquaculture",
+      "famille": "Maritime et portuaire",
+      "count": 125
+    },
+    {
+      "label": "Chantier naval et réparation",
+      "famille": "Maritime et portuaire",
+      "count": 125
+    },
+    {
+      "label": "Aéroport et fret aérien",
+      "famille": "Aéronautique et spatial",
+      "count": 125
+    },
+    {
+      "label": "Compagnie et maintenance aérienne",
+      "famille": "Aéronautique et spatial",
+      "count": 125
+    },
+    {
+      "label": "Drone civil et formation",
+      "famille": "Aéronautique et spatial",
+      "count": 125
+    },
+    {
+      "label": "Satellite et observation de la Terre",
+      "famille": "Aéronautique et spatial",
+      "count": 125
+    }
+  ],
+  "simulationTypes": [
+    {
+      "id": "implantation_point",
+      "label": "Score d'implantation multi-critères",
+      "rendus": [
+        "carte_choroplethe",
+        "cercles",
+        "tableau_classe"
+      ],
+      "count": 248
+    },
+    {
+      "id": "chalandise_captive",
+      "label": "Zone de chalandise et captation",
+      "rendus": [
+        "isochrones",
+        "cercles",
+        "heatmap"
+      ],
+      "count": 249
+    },
+    {
+      "id": "densite_concurrentielle",
+      "label": "Densité et pression concurrentielle",
+      "rendus": [
+        "cercles",
+        "heatmap",
+        "carte_choroplethe"
+      ],
+      "count": 248
+    },
+    {
+      "id": "isochrones_acces",
+      "label": "Accessibilité isochrone",
+      "rendus": [
+        "isochrones",
+        "carte_choroplethe",
+        "tableau_classe"
+      ],
+      "count": 259
+    },
+    {
+      "id": "tournee_terrain",
+      "label": "Tournée de terrain optimisée",
+      "rendus": [
+        "tournee",
+        "tableau_classe"
+      ],
+      "count": 247
+    },
+    {
+      "id": "reseau_logistique",
+      "label": "Réseau logistique et flux",
+      "rendus": [
+        "reseau",
+        "carte_choroplethe",
+        "tableau_classe"
+      ],
+      "count": 250
+    },
+    {
+      "id": "stress_foncier",
+      "label": "Pression et disponibilité foncière",
+      "rendus": [
+        "carte_choroplethe",
+        "cercles",
+        "tableau_classe"
+      ],
+      "count": 252
+    },
+    {
+      "id": "potentiel_solaire_toiture",
+      "label": "Potentiel solaire sur toiture",
+      "rendus": [
+        "carte_choroplethe",
+        "heatmap",
+        "tableau_classe"
+      ],
+      "count": 190
+    },
+    {
+      "id": "risque_site",
+      "label": "Exposition aux risques d'un site",
+      "rendus": [
+        "carte_choroplethe",
+        "heatmap",
+        "tableau_classe"
+      ],
+      "count": 259
+    },
+    {
+      "id": "franchise_maillage",
+      "label": "Maillage de franchise et cannibalisation",
+      "rendus": [
+        "cercles",
+        "carte_choroplethe",
+        "tableau_classe"
+      ],
+      "count": 187
+    },
+    {
+      "id": "prospection_entreprises",
+      "label": "Prospection d'entreprises ciblées",
+      "rendus": [
+        "cercles",
+        "tableau_classe",
+        "carte_choroplethe"
+      ],
+      "count": 255
+    },
+    {
+      "id": "zap_artificialisation",
+      "label": "Veille artificialisation et ZAN",
+      "rendus": [
+        "carte_choroplethe",
+        "tableau_classe"
+      ],
+      "count": 255
+    },
+    {
+      "id": "permis_pipeline",
+      "label": "Pipeline de permis et projets",
+      "rendus": [
+        "tableau_classe",
+        "carte_choroplethe",
+        "heatmap"
+      ],
+      "count": 261
+    },
+    {
+      "id": "vacance_logement",
+      "label": "Repérage de vacance et potentiel",
+      "rendus": [
+        "carte_choroplethe",
+        "cercles",
+        "tableau_classe"
+      ],
+      "count": 207
+    },
+    {
+      "id": "mixite_locative",
+      "label": "Équilibre et mixité locative",
+      "rendus": [
+        "carte_choroplethe",
+        "tableau_classe"
+      ],
+      "count": 216
+    },
+    {
+      "id": "mobilite_employes",
+      "label": "Accessibilité emploi et bassin de main-d’œuvre",
+      "rendus": [
+        "isochrones",
+        "cercles",
+        "tableau_classe"
+      ],
+      "count": 249
+    },
+    {
+      "id": "charge_voirie",
+      "label": "Charge de voirie et accès livraisons",
+      "rendus": [
+        "heatmap",
+        "reseau",
+        "carte_choroplethe"
+      ],
+      "count": 189
+    },
+    {
+      "id": "acces_sante",
+      "label": "Accès aux soins et offre médicale",
+      "rendus": [
+        "isochrones",
+        "carte_choroplethe",
+        "cercles"
+      ],
+      "count": 242
+    },
+    {
+      "id": "resilience_approvisionnement",
+      "label": "Résilience d'approvisionnement",
+      "rendus": [
+        "reseau",
+        "tableau_classe",
+        "carte_choroplethe"
+      ],
+      "count": 254
+    },
+    {
+      "id": "foncier_agricole",
+      "label": "Foncier agricole et friches",
+      "rendus": [
+        "carte_choroplethe",
+        "tableau_classe",
+        "cercles"
+      ],
+      "count": 210
+    },
+    {
+      "id": "contraintes_patrimoine",
+      "label": "Contraintes patrimoniales et environnementales",
+      "rendus": [
+        "carte_choroplethe",
+        "tableau_classe"
+      ],
+      "count": 252
+    },
+    {
+      "id": "reconversion_friche",
+      "label": "Reconversion de friche ou site",
+      "rendus": [
+        "carte_choroplethe",
+        "cercles",
+        "tableau_classe"
+      ],
+      "count": 207
+    },
+    {
+      "id": "tarification_zoned",
+      "label": "Tarification zonée",
+      "rendus": [
+        "carte_choroplethe",
+        "tableau_classe"
+      ],
+      "count": 221
+    },
+    {
+      "id": "maintenance_parc",
+      "label": "Maintenance et tournées de parc",
+      "rendus": [
+        "tournee",
+        "reseau",
+        "tableau_classe"
+      ],
+      "count": 242
+    },
+    {
+      "id": "couverture_equipements",
+      "label": "Couverture en équipements et services",
+      "rendus": [
+        "heatmap",
+        "cercles",
+        "carte_choroplethe"
+      ],
+      "count": 243
+    },
+    {
+      "id": "scoring_risque",
+      "label": "Scoring territorial de risque",
+      "rendus": [
+        "tableau_classe",
+        "carte_choroplethe",
+        "cercles"
+      ],
+      "count": 243
+    },
+    {
+      "id": "benchmark_territoires",
+      "label": "Benchmark et classement de territoires",
+      "rendus": [
+        "tableau_classe",
+        "carte_choroplethe",
+        "cercles"
+      ],
+      "count": 254
+    },
+    {
+      "id": "simulation_choc",
+      "label": "Simulation de choc et scénarios",
+      "rendus": [
+        "tableau_classe",
+        "carte_choroplethe",
+        "heatmap"
+      ],
+      "count": 256
+    },
+    {
+      "id": "allocation_budget",
+      "label": "Allocation budgétaire multi-territoires",
+      "rendus": [
+        "tableau_classe",
+        "carte_choroplethe"
+      ],
+      "count": 211
+    },
+    {
+      "id": "calibrage_rh",
+      "label": "Calibrage RH et vivier local",
+      "rendus": [
+        "cercles",
+        "tableau_classe",
+        "isochrones"
+      ],
+      "count": 246
+    },
+    {
+      "id": "veille_concurrentielle",
+      "label": "Veille concurrentielle et ouvertures",
+      "rendus": [
+        "reseau",
+        "cercles",
+        "tableau_classe"
+      ],
+      "count": 248
+    },
+    {
+      "id": "flux_frequentation",
+      "label": "Estimation de fréquentation",
+      "rendus": [
+        "heatmap",
+        "cercles",
+        "isochrones"
+      ],
+      "count": 249
+    },
+    {
+      "id": "accessibilite_pmr",
+      "label": "Accessibilité PMR et mobilité réduite",
+      "rendus": [
+        "isochrones",
+        "cercles",
+        "tableau_classe"
+      ],
+      "count": 243
+    },
+    {
+      "id": "batiments_vacants",
+      "label": "Détection de bâtiments vacants",
+      "rendus": [
+        "carte_choroplethe",
+        "cercles",
+        "tableau_classe"
+      ],
+      "count": 226
+    },
+    {
+      "id": "dynamique_prix",
+      "label": "Dynamique des prix immobiliers",
+      "rendus": [
+        "carte_choroplethe",
+        "tableau_classe"
+      ],
+      "count": 257
+    },
+    {
+      "id": "ciblage_renovation",
+      "label": "Ciblage rénovation énergétique",
+      "rendus": [
+        "carte_choroplethe",
+        "tableau_classe",
+        "cercles"
+      ],
+      "count": 221
+    },
+    {
+      "id": "stress_hydrique",
+      "label": "Stress hydrique et eau",
+      "rendus": [
+        "carte_choroplethe",
+        "tableau_classe",
+        "heatmap"
+      ],
+      "count": 247
+    },
+    {
+      "id": "dernier_km",
+      "label": "Logistique du dernier kilomètre",
+      "rendus": [
+        "isochrones",
+        "reseau",
+        "heatmap"
+      ],
+      "count": 248
+    },
+    {
+      "id": "veille_marches",
+      "label": "Veille marchés publics et actualités",
+      "rendus": [
+        "tableau_classe",
+        "carte_choroplethe"
+      ],
+      "count": 256
+    },
+    {
+      "id": "tourisme_flux",
+      "label": "Flux touristiques et saisonnalité",
+      "rendus": [
+        "heatmap",
+        "carte_choroplethe",
+        "cercles"
+      ],
+      "count": 181
+    },
+    {
+      "id": "controle_urbanisme",
+      "label": "Contrôle réglementaire et urbanisme",
+      "rendus": [
+        "carte_choroplethe",
+        "tableau_classe"
+      ],
+      "count": 244
+    },
+    {
+      "id": "reseau_partenaires",
+      "label": "Réseau de partenaires et fournisseurs",
+      "rendus": [
+        "reseau",
+        "tableau_classe",
+        "cercles"
+      ],
+      "count": 278
+    }
+  ],
+  "sources": [
+    {
+      "id": "dvf",
+      "nom": "DVF",
+      "libelle": "DVF — Demandes de valeurs foncières",
+      "statut": "présent",
+      "portee": "France",
+      "count": 3699
+    },
+    {
+      "id": "ban",
+      "nom": "BAN",
+      "libelle": "BAN — Base Adresse Nationale",
+      "statut": "présent",
+      "portee": "France",
+      "count": 1357
+    },
+    {
+      "id": "cadastre",
+      "nom": "Cadastre",
+      "libelle": "Cadastre Etalab (parcelles et lieux-dits)",
+      "statut": "présent",
+      "portee": "France",
+      "count": 3546
+    },
+    {
+      "id": "georisques",
+      "nom": "Géorisques",
+      "libelle": "Géorisques (risques naturels et technologiques)",
+      "statut": "présent",
+      "portee": "France",
+      "count": 1586
+    },
+    {
+      "id": "ign_routes",
+      "nom": "IGN routes",
+      "libelle": "IGN BD TOPO — routes et voies",
+      "statut": "présent",
+      "portee": "France",
+      "count": 2347
+    },
+    {
+      "id": "ign_limites",
+      "nom": "IGN limites",
+      "libelle": "IGN Admin Express — limites administratives",
+      "statut": "présent",
+      "portee": "France",
+      "count": 442
+    },
+    {
+      "id": "rail",
+      "nom": "Rail",
+      "libelle": "Réseau ferroviaire, gares et lignes",
+      "statut": "présent",
+      "portee": "France",
+      "count": 204
+    },
+    {
+      "id": "permis",
+      "nom": "Permis de construire",
+      "libelle": "Permis de construire (SDES/DiDo)",
+      "statut": "présent",
+      "portee": "France",
+      "count": 1054
+    },
+    {
+      "id": "sirene",
+      "nom": "SIRENE",
+      "libelle": "Établissements SIRENE / API Recherche d’Entreprises",
+      "statut": "présent",
+      "portee": "France",
+      "count": 4876
+    },
+    {
+      "id": "melodi",
+      "nom": "Melodi",
+      "libelle": "Population communale INSEE Melodi",
+      "statut": "présent",
+      "portee": "France",
+      "count": 4682
+    },
+    {
+      "id": "plu",
+      "nom": "PLU",
+      "libelle": "PLU et documents d’urbanisme (Géoportail de l’urbanisme)",
+      "statut": "présent",
+      "portee": "France",
+      "count": 1425
+    },
+    {
+      "id": "trajets",
+      "nom": "Trajets",
+      "libelle": "Trajets et matrices OSRM / Géoplateforme",
+      "statut": "présent",
+      "portee": "Monde",
+      "count": 6301
+    },
+    {
+      "id": "actualites",
+      "nom": "Actualités",
+      "libelle": "Actualités locales et signaux presse",
+      "statut": "présent",
+      "portee": "Monde",
+      "count": 3783
+    },
+    {
+      "id": "osm_wfs",
+      "nom": "OSM/WFS",
+      "libelle": "OpenStreetMap et WFS ouverts (Overpass, data.geopf.fr)",
+      "statut": "présent",
+      "portee": "Monde",
+      "count": 4477
+    },
+    {
+      "id": "iris",
+      "nom": "IRIS",
+      "libelle": "IRIS INSEE — population, revenus et profils",
+      "statut": "présent",
+      "portee": "France",
+      "count": 3673
+    },
+    {
+      "id": "finess",
+      "nom": "FINESS",
+      "libelle": "FINESS — équipements et offres de santé",
+      "statut": "présent",
+      "portee": "France",
+      "count": 722
+    },
+    {
+      "id": "rpps",
+      "nom": "RPPS",
+      "libelle": "RPPS — professionnels de santé",
+      "statut": "présent",
+      "portee": "France",
+      "count": 429
+    },
+    {
+      "id": "nature",
+      "nom": "ZNIEFF/Natura 2000",
+      "libelle": "ZNIEFF, Natura 2000 et espaces protégés",
+      "statut": "présent",
+      "portee": "France",
+      "count": 267
+    },
+    {
+      "id": "vigicrues",
+      "nom": "Vigicrues",
+      "libelle": "Vigicrues — hauteurs et vigilances hydrologiques",
+      "statut": "présent",
+      "portee": "France",
+      "count": 520
+    },
+    {
+      "id": "gtfs",
+      "nom": "GTFS",
+      "libelle": "GTFS et GTFS-Realtime — transports publics",
+      "statut": "présent",
+      "portee": "France",
+      "count": 393
+    },
+    {
+      "id": "gbfs",
+      "nom": "GBFS",
+      "libelle": "GBFS — vélos en libre-service",
+      "statut": "présent",
+      "portee": "France",
+      "count": 90
+    },
+    {
+      "id": "covoiturage",
+      "nom": "Covoiturage",
+      "libelle": "Aires de covoiturage",
+      "statut": "présent",
+      "portee": "France",
+      "count": 90
+    },
+    {
+      "id": "irve",
+      "nom": "IRVE",
+      "libelle": "IRVE — bornes de recharge pour véhicules électriques",
+      "statut": "présent",
+      "portee": "France",
+      "count": 89
+    },
+    {
+      "id": "icpe",
+      "nom": "ICPE",
+      "libelle": "ICPE — installations classées pour la protection de l’environnement",
+      "statut": "présent",
+      "portee": "France",
+      "count": 1192
+    },
+    {
+      "id": "forets",
+      "nom": "Forêts",
+      "libelle": "Forêts publiques et massifs boisés",
+      "statut": "présent",
+      "portee": "France",
+      "count": 89
+    },
+    {
+      "id": "parcs",
+      "nom": "Parcs",
+      "libelle": "Parcs naturels et réserves",
+      "statut": "présent",
+      "portee": "France",
+      "count": 89
+    },
+    {
+      "id": "patrimoine",
+      "nom": "Patrimoine",
+      "libelle": "Monuments historiques et patrimoine protégé",
+      "statut": "présent",
+      "portee": "France",
+      "count": 425
+    },
+    {
+      "id": "taxis",
+      "nom": "Taxis",
+      "libelle": "Stations de taxi",
+      "statut": "présent",
+      "portee": "France",
+      "count": 88
+    },
+    {
+      "id": "adsb",
+      "nom": "ADS-B",
+      "libelle": "Trafic aérien ADS-B (OpenSky, adsb.lol)",
+      "statut": "présent",
+      "portee": "Monde",
+      "count": 250
+    },
+    {
+      "id": "ais",
+      "nom": "AIS",
+      "libelle": "Trafic maritime AIS",
+      "statut": "présent",
+      "portee": "Monde",
+      "count": 498
+    },
+    {
+      "id": "firms",
+      "nom": "FIRMS",
+      "libelle": "NASA FIRMS — feux et anomalies thermiques",
+      "statut": "présent",
+      "portee": "Monde",
+      "count": 88
+    },
+    {
+      "id": "satellites",
+      "nom": "Satellites",
+      "libelle": "Imagerie satellite récente",
+      "statut": "présent",
+      "portee": "Monde",
+      "count": 233
+    },
+    {
+      "id": "meteo",
+      "nom": "Météo",
+      "libelle": "Open-Meteo — normales 1991-2020",
+      "statut": "présent",
+      "portee": "Monde",
+      "count": 460
+    },
+    {
+      "id": "annuaire_ue",
+      "nom": "Annuaire UE",
+      "libelle": "Annuaire européen des sources géographiques par pays",
+      "statut": "présent",
+      "portee": "Europe",
+      "count": 36
+    },
+    {
+      "id": "registres_monde",
+      "nom": "Registres monde",
+      "libelle": "Registres d’entreprises (GLEIF et registres nationaux)",
+      "statut": "présent",
+      "portee": "Monde",
+      "count": 1797
+    },
+    {
+      "id": "cadastre_local",
+      "nom": "Cadastre local",
+      "libelle": "Cadastre national ou régional du pays (à brancher)",
+      "statut": "à brancher",
+      "portee": "Monde",
+      "count": 682
+    },
+    {
+      "id": "foncier_local",
+      "nom": "Foncier local",
+      "libelle": "Données foncières et prix locaux (à brancher)",
+      "statut": "à brancher",
+      "portee": "Monde",
+      "count": 1408
+    },
+    {
+      "id": "urbanisme_local",
+      "nom": "Urbanisme local",
+      "libelle": "Règles d’urbanisme locales (à brancher)",
+      "statut": "à brancher",
+      "portee": "Monde",
+      "count": 538
+    },
+    {
+      "id": "gtfs_local",
+      "nom": "GTFS local",
+      "libelle": "Transport public local GTFS/GTFS-RT (à brancher)",
+      "statut": "à brancher",
+      "portee": "Monde",
+      "count": 108
+    },
+    {
+      "id": "sante_local",
+      "nom": "Santé locale",
+      "libelle": "Offre de soins locale (à brancher)",
+      "statut": "à brancher",
+      "portee": "Monde",
+      "count": 251
+    },
+    {
+      "id": "ecoles",
+      "nom": "Écoles",
+      "libelle": "Établissements scolaires (OSM et annuaires)",
+      "statut": "à brancher",
+      "portee": "France",
+      "count": 108
+    },
+    {
+      "id": "dpe",
+      "nom": "DPE",
+      "libelle": "DPE et données de rénovation énergétique (à brancher)",
+      "statut": "à brancher",
+      "portee": "France",
+      "count": 246
+    },
+    {
+      "id": "hubeau",
+      "nom": "Hub’Eau",
+      "libelle": "Hub’Eau — qualité et ressource en eau (à brancher)",
+      "statut": "à brancher",
+      "portee": "France",
+      "count": 171
+    },
+    {
+      "id": "bruit",
+      "nom": "Bruit",
+      "libelle": "Cartes de bruit stratégiques (à brancher)",
+      "statut": "à brancher",
+      "portee": "France",
+      "count": 188
+    },
+    {
+      "id": "air",
+      "nom": "Qualité de l’air",
+      "libelle": "Qualité de l’air (Open-Meteo CAMS, à brancher)",
+      "statut": "à brancher",
+      "portee": "Monde",
+      "count": 259
+    },
+    {
+      "id": "dechets",
+      "nom": "Déchets",
+      "libelle": "Installations de traitement des déchets (à brancher)",
+      "statut": "à brancher",
+      "portee": "France",
+      "count": 89
+    },
+    {
+      "id": "reseaux",
+      "nom": "Réseaux énergie",
+      "libelle": "Réseaux électriques et gaziers (à brancher)",
+      "statut": "à brancher",
+      "portee": "France",
+      "count": 267
+    },
+    {
+      "id": "marches_publics",
+      "nom": "Marchés publics",
+      "libelle": "Marchés publics BOAMP/DECP (à brancher)",
+      "statut": "à brancher",
+      "portee": "France",
+      "count": 186
+    },
+    {
+      "id": "subventions",
+      "nom": "Subventions",
+      "libelle": "Aides et subventions publiques (à brancher)",
+      "statut": "à brancher",
+      "portee": "France",
+      "count": 89
+    },
+    {
+      "id": "securite",
+      "nom": "Sécurité",
+      "libelle": "Données de sécurité et délinquance (à brancher)",
+      "statut": "à brancher",
+      "portee": "France",
+      "count": 89
+    },
+    {
+      "id": "prix_indices",
+      "nom": "Prix indices",
+      "libelle": "Indices de prix immobiliers INSEE/Notaires (à brancher)",
+      "statut": "à brancher",
+      "portee": "France",
+      "count": 262
+    },
+    {
+      "id": "enquete",
+      "nom": "Enquête terrain",
+      "libelle": "Relevés terrain et enquêtes de fréquentation (à brancher)",
+      "statut": "à brancher",
+      "portee": "Monde",
+      "count": 1149
+    }
+  ],
+  "territoires": {
+    "total": 205,
+    "cases": {
+      "metropole": 6634,
+      "dom": 488,
+      "etranger": 2878
+    },
+    "niveaux": {
+      "departement": 4927,
+      "region": 2878,
+      "commune": 1415,
+      "epci": 780
+    },
+    "pays": [
+      {
+        "pays": "France",
+        "count": 7122
+      },
+      {
+        "pays": "Espagne",
+        "count": 196
+      },
+      {
+        "pays": "Allemagne",
+        "count": 195
+      },
+      {
+        "pays": "États-Unis",
+        "count": 195
+      },
+      {
+        "pays": "Italie",
+        "count": 195
+      },
+      {
+        "pays": "Suisse",
+        "count": 195
+      },
+      {
+        "pays": "Australie",
+        "count": 194
+      },
+      {
+        "pays": "Pologne",
+        "count": 147
+      },
+      {
+        "pays": "Royaume-Uni",
+        "count": 147
+      },
+      {
+        "pays": "Belgique",
+        "count": 146
+      },
+      {
+        "pays": "Canada",
+        "count": 146
+      },
+      {
+        "pays": "Irlande",
+        "count": 146
+      },
+      {
+        "pays": "Norvège",
+        "count": 146
+      },
+      {
+        "pays": "Pays-Bas",
+        "count": 146
+      },
+      {
+        "pays": "Portugal",
+        "count": 146
+      },
+      {
+        "pays": "Argentine",
+        "count": 98
+      },
+      {
+        "pays": "Autriche",
+        "count": 98
+      },
+      {
+        "pays": "Brésil",
+        "count": 98
+      },
+      {
+        "pays": "Suède",
+        "count": 98
+      },
+      {
+        "pays": "Danemark",
+        "count": 97
+      },
+      {
+        "pays": "Luxembourg",
+        "count": 49
+      }
+    ]
+  }
+}

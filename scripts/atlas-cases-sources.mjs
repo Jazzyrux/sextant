@@ -1,0 +1,65 @@
+/* Sources et référentiels ATLAS mobilisables par le catalogue de cas B2B.
+ * `statut` : « présent » (déjà branché dans ATLAS) ou « à brancher » (référentiel
+ * public identifié, connecteur à écrire en pièce 2).
+ * `portee` : France, Europe ou Monde.
+ */
+export const SOURCES = [
+  { id: 'dvf', nom: 'DVF', libelle: 'DVF — Demandes de valeurs foncières', statut: 'présent', portee: 'France' },
+  { id: 'ban', nom: 'BAN', libelle: 'BAN — Base Adresse Nationale', statut: 'présent', portee: 'France' },
+  { id: 'cadastre', nom: 'Cadastre', libelle: 'Cadastre Etalab (parcelles et lieux-dits)', statut: 'présent', portee: 'France' },
+  { id: 'georisques', nom: 'Géorisques', libelle: 'Géorisques (risques naturels et technologiques)', statut: 'présent', portee: 'France' },
+  { id: 'ign_routes', nom: 'IGN routes', libelle: 'IGN BD TOPO — routes et voies', statut: 'présent', portee: 'France' },
+  { id: 'ign_limites', nom: 'IGN limites', libelle: 'IGN Admin Express — limites administratives', statut: 'présent', portee: 'France' },
+  { id: 'rail', nom: 'Rail', libelle: 'Réseau ferroviaire, gares et lignes', statut: 'présent', portee: 'France' },
+  { id: 'permis', nom: 'Permis de construire', libelle: 'Permis de construire (SDES/DiDo)', statut: 'présent', portee: 'France' },
+  { id: 'sirene', nom: 'SIRENE', libelle: 'Établissements SIRENE / API Recherche d’Entreprises', statut: 'présent', portee: 'France' },
+  { id: 'melodi', nom: 'Melodi', libelle: 'Population communale INSEE Melodi', statut: 'présent', portee: 'France' },
+  { id: 'plu', nom: 'PLU', libelle: 'PLU et documents d’urbanisme (Géoportail de l’urbanisme)', statut: 'présent', portee: 'France' },
+  { id: 'trajets', nom: 'Trajets', libelle: 'Trajets et matrices OSRM / Géoplateforme', statut: 'présent', portee: 'Monde' },
+  { id: 'actualites', nom: 'Actualités', libelle: 'Actualités locales et signaux presse', statut: 'présent', portee: 'Monde' },
+  { id: 'osm_wfs', nom: 'OSM/WFS', libelle: 'OpenStreetMap et WFS ouverts (Overpass, data.geopf.fr)', statut: 'présent', portee: 'Monde' },
+  { id: 'iris', nom: 'IRIS', libelle: 'IRIS INSEE — population, revenus et profils', statut: 'présent', portee: 'France' },
+  { id: 'finess', nom: 'FINESS', libelle: 'FINESS — équipements et offres de santé', statut: 'présent', portee: 'France' },
+  { id: 'rpps', nom: 'RPPS', libelle: 'RPPS — professionnels de santé', statut: 'présent', portee: 'France' },
+  { id: 'nature', nom: 'ZNIEFF/Natura 2000', libelle: 'ZNIEFF, Natura 2000 et espaces protégés', statut: 'présent', portee: 'France' },
+  { id: 'vigicrues', nom: 'Vigicrues', libelle: 'Vigicrues — hauteurs et vigilances hydrologiques', statut: 'présent', portee: 'France' },
+  { id: 'gtfs', nom: 'GTFS', libelle: 'GTFS et GTFS-Realtime — transports publics', statut: 'présent', portee: 'France' },
+  { id: 'gbfs', nom: 'GBFS', libelle: 'GBFS — vélos en libre-service', statut: 'présent', portee: 'France' },
+  { id: 'covoiturage', nom: 'Covoiturage', libelle: 'Aires de covoiturage', statut: 'présent', portee: 'France' },
+  { id: 'irve', nom: 'IRVE', libelle: 'IRVE — bornes de recharge pour véhicules électriques', statut: 'présent', portee: 'France' },
+  { id: 'icpe', nom: 'ICPE', libelle: 'ICPE — installations classées pour la protection de l’environnement', statut: 'présent', portee: 'France' },
+  { id: 'forets', nom: 'Forêts', libelle: 'Forêts publiques et massifs boisés', statut: 'présent', portee: 'France' },
+  { id: 'parcs', nom: 'Parcs', libelle: 'Parcs naturels et réserves', statut: 'présent', portee: 'France' },
+  { id: 'patrimoine', nom: 'Patrimoine', libelle: 'Monuments historiques et patrimoine protégé', statut: 'présent', portee: 'France' },
+  { id: 'taxis', nom: 'Taxis', libelle: 'Stations de taxi', statut: 'présent', portee: 'France' },
+  { id: 'adsb', nom: 'ADS-B', libelle: 'Trafic aérien ADS-B (OpenSky, adsb.lol)', statut: 'présent', portee: 'Monde' },
+  { id: 'ais', nom: 'AIS', libelle: 'Trafic maritime AIS', statut: 'présent', portee: 'Monde' },
+  { id: 'firms', nom: 'FIRMS', libelle: 'NASA FIRMS — feux et anomalies thermiques', statut: 'présent', portee: 'Monde' },
+  { id: 'satellites', nom: 'Satellites', libelle: 'Imagerie satellite récente', statut: 'présent', portee: 'Monde' },
+  { id: 'meteo', nom: 'Météo', libelle: 'Open-Meteo — normales 1991-2020', statut: 'présent', portee: 'Monde' },
+  { id: 'annuaire_ue', nom: 'Annuaire UE', libelle: 'Annuaire européen des sources géographiques par pays', statut: 'présent', portee: 'Europe' },
+  { id: 'registres_monde', nom: 'Registres monde', libelle: 'Registres d’entreprises (GLEIF et registres nationaux)', statut: 'présent', portee: 'Monde' },
+  { id: 'cadastre_local', nom: 'Cadastre local', libelle: 'Cadastre national ou régional du pays (à brancher)', statut: 'à brancher', portee: 'Monde' },
+  { id: 'foncier_local', nom: 'Foncier local', libelle: 'Données foncières et prix locaux (à brancher)', statut: 'à brancher', portee: 'Monde' },
+  { id: 'urbanisme_local', nom: 'Urbanisme local', libelle: 'Règles d’urbanisme locales (à brancher)', statut: 'à brancher', portee: 'Monde' },
+  { id: 'gtfs_local', nom: 'GTFS local', libelle: 'Transport public local GTFS/GTFS-RT (à brancher)', statut: 'à brancher', portee: 'Monde' },
+  { id: 'sante_local', nom: 'Santé locale', libelle: 'Offre de soins locale (à brancher)', statut: 'à brancher', portee: 'Monde' },
+  { id: 'ecoles', nom: 'Écoles', libelle: 'Établissements scolaires (OSM et annuaires)', statut: 'à brancher', portee: 'France' },
+  { id: 'dpe', nom: 'DPE', libelle: 'DPE et données de rénovation énergétique (à brancher)', statut: 'à brancher', portee: 'France' },
+  { id: 'hubeau', nom: 'Hub’Eau', libelle: 'Hub’Eau — qualité et ressource en eau (à brancher)', statut: 'à brancher', portee: 'France' },
+  { id: 'bruit', nom: 'Bruit', libelle: 'Cartes de bruit stratégiques (à brancher)', statut: 'à brancher', portee: 'France' },
+  { id: 'air', nom: 'Qualité de l’air', libelle: 'Qualité de l’air (Open-Meteo CAMS, à brancher)', statut: 'à brancher', portee: 'Monde' },
+  { id: 'dechets', nom: 'Déchets', libelle: 'Installations de traitement des déchets (à brancher)', statut: 'à brancher', portee: 'France' },
+  { id: 'reseaux', nom: 'Réseaux énergie', libelle: 'Réseaux électriques et gaziers (à brancher)', statut: 'à brancher', portee: 'France' },
+  { id: 'marches_publics', nom: 'Marchés publics', libelle: 'Marchés publics BOAMP/DECP (à brancher)', statut: 'à brancher', portee: 'France' },
+  { id: 'subventions', nom: 'Subventions', libelle: 'Aides et subventions publiques (à brancher)', statut: 'à brancher', portee: 'France' },
+  { id: 'securite', nom: 'Sécurité', libelle: 'Données de sécurité et délinquance (à brancher)', statut: 'à brancher', portee: 'France' },
+  { id: 'prix_indices', nom: 'Prix indices', libelle: 'Indices de prix immobiliers INSEE/Notaires (à brancher)', statut: 'à brancher', portee: 'France' },
+  { id: 'enquete', nom: 'Enquête terrain', libelle: 'Relevés terrain et enquêtes de fréquentation (à brancher)', statut: 'à brancher', portee: 'Monde' },
+];
+
+export const SOURCE_BY_NAME = new Map(SOURCES.map((source) => [source.nom, source]));
+
+export const MONDE_SOURCES = new Set(
+  SOURCES.filter((source) => source.portee !== 'France').map((source) => source.nom),
+);
