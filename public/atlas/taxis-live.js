@@ -162,7 +162,14 @@
 
   function boot() {
     mountList();
-    load().catch(() => {});
+    // Le catalogue taxis (~1,5 Mo décodé) n'est pas nécessaire au premier écran :
+    // il part à l'ouverture du tiroir Couches ou au premier appel de load/toggle.
+    const edge = document.querySelector('#edgeLayers');
+    if (edge && typeof edge.addEventListener === 'function') {
+      const warm = () => load().catch(() => {});
+      edge.addEventListener('click', warm, { capture: true });
+      edge.addEventListener('focusin', warm, { capture: true });
+    }
   }
 
   window.ATLAS_TAXIS_LIVE = {

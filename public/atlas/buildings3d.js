@@ -1270,6 +1270,14 @@
     updateUi();
   }
 
+  let sourcesLoaded = false;
+  function ensureSources() {
+    if (sourcesLoaded) return;
+    sourcesLoaded = true;
+    loadDepartments();
+    loadSourceMeta();
+  }
+
   function setEnabled(value) {
     state.enabled = value !== false;
     if (!state.enabled) {
@@ -1282,6 +1290,7 @@
       state.status = 'prêt';
       state.error = null;
       state.note = '';
+      ensureSources();
     }
     updateUi();
     if (typeof globalThis.ATLAS_REDRAW === 'function') globalThis.ATLAS_REDRAW();
@@ -1293,8 +1302,6 @@
     try {
       if (typeof document === 'undefined' || typeof document.querySelector !== 'function') return;
       mountUi();
-      loadDepartments();
-      loadSourceMeta();
       updateUi();
     } catch (error) {
       console.warn('ATLAS_BUILDINGS interface', error);

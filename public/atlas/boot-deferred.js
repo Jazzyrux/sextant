@@ -16,15 +16,28 @@
   const loaded = new Map();
   const styled = new Set();
 
+  function loadStyle(href) {
+    if (!href || styled.has(href)) return;
+    styled.add(href);
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = href;
+    document.head.append(link);
+  }
+
+  function styleHref(pattern) {
+    for (const placeholder of document.querySelectorAll('link[rel="atlas-stylesheet"][href]')) {
+      const href = placeholder.getAttribute('href');
+      if (href && pattern.test(href)) return href;
+    }
+    return null;
+  }
+
   function loadStyles() {
     for (const placeholder of document.querySelectorAll('link[rel="atlas-stylesheet"][href]')) {
       const href = placeholder.getAttribute('href');
-      if (!href || styled.has(href)) continue;
-      styled.add(href);
-      const link = document.createElement('link');
-      link.rel = 'stylesheet';
-      link.href = href;
-      document.head.append(link);
+      if (!href || /\/ai-workspace\.css(\?|$)/.test(href)) continue;
+      loadStyle(href);
     }
   }
 
@@ -60,6 +73,62 @@
     return files.map((src) => '/atlas/' + src);
   }
 
+  let placePromise = null, optionalPromise = null, aiPromise = null;
+  function loadPlace() {
+    if (!placePromise) placePromise = loadSources(LAZY_PLACE);
+    return placePromise;
+  }
+  function loadOptional() {
+    if (!optionalPromise) optionalPromise = loadSources(LAZY_OPTIONAL);
+    return optionalPromise;
+  }
+  function loadAI() {
+    if (!aiPromise) {
+      const href = styleHref(/\/ai-workspace\.css(\?|$)/);
+      if (href) loadStyle(href);
+      aiPromise = loadSources(LAZY_AI);
+    }
+    return aiPromise;
+  }
+
+  function installLazyAI() {
+    const current = window.aiPanel;
+    if (typeof current === 'function' && !current.__atlasLazyAI) {
+      const wrapped = function (pref = '') {
+        if (window.ATLAS_AI_WORKSPACE) return window.ATLAS_AI_WORKSPACE.open(pref);
+        return loadAI().then(() => window.ATLAS_AI_WORKSPACE?.open(pref));
+      };
+      wrapped.__atlasLazyAI = true;
+      window.aiPanel = wrapped;
+    }
+    const exp = window.ATLAS_EXPERIENCE;
+    if (exp && typeof exp.action === 'function' && !exp.action.__atlasLazyAI) {
+      const original = exp.action;
+      const wrapped = function (name, payload) {
+        if (name === 'ai' && !window.ATLAS_AI_WORKSPACE) {
+          return loadAI().then(() => window.ATLAS_EXPERIENCE?.action?.(name, payload));
+        }
+        return original.call(this, name, payload);
+      };
+      wrapped.__atlasLazyAI = true;
+      exp.action = wrapped;
+    }
+  }
+
+  function bindInteraction() {
+    const events = ['pointerdown', 'keydown', 'wheel', 'touchstart'];
+    const trigger = () => {
+      for (const type of events) document.removeEventListener(type, trigger, true);
+      loadPlace();
+      loadOptional();
+    };
+    for (const type of events) document.addEventListener(type, trigger, { capture: true, passive: true });
+  }
+
+  // Premier lot après la première image : ce qui construit le globe, le relief,
+  // la cartographie et les panneaux de base. Le reste part à la première
+  // interaction ou à l'ouverture de son outil (voir LAZY_PLACE / LAZY_OPTIONAL /
+  // LAZY_AI), pour ne pas charger ni analyser des modules inutilisés au premier écran.
   const DEFERRED = [
     '/atlas/legacy-user-data.js?v=20261215b',
     '/atlas/legacy-spatial-data.js?v=20261215b',
@@ -70,9 +139,21 @@
     '/atlas/experience-workspaces.js?v=20261215b',
     '/atlas/experience-map-tools.js?v=20261215b',
     '/atlas/experience-integration.js?v=scene5',
-    '/atlas/ai-workspace.js?v=20261217a',
     '/atlas/terrain-dem.js?v=20261217a',
-    '/atlas/buildings3d.js?v=20261216d',
+    '/atlas/buildings3d.js?v=20261217a',
+    '/atlas/infocards.js?v=20261216q',
+    '/atlas/hub.js?v=r2',
+  ];
+
+  const LAZY_PLACE = [
+    '/atlas/place-engine.js?v=20261216i',
+    '/atlas/place-services.js?v=place1',
+    '/atlas/place-layers.js?v=20261216d',
+    '/atlas/place-card.js?v=20261216i',
+    '/atlas/place-sheet.js?v=20261216q',
+  ];
+
+  const LAZY_OPTIONAL = [
     '/atlas/model3d.js?v=20261215b',
     '/atlas/spatial-join.js?v=1',
     '/atlas/atlas-session.js?v=next3',
@@ -88,13 +169,6 @@
     '/atlas/market.js?v=next3',
     '/atlas/compute.js?v=next3',
     '/atlas/imagery.js?v=next3',
-    '/atlas/hub.js?v=r2',
-    '/atlas/place-engine.js?v=20261216i',
-    '/atlas/place-services.js?v=place1',
-    '/atlas/place-layers.js?v=20261216d',
-    '/atlas/place-card.js?v=20261216i',
-    '/atlas/place-sheet.js?v=20261216q',
-    '/atlas/infocards.js?v=20261216q',
     '/atlas/reconstruction-render.js?v=2',
     '/atlas/reconstruction-glb.js?v=1',
     '/atlas/reconstruction-bridge.js?v=1',
@@ -102,6 +176,8 @@
     '/atlas/reconstruction-tsunamis.js?v=1',
     '/atlas/reconstruction.js?v=2',
   ];
+
+  const LAZY_AI = ['/atlas/ai-workspace.js?v=20261217a'];
 
   const OPEN_BASES = [
     'open-bases.js?v=20261215e',
@@ -187,7 +263,10 @@
   }
 
   function startScripts() {
-    loadSources([...coreSources(), ...DEFERRED]);
+    loadSources([...coreSources(), ...DEFERRED]).then(() => {
+      installLazyAI();
+      bindInteraction();
+    });
   }
 
   function whenIdle(callback) {
@@ -196,8 +275,10 @@
     else setTimeout(callback, 50);
   }
 
-  window.ATLAS_SCRIPT_LOADER = { load: loadSources, styles: loadStyles, openBases };
+  window.ATLAS_SCRIPT_LOADER = { load: loadSources, styles: loadStyles, openBases, loadAI, loadPlace, loadOptional };
   window.ATLAS_LOAD_OPEN_BASES = openBases;
+  window.ATLAS_LOAD_AI = loadAI;
+  window.ATLAS_LOAD_PLACE = loadPlace;
 
   // Les bases ouvertes partent à la première demande locale au tiroir.
   for (const type of ['click', 'focusin', 'input']) {

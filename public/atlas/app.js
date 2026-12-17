@@ -155,6 +155,12 @@ function selectAtlasObject(x,y,force=false){
   if(typeof window.atlasPlaceAt==='function'){
     const at=unprojectAt(syncAtlasCamera(),x,y);
     if(at&&Number.isFinite(at.lat)&&Number.isFinite(at.lon))window.atlasPlaceAt(at.lat,at.lon,'Lieu cliqué');
+  }else if(typeof window.ATLAS_LOAD_PLACE==='function'){
+    window.ATLAS_LOAD_PLACE().then(()=>{
+      if(typeof window.atlasPlaceAt!=='function')return;
+      const at=unprojectAt(syncAtlasCamera(),x,y);
+      if(at&&Number.isFinite(at.lat)&&Number.isFinite(at.lon))window.atlasPlaceAt(at.lat,at.lon,'Lieu cliqué');
+    });
   }
 }
 function getPoint(x,y){let best=null,dist=15;for(const p of visible){if(lens==='Mes ventes'&&p.kind!=='private'&&p.kind!=='city')continue;let d=Math.hypot(p.x-x,p.y-y);if(d<dist){best=p;dist=d}}return best}function hoverAt(e){if(window.ATLAS_EXPERIENCE?.hoverAt(e))return;if(window.ATLAS_CARTOGRAPHY?.hoverAt(e))return;const p=getPoint(e.clientX,e.clientY),el=$('tooltip');hover=p;if(!p){el.style.display='none';return}el.innerHTML=`<div class="mono accent">${esc(p.kind==='city'?'LIEU GÉOGRAPHIQUE':cat[p.kind]?.[1]||p.kind)}</div><strong>${esc(p.name)}</strong><div class="muted">${esc(p.country||'Import personnel')}</div>${p.kind==='private'?`<div class="lime">${money(value(p))} · ventes</div>`:p.kind==='city'?'':`<div>Indice démo : ${fmt(p.value)}</div>`}<small>${p.imported?'Privé · import local':p.kind==='city'?'Coordonnées géographiques':'Données fictives'} · cliquer pour épingler</small>`;el.style.display='block';el.style.left=Math.min(W-240,e.clientX+17)+'px';el.style.top=Math.max(12,Math.min(H-120,e.clientY+17))+'px'}const touchHandled=e=>e.pointerType==='touch'&&!(window.ATLAS_EXPERIENCE?.mapTools?.isActive?.());over.addEventListener('pointerdown',e=>{if(touchHandled(e))return;if(window.ATLAS_EXPERIENCE?.pointer('down',e))return;takeCameraControl();drag={id:e.pointerId,x:e.clientX,y:e.clientY,cam:syncAtlasCamera(),moved:false};over.setPointerCapture(e.pointerId);over.classList.add('drag');$('tooltip').style.display='none';anim=null});over.addEventListener('pointermove',e=>{if(touchHandled(e))return;if(window.ATLAS_EXPERIENCE?.pointer('move',e))return;if(drag){

@@ -1125,7 +1125,7 @@ test('étape 11 — front : 3 nouvelles couches dans zone-flux, filtres NAF/effe
   assert.ok(live.includes("'fr-entreprises'") && live.includes("'fr-population-communes'") && live.includes("'fr-permis-construire'"));
   const html = readFileSync('index.html', 'utf8');
   assert.ok(html.includes('/atlas/zone-flux.js?v=20261216c'));
-  assert.ok(html.includes('/atlas/live-layers.js?v=20261217b'));
+  assert.ok(html.includes('/atlas/live-layers.js?v=20261217c'));
 });
 
 /* ---------- 8. Flux réels + nbval 100 ---------- */

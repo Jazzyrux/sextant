@@ -1454,6 +1454,7 @@
   let openCatalogRender = null;
   function openCatalog() {
     window.ATLAS_LOAD_OPEN_BASES?.();
+    ensurePluReadState();
     const total = state.catalog.reduce((s, d) => s + (d.bytes || 0), 0);
     const el = panel('live-sources', 'Sources réelles', `<h2>${state.catalog.length} relevés Sextant</h2>
       <p class="muted">Chaque ligne est un fichier de <code>public/data/layers</code>. Le compteur est le nombre d'objets lus par le serveur. ${bytes(total)} au total.</p>
@@ -1869,6 +1870,7 @@
 
   window.ATLAS_LIVE = api;
 
+  let pluStatePromise = null;
   async function loadPluReadState() {
     try {
       const res = await fetch(PLU_STATE_URL, { cache: 'no-store' });
@@ -1876,6 +1878,14 @@
     } catch (error) {
       console.warn('ATLAS_LIVE état PLU', error);
     }
+  }
+  function ensurePluReadState() {
+    if (state.pluRead) return Promise.resolve(state.pluRead);
+    if (!pluStatePromise) pluStatePromise = loadPluReadState().then(() => {
+      if (state.pluRead) refreshTray();
+      return state.pluRead;
+    });
+    return pluStatePromise;
   }
 
   const boot = async () => {
@@ -1897,10 +1907,16 @@
       console.warn('ATLAS_LIVE catalogue', error);
       state.catalog = mergedCatalog();
     }
-    await loadPluReadState();
     state.ready = true;
     mountTray();
     wireSearch();
+    // L'état PLU (351 Ko décodé) attend l'ouverture du tiroir Couches.
+    const edge = document.querySelector('#edgeLayers');
+    if (edge && typeof edge.addEventListener === 'function') {
+      const warm = () => { ensurePluReadState(); };
+      edge.addEventListener('click', warm, { capture: true });
+      edge.addEventListener('focusin', warm, { capture: true });
+    }
     setStatus();
     // Aucune couche lourde n'est chargée à l'ouverture : la heatmap par zones
     // ne part que quand l'utilisateur active une couche.
