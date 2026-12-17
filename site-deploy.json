@@ -156,6 +156,11 @@
       "name": "src/layers/atlas/choropleth.js",
       "type": "esm",
       "path": "src/layers/atlas/choropleth.js"
+    },
+    {
+      "name": "src/services/aiProviders.js",
+      "type": "esm",
+      "path": "src/services/aiProviders.js"
     }
   ],
   "assetsDirectory": "dist",
