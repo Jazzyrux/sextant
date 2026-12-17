@@ -24,8 +24,19 @@
   const DELAI = 12000; // ms par tuile
   const ESSAIS = 2;
   const ATTENTE = 400; // ms entre deux essais
-  const N = 1024;
+  const N_DEFAUT = 1024;
   const RAD = Math.PI / 180;
+  // Qualité adaptative partagée (render-quality.js) : grille du relief et pas
+  // de l'ombre suivent le niveau courant, sans table par machine.
+  const qualite = () => globalThis.ATLAS_QUALITY || null;
+  const grille = () => {
+    const n = Math.round(Number(qualite()?.reliefN) || N_DEFAUT);
+    return Math.max(128, Math.min(N_DEFAUT, n));
+  };
+  const pasOverlay = () => {
+    const p = Math.round(Number(qualite()?.overlayStep) || 2);
+    return Math.max(2, Math.min(8, p));
+  };
   const SUN = { az: 215, el: 38 };
   const MIN_ZOOM = 1.2;
   const MAX_ZOOM = 20000;
@@ -42,11 +53,15 @@
     error: null,
     source: 'tuiles terrain-data (Terrarium)',
     debug: { demandees: 0, chargees: 0, manquantes: 0, min: null, max: null, niveau: null, repli: 0, repliDemandees: 0, ecartees: 0 },
+    grille: grille(),
+    pixels: null,
+    overlay: null,
+    overlayStats: { builds: 0, hits: 0 },
   };
 
   const canvas = document.createElement('canvas');
-  canvas.width = N;
-  canvas.height = N;
+  canvas.width = grille();
+  canvas.height = grille();
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
 
   /** Plafond de tuiles par niveau : au-delà, une tuile sur deux. */
@@ -172,7 +187,8 @@
     return { z, carte };
   }
 
-  function echantillonner(view, niveaux) {
+  function echantillonner(view, niveaux, cote = grille()) {
+    const N = cote;
     const heights = new Float32Array(N * N);
     let charges = 0, manquantes = 0, repli = 0, min = Infinity, max = -Infinity;
     for (let py = 0; py < N; py++) {
@@ -209,6 +225,8 @@
   function altitudeAt(lat, lon) {
     const h = state.heights, v = state.view;
     if (!h || !v || !state.ready) return null;
+    const N = state.grille || N_DEFAUT;
+    if (h.length !== N * N) return null;
     const la = Number(lat), lo = Number(lon);
     if (!Number.isFinite(la) || !Number.isFinite(lo)) return null;
     if (la < v.latMin || la > v.latMax) return null;
@@ -237,10 +255,28 @@
     // la fenêtre couvre bien plus que l'écran et l'ombrage serait un voile uni.
     const spanEcran = (W / R) / (Math.PI / 180);
     if (!(spanEcran > 0) || v.lonSpan / spanEcran > 6) return false;
-    const pas = 2, w = Math.ceil(W / pas), h = Math.ceil(H / pas);
+    // Pendant un déplacement sur un niveau sans animation continue, l'ombre
+    // attend le cadre posé : le déplacement reste fluide.
+    const q = qualite();
+    if (cam.moving && q && q.animation === false) return false;
+    const pas = pasOverlay(), w = Math.ceil(W / pas), h = Math.ceil(H / pas);
+    const N2 = state.grille || canvas.width || N_DEFAUT;
+    const key = [state.version, state.grille, W, H, R, CX, CY, cam.lat, cam.lon, cam.zoom, cam.lens || '', pas].join('|');
+    const stats = state.overlayStats;
+    const dessiner = (source) => {
+      c.save();
+      c.globalCompositeOperation = 'source-over';
+      c.globalAlpha = 1;
+      c.drawImage(source, 0, 0, W, H);
+      c.restore();
+      return true;
+    };
+    if (state.overlay && state.overlay.key === key) {
+      stats.hits += 1;
+      return dessiner(state.overlay.canvas);
+    }
     const img = c.createImageData(w, h), d = img.data;
-    const src = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-    const N2 = canvas.width;
+    const src = state.pixels || (state.pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data);
     const lat0 = cam.lat * Math.PI / 180, sl = Math.sin(lat0), cl = Math.cos(lat0);
     const lon0 = cam.lon * Math.PI / 180;
     let vus = 0;
@@ -271,21 +307,24 @@
       }
     }
     if (!vus) return false;
-    const tmp = document.createElement('canvas');
+    const tmp = state.overlay?.canvas || document.createElement('canvas');
     tmp.width = w; tmp.height = h;
     tmp.getContext('2d').putImageData(img, 0, 0);
-    c.save();
-    c.globalCompositeOperation = 'source-over';
-    c.globalAlpha = 1;
-    c.drawImage(tmp, 0, 0, W, H);
-    c.restore();
-    return true;
+    state.overlay = { key, canvas: tmp };
+    stats.builds += 1;
+    return dessiner(tmp);
   }
 
   function shade() {
     const h = state.heights;
     const view = state.view;
     if (!h || !view || !ctx) return;
+    const N = state.grille || N_DEFAUT;
+    if (h.length !== N * N) return;
+    if (canvas.width !== N || canvas.height !== N) {
+      canvas.width = N;
+      canvas.height = N;
+    }
     const out = ctx.createImageData(N, N);
     const d = out.data;
     const latMoy = (view.latMin + view.latMax) / 2;
@@ -323,6 +362,7 @@
       }
     }
     ctx.putImageData(out, 0, 0);
+    state.pixels = d;
     state.version += 1;
     state.ready = true;
   }
@@ -343,7 +383,9 @@
       const fin = indexer(view, z, images.filter((t) => t.z === z));
       const large = zr === z ? null : indexer(view, zr, images.filter((t) => t.z === zr));
       const niveau = [fin, ...(large ? [large] : [])];
-      const mesure = echantillonner(view, niveau);
+      const cote = grille();
+      state.grille = cote;
+      const mesure = echantillonner(view, niveau, cote);
       state.heights = mesure.heights;
       state.view = view;
       state.debug.charges = images.filter((t) => t.data).length;
@@ -376,7 +418,8 @@
     const view = windowFor(cam);
     if (!state.manuel) state.exaggeration = cam.zoom < 30 ? 3 : 1.8;
     const key = [Math.round(view.lon * 1000), Math.round(view.lonSpan * 1000),
-      Math.round(view.latMin * 1000), Math.round(view.latMax * 1000)].join('|');
+      Math.round(view.latMin * 1000), Math.round(view.latMax * 1000),
+      grille(), pasOverlay(), qualite()?.tier || ''].join('|');
     if (key === state.key || state.loading || state.pending) return;
     state.key = key;
     state.pending = setTimeout(() => {
@@ -392,7 +435,7 @@
     window.render?.();
   }
 
-  function reset() { state.key = ''; state.heights = null; state.view = null; state.ready = false; }
+  function reset() { state.key = ''; state.heights = null; state.view = null; state.ready = false; state.pixels = null; state.overlay = null; }
 
   function amount() { return 0; } // le relief est dessiné en 2D, plus dans le shader
 
@@ -422,6 +465,9 @@
       ...state.debug,
       pret: state.ready,
       erreur: state.error,
+      grille: state.grille,
+      pas: pasOverlay(),
+      overlay: { ...state.overlayStats },
       fenetre: state.view ? {
         lon: Number(state.view.lon.toFixed(3)),
         lonSpan: Number(state.view.lonSpan.toFixed(3)),

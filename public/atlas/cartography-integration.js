@@ -70,9 +70,14 @@
     lastFrame=t;
     // L'animation démarre après le chargement complet : ses rendus répétés ne
     // doivent pas retarder l'analyse des scripts ni le DOMContentLoaded.
-    const moving = document.readyState === 'complete' && settings.motion && settings.enabled.some(x=>movingTypes.has(x)) && !document.hidden;
+    // Le niveau de qualité (render-quality.js) peut la couper : sans animation
+    // continue, aucun rendu n'est demandé tant que rien ne change.
+    const quality = window.ATLAS_QUALITY;
+    const animation = quality?.animation !== false;
+    const moving = document.readyState === 'complete' && settings.motion && animation && settings.enabled.some(x=>movingTypes.has(x)) && !document.hidden;
     if (moving) clock += delta * (Number(settings.speed)||1);
-    if (moving && t-lastPaint > (W<750?50:33)) {dirty=true;lastPaint=t;}
+    const cadence = Number(quality?.motionMs) || (W<750?50:33);
+    if (moving && cadence > 0 && t-lastPaint > cadence) {dirty=true;lastPaint=t;}
   }
   function draw(context) {
     const start = performance.now();

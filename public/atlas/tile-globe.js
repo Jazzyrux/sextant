@@ -21,6 +21,22 @@
   const RAD = Math.PI / 180, DEG = 180 / Math.PI;
   const TILE = 256;
   const TILE_MAX = 19;
+  // Qualité adaptative partagée (render-quality.js) : plafonds de densité et de
+  // mosaïque, un seul jeu de bornes pour tous les appareils.
+  const qualite = () => globalThis.ATLAS_QUALITY || null;
+  const plafondDpr = () => {
+    const n = Number(qualite()?.tileDprMax);
+    return Number.isFinite(n) ? clamp(n, 1, 3) : 3;
+  };
+  const plafondMosaique = () => {
+    const n = Number(qualite()?.tileMosaicMax);
+    return Number.isFinite(n) ? clamp(n, 768, 3072) : 3072;
+  };
+  const echelleMosaique = () => {
+    const n = Number(qualite()?.tileScale);
+    return Number.isFinite(n) ? clamp(n, 1, 2) : 1.5;
+  };
+  const niveauQualite = () => String(qualite()?.tier || '');
   const CACHE_MAX = 1200;
 
   const PROVIDERS = {
@@ -61,7 +77,7 @@
 
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const merc = (la) => Math.log(Math.tan(Math.PI / 4 + clamp(la, -85.05112878, 85.05112878) * RAD / 2));
-  const devicePixelRatioNow = (cam) => clamp(cam.dpr || globalThis.devicePixelRatio || 1, 1, 3);
+  const devicePixelRatioNow = (cam) => clamp(cam.dpr || globalThis.devicePixelRatio || 1, 1, plafondDpr());
   const redraw = () => (globalThis.ATLAS_REDRAW || globalThis.render)?.();
 
   function window_(cam) {
@@ -95,10 +111,11 @@
    */
   function targetTileZoom(win, cam) {
     const dpr = devicePixelRatioNow(cam);
-    const devicePxPerDegree = Math.min(3072, Math.max(1, cam.W) * dpr) / Math.max(1e-9, win.lonSpan);
+    const cap = plafondMosaique();
+    const devicePxPerDegree = Math.min(cap, Math.max(1, cam.W) * dpr) / Math.max(1e-9, win.lonSpan);
     const z = Math.ceil(Math.log2(Math.max(1e-9, devicePxPerDegree * 360 / TILE)));
     // La hauteur Mercator peut dépasser de loin la largeur aux hautes latitudes.
-    const maxY = Math.ceil(Math.log2(3072 * Math.PI * 2 / (win.mercSpan * TILE)));
+    const maxY = Math.ceil(Math.log2(cap * Math.PI * 2 / (win.mercSpan * TILE)));
     return clamp(Math.min(z, maxY), 1, TILE_MAX);
   }
 
@@ -106,8 +123,9 @@
   function sizeCanvas(win, cam) {
     const dpr = devicePixelRatioNow(cam);
     state.dpr = dpr;
-    const w = clamp(Math.round((Math.max(1, cam.W) * 1.5 * dpr) / 256) * 256, 768, 3072);
-    const h = Math.round(clamp(w * (win.mercSpan / (win.lonSpan * RAD)), 256, 3072));
+    const cap = plafondMosaique();
+    const w = clamp(Math.round((Math.max(1, cam.W) * echelleMosaique() * dpr) / 256) * 256, 768, cap);
+    const h = Math.round(clamp(w * (win.mercSpan / (win.lonSpan * RAD)), 256, cap));
     return { w, h };
   }
 
@@ -288,7 +306,7 @@
         ![cam.lat, cam.lon, cam.zoom, cam.W, cam.H, cam.R].every(Number.isFinite)) return;
     const dpr = devicePixelRatioNow(cam);
     const key = [cam.lens, cam.lat, cam.lon, cam.zoom, cam.R, cam.W, cam.H,
-      state.mode, dpr, Boolean(cam.moving)].join('|');
+      state.mode, dpr, niveauQualite()].join('|');
     if (key === state.key && !immediate) return;
     state.key = key;
     state.lastCam = { ...cam, dpr };
