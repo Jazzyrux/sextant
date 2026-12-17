@@ -251,6 +251,62 @@
     }
   }
 
+  // Lecture JSON en petites tranches : le grand tableau features est découpé
+  // et parsé objet par objet dans un budget par image, pour ne pas bloquer le
+  // fil principal sur les tranches de 30 000 objets.
+  const SLICE_MS = 10;
+  const maintenant = () => (typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now());
+  const laisserMain = () => {
+    if (typeof globalThis !== 'undefined' && globalThis.scheduler && typeof globalThis.scheduler.yield === 'function') return globalThis.scheduler.yield();
+    return new Promise((resolve) => { if (typeof setTimeout === 'function') setTimeout(resolve, 0); else resolve(); });
+  };
+  async function analyserReponse(texte) {
+    if (typeof texte !== 'string' || !texte.length) throw new Error('Réponse vide');
+    if (texte.charCodeAt(0) === 0xfeff) texte = texte.slice(1);
+    const marque = texte.indexOf('"features"');
+    if (marque < 0) return { meta: JSON.parse(texte), features: [] };
+    const colon = texte.indexOf(':', marque + 10);
+    let ouvre = colon + 1;
+    while (ouvre < texte.length && /\s/.test(texte[ouvre])) ouvre++;
+    if (texte[ouvre] !== '[') return { meta: JSON.parse(texte), features: [] };
+    const arrStart = ouvre + 1;
+    let i = arrStart, profondeur = 1, chaine = false, echappe = false, debut = -1, arrEnd = -1;
+    const features = [];
+    let limite = maintenant() + SLICE_MS;
+    while (i < texte.length && arrEnd < 0) {
+      for (; i < texte.length; i++) {
+        if ((i & 4095) === 0 && maintenant() > limite) { await laisserMain(); limite = maintenant() + SLICE_MS; }
+        const c = texte.charCodeAt(i);
+        if (chaine) {
+          if (echappe) echappe = false;
+          else if (c === 92) echappe = true;
+          else if (c === 34) chaine = false;
+          continue;
+        }
+        if (c === 34) { chaine = true; continue; }
+        if (c === 91 || c === 123) {
+          if (profondeur === 1 && c === 123 && debut < 0) debut = i;
+          profondeur++;
+          continue;
+        }
+        if (c === 93 || c === 125) {
+          profondeur--;
+          if (c === 125 && profondeur === 1 && debut >= 0) {
+            features.push(JSON.parse(texte.slice(debut, i + 1)));
+            debut = -1;
+          } else if (c === 93 && profondeur === 0) {
+            arrEnd = i;
+            i++;
+            break;
+          }
+        }
+      }
+    }
+    if (arrEnd < 0) throw new Error('Tableau features incomplet');
+    const meta = JSON.parse(texte.slice(0, arrStart) + texte.slice(arrEnd));
+    return { meta, features };
+  }
+
   async function read(id, cam, options = {}) {
     const def = LAYERS[id];
     if (!def) throw new Error(`Couche flux inconnue : ${id}`);
@@ -287,7 +343,17 @@
           cache: 'no-store',
           signal: options.signal,
         });
-        payload = await response.json().catch(() => null);
+        if (typeof response?.text === 'function') {
+          const texte = await response.text();
+          if (texte) {
+            try {
+              const analyse = await analyserReponse(texte);
+              payload = { ...analyse.meta, features: analyse.features };
+            } catch { payload = null; }
+          }
+        } else if (typeof response?.json === 'function') {
+          payload = await response.json().catch(() => null);
+        }
       } catch {
         response = null;
         payload = null;
@@ -365,9 +431,17 @@
       ...(firstPayload.rawRelay === true && matched != null ? { complete: true } : {}),
     };
     const kind = (payload.geometryKind === 'surface' && !payload.asLines) ? 'polygons' : 'lines';
+    const records = [];
+    {
+      let limite = maintenant() + SLICE_MS;
+      for (let i = 0; i < features.length; i++) {
+        records.push(normalizeRecord(features[i]));
+        if ((i & 255) === 0 && maintenant() > limite) { await laisserMain(); limite = maintenant() + SLICE_MS; }
+      }
+    }
     return {
       kind,
-      records: (Array.isArray(payload.features) ? payload.features : []).map(normalizeRecord),
+      records,
       count: payload.objects ?? payload.features?.length ?? 0,
       readAt: payload.fetchedAt,
       provider: payload.source?.name || 'IGN WFS',

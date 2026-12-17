@@ -119,8 +119,10 @@ function tick(t){
   if(dirty)syncAtlasCamera();
   window.ATLAS_EXPERIENCE?.tick(t);
   window.ATLAS_CARTOGRAPHY?.tick(t);
-  if(window.ATLAS_LIVE?.wantsFrame?.())dirty=true;
+  const livePending=window.ATLAS_LIVE?.wantsFrame?.()===true;
   if(dirty){dirty=false;render();tickRendu=true}
+  else if(livePending&&typeof window.ATLAS_LIVE?.drawIncremental==='function')window.ATLAS_LIVE.drawIncremental(ctx)
+  else if(livePending){render();tickRendu=true}
   requestAnimationFrame(tick);
 }
 function focus(p,z=2.15){window.ATLAS_EXPERIENCE?.beforeCameraChange();selected=p;place=p.name+(p.country?' · '+p.country:'');$('placeLabel').textContent=place;let dl=((p.lon-lon+540)%360)-180;anim={t:performance.now(),a:lat,b:p.lat,c:lon,d:lon+dl,z:zoom,zz:z};updateMetrics();dirty=true}function home(){window.ATLAS_EXPERIENCE?.beforeCameraChange();window.ATLAS_CARTOGRAPHY?.home();selected=null;place='Europe · Atlantique';$('placeLabel').textContent=place;anim={t:performance.now(),a:lat,b:28,c:lon,d:7,z:zoom,zz:1};updateMetrics()}

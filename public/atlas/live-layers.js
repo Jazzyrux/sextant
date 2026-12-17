@@ -543,7 +543,7 @@
     canvas.height = Math.ceil(cam.H * dpr);
     const ctx = canvas.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const job = { cameraKey: cacheKey(cam), grid:new Map(), bounds:[], canvas, ctx, entry, cam, project, index: 0, done: false, drawn: 0 };
+    const job = { cameraKey: cacheKey(cam), grid:new Map(), bounds:[], canvas, ctx, entry, cam, project, index: 0, done: false, drawn: 0, dirty: null };
     if (entry.kind === 'points' || entry.kind === 'mixed') {
       const openColor = window.ATLAS_OPEN_BASES?.color?.(entry.id) || null;
       const fluxColor = window.ATLAS_ZONE_FLUX?.color?.(entry.id) || window.ATLAS_WFS_FLUX?.color?.(entry.id) || null;
@@ -576,6 +576,18 @@
       ctx.lineJoin = 'round';
     }
     return job;
+  }
+
+  // Boîte englobante (coordonnées écran CSS) des primitives réellement
+  // ajoutées au canevas depuis le dernier affichage : seuls ces pixels sont
+  // recopiés pendant le dessin progressif.
+  function salir(job, x0, y0, x1, y1) {
+    const d = job.dirty;
+    if (!d) { job.dirty = [x0, y0, x1, y1]; return; }
+    if (x0 < d[0]) d[0] = x0;
+    if (y0 < d[1]) d[1] = y0;
+    if (x1 > d[2]) d[2] = x1;
+    if (y1 > d[3]) d[3] = y1;
   }
 
   // Dessine une tranche de la couche. Aucun objet n'est écarté : la couche
@@ -630,6 +642,7 @@
         } else {
           ctx.fillRect(x - size / 2, y - size / 2, size, size);
         }
+        salir(job, x - size / 2 - 1, y - size / 2 - 1, x + size / 2 + 1, y + size / 2 + 1);
         job.drawn++;
 
       }
@@ -658,6 +671,7 @@
               ctx.fillRect(x - size / 2, y - size / 2, size, size);
             }
             indexPoint(job, job.fi, x, y, size / 2);
+            salir(job, x - size / 2 - 1, y - size / 2 - 1, x + size / 2 + 1, y + size / 2 + 1);
           }
           job.drawn += 1;
           job.fi += 1;
@@ -687,8 +701,10 @@
         job.qi=0;
         job.last=null;
       }
-      if(box[2]>=0 && box[3]>=0 && box[0]<=job.cam.W && box[1]<=job.cam.H)
+      if(box[2]>=0 && box[3]>=0 && box[0]<=job.cam.W && box[1]<=job.cam.H) {
         job.bounds.push(...box,job.fi);
+        salir(job, box[0] - 2, box[1] - 2, box[2] + 2, box[3] + 2);
+      }
       job.parts=null;
       job.pi=0;
       job.fi++;
@@ -1189,6 +1205,7 @@
       ctx.globalAlpha = alpha;
       ctx.drawImage(job.canvas, 0, 0, job.canvas.width, job.canvas.height, 0, 0, cam.W, cam.H);
       ctx.globalAlpha = 1;
+      job.dirty = null;
     }
     if (underParcels) {
       try {
@@ -1241,8 +1258,73 @@
     }
     ctx.globalAlpha = 1;
     state.ticking = pending;
-    if(pending && !state.redraw) state.redraw=setTimeout(()=>{state.redraw=null;window.render?.()},16);
     updateMetricsLive();
+  }
+
+  // Suite du dessin sans rendu complet : la caméra et les couches statiques
+  // n'ont pas changé, seul le canevas de la couche avance. On recopie la zone
+  // nouvellement dessinée de son canevas vers l'écran, sans refaire le globe,
+  // le relief ni les autres couches. Un seul rendu complet restaure l'ordre
+  // exact des couches à la fin.
+  function drawIncremental(ctx) {
+    try {
+      if (!state.enabled.size) { state.ticking = false; return false; }
+      const cam = camera();
+      const keyBase = cacheKey(cam);
+      let pending = false, drew = false;
+      const deadline = performance.now() + SLICE_MS;
+      for (const id of [...state.enabled]) {
+        const entry = state.layers.get(id);
+        if (!entry || entry.status !== 'chargée' || entry.zone) continue;
+        if (entry.flux) scheduleFlux(id, entry, cam);
+        let alpha = 1;
+        if (id === HEAT_LAYER_ID) {
+          const fade = heatOpacity(cam.zoom);
+          if (fade <= 0 && !state.dvfAsked) continue;
+          alpha = state.dvfAsked ? Math.max(HEAT_ASKED_ALPHA, fade) : fade;
+        } else if (POINT_LAYERS.has(id)) {
+          const fade = cadastreOpacity(cam.zoom);
+          if (fade <= 0 && !state.askedPoints.has(id)) continue;
+          alpha = state.askedPoints.has(id) ? Math.max(CADASTRE_ASKED_ALPHA, fade) : fade;
+          if (alpha <= 0) continue;
+        }
+        const job = state.caches.get(id);
+        if (!job || job.done || !job.key || !job.key.startsWith(keyBase + '|')) continue;
+        const left = deadline - performance.now();
+        if (left > 0) step(job, left);
+        if (!job.done) pending = true;
+        if (job.dirty) {
+          const sx = job.canvas.width / cam.W, sy = job.canvas.height / cam.H;
+          const x0 = Math.max(0, Math.floor(job.dirty[0])), y0 = Math.max(0, Math.floor(job.dirty[1]));
+          const x1 = Math.min(cam.W, Math.ceil(job.dirty[2])), y1 = Math.min(cam.H, Math.ceil(job.dirty[3]));
+          if (x1 > x0 && y1 > y0) {
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            ctx.drawImage(job.canvas, x0 * sx, y0 * sy, (x1 - x0) * sx, (y1 - y0) * sy, x0, y0, x1 - x0, y1 - y0);
+            ctx.restore();
+            drew = true;
+          }
+          job.dirty = null;
+        }
+      }
+      state.ticking = pending;
+      updateMetricsLive();
+      if (!pending && drew && !state.finalPending) {
+        state.finalPending = true;
+        const finish = () => {
+          state.finalPending = false;
+          if (typeof window.ATLAS_REDRAW === 'function') window.ATLAS_REDRAW();
+          else window.render?.();
+        };
+        if (typeof requestAnimationFrame === 'function') requestAnimationFrame(finish);
+        else setTimeout(finish, 0);
+      }
+      return drew;
+    } catch (error) {
+      console.warn('ATLAS_LIVE', error);
+      state.ticking = false;
+      return false;
+    }
   }
 
   /* ---------- état affiché ---------- */
@@ -1536,6 +1618,7 @@
   const api = {
     pick,
     load,
+    drawIncremental,
     toggle,
     open: openCatalog,
     enabledIds: () => [...state.enabled],
