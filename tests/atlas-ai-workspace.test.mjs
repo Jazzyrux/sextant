@@ -460,3 +460,156 @@ test('chat IA outil atlas_simulation : carte structurée avec score, blocages et
   await wait(20);
   assert.equal(calls.simulationRun, 'ATL-00051');
 });
+
+test('étape 42 — étapes d’outils SSE lisibles, source/chemin et actions carte appliquées une seule fois', async () => {
+  const showLayer = { type: 'map', action: 'showLayer', layerId: 'canada-roads', on: true, label: 'Canada Roads' };
+  const frameZone = { type: 'map', action: 'frameZone', bbox: '-1.3,43.8,-0.2,44.7', zoom: 8, label: 'Landes' };
+  const loadDataset = {
+    type: 'map', action: 'loadDataset', layerId: 'lignes-france-roads',
+    dataset: { id: 'lignes-france-roads', label: 'Routes (France, IGN — flux WFS)', url: '/api/atlas/wfs-zone?layer=roads', format: 'flux', unit: 'tracés', source: 'IGN', license: 'Licence Ouverte 2.0' },
+  };
+  const chat = () => sseResponse([
+    ['meta', { provider: 'token-harbor', label: 'Token Harbor', model: 'deepseek-v4.1-flash:free', mode: 'key', keyless: false, toolsRequested: true, toolsSupported: true }],
+    ['tool_call', { callId: 'c1', name: 'atlas_search_layers', args: { q: 'routes' }, step: 1 }],
+    ['tool', { callId: 'c1', name: 'atlas_search_layers', args: { q: 'routes' }, step: 1, source: { name: 'Catalogue ATLAS', path: '/api/ai/catalog' }, path: '/api/ai/catalog', result: { ok: true, count: 1, layers: [{ id: 'canada-roads' }], action: showLayer } }],
+    ['action', { ...showLayer, tool: 'atlas_search_layers', callId: 'c1' }],
+    ['tool_call', { callId: 'c2', name: 'atlas_map', args: { action: 'frameZone', place: 'Landes' }, step: 2 }],
+    ['tool', { callId: 'c2', name: 'atlas_map', args: { action: 'frameZone', place: 'Landes' }, step: 2, source: { name: 'API Géoplateforme — Géocodage' }, path: 'sse:action', result: { ok: true, action: frameZone } }],
+    ['action', { ...frameZone, tool: 'atlas_map', callId: 'c2' }],
+    ['tool_call', { callId: 'c3', name: 'atlas_map', args: { action: 'loadDataset', layerId: 'lignes-france-roads' }, step: 3 }],
+    ['tool', { callId: 'c3', name: 'atlas_map', args: { action: 'loadDataset', layerId: 'lignes-france-roads' }, step: 3, source: { name: 'Catalogue ATLAS des couches' }, path: 'sse:action', result: { ok: true, action: loadDataset } }],
+    ['action', { ...loadDataset, tool: 'atlas_map', callId: 'c3' }],
+    ['delta', { text: 'La couche des routes est chargée sur les Landes.' }],
+    ['done', { ok: true, mode: 'key' }],
+  ]);
+  const app = createApp({ chat });
+  await wait();
+  const { window, calls } = app;
+  const enabled = new Set(['fr-entreprises']);
+  const toasts = [];
+  window.toast = (message) => { toasts.push(String(message)); };
+  window.ATLAS_LIVE.isOn = (id) => enabled.has(id);
+  window.ATLAS_LIVE.toggle = async (id, on) => { calls.toggle.push({ id, on }); if (on) enabled.add(id); else enabled.delete(id); return true; };
+  window.document.getElementById('aiModeToggle').click();
+  window.document.getElementById('aiw-input').value = 'Affiche les routes du département des Landes';
+  window.document.getElementById('aiw-form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+  await wait(260);
+  const messages = window.document.getElementById('aiw-messages');
+  const text = messages.textContent;
+  const html = messages.innerHTML;
+  assert.equal(window.document.querySelectorAll('.aiw-tool-step').length, 3);
+  assert.equal(window.document.querySelectorAll('.aiw-tool-step[data-tool-state="ok"]').length, 3);
+  assert.match(text, /atlas_search_layers/);
+  assert.match(text, /q: routes/);
+  assert.match(text, /atlas_map/);
+  assert.match(text, /action: frameZone/);
+  assert.match(text, /place: Landes/);
+  assert.match(text, /action: loadDataset/);
+  assert.match(text, /Catalogue ATLAS/);
+  assert.match(text, /\/api\/ai\/catalog/);
+  assert.match(text, /API Géoplateforme — Géocodage/);
+  assert.match(text, /sse:action/);
+  assert.match(html, /Réussi/);
+  assert.equal(calls.toggle.filter((entry) => entry.id === 'canada-roads').length, 1, 'showLayer appliqué une fois');
+  assert.equal(calls.toggle.filter((entry) => entry.id === 'lignes-france-roads').length, 1, 'loadDataset appliqué une fois');
+  assert.equal(calls.focusZone.length, 1, 'frameZone appliqué une fois');
+  assert.equal(calls.focusZone[0].lat, 44.25);
+  assert.equal(calls.focusZone[0].lon, -0.75);
+  assert.equal(calls.focusZone[0].zoom, 8);
+  assert.equal(calls.focusZone[0].label, 'Landes');
+  assert.ok(toasts.some((message) => /Chargement de Routes/.test(message)));
+  assert.ok(toasts.some((message) => /Jeu chargé : Routes.*IGN.*Licence Ouverte 2\.0/.test(message)));
+  const saved = JSON.parse(window.localStorage.getItem('atlas.ai.workspace.v1'));
+  const assistant = saved.sessions[0].messages[1];
+  assert.equal(assistant.actions.length, 3, 'aucune action dupliquée dans la session');
+  assert.equal(assistant.actions[0].callId, 'c1');
+  assert.equal(assistant.actions[2].callId, 'c3');
+  assert.equal(assistant.toolSteps.length, 3);
+});
+
+test('étape 42 — erreur SSE et done.ok=false : message clair, maxSteps et retryAfterSeconds', async () => {
+  const loopChat = () => sseResponse([
+    ['meta', { provider: 'token-harbor', label: 'Token Harbor', model: 'deepseek-v4.1-flash:free', mode: 'key', keyless: false, toolsRequested: true, toolsSupported: true }],
+    ['error', { code: 'TOOL_LOOP_LIMIT', error: 'Limite de 8 tours d’outils atteinte sans réponse finale.', steps: 8, maxSteps: 8 }],
+    ['delta', { text: '\n\n**Erreur (TOOL_LOOP_LIMIT)** : Limite de 8 tours d’outils atteinte sans réponse finale.' }],
+    ['done', { ok: false, code: 'TOOL_LOOP_LIMIT', error: 'Limite de 8 tours d’outils atteinte sans réponse finale.', mode: 'key' }],
+  ]);
+  const app = createApp({ chat: loopChat });
+  await wait();
+  const { window } = app;
+  window.document.getElementById('aiModeToggle').click();
+  window.document.getElementById('aiw-input').value = 'Boucle outils';
+  window.document.getElementById('aiw-form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+  await wait(200);
+  const messages = window.document.getElementById('aiw-messages');
+  assert.match(messages.textContent, /Erreur TOOL_LOOP_LIMIT/);
+  assert.match(messages.textContent, /8 étape\(s\) sur 8 avant la limite/);
+  assert.equal(messages.querySelectorAll('.aiw-error').length, 1);
+  assert.equal(messages.querySelector('.aiw-typing'), null);
+  assert.equal((messages.textContent.match(/Limite de 8 tours/g) || []).length, 1, 'message d’erreur non dupliqué');
+
+  const rateChat = () => sseResponse([
+    ['meta', { provider: 'token-harbor', label: 'Token Harbor', model: 'deepseek-v4.1-flash:free', mode: 'key', keyless: false, toolsRequested: true, toolsSupported: true }],
+    ['done', { ok: false, code: 'RATE_LIMITED', error: 'Débit fournisseur dépassé', status: 429, retryAfterSeconds: 12, mode: 'key' }],
+  ]);
+  const rateApp = createApp({ chat: rateChat });
+  await wait();
+  const rw = rateApp.window;
+  rw.document.getElementById('aiModeToggle').click();
+  rw.document.getElementById('aiw-input').value = 'Requête limitée';
+  rw.document.getElementById('aiw-form').dispatchEvent(new rw.Event('submit', { bubbles: true, cancelable: true }));
+  await wait(200);
+  const rateMessages = rw.document.getElementById('aiw-messages');
+  assert.match(rateMessages.textContent, /Erreur RATE_LIMITED/);
+  assert.match(rateMessages.textContent, /Débit fournisseur dépassé/);
+  assert.match(rateMessages.textContent, /HTTP 429/);
+  assert.match(rateMessages.textContent, /nouvelle tentative dans 12 s/);
+  assert.equal(rateMessages.querySelector('.aiw-typing'), null);
+});
+
+test('étape 42 — meta.toolsSupported=false : avertissement sobre, réponse sans outils', async () => {
+  const chat = () => sseResponse([
+    ['meta', { provider: 'token-harbor', label: 'Token Harbor', model: 'deepseek-v4.1-flash:free', mode: 'key', keyless: false, toolsRequested: true, toolsSupported: false, toolsRefused: 'tools_non_supportes' }],
+    ['delta', { text: 'Le fournisseur répond sans appeler d’outil.' }],
+    ['done', { ok: true, mode: 'key', toolsSupported: false }],
+  ]);
+  const app = createApp({ chat });
+  await wait();
+  const { window } = app;
+  window.document.getElementById('aiModeToggle').click();
+  window.document.getElementById('aiw-input').value = 'Quelles couches ?';
+  window.document.getElementById('aiw-form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+  await wait(200);
+  const messages = window.document.getElementById('aiw-messages');
+  assert.equal(messages.querySelectorAll('.aiw-notice').length, 1);
+  assert.match(messages.textContent, /Sans outils/);
+  assert.match(messages.textContent, /répond sans appels d’outils/);
+  assert.match(messages.textContent, /Le fournisseur répond sans appeler d’outil/);
+  assert.equal(messages.querySelectorAll('.aiw-tool-step').length, 0);
+});
+
+test('étape 42 — tool_call seul puis erreur : étape d’outil visible et état d’échec lisible', async () => {
+  const chat = () => sseResponse([
+    ['meta', { provider: 'token-harbor', label: 'Token Harbor', model: 'deepseek-v4.1-flash:free', mode: 'key', keyless: false, toolsRequested: true, toolsSupported: true }],
+    ['tool_call', { callId: 'c1', name: 'atlas_read_layer', args: { layer: 'inconnue', bbox: '-1,43,-0.2,44.7' }, step: 1 }],
+    ['tool', { callId: 'c1', name: 'atlas_read_layer', args: { layer: 'inconnue', bbox: '-1,43,-0.2,44.7' }, step: 1, source: { name: 'Catalogue ATLAS' }, path: '/api/atlas/zones', result: { ok: false, code: 'LAYER_UNKNOWN', error: 'Couche inconnue du catalogue : inconnue.', path: '/api/atlas/zones' } }],
+    ['error', { code: 'AI_TIMEOUT', error: 'Délai de réponse IA dépassé.' }],
+    ['done', { ok: false, code: 'AI_TIMEOUT', error: 'Délai de réponse IA dépassé.', mode: 'key' }],
+  ]);
+  const app = createApp({ chat });
+  await wait();
+  const { window } = app;
+  window.document.getElementById('aiModeToggle').click();
+  window.document.getElementById('aiw-input').value = 'Lis la couche inconnue';
+  window.document.getElementById('aiw-form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+  await wait(200);
+  const messages = window.document.getElementById('aiw-messages');
+  assert.equal(messages.querySelectorAll('.aiw-tool-step[data-tool-state="err"]').length, 1);
+  assert.match(messages.textContent, /Échec/);
+  assert.match(messages.textContent, /Couche inconnue du catalogue : inconnue\./);
+  assert.match(messages.textContent, /layer: inconnue/);
+  assert.match(messages.textContent, /Catalogue ATLAS/);
+  assert.match(messages.textContent, /\/api\/atlas\/zones/);
+  assert.match(messages.textContent, /Erreur AI_TIMEOUT/);
+  assert.match(messages.textContent, /Délai de réponse IA dépassé\./);
+});

@@ -165,7 +165,17 @@
     let bbox = null;
     try {
       if (window.ATLAS_ZONE_FLUX?.viewBBox && Number.isFinite(lat) && Number.isFinite(lon)) {
-        bbox = window.ATLAS_ZONE_FLUX.viewBBox({ ...camera, lat, lon, zoom });
+        const liveCam = window.ATLAS_LIVE_CAMERA?.() || {};
+        bbox = window.ATLAS_ZONE_FLUX.viewBBox({
+          lat,
+          lon,
+          zoom,
+          lens: camera.lens ?? liveCam.lens ?? (camera.flat ? 'Carte' : 'Globe'),
+          W: liveCam.W ?? camera.width ?? camera.W ?? window.innerWidth,
+          H: liveCam.H ?? camera.height ?? camera.H ?? window.innerHeight,
+          CX: liveCam.CX ?? camera.cx ?? camera.CX ?? window.innerWidth / 2,
+          CY: liveCam.CY ?? camera.cy ?? camera.CY ?? window.innerHeight * 0.49,
+        });
       }
     } catch { /* bbox calculée par repli */ }
     if (!bbox && Number.isFinite(lat) && Number.isFinite(lon)) {
@@ -1123,20 +1133,144 @@
     if (message.role === 'user') {
       return `<article class="aiw-msg aiw-msg-user"><div class="aiw-bubble">${escapeHTML(message.content)}</div></article>`;
     }
-    const modeLabel = message.mode === 'key' ? 'IA · clé' : message.mode === 'keyless' ? 'IA · sans clé' : message.mode === 'local' ? 'Mode local' : 'Réflexion…';
-    const tools = Array.isArray(message.tools) ? message.tools : [];
+    const modeLabel = message.mode === 'key' ? 'IA · clé' : message.mode === 'keyless' ? 'IA · sans clé' : message.mode === 'local' ? 'Mode local' : message.mode === 'error' ? 'Erreur' : 'Réflexion…';
     const cards = Array.isArray(message.cards) ? message.cards : [];
     const fallback = message.fallback ? `<div class="aiw-fallback"><strong>Repli clair</strong><span>${escapeHTML(message.fallback.reason || 'IA indisponible')}</span>${message.fallback.missing?.length ? `<code>clés absentes : ${escapeHTML(message.fallback.missing.join(', '))}</code>` : ''}${message.fallback.attempts?.length ? `<small>${escapeHTML(message.fallback.attempts.map((attempt) => `${attempt.provider}: ${attempt.error || attempt.code}`).join(' · '))}</small>` : ''}</div>` : '';
+    const steps = renderToolSteps(message);
+    const notice = renderToolsNotice(message);
+    const error = renderMessageError(message);
+    const waiting = !String(message.content || '').trim() && !message.error && message.done !== true;
     return `<article class="aiw-msg aiw-msg-assistant" data-msg-id="${escapeHTML(message.id)}">
       <div class="aiw-avatar" aria-hidden="true">✦</div>
       <div class="aiw-bubble">
         <div class="aiw-msg-meta"><span class="aiw-mode ${escapeHTML(message.mode || 'pending')}">${escapeHTML(modeLabel)}</span>${message.provider ? `<span>${escapeHTML(message.provider)}</span>` : ''}${message.model ? `<span>${escapeHTML(message.model)}</span>` : ''}</div>
+        ${notice}
         ${fallback}
-        ${tools.length ? `<div class="aiw-tool-chips">${tools.map((tool) => `<span class="aiw-tool-chip" title="${escapeHTML(tool.name)}">${escapeHTML(tool.name.replace(/^atlas_/, '').replace(/_/g, ' '))}${tool.result?.ok === false ? ' · échec' : ''}</span>`).join('')}</div>` : ''}
-        <div class="aiw-md">${message.content ? renderMarkdown(message.content) : '<p class="aiw-typing"><span></span><span></span><span></span></p>'}</div>
+        ${steps}
+        <div class="aiw-md">${message.content ? renderMarkdown(message.content) : waiting ? '<p class="aiw-typing"><span></span><span></span><span></span></p>' : ''}</div>
+        ${error}
         ${cards.length ? `<div class="aiw-cards">${cards.map((card, index) => renderCard(card, index)).join('')}</div>` : ''}
       </div>
     </article>`;
+  }
+
+  function toolHumanName(name) {
+    const raw = String(name || '').trim();
+    if (!raw) return 'outil';
+    const human = raw.replace(/^local:/, '').replace(/^atlas_/, '').replace(/[_-]+/g, ' ').trim();
+    return human || raw;
+  }
+
+  function toolDisplayName(name) {
+    const raw = String(name || '').trim();
+    const fromCatalog = state.catalog?.tools?.find((tool) => tool && tool.id === raw)?.label;
+    const human = toolHumanName(raw);
+    return { raw, human, label: fromCatalog || human, key: fromCatalog ? human : raw };
+  }
+
+  function summariseToolArgs(args, argsError) {
+    if (argsError) return `Arguments invalides : ${argsError}`;
+    if (!args || typeof args !== 'object' || Array.isArray(args)) return '';
+    return Object.entries(args)
+      .filter(([, value]) => value !== null && value !== undefined && value !== '')
+      .slice(0, 6)
+      .map(([key, value]) => {
+        let text = typeof value === 'object' ? JSON.stringify(value) : String(value);
+        if (text.length > 90) text = `${text.slice(0, 87)}…`;
+        return `${key}: ${text}`;
+      })
+      .join(' · ');
+  }
+
+  function toolSourceText(source) {
+    if (!source) return '';
+    if (typeof source === 'string') return source;
+    if (typeof source !== 'object') return '';
+    const value = source.name || source.label || source.title || source.endpoint || source.path || '';
+    return typeof value === 'string' ? value : '';
+  }
+
+  function toolStepError(step) {
+    const result = step?.result && typeof step.result === 'object' ? step.result : {};
+    return step?.error || result.error || result.code || 'Échec de l’outil';
+  }
+
+  function renderToolStep(step) {
+    const { raw, human, label, key } = toolDisplayName(step.name);
+    const failed = step.status === 'error';
+    const ok = step.status === 'ok';
+    const stateClass = failed ? 'err' : ok ? 'ok' : 'pending';
+    const stateLabel = failed ? 'Échec' : ok ? 'Réussi' : 'En cours…';
+    const mark = failed ? '!' : ok ? '✓' : '…';
+    const summary = summariseToolArgs(step.args, step.argsError);
+    const error = failed ? String(toolStepError(step)).slice(0, 220) : '';
+    const source = toolSourceText(step.source ?? step.result?.source);
+    const path = typeof step.path === 'string' ? step.path : (typeof step.result?.path === 'string' ? step.result.path : '');
+    return `<li class="aiw-tool-step ${stateClass}" data-tool-name="${escapeHTML(raw)}" data-tool-state="${stateClass}"${step.callId ? ` data-tool-call="${escapeHTML(step.callId)}"` : ''}>
+      <span class="aiw-tool-mark" aria-hidden="true">${mark}</span>
+      <div class="aiw-tool-body">
+        <div class="aiw-tool-head"><strong class="aiw-tool-name" title="${escapeHTML(raw)} · ${escapeHTML(human)}">${escapeHTML(label)}</strong><span class="aiw-tool-state">${stateLabel}</span></div>
+        <div class="aiw-tool-meta"><code class="aiw-tool-id" title="${escapeHTML(raw)}">${escapeHTML(key)}</code>${summary ? `<span class="aiw-tool-args" title="${escapeHTML(summary)}">${escapeHTML(summary)}</span>` : ''}</div>
+        ${error ? `<div class="aiw-tool-error">${escapeHTML(error)}</div>` : ''}
+        ${(source || path) ? `<div class="aiw-tool-origin">${source ? `<span class="aiw-tool-source">source · ${escapeHTML(source)}</span>` : ''}${path ? `<code class="aiw-tool-path">${escapeHTML(path)}</code>` : ''}</div>` : ''}
+      </div>
+    </li>`;
+  }
+
+  function messageToolSteps(message) {
+    if (Array.isArray(message.toolSteps) && message.toolSteps.length) return message.toolSteps;
+    const tools = Array.isArray(message.tools) ? message.tools : [];
+    return tools.map((tool) => ({
+      callId: tool.callId || '',
+      name: tool.name || '',
+      args: tool.args ?? null,
+      step: tool.step ?? null,
+      result: tool.result || null,
+      source: tool.source ?? tool.result?.source ?? null,
+      path: tool.path ?? tool.result?.path ?? null,
+      status: tool.result?.ok === false || tool.result?.error ? 'error' : 'ok',
+    }));
+  }
+
+  function renderToolSteps(message) {
+    const steps = messageToolSteps(message);
+    if (!steps.length) return '';
+    const finished = steps.filter((step) => step.status === 'ok' || step.status === 'error').length;
+    return `<section class="aiw-tool-steps" aria-label="Étapes d’outils"><header><strong>Outils de l’agent</strong><span>${finished}/${steps.length}</span></header><ol>${steps.map((step) => renderToolStep(step)).join('')}</ol></section>`;
+  }
+
+  function renderToolsNotice(message) {
+    if (message.toolsSupported !== false) return '';
+    const refused = message.toolsRefused;
+    const reason = refused && typeof refused === 'object'
+      ? [refused.status, refused.error].filter(Boolean).join(' · ')
+      : (typeof refused === 'string' ? refused : '');
+    return `<div class="aiw-notice" role="status"><strong>Sans outils</strong><span>Ce fournisseur répond sans appels d’outils : aucune couche n’est lue et la carte n’est pas modifiée.</span>${reason ? `<small>${escapeHTML(String(reason).slice(0, 180))}</small>` : ''}</div>`;
+  }
+
+  function errorDetails(error) {
+    const details = [];
+    if (error.status !== undefined && error.status !== null && error.status !== '') details.push(`HTTP ${error.status}`);
+    if (error.maxSteps !== undefined && error.maxSteps !== null) {
+      details.push(error.steps !== undefined && error.steps !== null
+        ? `${error.steps} étape(s) sur ${error.maxSteps} avant la limite`
+        : `limite de ${error.maxSteps} tours d’outils`);
+    }
+    if (error.retryAfterSeconds !== undefined && error.retryAfterSeconds !== null) {
+      details.push(`nouvelle tentative dans ${error.retryAfterSeconds} s`);
+    }
+    return details;
+  }
+
+  function renderMessageError(message) {
+    const error = message.error;
+    if (!error || typeof error !== 'object') return '';
+    const code = String(error.code || '').trim();
+    const text = String(error.error || 'La réponse de l’agent s’est interrompue.').trim();
+    const content = String(message.content || '');
+    const repeated = (text && content.includes(text)) || (code && (content.includes(`Erreur (${code})`) || content.includes(code)));
+    const details = errorDetails(error);
+    return `<div class="aiw-error" role="alert"><strong>Erreur${code ? ` ${escapeHTML(code)}` : ''}</strong>${repeated ? '' : `<span>${escapeHTML(text)}</span>`}${details.length ? `<small>${escapeHTML(details.join(' · '))}</small>` : ''}</div>`;
   }
 
   function renderCard(card, index) {
@@ -1219,26 +1353,73 @@
     return false;
   }
 
-  async function applyAction(action, { background = false } = {}) {
+  function normalizeAction(action) {
+    if (!action || typeof action !== 'object') return null;
+    if (action.type === 'map') {
+      if (action.action === 'showLayer') return { ...action, type: 'layer' };
+      if (action.action === 'frameZone') return { ...action, type: 'focus' };
+      if (action.action === 'loadDataset') return { ...action, type: 'dataset' };
+      return null;
+    }
+    return action;
+  }
+
+  function actionSignature(rawAction) {
+    const action = normalizeAction(rawAction);
+    if (!action || typeof action !== 'object') return '';
+    const text = (value) => (value === undefined || value === null ? '' : String(value));
+    if (action.type === 'layer') return `layer|${text(action.layerId)}|${action.on !== false ? 'on' : 'off'}`;
+    if (action.type === 'focus') {
+      const bbox = Array.isArray(action.bbox) ? action.bbox.join(',') : action.bbox;
+      return `focus|${text(action.lat)}|${text(action.lon)}|${text(action.zoom)}|${text(action.layerId)}|${text(bbox)}`;
+    }
+    if (action.type === 'dataset') {
+      const dataset = action.dataset && typeof action.dataset === 'object' ? action.dataset : {};
+      return `dataset|${text(action.layerId || dataset.id)}|${text(dataset.url)}`;
+    }
+    return `raw|${JSON.stringify(action)}`;
+  }
+
+  function bboxCenter(bbox) {
+    const parts = (Array.isArray(bbox) ? bbox.join(',') : String(bbox || '')).split(',').map(Number);
+    if (parts.length !== 4 || parts.some((entry) => !Number.isFinite(entry))) return null;
+    return { lat: (parts[1] + parts[3]) / 2, lon: (parts[0] + parts[2]) / 2 };
+  }
+
+  function waitForCameraRest(maxFrames = 240) {
+    const moving = () => Boolean(window.ATLAS_LIVE_CAMERA?.()?.moving);
+    if (!moving()) return Promise.resolve();
+    return new Promise((resolve) => {
+      let frames = 0;
+      const check = () => {
+        if (!moving() || frames >= maxFrames) { resolve(); return; }
+        frames += 1;
+        if (typeof window.requestAnimationFrame === 'function') window.requestAnimationFrame(check);
+        else setTimeout(resolve, 200);
+      };
+      if (typeof window.requestAnimationFrame === 'function') window.requestAnimationFrame(check);
+      else setTimeout(resolve, 200);
+    });
+  }
+
+  async function applyAction(rawAction, { background = false } = {}) {
+    const action = normalizeAction(rawAction);
     if (!action || typeof action !== 'object') return;
     if (action.type === 'layer') {
-      const ok = await toggleLayer(action.layerId, action.on !== false);
-      if (ok) window.toast?.(`Couche ${action.on === false ? 'masquée' : 'affichée'} : ${action.layerId}`);
+      const on = action.on !== false;
+      const ok = await toggleLayer(action.layerId, on);
+      if (ok) window.toast?.(`Couche ${on ? 'affichée' : 'masquée'} : ${action.label || action.layerId}`);
       if (!background) setMode('globe');
       state.context = captureContext();
       renderContextStrip();
       return;
     }
     if (action.type === 'focus') {
-      if (action.layerId) await toggleLayer(action.layerId, true);
       let lat = Number(action.lat);
       let lon = Number(action.lon);
       if ((!Number.isFinite(lat) || !Number.isFinite(lon)) && action.bbox) {
-        const parts = String(action.bbox).split(',').map(Number);
-        if (parts.length === 4 && parts.every(Number.isFinite)) {
-          lon = (parts[0] + parts[2]) / 2;
-          lat = (parts[1] + parts[3]) / 2;
-        }
+        const center = bboxCenter(action.bbox);
+        if (center) { lat = center.lat; lon = center.lon; }
       }
       if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
       const zoom = Number(action.zoom) > 0 ? Number(action.zoom) : 6;
@@ -1247,9 +1428,68 @@
         state.context = captureContext();
         renderContextStrip();
         window.toast?.(`Globe ${background ? 'préparé' : 'centré'} sur ${action.label || 'la zone'}.`);
+        waitForCameraRest()
+          .then(() => { state.context = captureContext(); renderContextStrip(); })
+          .catch(() => {});
+      }
+      if (action.layerId) {
+        const layerId = action.layerId;
+        // La couche est chargée après le geste caméra : une lecture WFS prend
+        // alors la bbox de la zone cadrée, pas l'ancienne vue.
+        waitForCameraRest()
+          .then(() => toggleLayer(layerId, true))
+          .then(() => { state.context = captureContext(); renderContextStrip(); })
+          .catch(() => {});
       }
       if (!background) setMode('globe');
+      return;
     }
+    if (action.type === 'dataset') {
+      const dataset = action.dataset && typeof action.dataset === 'object' ? action.dataset : {};
+      const layerId = action.layerId || dataset.id;
+      if (!layerId) return;
+      const url = typeof dataset.url === 'string' ? dataset.url.trim() : '';
+      if (url && (url.includes('..') || !/^\/(?:data|atlas|api\/atlas)\//.test(url))) {
+        window.toast?.('Jeu refusé : chemin interne attendu.');
+        return;
+      }
+      const label = action.label || dataset.label || layerId;
+      window.toast?.(`Chargement de ${label}…`);
+      // Après un cadre animé (frameZone), laisse la caméra finir son geste :
+      // la lecture WFS se fait alors sur la vraie bbox visible, sans bloquer le fil.
+      waitForCameraRest()
+        .then(() => { state.context = captureContext(); renderContextStrip(); return toggleLayer(layerId, true); })
+        .then((ok) => {
+          if (!ok) return;
+          const details = [label, toolSourceText(dataset.source), typeof dataset.license === 'string' ? dataset.license : ''].filter(Boolean);
+          window.toast?.(`Jeu chargé : ${details.join(' · ')}`);
+        })
+        .catch(() => {});
+      if (!background) setMode('globe');
+      state.context = captureContext();
+      renderContextStrip();
+    }
+  }
+
+  async function applyAssistantAction(assistant, rawAction, options = {}) {
+    const signature = actionSignature(rawAction);
+    if (!signature) return false;
+    if (!Array.isArray(assistant.appliedActions)) assistant.appliedActions = [];
+    if (assistant.appliedActions.includes(signature)) {
+      const existing = Array.isArray(assistant.actions) ? assistant.actions.find((entry) => actionSignature(entry) === signature) : null;
+      if (existing && rawAction && typeof rawAction === 'object') {
+        if (rawAction.tool && !existing.tool) existing.tool = rawAction.tool;
+        if (rawAction.callId && !existing.callId) existing.callId = rawAction.callId;
+      }
+      return false;
+    }
+    assistant.appliedActions.push(signature);
+    if (!Array.isArray(assistant.actions)) assistant.actions = [];
+    assistant.actions.push(rawAction);
+    try {
+      await applyAction(rawAction, options);
+    } catch { /* une action carte ne doit pas couper la réponse du chat */ }
+    return true;
   }
 
   /* ---------- Envoi et streaming ---------- */
@@ -1279,7 +1519,7 @@
     if (!session.title || session.title === 'Nouvelle conversation') session.title = content.slice(0, 64);
     session.updatedAt = nowIso();
     const assistant = {
-      id: uid('msg'), role: 'assistant', content: '', mode: 'pending', tools: [], cards: [], actions: [],
+      id: uid('msg'), role: 'assistant', content: '', mode: 'pending', tools: [], toolSteps: [], cards: [], actions: [], appliedActions: [],
       createdAt: nowIso(),
     };
     session.messages.push(assistant);
@@ -1336,11 +1576,13 @@
       assistant.content = local.content;
       assistant.cards = local.cards || [];
       assistant.tools = local.tools || [];
-      assistant.actions = local.actions || [];
+      assistant.toolSteps = [];
+      assistant.actions = [];
+      assistant.appliedActions = [];
       for (const tool of assistant.tools) noteToolState(tool?.name, tool?.result);
-      for (const action of assistant.actions) await applyAction(action, { background: true });
+      for (const action of local.actions || []) await applyAssistantAction(assistant, action, { background: true });
     }
-    if (assistant.mode === 'pending') assistant.mode = 'local';
+    if (assistant.mode === 'pending') assistant.mode = assistant.error ? 'error' : 'local';
     state.streaming = null;
     setSending(false);
     session.updatedAt = nowIso();
@@ -1366,27 +1608,86 @@
         assistant.mode = data.keyless ? 'keyless' : 'key';
         assistant.provider = data.label || data.provider || '';
         assistant.model = data.model || '';
+        if (typeof data.toolsSupported === 'boolean') assistant.toolsSupported = data.toolsSupported;
+        if (data.toolsRefused) assistant.toolsRefused = data.toolsRefused;
         updateBadge();
+        scheduleRender();
+      } else if (eventName === 'tool_call') {
+        assistant.toolSteps = Array.isArray(assistant.toolSteps) ? assistant.toolSteps : [];
+        const callId = data.callId || '';
+        const current = callId ? assistant.toolSteps.find((step) => step.callId === callId) : null;
+        const next = {
+          callId, name: data.name || '', args: data.args ?? null, step: data.step ?? null,
+          argsError: data.argsError || null, status: 'pending', result: null, source: null, path: null,
+        };
+        if (current) Object.assign(current, next);
+        else assistant.toolSteps.push(next);
+        scheduleRender();
       } else if (eventName === 'tool') {
         assistant.tools.push(data);
+        assistant.toolSteps = Array.isArray(assistant.toolSteps) ? assistant.toolSteps : [];
+        const callId = data.callId || '';
+        let step = callId ? assistant.toolSteps.find((entry) => entry.callId === callId) : null;
+        if (!step) {
+          step = assistant.toolSteps.find((entry) => entry.status === 'pending' && entry.name === data.name && (entry.step === null || entry.step === undefined || data.step === null || data.step === undefined || entry.step === data.step));
+        }
+        if (!step) {
+          step = { callId, name: data.name || '', args: data.args ?? null, step: data.step ?? null, argsError: null };
+          assistant.toolSteps.push(step);
+        }
+        step.name = data.name || step.name;
+        if (data.args !== undefined && data.args !== null) step.args = data.args;
+        step.step = data.step ?? step.step;
+        step.callId = data.callId || step.callId;
+        step.result = data.result || {};
+        step.source = data.source ?? data.result?.source ?? null;
+        step.path = data.path ?? data.result?.path ?? null;
+        const failed = step.result.ok === false || Boolean(step.result.error);
+        step.status = failed ? 'error' : 'ok';
+        if (failed) step.error = step.result.error || step.result.code || 'Échec de l’outil';
         noteToolState(data.name, data.result);
         const card = cardFromTool(data);
         if (card) assistant.cards.push(card);
-        if (data.result?.action) {
-          assistant.actions.push(data.result.action);
-          await applyAction(data.result.action, { background: true });
-        }
+        if (data.result?.action) await applyAssistantAction(assistant, data.result.action, { background: true });
         scheduleRender();
       } else if (eventName === 'action') {
-        assistant.actions.push(data);
-        await applyAction(data, { background: true });
+        await applyAssistantAction(assistant, data, { background: true });
         scheduleRender();
       } else if (eventName === 'delta') {
         assistant.content += String(data.text || '');
         scheduleRender();
+      } else if (eventName === 'error') {
+        assistant.error = {
+          code: data.code || 'AI_ERROR',
+          error: data.error || 'La réponse de l’agent s’est interrompue.',
+          ...(data.status !== undefined && data.status !== null ? { status: data.status } : {}),
+          ...(data.retryAfterSeconds !== undefined && data.retryAfterSeconds !== null ? { retryAfterSeconds: data.retryAfterSeconds } : {}),
+          ...(data.steps !== undefined && data.steps !== null ? { steps: data.steps } : {}),
+          ...(data.maxSteps !== undefined && data.maxSteps !== null ? { maxSteps: data.maxSteps } : {}),
+        };
+        if (assistant.mode === 'pending') assistant.mode = 'error';
+        scheduleRender();
       } else if (eventName === 'done') {
         assistant.mode = data.mode || assistant.mode;
         assistant.done = true;
+        if (typeof data.toolsSupported === 'boolean') assistant.toolsSupported = data.toolsSupported;
+        if (data.toolsRefused) assistant.toolsRefused = data.toolsRefused;
+        if (data.ok === false) {
+          const previous = assistant.error && typeof assistant.error === 'object' ? assistant.error : {};
+          const status = previous.status ?? data.status;
+          const retryAfterSeconds = previous.retryAfterSeconds ?? data.retryAfterSeconds;
+          const steps = previous.steps ?? data.steps;
+          const maxSteps = previous.maxSteps ?? data.maxSteps;
+          assistant.error = {
+            code: previous.code || data.code || 'AI_ERROR',
+            error: previous.error || data.error || 'La réponse de l’agent s’est terminée en erreur.',
+            ...(status !== undefined && status !== null ? { status } : {}),
+            ...(retryAfterSeconds !== undefined && retryAfterSeconds !== null ? { retryAfterSeconds } : {}),
+            ...(steps !== undefined && steps !== null ? { steps } : {}),
+            ...(maxSteps !== undefined && maxSteps !== null ? { maxSteps } : {}),
+          };
+          if (assistant.mode === 'pending' || assistant.mode === 'error' || !assistant.mode) assistant.mode = 'error';
+        }
         scheduleRender();
       } else if (eventName === 'fallback') {
         throw Object.assign(new Error(data.error || 'IA indisponible'), {

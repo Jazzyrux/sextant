@@ -18,6 +18,11 @@
       "path": "scripts/atlas-ai-catalog.mjs"
     },
     {
+      "name": "scripts/atlas-ai-outils.mjs",
+      "type": "esm",
+      "path": "scripts/atlas-ai-outils.mjs"
+    },
+    {
       "name": "scripts/atlas-case-catalogue.mjs",
       "type": "esm",
       "path": "scripts/atlas-case-catalogue.mjs"

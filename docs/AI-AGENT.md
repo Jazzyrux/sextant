@@ -168,29 +168,44 @@ afficher la clé.
   limite de 6 tours (`TOOL_LOOP_LIMIT`, arrêt propre).
 - Tests IA existants : `tests/atlas-ai-chat.test.mjs`,
   `tests/atlas-etape29-tokenharbor.test.mjs`, `tests/atlas-etape17.test.mjs`,
-  `tests/atlas-ai-workspace.test.mjs`.
+  `tests/atlas-ai-workspace.test.mjs` (dont 4 tests étape 42 : rendu SSE des
+  étapes/outils et dédoublonnage des actions carte, erreurs `maxSteps` et
+  `retryAfterSeconds`, `meta.toolsSupported=false`, `tool_call` en échec).
 
-## 8. Pour `91c05484` : publication et branchement front
+## 8. Front branché — étape 42 (`public/atlas/ai-workspace.js`)
 
-1. Rebaser / publier le commit unique de cette étape avec le front accueil
-   (aucun fichier `public/atlas/`, `index.html` ni `site-deploy.json` n’est
-   modifié ici).
-2. Côté front (`public/atlas/ai-workspace.js`, hors de ce chat) :
-   - lire `tool_call` pour l’état « outil en cours » (optionnel) ;
-   - lire `tool` avec `source`/`path` et les nouveaux résultats
-     (`atlas_search_layers`, `atlas_search_sources`, `atlas_read_layer`,
-     `atlas_geocode`, `atlas_place`) pour les cartes ;
-   - traiter `action` : conserver `focus`/`layer` et ajouter `type:'map'` avec
-     `showLayer`, `frameZone`, `loadDataset` ; appliquer l’action une seule
-     fois malgré le doublon `result.action` ;
-   - traiter `error` et `done.ok === false` pour afficher l’erreur et retirer
-     l’indicateur d’attente ;
-   - afficher `meta.toolsSupported === false` comme avertissement chiffré ;
-   - les nouveaux outils apparaissent tels quels dans `/api/ai/catalog` pour
-     les cases à cocher d’outils.
-3. Le test réel post-publication devra rappeler `ATL-02352` et `ATL-08682`
-   (étape 37) puis faire un appel chat avec `atlas_search_layers` /
-   `atlas_read_layer` en production.
+- **Étapes d’outils visibles** : chaque `tool_call` crée une étape dans le fil
+  (nom lisible via le catalogue ou le nom humanisé, arguments résumés, état
+  « En cours… ») ; le `tool` suivant le complète (Réussi / Échec, message
+  d’erreur, source et chemin). `tool.result.action` et l’événement `action`
+  sont fusionnés sur la même étape par `callId`.
+- **Erreurs et outils refusés** : `error` et `done.ok === false` remplissent
+  un bloc `Erreur <CODE>` (statut HTTP, `steps`/`maxSteps`, `retryAfterSeconds`)
+  et retirent l’attente ; le message de `delta` n’est pas dupliqué si le même
+  texte d’erreur est déjà présent. `meta.toolsSupported === false` affiche un
+  avertissement sobre « Sans outils » avec le motif `toolsRefused` s’il existe.
+- **Actions carte canoniques** : `showLayer` devient `layer`, `frameZone`
+  devient `focus` (centre calculé depuis `lat/lon` ou `bbox`), `loadDataset`
+  est un cas `dataset` dédié. Une signature d’action (sans `tool`/`callId`)
+  est mémorisée dans `assistant.appliedActions` : le doublon éventuel dans
+  `tool.result.action` n’est appliqué qu’une fois, y compris dans le chemin
+  local.
+- **Réutilisation des fonctions carte** : `layer`/`showLayer` passent par
+  `toggleLayer` → `window.ATLAS_LIVE.toggle(layerId, true)` (ou repli
+  `ATLAS_EXPERIENCE.action('legacy-layer')`), `focus`/`frameZone` par
+  `window.ATLAS_EXPERIENCE.focusZone`, `loadDataset` par le même `toggleLayer`
+  sur `layerId` avec contrôle du chemin interne (`/data/`, `/atlas/`,
+  `/api/atlas/`) et toast `Chargement…` / `Jeu chargé : label · source · licence`.
+- **Caméra animée** : `focusZone` anime le globe (700 à 1 500 ms). Avant de
+  charger une couche dépendant de la vue (`frameZone` avec `layerId`,
+  `loadDataset` WFS/zone visible), le front attend la fin du geste via
+  `ATLAS_LIVE_CAMERA().moving` puis recapture le contexte (`bbox` de la zone
+  affichée) ; le chargement continue en arrière-plan sans bloquer le flux SSE.
+- **Mobile** : étapes et erreurs sans débordement, contrôle `pointer:coarse`
+  à 44 px (étapes d’outils comprises).
+- **Déploiement** : `site-deploy.json` liste désormais le module importé
+  `scripts/atlas-ai-outils.mjs`, sans quoi le Worker publié peut rester sur un
+  ancien bundle.
 
 ## 9. Reste et limites connues
 
