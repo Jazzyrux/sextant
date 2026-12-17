@@ -160,7 +160,7 @@ export function agregerRapportQualite(observations, meta = {}) {
   const parPays = {};
   const sources = new Map();
   const codes = new Map();
-  const substitutions = { cas: 0, parCouche: {} };
+  const substitutions = { cas: 0, parCouche: {}, parOrigine: { officielle: 0, osm: 0 }, sources: new Map() };
 
   for (const row of rows) {
     const scope = row.scope || 'inconnu';
@@ -181,10 +181,28 @@ export function agregerRapportQualite(observations, meta = {}) {
     }
     if (statusKey === 'reels') {
       const couchesSubstituees = Array.isArray(row.substitutions) ? row.substitutions : [];
-      if (couchesSubstituees.length) {
-        substitutions.cas += 1;
-        for (const couche of couchesSubstituees) {
-          substitutions.parCouche[couche] = (substitutions.parCouche[couche] || 0) + 1;
+      const details = Array.isArray(row.substitutionsDetail) ? row.substitutionsDetail : [];
+      if (couchesSubstituees.length) substitutions.cas += 1;
+      for (const couche of couchesSubstituees) {
+        substitutions.parCouche[couche] = (substitutions.parCouche[couche] || 0) + 1;
+      }
+      for (const detail of details) {
+        const origine = detail?.type === 'officielle' ? 'officielle' : 'osm';
+        substitutions.parOrigine[origine] = (substitutions.parOrigine[origine] || 0) + 1;
+        if (origine === 'officielle' && detail?.source) {
+          const key = `${detail.source}|${detail.url || ''}`;
+          const agg = pousserDansMap(substitutions.sources, key, () => ({
+            source: detail.source,
+            url: detail.url || null,
+            licence: detail.licence || null,
+            origine: detail.origine || null,
+            couches: {},
+            portees: {},
+            ids: new Set(),
+          }));
+          agg.ids.add(row.id || `${row.type}:${row.territoire}`);
+          if (detail.couche) agg.couches[detail.couche] = (agg.couches[detail.couche] || 0) + 1;
+          if (detail.portee) agg.portees[detail.portee] = (agg.portees[detail.portee] || 0) + 1;
         }
       }
       continue;
@@ -221,6 +239,17 @@ export function agregerRapportQualite(observations, meta = {}) {
   const parPaysTrie = Object.fromEntries(
     Object.entries(parPays).sort(([a], [b]) => a.localeCompare(b, 'fr')),
   );
+  const sourcesOfficielles = [...substitutions.sources.values()]
+    .map((entry) => ({
+      source: entry.source,
+      url: entry.url,
+      licence: entry.licence,
+      origine: entry.origine,
+      cas: entry.ids.size,
+      couches: Object.fromEntries(Object.entries(entry.couches).sort(([a], [b]) => a.localeCompare(b, 'fr'))),
+      portees: entry.portees,
+    }))
+    .sort((a, b) => b.cas - a.cas || a.source.localeCompare(b.source, 'fr'));
   const parSource = [...sources.values()].map(finaliserBlocage).sort((a, b) => b.cas - a.cas || a.source.localeCompare(b.source, 'fr'));
   const parCode = [...codes.values()].map(finaliserBlocage).sort((a, b) => b.cas - a.cas || a.code.localeCompare(b.code, 'fr'));
   return {
@@ -246,6 +275,8 @@ export function agregerRapportQualite(observations, meta = {}) {
     substitutions: {
       cas: substitutions.cas,
       parCouche: Object.fromEntries(Object.entries(substitutions.parCouche).sort(([a], [b]) => a.localeCompare(b, 'fr'))),
+      parOrigine: { ...substitutions.parOrigine },
+      sourcesOfficielles,
     },
     note: 'Chiffres issus d’exécutions réelles de /api/atlas/simulation ; aucun résultat inventé.',
   };

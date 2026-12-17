@@ -450,6 +450,122 @@ Même tirage de 1 000 cas, graine `20261217`, filtré après tirage par `scope=e
 
 **Limites et restes bloqués** : les substituts OSM mesurent des objets réels mais ne remplacent pas juridiquement les registres DVF, cadastre et permis (ni prix, ni parcelles légales, ni autorisations) ; leur disponibilité dépend de la couverture OSM locale, d'où les 17 cas `source_bloquee` dans des bbox sans objet. Les endpoints Overpass et Taginfo restent des services publics soumis à variation de charge ; cache, retry et repli limitent la casse mais ne garantissent pas un taux de succès permanent.
 
+## Étape 24 — sources ouvertes officielles dynamiques et levée des blocages
+
+L'étape 22 laissait 17 cas bloqués sur 182, tous des équivalents OSM absents de la bbox (`source_bloquee`, `objetsLus=0`), et substituait les couches DVF/cadastre/permis par OSM sans chercher de source officielle. L'étape 24 cherche d'abord une source publique officielle réelle, ne garde OSM qu'en repli clairement signalé, et élargit la bbox au territoire résolu quand la bbox initiale ne compte rien.
+
+### Ce qui change dans le code
+
+- **Découverte dynamique des portails** (`src/layers/atlas/sourcesMonde.js`) : Wikidata SPARQL par code pays ISO (`P297`, `P8402` portail open data, `P856` site officiel), sans table de pays ni règle figée ; ajout systématique du hub DCAT `data.europa.eu` pour les codes ISO2. Les portails CKAN sont détectés par sondage (`/api/3/action`, `/data/api/3/action`, `/opendata/api/3/action`, `/api/3`) puis interrogés par `package_search` avec des mots-clés génériques par couche (`property transactions`, `cadastral parcels`, `building permits`, etc.).
+- **Filtre de pertinence renforcé** : un jeu doit cibler réellement la couche (prix/ventes immobiliers pour DVF, cadastre/parcelles pour cadastre, permis/urbanisme pour permis) ; les jeux hors sujet (bornes de recharge, type de propriétaire, etc.) sont rejetés explicitement.
+- **Comptage officiel rattaché au territoire** : CKAN datastore avec SQL spatial si champs latitude/longitude, sinon filtre officiel région/ville, sinon total seulement si le jeu cible explicitement la région ; ArcGIS REST `returnCountOnly` dans la bbox ; WFS `GetFeature` `resultType=hits` dans la bbox ; GeoJSON filtré par la bbox (archives `.zip` ignorées). Aucun total national générique n'est accepté. Chaque source retenue porte nom, URL, licence, origine, portée et méthode ; l'export texte et `sources[].substitution` les reprennent.
+- **OSM en repli seulement** : quand aucune source officielle ne fournit de comptage réel dans la bbox, la fiche indique `type: 'osm'` et la note « Mesure OpenStreetMap réelle, pas un acte officiel », avec la portée exacte.
+- **Bbox élargie au territoire résolu** : Nominatim renvoie la bbox administratif du territoire (commune/agglomération/région, jamais le pays seul) ; la fenêtre est plafonnée à `0,5°` autour du centre (ou `0,25°` si aucun bbox administratif). En cas de comptage nul, la recherche officielle est retentée sur cette bbox élargie, puis OSM ; si rien ne compte, le blocage reste chiffré (`0 objet OSM dans la bbox élargie`).
+- **Résilience et qualité** : Overpass retente les échecs rapides (429/HTML/parse) sur une seconde passe ; le rapport qualité expose `substitutions.parOrigine` (`officielle`/`osm`) et `substitutions.sourcesOfficielles` (nom, URL, licence, origine, cas, couches, portées) en plus de `parCouche` ; le script transmet le détail des substitutions.
+
+### Échantillon étranger — avant / après
+
+Même tirage de 1 000 cas, graine `20261217`, filtré après tirage par `scope=etranger` : **182 cas, 20 pays, 39 types**.
+
+| Indicateur | Étape 22 | Étape 24 |
+| --- | ---: | ---: |
+| Résultats réels (`statut=resultat`) | 165 (90,7 %) | **176 (96,7 %)** |
+| Blocages nommés et chiffrés (`statut=bloque`) | 17 (9,3 %) | **6 (3,3 %)** |
+| Erreurs techniques | 0 | **0** |
+| Cas bloqués au géocodage | 0 | 0 |
+| `points_insuffisants` | 0 | **0** |
+| Échecs de source amont (Overpass / Banque mondiale) | 0 | **0** |
+| Cas avec au moins une substitution ouverte | 61 (`dvf` 45, `cadastre` 35, `permis` 9) | **73** (`dvf` 54, `cadastre` 42, `permis` 13) |
+| Substitutions par origine | OSM uniquement | **4 officielles + 105 OSM** |
+
+| Pays | Cas | Étape 22 réels | Étape 24 réels | Taux après | Après bloqués |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Allemagne | 13 | 13 | 13 | 100 % | 0 |
+| Argentine | 5 | 5 | 5 | 100 % | 0 |
+| Australie | 18 | 15 | 16 | 88,9 % | 2 |
+| Autriche | 2 | 2 | 2 | 100 % | 0 |
+| Belgique | 7 | 7 | 7 | 100 % | 0 |
+| Brésil | 3 | 3 | 3 | 100 % | 0 |
+| Canada | 8 | 4 | 6 | 75 % | 2 |
+| Danemark | 8 | 8 | 8 | 100 % | 0 |
+| Espagne | 13 | 11 | 13 | 100 % | 0 |
+| États-Unis | 11 | 7 | 10 | 90,9 % | 1 |
+| Irlande | 12 | 12 | 12 | 100 % | 0 |
+| Italie | 14 | 13 | 14 | 100 % | 0 |
+| Luxembourg | 1 | 1 | 1 | 100 % | 0 |
+| Norvège | 10 | 10 | 10 | 100 % | 0 |
+| Pays-Bas | 14 | 14 | 13 | 92,9 % | 1 |
+| Pologne | 5 | 5 | 5 | 100 % | 0 |
+| Portugal | 10 | 9 | 10 | 100 % | 0 |
+| Royaume-Uni | 9 | 8 | 9 | 100 % | 0 |
+| Suède | 3 | 3 | 3 | 100 % | 0 |
+| Suisse | 16 | 15 | 16 | 100 % | 0 |
+| **Total** | **182** | **165** | **176** | **96,7 %** | **6** |
+
+| Type | Cas | Étape 22 réels | Étape 24 réels | Taux après | Après bloqués |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `reseau_partenaires` | 11 | 11 | 11 | 100 % | 0 |
+| `ciblage_renovation` | 8 | 7 | 8 | 100 % | 0 |
+| `mobilite_employes` | 8 | 8 | 8 | 100 % | 0 |
+| `acces_sante` | 7 | 7 | 7 | 100 % | 0 |
+| `contraintes_patrimoine` | 7 | 7 | 7 | 100 % | 0 |
+| `chalandise_captive` | 6 | 6 | 6 | 100 % | 0 |
+| `charge_voirie` | 6 | 6 | 6 | 100 % | 0 |
+| `reconversion_friche` | 6 | 4 | 6 | 100 % | 0 |
+| `reseau_logistique` | 6 | 6 | 5 | 83,3 % | 1 |
+| `benchmark_territoires` | 5 | 5 | 5 | 100 % | 0 |
+| `calibrage_rh` | 5 | 5 | 5 | 100 % | 0 |
+| `couverture_equipements` | 5 | 5 | 5 | 100 % | 0 |
+| `dernier_km` | 5 | 5 | 5 | 100 % | 0 |
+| `isochrones_acces` | 5 | 5 | 5 | 100 % | 0 |
+| `mixite_locative` | 5 | 4 | 5 | 100 % | 0 |
+| `prospection_entreprises` | 5 | 5 | 5 | 100 % | 0 |
+| `risque_site` | 5 | 5 | 5 | 100 % | 0 |
+| `scoring_risque` | 5 | 4 | 5 | 100 % | 0 |
+| `stress_foncier` | 5 | 3 | 4 | 80 % | 1 |
+| `tournee_terrain` | 5 | 5 | 5 | 100 % | 0 |
+| `zap_artificialisation` | 5 | 2 | 3 | 60 % | 2 |
+| `controle_urbanisme` | 4 | 2 | 3 | 75 % | 1 |
+| `densite_concurrentielle` | 4 | 4 | 4 | 100 % | 0 |
+| `flux_frequentation` | 4 | 4 | 4 | 100 % | 0 |
+| `maintenance_parc` | 4 | 4 | 4 | 100 % | 0 |
+| `permis_pipeline` | 4 | 2 | 3 | 75 % | 1 |
+| `tourisme_flux` | 4 | 3 | 4 | 100 % | 0 |
+| `veille_marches` | 4 | 4 | 4 | 100 % | 0 |
+| `foncier_agricole` | 3 | 3 | 3 | 100 % | 0 |
+| `franchise_maillage` | 3 | 3 | 3 | 100 % | 0 |
+| `potentiel_solaire_toiture` | 3 | 3 | 3 | 100 % | 0 |
+| `resilience_approvisionnement` | 3 | 3 | 3 | 100 % | 0 |
+| `stress_hydrique` | 3 | 3 | 3 | 100 % | 0 |
+| `tarification_zoned` | 3 | 3 | 3 | 100 % | 0 |
+| `vacance_logement` | 3 | 3 | 3 | 100 % | 0 |
+| `veille_concurrentielle` | 3 | 3 | 3 | 100 % | 0 |
+| `batiments_vacants` | 2 | 1 | 2 | 100 % | 0 |
+| `simulation_choc` | 2 | 1 | 2 | 100 % | 0 |
+| `allocation_budget` | 1 | 1 | 1 | 100 % | 0 |
+| **Total** | **182** | **165** | **176** | **96,7 %** | **6** |
+
+### Sources officielles retenues dans l'échantillon
+
+Deux jeux officiels irlandais, découverts dynamiquement via `data.gov.ie` (Wikidata `P8402`/`P856`), fournissent un comptage réel rattaché au territoire (4 substitutions DVF ; les autres portails testés ne fournissaient pas de comptage exploitable dans la bbox ou ont expiré, d'où le repli OSM) :
+
+| Source | URL | Licence | Origine | Portée | Cas |
+| --- | --- | --- | --- | --- | ---: |
+| Annual New Property Prices | https://opendata.housing.gov.ie/dataset/bf577a62-ac29-4d02-b7f2-b450f7b6cb60 | Creative Commons Attribution Share-Alike 4.0 | Department of Housing, Local Government and Heritage, sur data.gov.ie | jeu de données régional ciblant Cork | 3 |
+| PSRA - Dublin Residential Property Price Register | https://data.smartdublin.ie/dataset/dublin-residential-property-price-register | Creative Commons Attribution 4.0 | Property Services Regulatory Authority, sur data.gov.ie | filtre officiel `County=Dublin` (territoire résolu) | 1 |
+
+**Blocages restants (6 cas, 6 occurrences)** : tous des `source_bloquee` chiffrés (`objetsLus=0`) — `zone-flux:permis` 5 cas, `zone-flux:entreprises` 1 cas ; pays : Australie 2, Canada 2, États-Unis 1, Pays-Bas 1. Les 11 autres blocages de l'étape 22 (DVF/cadastre/permis sans objet dans la bbox initiale) sont levés par la source officielle ou la bbox élargie. Aucun `points_insuffisants`, aucune erreur technique.
+
+**Contrôle France (non-régression)** : échantillon `--sample=100 --seed=20261217 --scope=metropole` = **34 cas** ; **12 réels (35,3 %), 22 bloqués (64,7 %), 0 erreur**, 0 substitution ; blocages identiques à l'étape 22 (`zone-flux:entreprises` 16, `zone-flux:population` 14, `zone-flux:permis` 1).
+
+**Tests et vérifications exécutés** :
+
+- `node --test tests/atlas-etape20-etranger.test.mjs tests/atlas-etape22-etranger-restes.test.mjs tests/atlas-etape24-sources-officielles.test.mjs` : 24/24 verts (7 nouveaux tests étape 24 : Wikidata P8402 sans table pays, CKAN/datastore spatial prioritaire avec source/URL/licence/origine, rejet d'un jeu hors sujet, repli OSM explicitement non officiel, bbox élargie qui débloque ou bloque chiffré, agrégation `parOrigine`/`sourcesOfficielles`, absence de source officielle pertinente) ;
+- `npm run lint`, `npm run lint:atlas`, `npm run check:boundaries`, `npm run cases:verify`, `npm run build` : verts ;
+- MCP `node --test mcp/sextant-3d/*.test.mjs` : 46/46 verts ; `node mcp/sextant-3d/apprentissages-index.mjs --check` : index à jour.
+
+**Limites** : la couverture des portails officiels dépend de leur API et de leur indexation (CKAN/DCAT/ArcGIS/WFS) ; beaucoup de jeux ne publient pas de comptage spatial dans la bbox ou ciblent un autre territoire, donc OSM reste le repli majoritaire (105 substitutions), toujours étiqueté comme mesure et non acte officiel. Les 6 blocages restants dépendent d'une bbox élargie sans objet OSM ou d'une indisponibilité ponctuelle Overpass ; ils restent chiffrés et jamais inventés.
+
 ## Lancers un cas dans ATLAS
 
 
@@ -508,6 +624,7 @@ Couverture ajoutée :
 - **Moteur/primitives** : distance réelle, maille, score pondéré, classement, seuils mesurés/non mesurés, isochrone et tournée sur matrice, réseau ; 42 recettes valides, **42/42 résultats réels**, 7 modes couverts ; `veille_marches` sur couche `marches-publics-boamp` (total 40 marchés sur la bbox de test) et blocages `zones:marches-publics-boamp` sans couche ou sans objet.
 - **Cas réel sur zone de test** : point DVF local Paris (`count=123102`, `prixM2=78327.77`) → score 100, 1 maille, métriques exactes dans le tableau, le CSV et le texte.
 - **Route HTTP/Worker** : cas `ATL-00051` réel via repli local DVF, **GeoJSON réel** (`application/geo+json`, `FeatureCollection`, Point, `metriques.ventes=123102`, métadonnées `atlas`) et **PDF réel** (`application/pdf`, `%PDF-1.4`, `ATL-00051`, `Score global`, `%%EOF`) ; blocage numéroté `ATL-00001` (503), `veille_marches` réelle puis bloquée sans couche, CSV/texte/GeoJSON/PDF bloqués, HEAD, 400/404/405, branchement Worker et middleware.
+- **Étranger (étape 24)** : Wikidata `P297`/`P8402`/`P856` sans table pays, portail CKAN détecté et interrogé, datastore SQL spatial compté dans la bbox, filtre de pertinence rejetant les jeux hors sujet (bornes de recharge), source officielle prioritaire avec nom/URL/licence/origine/portée, repli OSM explicitement « pas un acte officiel », bbox élargie au territoire résolu (plafond `0,5°`) qui débloque ou conserve un blocage chiffré, agrégation qualité `parOrigine` et `sourcesOfficielles`.
 - **Étranger (étape 20)** : libellés `Pays — Région`, `bboxAutourPoint` (`0,02°`), centre Natural Earth ; résolution ville Berlin (Nominatim), repli Photon puis Open-Meteo, pays `Germany` via Natural Earth, région introuvable → centre du pays explicite ; lecture JSON-stat Eurostat, population Nominatim puis Banque mondiale ; comptages OSM (repli entre serveurs, `out count`), seuils Open-Meteo, TED sur 12 mois ; collecte complète avec `dvf` bloqué `source_bloquee` ; routes HTTP réelles `ATL-02101` (Overpass) et `ATL-00534` (population + risques), origine dans texte/GeoJSON/PDF, blocage DVF chiffré, filtre NAF non appliqué ; géocodage en échec → `geocodage_zone_bloque` `source=geocodage-monde` chiffré ; agrégation `parPays` et filtre `scope=etranger` après tirage.
 - **Qualité** : `territoireScope` distingue métropole, DOM (codes 971–976) et étranger ; échantillon reproductible de 1 000 cas avec au moins 100 cas par famille de territoire (ou `parType` N cas par type) ; agrégation réels/bloqués/erreurs par source, code, type, territoire et **pays** ; route `simulation-qualite` avec `scope=metropole|dom|etranger`, `parPays` et validations 400/405.
 - **Rendu VM** : les 7 modes dessinent sur canvas pour desktop `1440×900` et mobile `390×844`, avec rayons isochrones cohérents ; aperçu SVG, légende, tableau et blocages dans le panneau ; **exports CSV, GeoJSON et PDF téléchargés** (brouillon binaire PDF).
@@ -517,7 +634,7 @@ Couverture ajoutée :
 
 ## Ce qui reste pour les étapes suivantes
 
-- **Territoires étrangers — limites restantes (étape 22)** : après équivalents OSM ouverts et objets géolocalisés, il reste **17 cas `source_bloquee`** sur 182, uniquement parce que la bbox ne contient aucun objet OSM de la couche considérée (dvf/permis/cadastre) ; `points_insuffisants` est à 0 et les échecs de source amont à 0. Les substituts OSM (bâtiments résidentiels, bâtiments, chantiers) sont des mesures réelles mais **ni actes de vente, ni parcelles légales, ni permis officiels** ; leur couverture dépend d'OSM local. Les sources publiques Overpass/Taginfo/Banque mondiale restent soumises à variation de charge (cache, retry, repli multi-endpoints et REST Countries).
+- **Territoires étrangers — limites restantes (étape 24)** : après sources officielles dynamiques et bbox élargie, il reste **6 cas `source_bloquee`** sur 182 (5 `zone-flux:permis`, 1 `zone-flux:entreprises`, pays Australie 2, Canada 2, États-Unis 1, Pays-Bas 1) ; `points_insuffisants` est à 0 et les erreurs techniques à 0. Les substituts OSM (105 occurrences) sont des mesures réelles mais **ni actes de vente, ni parcelles légales, ni permis officiels** ; leur couverture dépend d'OSM local. La découverte officielle dépend des API des portails (CKAN/DCAT/ArcGIS/WFS) ; beaucoup ne fournissent pas de comptage spatial dans la bbox. Les sources publiques Overpass/Taginfo/Banque mondiale/Wikidata/data.europa restent soumises à variation de charge (cache, retry, seconde passe rapide, repli multi-endpoints et REST Countries).
 - **Sources amont France** : les contrôles qualité montrent que `zone-flux:entreprises`, `zone-flux:cadastre`, `zone-flux:population`, `zone-flux:ban` et `zone-flux:permis` échouent encore sur une partie des zones (délais/plafonds ou sources amont) ; ces couches relèvent de l'étape 18 (blocages France), non modifiées ici.
 - **Seuils métier supplémentaires** : ajouter les correspondances dans `SEUIL_METRIQUES` et les extracteurs dans `EXTRACTEURS` si de nouvelles métriques sont mesurées (sinon elles restent déclarées non applicables, jamais inventées).
 - **Maillage plus fin** : la grille actuelle est une grille bbox (6×6, 8×8 pour IRIS/quartier) ; un découpage communal/IRIS officiel pourra réutiliser les mêmes primitives sans changer les recettes.

@@ -95,7 +95,9 @@ export function toSimulationText(result) {
     out.push('Substitutions ouvertes (hors France)');
     out.push('-----------------------------------');
     for (const substitution of result.etranger.substitutions) {
-      out.push(`- ${substitution.couche} : ${substitution.source} · ${substitution.origine} · ${substitution.licence || substitution.license || '—'}`);
+      const nature = substitution.type === 'officielle' ? 'source officielle' : 'repli OSM (mesure réelle, pas un acte officiel)';
+      const url = substitution.url || substitution.sourceUrl || substitution.datasetUrl || substitution.endpoint || null;
+      out.push(`- ${substitution.couche} : ${nature} · ${substitution.source}${url ? ` · ${url}` : ''} · ${substitution.origine} · ${substitution.licence || substitution.license || '—'}`);
     }
     out.push('');
   }

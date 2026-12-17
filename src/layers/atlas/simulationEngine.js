@@ -556,6 +556,7 @@ function sourcesResume(couches, wfs, zones) {
       source: entry?.meta?.source?.name || null,
       endpoint: entry?.meta?.source?.endpoint || null,
       license: entry?.meta?.source?.license || null,
+      ...(entry?.meta?.source?.origine ? { origineSource: entry.meta.source.origine } : {}),
       ...(entry?.meta?.note ? { note: entry.meta.note } : {}),
       ...(entry?.meta?.substitution ? { substitution: entry.meta.substitution } : {}),
     });
@@ -573,6 +574,7 @@ function sourcesResume(couches, wfs, zones) {
       source: entry?.meta?.source?.name || null,
       endpoint: entry?.meta?.source?.endpoint || null,
       license: entry?.meta?.source?.license || null,
+      ...(entry?.meta?.source?.origine ? { origineSource: entry.meta.source.origine } : {}),
     });
   }
   for (const [layer, entry] of Object.entries(zones || {})) {

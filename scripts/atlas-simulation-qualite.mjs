@@ -67,6 +67,19 @@ function executerCas(cas, env, simulationOptions) {
         substitutions: Array.isArray(body?.etranger?.substitutions)
           ? body.etranger.substitutions.map((entry) => entry?.couche).filter(Boolean)
           : [],
+        substitutionsDetail: Array.isArray(body?.etranger?.substitutions)
+          ? body.etranger.substitutions.map((entry) => ({
+            couche: entry?.couche || null,
+            type: entry?.type || 'osm',
+            source: entry?.source || null,
+            url: entry?.url || entry?.sourceUrl || entry?.datasetUrl || null,
+            licence: entry?.licence || entry?.license || null,
+            origine: entry?.origine || null,
+            portee: entry?.portee || null,
+            objetsLus: entry?.objetsLus ?? null,
+            methode: entry?.methode || null,
+          }))
+          : [],
       };
     }
     const blocages = Array.isArray(body?.blocages)
