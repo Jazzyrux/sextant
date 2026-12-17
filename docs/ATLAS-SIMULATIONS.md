@@ -339,6 +339,117 @@ Même tirage de 1 000 cas que l'étape 19, filtré après tirage par `scope=etra
 - Exemples réels de la passe : `veille_marches` 4/4 (TED), `stress_hydrique` 3/3 (population + Open-Meteo), `reseau_partenaires` 11/11 (Overpass / Banque mondiale), `charge_voirie` 6/6 (Overpass).
 - **Non-régression France** : le branchement monde ne s'active que pour `scope=etranger` / code `INT-…` / libellé `Pays — Région` ; le chemin France et les couches France de l'étape 18 ne sont pas modifiés. Les tests ciblés France (moteur, route DVF `ATL-00051`, panneau/chat/HTTP) restent verts ; contrôle réseau complémentaire : `ATL-00046` (Alpes-Maritimes, `veille_marches`) → `200`, `statut=resultat`, origine `geo.api.gouv.fr/departements`, 491 objets `marches-publics-boamp` lus.
 
+## Étape 22 — lever les blocages étrangers restants (objets OSM réels, équivalents ouverts, résilience)
+
+L'étape 20 laissait 95 cas bloqués sur 182 : 78 par absence d'équivalent mondial pour DVF/cadastre/permis, 9 par échec de source amont (Overpass ou Banque mondiale en surcharge), 8 par `points_insuffisants` (une seule maille agrégée, aucun point réel pour une tournée). L'étape 22 supprime ces trois causes sans inventer de chiffre ni de coordonnée.
+
+### Ce qui change dans le code
+
+- **Objets OSM géolocalisés réels** (`src/layers/atlas/sourcesMonde.js`) : la classe d'objets est déduite du secteur et de l'activité du cas du catalogue (aucune table par pays, aucun code de cas) via la recherche Taginfo `search/by_keyword`, validée par un thésaurus lexical générique couvrant les 80 secteurs. Une requête Overpass unique par territoire lit les comptages, les équivalents et les objets géolocalisés (`out center 300`). Si la catégorie ne donne pas deux mailles, un repli POI génériques puis, en dernier recours, les sommets réels de routes OSM (`way["highway"] ; out geom`) alimentent tournée, isochrone et matrice. Ces points sont des coordonnées OSM réelles, jamais des points inventés.
+- **Équivalents ouverts mondiaux** : pour tout territoire hors France, Overpass interroge la bbox résolue avec des sélecteurs OSM génériques, sans table pays :
+  - DVF → bâtiments résidentiels OSM (`building=residential|apartments|house|…`) : parc bâti résidentiel réel, **ni acte de vente ni prix** ;
+  - cadastre → bâtiments OSM (`building=*`) : patrimoine bâti réel, **pas un plan cadastral légal** ;
+  - permis → objets de construction OSM (`building=construction`, `construction=*`, `landuse=construction`, `man_made=construction`) : **pas un permis officiel**.
+  Chaque substitution porte sa source, son origine, sa licence, son endpoint, le pays et la portée dans `etranger.substitutions`, dans `sources[].substitution` et dans la note/export texte. Un comptage nul ou absent reste un blocage chiffré `source_bloquee` (`objetsLus=0`), jamais un chiffre inventé.
+- **Résilience** : Overpass dispose d'un cache (15 min pour un succès, 2 min pour un échec), de 2 tentatives par serveur et de 6 endpoints régionaux (dresel, VK, api.de, etc.) ; la Banque mondiale d'un cache 30 min, de 3 tentatives et de 3 variantes d'URL, puis d'un repli REST Countries. Les 9 cas en surcharge de l'étape 20 passent tous.
+- **Moteur et qualité** : `EXTRACTEURS` accepte `ventes`/`mutations`, `parcelles`, `permis` ; `sourcesResume` expose `substitution` ; le rapport qualité agrège les substitutions par couche et par cas ; l'export texte ajoute une section « Substitutions ouvertes (hors France) ».
+
+### Échantillon étranger — avant / après
+
+Même tirage de 1 000 cas, graine `20261217`, filtré après tirage par `scope=etranger` : **182 cas, 20 pays, 39 types** (même échantillon qu'à l'étape 20).
+
+| Indicateur | Étape 20 | Étape 22 |
+| --- | ---: | ---: |
+| Résultats réels (`statut=resultat`) | 87 (47,8 %) | **165 (90,7 %)** |
+| Blocages nommés et chiffrés (`statut=bloque`) | 95 (52,2 %) | **17 (9,3 %)** |
+| Erreurs techniques | 0 | 0 |
+| Cas bloqués au géocodage | 0 | 0 |
+| `points_insuffisants` | 8 | **0** |
+| Échecs de source amont (Overpass / Banque mondiale) | 9 cas (13 occurrences) | **0** |
+| Cas avec au moins une substitution ouverte | 0 | **61** (`dvf` 45, `cadastre` 35, `permis` 9) |
+
+| Pays | Cas | Avant réels | Après réels | Taux après | Après bloqués |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Allemagne | 13 | 7 | 13 | 100 % | 0 |
+| Argentine | 5 | 4 | 5 | 100 % | 0 |
+| Australie | 18 | 13 | 15 | 83,3 % | 3 |
+| Autriche | 2 | 2 | 2 | 100 % | 0 |
+| Belgique | 7 | 4 | 7 | 100 % | 0 |
+| Brésil | 3 | 1 | 3 | 100 % | 0 |
+| Canada | 8 | 3 | 4 | 50 % | 4 |
+| Danemark | 8 | 4 | 8 | 100 % | 0 |
+| Espagne | 13 | 7 | 11 | 84,6 % | 2 |
+| États-Unis | 11 | 3 | 7 | 63,6 % | 4 |
+| Irlande | 12 | 3 | 12 | 100 % | 0 |
+| Italie | 14 | 3 | 13 | 92,9 % | 1 |
+| Luxembourg | 1 | 0 | 1 | 100 % | 0 |
+| Norvège | 10 | 3 | 10 | 100 % | 0 |
+| Pays-Bas | 14 | 7 | 14 | 100 % | 0 |
+| Pologne | 5 | 3 | 5 | 100 % | 0 |
+| Portugal | 10 | 6 | 9 | 90 % | 1 |
+| Royaume-Uni | 9 | 6 | 8 | 88,9 % | 1 |
+| Suède | 3 | 2 | 3 | 100 % | 0 |
+| Suisse | 16 | 6 | 15 | 93,8 % | 1 |
+| **Total** | **182** | **87** | **165** | **90,7 %** | **17** |
+
+| Type | Cas | Avant réels | Après réels | Taux après | Après bloqués |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `reseau_partenaires` | 11 | 11 | 11 | 100 % | 0 |
+| `ciblage_renovation` | 8 | 0 | 7 | 87,5 % | 1 |
+| `mobilite_employes` | 8 | 8 | 8 | 100 % | 0 |
+| `acces_sante` | 7 | 6 | 7 | 100 % | 0 |
+| `contraintes_patrimoine` | 7 | 0 | 7 | 100 % | 0 |
+| `chalandise_captive` | 6 | 4 | 6 | 100 % | 0 |
+| `charge_voirie` | 6 | 6 | 6 | 100 % | 0 |
+| `reconversion_friche` | 6 | 0 | 4 | 66,7 % | 2 |
+| `reseau_logistique` | 6 | 5 | 6 | 100 % | 0 |
+| `benchmark_territoires` | 5 | 0 | 5 | 100 % | 0 |
+| `calibrage_rh` | 5 | 4 | 5 | 100 % | 0 |
+| `couverture_equipements` | 5 | 5 | 5 | 100 % | 0 |
+| `dernier_km` | 5 | 5 | 5 | 100 % | 0 |
+| `isochrones_acces` | 5 | 4 | 5 | 100 % | 0 |
+| `mixite_locative` | 5 | 0 | 4 | 80 % | 1 |
+| `prospection_entreprises` | 5 | 5 | 5 | 100 % | 0 |
+| `risque_site` | 5 | 5 | 5 | 100 % | 0 |
+| `scoring_risque` | 5 | 0 | 4 | 80 % | 1 |
+| `stress_foncier` | 5 | 0 | 3 | 60 % | 2 |
+| `tournee_terrain` | 5 | 0 | 5 | 100 % | 0 |
+| `zap_artificialisation` | 5 | 0 | 2 | 40 % | 3 |
+| `controle_urbanisme` | 4 | 0 | 2 | 50 % | 2 |
+| `densite_concurrentielle` | 4 | 4 | 4 | 100 % | 0 |
+| `flux_frequentation` | 4 | 4 | 4 | 100 % | 0 |
+| `maintenance_parc` | 4 | 0 | 4 | 100 % | 0 |
+| `permis_pipeline` | 4 | 0 | 2 | 50 % | 2 |
+| `tourisme_flux` | 4 | 0 | 3 | 75 % | 1 |
+| `veille_marches` | 4 | 4 | 4 | 100 % | 0 |
+| `foncier_agricole` | 3 | 0 | 3 | 100 % | 0 |
+| `franchise_maillage` | 3 | 0 | 3 | 100 % | 0 |
+| `potentiel_solaire_toiture` | 3 | 0 | 3 | 100 % | 0 |
+| `resilience_approvisionnement` | 3 | 2 | 3 | 100 % | 0 |
+| `stress_hydrique` | 3 | 3 | 3 | 100 % | 0 |
+| `tarification_zoned` | 3 | 0 | 3 | 100 % | 0 |
+| `vacance_logement` | 3 | 0 | 3 | 100 % | 0 |
+| `veille_concurrentielle` | 3 | 2 | 3 | 100 % | 0 |
+| `batiments_vacants` | 2 | 0 | 1 | 50 % | 1 |
+| `simulation_choc` | 2 | 0 | 1 | 50 % | 1 |
+| `allocation_budget` | 1 | 0 | 1 | 100 % | 0 |
+| **Total** | **182** | **87** | **165** | **90,7 %** | **17** |
+
+**Blocages restants (17 cas, 26 occurrences)** : tous sont des `source_bloquee` d'équivalent ouvert, car la bbox ne contient **aucun objet OSM** de la couche considérée (`zone-flux:dvf` 10 cas, `zone-flux:permis` 9 cas, `zone-flux:cadastre` 7 cas ; plusieurs couches peuvent se cumuler). Répartition par pays : Australie 3, Canada 4, Espagne 2, États-Unis 4, Italie 1, Portugal 1, Royaume-Uni 1, Suisse 1. Ce sont pour l'essentiel des centres de régions ou de pays très peu denses ou forestiers (ex. Colombie-Britannique, Canada) : le blocage est nommé et chiffré (`objetsLus=0`), aucun objet n'est simulé.
+
+**Exemples de cas débloqués** : tournée `ATL-02003` (Cracovie, 33 objets OSM + 300 adresses, 18 mailles), équivalents Dublin (`ATL-00141`, cadastre 44 597, permis 124), DVF OSM en Allemagne (`ATL-00051`, 4 046 bâtiments résidentiels), et `ATL-06690` (Colombie-Britannique, maintenance de parc) qui n'avait aucun commerce ni adresse OSM : 5 sommets réels d'une route OSM (`Leo Creek Forest Service Road`) alimentent désormais le trajet sans `points_insuffisants`.
+
+**Contrôle France (non-régression)** : échantillon `--sample=100 --seed=20261217 --scope=metropole` = **34 cas** ; 12 réels (35,3 %), 22 bloqués (64,7 %), **0 erreur**. Les 22 blocages sont uniquement des sources France préexistantes (`zone-flux:entreprises` 16 cas, `zone-flux:population` 14 cas, `zone-flux:permis` 1 cas), sans lien avec le chemin monde ; le branchement étranger ne s'active jamais pour la France et les tests France existants restent verts.
+
+**Tests et vérifications exécutés** :
+
+- `node --test tests/atlas-etape20-etranger.test.mjs tests/atlas-etape22-etranger-restes.test.mjs` : 17/17 verts (9 nouveaux tests étape 22 : Taginfo/thésaurus, objets OSM + repli POI, tournée multi-mailles, équivalents + blocage chiffré, points linéaires OSM réels, résilience Overpass, résilience Banque mondiale/REST Countries, agrégation qualité, route HTTP DVF substitué) ;
+- `node --test tests/atlas-simulations-engine.test.mjs tests/atlas-etape19-qualite.test.mjs tests/atlas-simulations.test.mjs` : 15/15 verts (moteur, primitives, exports, qualité, panneau/rendu/HTTP France) ;
+- `npm run lint`, `npm run lint:atlas`, `npm run check:boundaries`, `npm run cases:verify`, `npm run build` : verts ;
+- MCP `node --test mcp/sextant-3d/*.test.mjs` : 46/46 verts ; `node mcp/sextant-3d/apprentissages-index.mjs --check` : index à jour.
+
+**Limites et restes bloqués** : les substituts OSM mesurent des objets réels mais ne remplacent pas juridiquement les registres DVF, cadastre et permis (ni prix, ni parcelles légales, ni autorisations) ; leur disponibilité dépend de la couverture OSM locale, d'où les 17 cas `source_bloquee` dans des bbox sans objet. Les endpoints Overpass et Taginfo restent des services publics soumis à variation de charge ; cache, retry et repli limitent la casse mais ne garantissent pas un taux de succès permanent.
+
 ## Lancers un cas dans ATLAS
 
 
@@ -375,14 +486,14 @@ HEAD /api/atlas/simulation?cas=ATL-00051&bbox=...
 
 - Une source requise absente ou en échec produit un blocage `{rang, code, source, raison, chiffres}` ; les rangs sont consécutifs à partir de 1.
 - `chiffres` contient uniquement des compteurs mesurés (`sourcesDemandees`, `sourcesDisponibles`, `sourcesManquantes`, `objetsLus`, `pages`, `bytes`, `latencyMs`, `responseStatus`, `seeded...`).
-- Codes principaux : `source_bloquee` (dont `zone-flux:dvf`, `zone-flux:cadastre`, `zone-flux:permis` hors France, sans source mondiale ouverte), `source_indisponible` (dont `zones:marches-publics-boamp`), `geocodage_zone_bloque` (échec du géocodage France ou mondial ; `source = 'geocodage-monde'` avec `fournisseursTestes`, `fournisseursRepondus`, `candidatsTrouves`), `referentiel_naf_indisponible`, `referentiel_naf_sans_correspondance`, `zone_vide`, `points_insuffisants` (maille agrégée unique pour une tournée), `aucune_maille_conforme` (avertissement non bloquant), `matrice_trajet_indisponible`, `matrice_trajet_bloquee`, `plafond_tournee` (avertissement non bloquant).
+- Codes principaux : `source_bloquee` (dont `zone-flux:dvf`, `zone-flux:cadastre`, `zone-flux:permis` hors France quand l'équivalent OSM ouvert retourne 0 objet, ou source amont absente), `source_indisponible` (dont `zones:marches-publics-boamp`), `geocodage_zone_bloque` (échec du géocodage France ou mondial ; `source = 'geocodage-monde'` avec `fournisseursTestes`, `fournisseursRepondus`, `candidatsTrouves`), `referentiel_naf_indisponible`, `referentiel_naf_sans_correspondance`, `zone_vide`, `points_insuffisants` (maille agrégée unique pour une tournée), `aucune_maille_conforme` (avertissement non bloquant), `matrice_trajet_indisponible`, `matrice_trajet_bloquee`, `plafond_tournee` (avertissement non bloquant).
 - Quand une source manque, `ok:false`, `statut:'bloque'`, `score:null`, aucun tableau n'est produit.
 - Les seuils dont la métrique n'est pas mesurée sont listés dans `totaux.seuils.non_applicables` et dans le livrable texte (`seuil non mesuré : ...`), sans être comptés conformes.
 
 ## Tests et vérifications
 
 ```bash
-node --test tests/atlas-simulations-engine.test.mjs tests/atlas-simulations.test.mjs tests/atlas-etape19-qualite.test.mjs tests/atlas-etape20-etranger.test.mjs tests/atlas-ai-workspace.test.mjs
+node --test tests/atlas-simulations-engine.test.mjs tests/atlas-simulations.test.mjs tests/atlas-etape19-qualite.test.mjs tests/atlas-etape20-etranger.test.mjs tests/atlas-etape22-etranger-restes.test.mjs tests/atlas-ai-workspace.test.mjs
 node scripts/run-atlas-simulation-qualite.mjs --sample=1000 --seed=20261217 --out=.qualite-1000.json
 node scripts/run-atlas-simulation-qualite.mjs --sample=1000 --scope=etranger --seed=20261217 --out=.qualite-etranger.json
 npm run lint:atlas
@@ -406,7 +517,7 @@ Couverture ajoutée :
 
 ## Ce qui reste pour les étapes suivantes
 
-- **Territoires étrangers — limites restantes** : DVF, cadastre et permis n'ont pas de source mondiale ouverte retenue (78 cas de l'échantillon bloqués volontairement) ; les comptages OSM agrégés ne fournissent qu'une maille par territoire, donc les primitives tournée/isochrone multi-points restent bloquées `points_insuffisants` (8 cas) ; les sources publiques amont (Overpass, Banque mondiale) peuvent être en surcharge et produisent alors un blocage chiffré (9 cas de l'échantillon hors couches France). Un maillage étranger plus fin demandera des objets OSM géolocalisés réels plutôt qu'un comptage agrégé.
+- **Territoires étrangers — limites restantes (étape 22)** : après équivalents OSM ouverts et objets géolocalisés, il reste **17 cas `source_bloquee`** sur 182, uniquement parce que la bbox ne contient aucun objet OSM de la couche considérée (dvf/permis/cadastre) ; `points_insuffisants` est à 0 et les échecs de source amont à 0. Les substituts OSM (bâtiments résidentiels, bâtiments, chantiers) sont des mesures réelles mais **ni actes de vente, ni parcelles légales, ni permis officiels** ; leur couverture dépend d'OSM local. Les sources publiques Overpass/Taginfo/Banque mondiale restent soumises à variation de charge (cache, retry, repli multi-endpoints et REST Countries).
 - **Sources amont France** : les contrôles qualité montrent que `zone-flux:entreprises`, `zone-flux:cadastre`, `zone-flux:population`, `zone-flux:ban` et `zone-flux:permis` échouent encore sur une partie des zones (délais/plafonds ou sources amont) ; ces couches relèvent de l'étape 18 (blocages France), non modifiées ici.
 - **Seuils métier supplémentaires** : ajouter les correspondances dans `SEUIL_METRIQUES` et les extracteurs dans `EXTRACTEURS` si de nouvelles métriques sont mesurées (sinon elles restent déclarées non applicables, jamais inventées).
 - **Maillage plus fin** : la grille actuelle est une grille bbox (6×6, 8×8 pour IRIS/quartier) ; un découpage communal/IRIS officiel pourra réutiliser les mêmes primitives sans changer les recettes.

@@ -1,18 +1,25 @@
-/* ATLAS — couches réelles par pays pour les simulations étrangères (étape 20).
+/* ATLAS — couches réelles par pays pour les simulations étrangères (étapes 20 et 22).
  *
  * Aucune table de pays et aucun chiffre figé : chaque couche est lue à l'appel
  * dans une source ouverte réelle, pour le territoire résolu par
  * `geocodageMonde.js` :
- *   - population : Eurostat (NUTS), population publiée par Nominatim, puis
- *     Banque mondiale `SP.POP.TOTL` en repli ;
- *   - commerces/services, adresses et voiries : comptages exacts OpenStreetMap
- *     via Overpass (plusieurs serveurs en repli) ;
+ *   - population : Eurostat (NUTS), population publiée par Nominatim, Banque
+ *     mondiale `SP.POP.TOTL`, puis REST Countries en dernier repli ;
+ *   - commerces/services, adresses et voiries : OpenStreetMap via Overpass
+ *     (plusieurs serveurs en repli, cache et nouvelles tentatives). Pour les
+ *     primitives tournée/isochrone/matrice, des objets OSM géolocalisés réels
+ *     sont renvoyés ; leur classe est déduite du secteur/activité du cas via
+ *     la découverte de tags Taginfo (repli générique POI) ;
  *   - risques localisés : signaux mesurés Open-Meteo (météo actuelle et
  *     qualité de l'air CAMS) aux seuils documentés ;
  *   - marchés publics : avis TED (Commission européenne) sur 12 mois.
  *
- * Les couches France sans équivalent mondial ouvert (DVF, cadastre, permis)
- * restent bloquées avec un motif nommé et chiffré : jamais de valeur inventée.
+ * Les couches France DVF, cadastre et permis sont rapprochées dynamiquement
+ * d'équivalents ouverts mondiaux (OpenStreetMap : patrimoine bâti, parc
+ * résidentiel, objets de construction). Chaque substitution indique sa source,
+ * son origine et sa licence ; si la source ouverte est absente ou vide pour
+ * la zone, le blocage nommé `source_bloquee` est conservé, chiffré, sans
+ * aucune valeur inventée.
  */
 import {
   NATURAL_EARTH_PATH,
@@ -27,6 +34,8 @@ export const WORLD_BANK_API = 'https://api.worldbank.org/v2';
 export const OPEN_METEO_FORECAST_ENDPOINT = 'https://api.open-meteo.com/v1/forecast';
 export const OPEN_METEO_AIR_ENDPOINT = 'https://air-quality-api.open-meteo.com/v1/air-quality';
 export const TED_SEARCH_ENDPOINT = 'https://api.ted.europa.eu/v3/notices/search';
+export const TAGINFO_SEARCH_ENDPOINT = 'https://taginfo.openstreetmap.org/api/4/search/by_keyword';
+export const REST_COUNTRIES_ENDPOINT = 'https://restcountries.com/v3.1/alpha';
 export const OVERPASS_VK_ENDPOINT = 'https://maps.vk.com/osm/tools/overpass/api/interpreter';
 export const OVERPASS_DRESEL_BASE = 'https://ovp.dresel.systems';
 export const OVERPASS_ENDPOINTS = Object.freeze([
@@ -78,11 +87,76 @@ export const SEUILS_RISQUES_OPEN_METEO = Object.freeze({
   froid_c: -10,
 });
 
-const RAISONS_COUCHES_NON_SUPPORTEES = Object.freeze({
-  dvf: 'Aucune source mondiale ouverte de ventes immobilières géolocalisées (DVF) n’est disponible pour ce pays ; la couche France ne s’applique pas hors France.',
-  cadastre: 'Aucune source mondiale ouverte de parcelles cadastrales n’est disponible pour ce pays ; la couche France ne s’applique pas hors France.',
-  permis: 'Aucune source mondiale ouverte des permis de construire n’est disponible pour ce pays ; la couche France ne s’applique pas hors France.',
+/** Sélecteurs OSM génériques servant de repli quand Taginfo ne répond pas. */
+export const SELECTEURS_POI_GENERIQUES = Object.freeze([
+  'nwr["shop"]',
+  'nwr["amenity"]',
+  'nwr["office"]',
+  'nwr["craft"]',
+  'nwr["tourism"]',
+  'nwr["leisure"]',
+  'nwr["healthcare"]',
+]);
+
+/**
+ * Équivalents ouverts mondiaux des couches réservées à la France. Aucune
+ * entrée par pays : le même sélecteur OSM s'applique à toute bbox résolue et
+ * chaque résultat porte sa source, son origine et sa licence. Ces substituts
+ * mesurent des objets réels (bâtiments, constructions) et jamais des ventes ou
+ * des parcelles légales.
+ */
+export const EQUIVALENTS_MONDE = Object.freeze({
+  dvf: Object.freeze({
+    nom: 'OpenStreetMap / Overpass — parc résidentiel (substitut DVF)',
+    titre: 'Parc bâti résidentiel OpenStreetMap (substitut ouvert DVF)',
+    selecteurs: Object.freeze([
+      'way["building"~"^(residential|apartments|house|terrace|detached|semidetached_house|bungalow|dormitory|static_caravan|hut|cabin)$"]',
+      'relation["building"~"^(residential|apartments|house|terrace|detached|semidetached_house|bungalow|dormitory|static_caravan|hut|cabin)$"]',
+    ]),
+    propriete: 'ventes',
+    origine: 'Bâtiments résidentiels OpenStreetMap dans la bbox (substitut ouvert mondial des ventes DVF ; ce n’est ni un acte de vente ni un prix).',
+    licence: 'ODbL 1.0 (OpenStreetMap)',
+  }),
+  cadastre: Object.freeze({
+    nom: 'OpenStreetMap / Overpass — patrimoine bâti (substitut cadastre)',
+    titre: 'Patrimoine bâti OpenStreetMap (substitut ouvert cadastre)',
+    selecteurs: Object.freeze([
+      'way["building"]',
+      'relation["building"]',
+    ]),
+    propriete: 'parcelles',
+    origine: 'Bâtiments OpenStreetMap dans la bbox (substitut ouvert mondial du cadastre ; ce ne sont pas des parcelles légales).',
+    licence: 'ODbL 1.0 (OpenStreetMap)',
+  }),
+  permis: Object.freeze({
+    nom: 'OpenStreetMap / Overpass — construction (substitut permis)',
+    titre: 'Objets de construction OpenStreetMap (substitut ouvert permis)',
+    selecteurs: Object.freeze([
+      'nwr["building"="construction"]',
+      'nwr["construction"]',
+      'way["landuse"="construction"]',
+      'nwr["man_made"="construction"]',
+    ]),
+    propriete: 'permis',
+    origine: 'Objets de construction OpenStreetMap dans la bbox (substitut ouvert mondial des permis ; ce n’est pas un permis officiel).',
+    licence: 'ODbL 1.0 (OpenStreetMap)',
+  }),
 });
+
+export function raisonEquivalentAbsent(layer, pays, detail = null) {
+  const nomPays = pays || 'ce pays';
+  const suffixe = detail ? ` Détail : ${detail}.` : '';
+  if (layer === 'dvf') {
+    return `Aucune source mondiale ouverte de ventes immobilières géolocalisées (DVF) n’est disponible pour ${nomPays} : substitut OSM parc résidentiel absent ou vide.${suffixe}`;
+  }
+  if (layer === 'cadastre') {
+    return `Aucune source mondiale ouverte de parcelles cadastrales n’est disponible pour ${nomPays} : substitut OSM patrimoine bâti absent ou vide.${suffixe}`;
+  }
+  if (layer === 'permis') {
+    return `Aucune source mondiale ouverte des permis de construire n’est disponible pour ${nomPays} : substitut OSM construction absent ou vide.${suffixe}`;
+  }
+  return `Aucune source mondiale ouverte pour la couche « ${layer} » n’est disponible pour ${nomPays}.${suffixe}`;
+}
 
 export function resetSourcesMondeCaches() {
   CACHE_SOURCES.clear();
@@ -95,6 +169,7 @@ const arrondir = (value, digits = 6) => {
 };
 
 function cacheActif(options) {
+  if (options.cacheActif === true) return options.cache !== false;
   return options.fetchImpl === undefined && options.cache !== false;
 }
 
@@ -132,14 +207,54 @@ async function requeteJson(url, options = {}, extra = {}) {
   });
 }
 
+async function attendre(ms, options = {}) {
+  if (!(ms > 0) || options.fetchImpl) return;
+  await new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 async function requeteJsonReessai(url, options = {}, extra = {}) {
   const essais = Math.max(1, Math.trunc(Number(extra.essais) || 2));
   let derniere = null;
   for (let i = 0; i < essais; i += 1) {
     derniere = await requeteJson(url, options, extra);
     if (derniere.ok && derniere.data != null) return derniere;
+    if (i < essais - 1) await attendre(Number(options.retryDelayMs ?? 150) * (i + 1), options);
   }
   return derniere;
+}
+
+/** Requête Banque mondiale : cache, nouvelles tentatives et variantes d'URL. */
+async function requeteBanqueMondiale(url, options = {}, extra = {}) {
+  const variantes = [url, ...(Array.isArray(extra.altUrls) ? extra.altUrls : [])];
+  const essais = Math.max(1, Math.min(4, Math.trunc(Number(extra.essais) || 3)));
+  let derniere = null;
+  const attempts = [];
+  for (const candidate of variantes) {
+    const key = `wb:${candidate}`;
+    const cached = cacheLire(key, options);
+    if (cached) {
+      const copie = { ...cached, cached: true };
+      copie.attempts = [...(cached.attempts || []), ...attempts];
+      return copie;
+    }
+    for (let i = 0; i < essais; i += 1) {
+      const res = await requeteJson(candidate, options, { timeoutMs: extra.timeoutMs ?? 12000 });
+      attempts.push({
+        url: candidate,
+        ok: Boolean(res.ok && res.data != null),
+        httpStatus: res.status ?? null,
+        erreur: res.error || null,
+      });
+      derniere = res;
+      if (res.ok && res.data != null) {
+        const resultat = { ...res, attempts: attempts.slice() };
+        cacheEcrire(key, resultat, options, 30 * 60 * 1000);
+        return resultat;
+      }
+      if (i < essais - 1) await attendre(Number(options.retryDelayMs ?? 150) * (i + 1), options);
+    }
+  }
+  return { ...(derniere || {}), attempts };
 }
 
 /** Texte JSON-stat Eurostat → population totale la plus récente (sexe T, âge TOTAL). */
@@ -197,7 +312,7 @@ async function resoudreMetaPaysMonde(origine, options = {}) {
   const cached = cacheLire(key, options);
   if (cached) return cached;
   const url = `${WORLD_BANK_API}/country/${encodeURIComponent(code)}?format=json`;
-  const res = await requeteJsonReessai(url, options, { essais: 2 });
+  const res = await requeteBanqueMondiale(url, options, { essais: 3 });
   const row = Array.isArray(res.data) && Array.isArray(res.data[1]) ? res.data[1][0] : null;
   let resultat = null;
   if (res.ok && row) {
@@ -351,7 +466,11 @@ export async function populationMonde(origine, options = {}) {
   const code = meta.ok ? (meta.iso3 || origine?.iso3 || origine?.paysCode) : (origine?.iso3 || origine?.paysCode);
   if (code) {
     const url = `${WORLD_BANK_API}/country/${encodeURIComponent(code)}/indicator/SP.POP.TOTL?format=json&per_page=5`;
-    const res = await requeteJsonReessai(url, options, { essais: 2, timeoutMs: 12000 });
+    const altUrls = [
+      `${WORLD_BANK_API}/country/${encodeURIComponent(code)}/indicator/SP.POP.TOTL?format=json&per_page=15`,
+      `${WORLD_BANK_API}/country/${encodeURIComponent(code)}/indicator/SP.POP.TOTL?format=json&per_page=5&date=2015:2030`,
+    ];
+    const res = await requeteBanqueMondiale(url, options, { essais: 3, timeoutMs: 12000, altUrls });
     const rows = res.ok && Array.isArray(res.data) && Array.isArray(res.data[1]) ? res.data[1] : [];
     const row = rows.find((item) => nombreOuNull(item?.value) != null && Number(item.value) > 0) || null;
     const value = nombreOuNull(row?.value);
@@ -363,12 +482,35 @@ export async function populationMonde(origine, options = {}) {
         portee: 'pays (Banque mondiale)',
         annee: /^\d{4}$/.test(String(row?.date || '')) ? Number(row.date) : null,
         provider: 'Banque mondiale — SP.POP.TOTL',
-        endpoint: url,
+        endpoint: res.cached && res.attempts?.[0]?.url ? res.attempts[0].url : url,
         license: 'CC BY 4.0 (Banque mondiale)',
         bytes: res.bytes,
         latencyMs: res.latencyMs,
         responseStatus: res.status,
         note: note || `Population nationale du pays (${meta?.nom || code})${row?.date ? ` (${row.date})` : ''}`,
+      });
+      cacheEcrire(cacheKey, resultat, options);
+      return resultat;
+    }
+    // Dernier repli ouvert mondial : REST Countries (population nationale).
+    const codeRest = meta?.iso3 || origine?.iso3 || code;
+    const urlRest = `${REST_COUNTRIES_ENDPOINT}/${encodeURIComponent(codeRest)}?fields=cca3,population,name`;
+    const resRest = await requeteJsonReessai(urlRest, options, { essais: 2, timeoutMs: 10000 });
+    const fiche = resRest.ok && Array.isArray(resRest.data) ? resRest.data[0] : resRest.data;
+    const popRest = nombreOuNull(fiche?.population);
+    tentatives.push({ fournisseur: 'restcountries', code: codeRest, ok: Boolean(popRest && popRest > 0), httpStatus: resRest.status, population: popRest ?? null, raison: popRest ? null : resRest.error || 'Population absente' });
+    if (popRest != null && popRest > 0) {
+      const resultat = resultatFeature({
+        value: popRest,
+        portee: 'pays (REST Countries)',
+        annee: null,
+        provider: 'REST Countries — population nationale (repli Banque mondiale)',
+        endpoint: urlRest,
+        license: 'CC BY 4.0 (REST Countries)',
+        bytes: resRest.bytes,
+        latencyMs: resRest.latencyMs,
+        responseStatus: resRest.status,
+        note: `Population nationale du pays (${fiche?.name?.common || meta?.nom || codeRest}) — repli REST Countries, pas de population régionale disponible.`,
       });
       cacheEcrire(cacheKey, resultat, options);
       return resultat;
@@ -411,72 +553,655 @@ function requeteOverpassComptes(bbox) {
   ].join('\n');
 }
 
-/** Comptages exacts OpenStreetMap (commerces/services, adresses, voiries) via Overpass. */
-export async function comptesOsmMonde(bbox, options = {}) {
-  if (!Array.isArray(bbox) || bbox.length !== 4 || bbox.map(Number).some((n) => !Number.isFinite(n))) {
-    return { ok: false, reason: 'bbox invalide pour le comptage OpenStreetMap', bytes: 0, latencyMs: 0, responseStatus: null, attempts: [] };
+function echapperValeurOverpass(value) {
+  return String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+}
+
+function empreinteTexte(texte) {
+  let hash = 2166136261;
+  for (let i = 0; i < texte.length; i += 1) {
+    hash ^= texte.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
   }
-  const key = `osm:${bbox.map((n) => arrondir(n, 5)).join(',')}`;
-  const cached = cacheLire(key, options);
-  if (cached) return cached;
-  const fetchImpl = options.fetchImpl || ((...args) => fetch(...args));
-  const query = requeteOverpassComptes(bbox);
+  return (hash >>> 0).toString(16);
+}
+
+/**
+ * Exécute une requête Overpass : cache, nouvelles tentatives par serveur puis
+ * repli sur les serveurs suivants. Les tentatives par serveur sont résumées
+ * dans `attempts` (une entrée par endpoint, avec `tentatives`).
+ */
+async function executerRequeteOverpass(query, bbox, options = {}, extra = {}) {
+  const cle = `osm:${bbox.map((n) => arrondir(n, 5)).join(',')}:${empreinteTexte(query)}`;
+  const cached = cacheLire(cle, options);
+  if (cached) return { ...cached, cached: true };
+  const echecCache = cacheLire(`${cle}:echec`, options);
+  if (echecCache) return { ...echecCache, cached: true };
   const endpoints = Array.isArray(options.overpassEndpoints) && options.overpassEndpoints.length
     ? options.overpassEndpoints
     : endpointsOverpassPourBbox(bbox);
+  const essais = Math.max(1, Math.min(4, Math.trunc(Number(extra.essais ?? options.overpassEssais ?? 2))));
   const attempts = [];
   let totalBytes = 0;
   let totalLatency = 0;
-  for (let index = 0; index < endpoints.length; index += 1) {
-    const endpoint = endpoints[index];
-    const timeoutMs = endpoint.includes('maps.vk.com') ? 45000 : endpoint.includes('ovp.dresel.systems') ? 35000 : 20000;
-    const res = await requeteJson(endpoint, options, {
-      method: 'POST',
-      timeoutMs,
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: `data=${encodeURIComponent(query)}`,
-    });
-    totalBytes += res.bytes;
-    totalLatency += res.latencyMs;
-    const elements = res.ok && Array.isArray(res.data?.elements) ? res.data.elements : [];
-    const counts = elements
-      .filter((element) => element?.type === 'count')
-      .map((element) => {
-        const total = Number(element?.tags?.total);
-        return Number.isFinite(total) && total >= 0 ? total : null;
+  for (const endpoint of endpoints) {
+    const timeoutMs = endpoint.includes('maps.vk.com') ? 30000
+      : endpoint.includes('ovp.dresel.systems') ? 30000
+        : 18000;
+    let res = null;
+    let reussi = false;
+    let tentatives = 0;
+    let bytesEndpoint = 0;
+    let latencyEndpoint = 0;
+    for (let essai = 0; essai < essais; essai += 1) {
+      tentatives += 1;
+      res = await requeteJson(endpoint, options, {
+        method: 'POST',
+        timeoutMs,
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: `data=${encodeURIComponent(query)}`,
       });
-    const valide = counts.length >= 3 && counts.slice(0, 3).every((value) => value != null);
+      bytesEndpoint += Number(res.bytes || 0);
+      latencyEndpoint += Number(res.latencyMs || 0);
+      totalBytes += Number(res.bytes || 0);
+      totalLatency += Number(res.latencyMs || 0);
+      if (res.ok && res.data != null) {
+        reussi = true;
+        break;
+      }
+      if (essai < essais - 1) await attendre(Number(options.retryDelayMs ?? 150) * (essai + 1), options);
+    }
     attempts.push({
       endpoint,
-      ok: valide,
-      httpStatus: res.status,
-      reason: valide ? null : (res.error || 'Réponse Overpass sans les trois comptages'),
-      bytes: res.bytes,
-      latencyMs: res.latencyMs,
+      ok: reussi,
+      httpStatus: res?.status ?? null,
+      reason: reussi ? null : (res?.error || `HTTP ${res?.status ?? '?'}`),
+      bytes: bytesEndpoint,
+      latencyMs: latencyEndpoint,
+      tentatives,
     });
-    if (valide) {
+    if (reussi) {
       const resultat = {
         ok: true,
-        affaires: counts[0],
-        adresses: counts[1],
-        routes: counts[2],
+        data: res.data,
         endpoint,
-        timestamp: res.data?.osm3s?.timestamp_osm_base || null,
         bytes: totalBytes,
         latencyMs: totalLatency,
         responseStatus: res.status,
         attempts,
       };
-      cacheEcrire(key, resultat, options, 15 * 60 * 1000);
+      cacheEcrire(cle, resultat, options, 15 * 60 * 1000);
       return resultat;
     }
   }
-  return {
+  const echec = {
     ok: false,
-    reason: `Comptage OpenStreetMap indisponible sur tous les serveurs Overpass (${attempts.map((a) => `${a.endpoint}:${a.reason || 'échec'}`).join(' ; ')})`,
+    reason: `Overpass indisponible sur tous les serveurs (${attempts.map((a) => `${a.endpoint}:${a.reason || 'échec'}`).join(' ; ')})`,
     bytes: totalBytes,
     latencyMs: totalLatency,
     responseStatus: attempts[attempts.length - 1]?.httpStatus ?? null,
+    attempts,
+  };
+  cacheEcrire(`${cle}:echec`, echec, options, 2 * 60 * 1000);
+  return echec;
+}
+
+/** Comptages exacts OpenStreetMap (commerces/services, adresses, voiries) via Overpass. */
+export async function comptesOsmMonde(bbox, options = {}) {
+  if (!Array.isArray(bbox) || bbox.length !== 4 || bbox.map(Number).some((n) => !Number.isFinite(n))) {
+    return { ok: false, reason: 'bbox invalide pour le comptage OpenStreetMap', bytes: 0, latencyMs: 0, responseStatus: null, attempts: [] };
+  }
+  const query = requeteOverpassComptes(bbox);
+  const res = await executerRequeteOverpass(query, bbox, options);
+  if (!res.ok) {
+    return {
+      ok: false,
+      reason: `Comptage OpenStreetMap indisponible sur tous les serveurs Overpass (${(res.attempts || []).map((a) => `${a.endpoint}:${a.reason || 'échec'}`).join(' ; ')})`,
+      bytes: res.bytes,
+      latencyMs: res.latencyMs,
+      responseStatus: res.responseStatus,
+      attempts: res.attempts,
+    };
+  }
+  const elements = Array.isArray(res.data?.elements) ? res.data.elements : [];
+  const counts = elements
+    .filter((element) => element?.type === 'count')
+    .map((element) => {
+      const total = Number(element?.tags?.total);
+      return Number.isFinite(total) && total >= 0 ? total : null;
+    });
+  if (counts.length >= 3 && counts.slice(0, 3).every((value) => value != null)) {
+    return {
+      ok: true,
+      affaires: counts[0],
+      adresses: counts[1],
+      routes: counts[2],
+      endpoint: res.endpoint,
+      timestamp: res.data?.osm3s?.timestamp_osm_base || null,
+      bytes: res.bytes,
+      latencyMs: res.latencyMs,
+      responseStatus: res.responseStatus,
+      attempts: res.attempts,
+      cached: Boolean(res.cached),
+    };
+  }
+  const attempts = (res.attempts || []).map((entry, index) => (index === (res.attempts || []).length - 1
+    ? { ...entry, ok: false, reason: 'Réponse Overpass sans les trois comptages' }
+    : entry));
+  return {
+    ok: false,
+    reason: `Comptage OpenStreetMap indisponible sur tous les serveurs Overpass (${attempts.map((a) => `${a.endpoint}:${a.reason || 'échec'}`).join(' ; ')})`,
+    bytes: res.bytes,
+    latencyMs: res.latencyMs,
+    responseStatus: res.responseStatus,
+    attempts,
+  };
+}
+
+const CLES_TAGS_IGNOREES = new Set([
+  'name', 'description', 'wikipedia', 'website', 'note', 'source', 'ref', 'operator',
+  'brand', 'phone', 'opening_hours', 'wikidata', 'image', 'email', 'url',
+]);
+
+function normaliserTexte(value) {
+  return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+
+function categorieDepuisSelecteur(selecteur) {
+  const match = /^(?:nwr|node|way|relation)\["([^"]+)"(?:([=~])"([^"]+)")?\]/.exec(String(selecteur || ''));
+  if (!match) return null;
+  const [, key, operateur, valeur] = match;
+  if (!operateur) return { key, value: null, values: null };
+  if (operateur === '=') return { key, value: valeur, values: [valeur] };
+  const valeurs = valeur.replace(/^\^?\(?/, '').replace(/\)?\$?$/, '').split('|').map((item) => item.trim()).filter(Boolean);
+  return { key, value: valeurs[0] || null, values: valeurs };
+}
+
+/** Thésaurus lexical générique : mots du secteur/activité du catalogue → tags OSM. */
+const LEXIQUE_OSM = Object.freeze([
+  { motifs: /boulanger|patiss|viennois/, selecteurs: ['nwr["shop"="bakery"]', 'nwr["shop"="pastry"]', 'nwr["craft"="bakery"]'] },
+  { motifs: /restaur|fast.?food|food.?court|brasserie|traiteur/, selecteurs: ['nwr["amenity"~"restaurant|cafe|fast_food|food_court|bar|pub"]'] },
+  { motifs: /commerce|alimentaire|grande distribution|proximite|supermarche|epicerie|franchise|maraichage|circuits courts/, selecteurs: ['nwr["shop"~"supermarket|convenience|greengrocer|butcher|bakery|farm|grocery"]', 'nwr["amenity"="marketplace"]'] },
+  { motifs: /immobili|bailleur|promotion|logement social|courtage|gestion locative|agence/, selecteurs: ['nwr["office"="estate_agent"]', 'nwr["office"="property_management"]'] },
+  { motifs: /banque|assurance|credit|recouvrement|inclusion financiere|finance|bank/, selecteurs: ['nwr["amenity"="bank"]', 'nwr["office"~"financial|insurance|financial_advisor|company"]'] },
+  { motifs: /sante|hopital|clinique|ehpad|personnes agees|officine|pharmacie|maison de sante|telemedecine|soins|medical|medico/, selecteurs: ['nwr["amenity"~"hospital|clinic|doctors|pharmacy|dentist|social_facility|nursing_home"]', 'nwr["healthcare"]'] },
+  { motifs: /enseignement|formation|ecole|scolaire|periscolaire|creche|petite enfance|recherche|universite|apprentissage|medecine/, selecteurs: ['nwr["amenity"~"school|college|university|kindergarten|language_school|childcare|library"]', 'nwr["office"="research"]'] },
+  { motifs: /sport|fitness|aquatique|thermal|bien.?etre|equipement.*sport|parc de loisirs|loisirs|evenementiel/, selecteurs: ['nwr["leisure"~"fitness_centre|sports_centre|stadium|pitch|swimming_pool|water_park|ice_rink|sports_hall"]', 'nwr["amenity"~"events_centre|spa"]'] },
+  { motifs: /culture|cinema|audiovisuel|theatre|spectacle|musee|patrimoine|mediatheque|edition|presse|radio|media|publicite/, selecteurs: ['nwr["amenity"~"cinema|theatre|arts_centre|library|studio|community_centre"]', 'nwr["tourism"~"museum|gallery|attraction"]', 'nwr["office"~"newspaper|publisher|media"]'] },
+  { motifs: /tourisme|hotel|hebergement|camping|plein air|hotellerie|chalet|residence/, selecteurs: ['nwr["tourism"~"hotel|motel|guest_house|hostel|chalet|camp_site|caravan_site|apartment"]'] },
+  { motifs: /logistique|entrepot|entreposage|stockage|messagerie|transporteur|transport routier|livraison|dernier kilometre/, selecteurs: ['nwr["office"="logistics"]', 'nwr["building"="warehouse"]', 'nwr["industrial"~"warehouse|depot"]', 'nwr["building"="industrial"]', 'nwr["landuse"="industrial"]'] },
+  { motifs: /transport public|ferroviaire|gares|gare|mobilite|parking|stationnement|velo|recharge|electrique|taxi|voirie/, selecteurs: ['nwr["railway"~"station|halt|tram_stop"]', 'nwr["public_transport"="station"]', 'nwr["amenity"~"bus_station|parking|bicycle_parking|bicycle_rental|car_rental|charging_station|fuel|taxi"]'] },
+  { motifs: /aerien|aeroport|aeronautique|fret aerien|compagnie aérienne|satellite|drone|spatial/, selecteurs: ['nwr["aeroway"~"aerodrome|terminal|heliport|hanger"]', 'nwr["office"~"company|research"]'] },
+  { motifs: /maritime|port|plaisance|capitainerie|peche|aquaculture|chantier naval|naval/, selecteurs: ['nwr["harbour"]', 'nwr["leisure"="marina"]', 'nwr["waterway"="boatyard"]', 'nwr["shop"="boat"]', 'nwr["craft"="boatbuilder"]'] },
+  { motifs: /agricole|agriculture|viticulture|maraichage|elevage|cooperative|agroalimentaire|oenologie/, selecteurs: ['nwr["landuse"~"farmland|farmyard|vineyard|orchard|greenhouse"]', 'nwr["shop"~"farm|garden_centre|greengrocer"]', 'nwr["craft"="winery"]', 'nwr["amenity"="marketplace"]'] },
+  { motifs: /industrie|manufacturiere|agroalimentaire|production|fabrication|manufacture/, selecteurs: ['nwr["landuse"="industrial"]', 'nwr["building"~"industrial|manufacture|factory"]', 'nwr["man_made"="works"]', 'nwr["industrial"]'] },
+  { motifs: /photovoltaique|methanisation|renouvelable|energie|reseau de chaleur|efficacite energetique|electricite|eolien|gaz/, selecteurs: ['nwr["power"~"plant|substation|generator"]', 'nwr["man_made"="works"]', 'nwr["office"~"energy|company"]', 'nwr["craft"="electrician"]'] },
+  { motifs: /batiment|travaux publics|genie civil|renovation|demolition|ouvrages d.art|btp|construction|depollution|desamiantage/, selecteurs: ['nwr["office"="construction_company"]', 'nwr["craft"~"builder|electrician|plumber|painter|hvac|roofer|carpenter"]', 'nwr["shop"~"trade|doityourself|hardware"]', 'nwr["building"="construction"]'] },
+  { motifs: /collectivite|commune|departement|intercommunal|epci|services municipaux|services publics|solidarites|action sociale/, selecteurs: ['nwr["amenity"~"townhall|community_centre|police|fire_station|post_office|library|courthouse|social_facility"]', 'nwr["office"="government"]'] },
+  { motifs: /securite|pompier|secours|incendie|videoprotection|surete|protection.*infrastructure|secours et incendie|civile|gestion de crise/, selecteurs: ['nwr["amenity"~"fire_station|police|ranger_station"]', 'nwr["emergency"~"ambulance_station|rescue_station"]', 'nwr["office"~"security|company"]'] },
+  { motifs: /eau|assainissement|dechet|economie circulaire|environnement|biodiversite|depollution des sols|risques naturels/, selecteurs: ['nwr["amenity"~"recycling|waste_transfer_station|waste_disposal"]', 'nwr["man_made"~"wastewater_plant|water_works|water_tower"]', 'nwr["office"~"government|company"]'] },
+  { motifs: /numerique|cybersecurite|data center|cloud|telecom|fibre|reseaux electriques/, selecteurs: ['nwr["office"~"it|telecommunication|company"]', 'nwr["telecom"]', 'nwr["building"="data_center"]', 'nwr["man_made"="street_cabinet"]'] },
+  { motifs: /comptabilite|expertise|conseil|ingenierie|assurance|gestion des risques|services aux entreprises/, selecteurs: ['nwr["office"~"accountant|consulting|company|financial_advisor|insurance"]'] },
+  { motifs: /recouvrement|inclusion financiere|credit immobilier/, selecteurs: ['nwr["office"~"financial|financial_advisor|company"]'] },
+  { motifs: /arret|tournee|maintenance|nettoyage|facility|securite privee|interim/, selecteurs: ['nwr["office"~"company|cleaning|security|employment_agency"]', 'nwr["shop"~"cleaning|company"]'] },
+  { motifs: /salle de sport|fitness|equipements et evenements sportifs/, selecteurs: ['nwr["leisure"~"fitness_centre|sports_centre|stadium|pitch|sports_hall"]'] },
+  { motifs: /vitivinicole|vignoble|vinicole/, selecteurs: ['nwr["landuse"="vineyard"]', 'nwr["craft"="winery"]'] },
+]);
+
+function selecteursLexique({ secteur = null, activite = null, famille = null, type = null } = {}) {
+  const texte = normaliserTexte([activite, secteur, famille, type].filter(Boolean).join(' '));
+  if (!texte) return { selecteurs: [], categories: [] };
+  const selecteurs = [];
+  const vus = new Set();
+  for (const regle of LEXIQUE_OSM) {
+    if (!regle.motifs.test(texte)) continue;
+    for (const selecteur of regle.selecteurs) {
+      if (vus.has(selecteur)) continue;
+      vus.add(selecteur);
+      selecteurs.push(selecteur);
+    }
+  }
+  const categories = selecteurs.map(categorieDepuisSelecteur).filter(Boolean);
+  return { selecteurs: selecteurs.slice(0, 10), categories };
+}
+
+function selecteursDepuisTaginfo(data) {
+  const lignes = Array.isArray(data) ? data : [];
+  const candidats = [];
+  for (const entry of lignes) {
+    const key = String(entry?.key || '').trim();
+    const value = String(entry?.value ?? '').trim();
+    if (!key || !value || value === '*' || CLES_TAGS_IGNOREES.has(key)) continue;
+    if (!/^[A-Za-z0-9_]+$/.test(key) || key.includes(':') && /^addr:/.test(key)) continue;
+    if (!/^[A-Za-z0-9_ .'/-]+$/.test(value)) continue;
+    if (key === 'type' || key === 'route' || key === 'boundary') continue;
+    const poids = (Number(entry?.count_nodes) || 0) + (Number(entry?.count_ways) || 0)
+      + (Number(entry?.count_relations) || 0) + (Number(entry?.total) || 0);
+    candidats.push({ key, value, poids });
+  }
+  candidats.sort((a, b) => b.poids - a.poids || a.key.localeCompare(b.key) || a.value.localeCompare(b.value));
+  const uniques = [];
+  const vus = new Set();
+  for (const candidat of candidats) {
+    const signature = `${candidat.key}=${candidat.value}`;
+    if (vus.has(signature)) continue;
+    vus.add(signature);
+    uniques.push(candidat);
+    if (uniques.length >= 6) break;
+  }
+  return {
+    categories: uniques.map(({ key, value }) => ({ key, value })),
+    selecteurs: uniques.map(({ key, value }) => `nwr["${echapperValeurOverpass(key)}"="${echapperValeurOverpass(value)}"]`),
+  };
+}
+
+/**
+ * Découvre dynamiquement les tags OSM d'une classe d'objets à partir du
+ * secteur/activité du cas (Taginfo par mot-clé, sans table de catégories par
+ * secteur). Si Taginfo est indisponible ou vide, repli sur les POI génériques.
+ */
+export async function decouvrirCategoriesOsm({ secteur = null, activite = null, famille = null, type = null } = {}, options = {}) {
+  const libelle = String(activite || secteur || famille || type || '').trim();
+  if (!libelle) {
+    return {
+      ok: false,
+      source: 'repli',
+      selecteurs: SELECTEURS_POI_GENERIQUES.slice(),
+      categories: [],
+      raison: 'Libellé de secteur/activité absent : repli sur les POI génériques OpenStreetMap',
+    };
+  }
+  const cle = `taginfo:${libelle.toLowerCase()}`;
+  const cached = cacheLire(cle, options);
+  if (cached) return cached;
+  const interroger = async (mot) => requeteJson(
+    `${TAGINFO_SEARCH_ENDPOINT}?query=${encodeURIComponent(mot)}&rp=12`,
+    options,
+    { timeoutMs: 8000 },
+  );
+  let res = await interroger(libelle);
+  let data = res.ok && Array.isArray(res.data?.data) ? res.data.data : [];
+  if (!data.length) {
+    const jetons = libelle.split(/[^A-Za-zÀ-ÿ0-9]+/).map((mot) => mot.trim()).filter((mot) => mot.length >= 4).slice(0, 2);
+    let bytes = res.bytes;
+    let latencyMs = res.latencyMs;
+    let status = res.status;
+    for (const jeton of jetons) {
+      const autre = await interroger(jeton);
+      bytes += Number(autre.bytes || 0);
+      latencyMs += Number(autre.latencyMs || 0);
+      status = autre.status ?? status;
+      if (autre.ok && Array.isArray(autre.data?.data)) data = data.concat(autre.data.data);
+    }
+    res = { ...res, bytes, latencyMs, status };
+  }
+  const taginfo = selecteursDepuisTaginfo(data);
+  const lexique = selecteursLexique({ secteur, activite, famille, type });
+  const categoriesTaginfo = taginfo.selecteurs.map(categorieDepuisSelecteur).filter(Boolean);
+  const taginfoPertinent = taginfo.selecteurs.length > 0
+    && (!lexique.selecteurs.length || taginfo.selecteurs.some((selecteur) => lexique.selecteurs.includes(selecteur)));
+  let resultat;
+  if (taginfo.selecteurs.length && taginfoPertinent) {
+    resultat = {
+      ok: true,
+      source: 'taginfo',
+      libelle,
+      selecteurs: taginfo.selecteurs,
+      categories: categoriesTaginfo,
+      endpoint: `${TAGINFO_SEARCH_ENDPOINT}?query=${encodeURIComponent(libelle)}`,
+      bytes: Number(res.bytes || 0),
+      latencyMs: Number(res.latencyMs || 0),
+      responseStatus: res.status ?? null,
+    };
+  } else if (lexique.selecteurs.length) {
+    resultat = {
+      ok: true,
+      source: 'lexique',
+      libelle,
+      selecteurs: lexique.selecteurs,
+      categories: lexique.categories,
+      endpoint: `${TAGINFO_SEARCH_ENDPOINT}?query=${encodeURIComponent(libelle)}`,
+      bytes: Number(res.bytes || 0),
+      latencyMs: Number(res.latencyMs || 0),
+      responseStatus: res.status ?? null,
+      ...(taginfo.selecteurs.length ? { raison: 'Tags Taginfo sans recoupement avec le thésaurus du secteur ; thésaurus lexical retenu.' } : {}),
+    };
+  } else {
+    resultat = {
+      ok: false,
+      source: 'repli',
+      libelle,
+      selecteurs: SELECTEURS_POI_GENERIQUES.slice(),
+      categories: [],
+      endpoint: `${TAGINFO_SEARCH_ENDPOINT}?query=${encodeURIComponent(libelle)}`,
+      bytes: Number(res.bytes || 0),
+      latencyMs: Number(res.latencyMs || 0),
+      responseStatus: res.status ?? null,
+      raison: res.ok ? 'Aucun tag OSM trouvé par Taginfo pour ce libellé' : `Taginfo indisponible (${res.error || `HTTP ${res.status ?? '?'}`})`,
+    };
+  }
+  cacheEcrire(cle, resultat, options, 24 * 60 * 60 * 1000);
+  return resultat;
+}
+
+function construireRequeteOsmMonde({ bbox, besoinComptes, besoinObjetsEntreprises, besoinObjetsBan, selecteurs, equivalents }) {
+  const box = echapperOverpass(bbox);
+  const parts = ['[out:json][timeout:45];'];
+  const countLabels = [];
+  if (besoinComptes) {
+    parts.push(`(nwr["shop"](${box});nwr["office"](${box});nwr["craft"](${box});`);
+    parts.push(`nwr["amenity"~"restaurant|cafe|bar|fast_food|bank|pharmacy|hospital|clinic|school|college|university|fuel|marketplace|library|cinema|theatre|doctors|dentist|veterinary"](${box});`);
+    parts.push(`nwr["tourism"~"hotel|guest_house|hostel|motel|museum"](${box}););`);
+    parts.push('out count;');
+    parts.push(`nwr["addr:housenumber"](${box});`);
+    parts.push('out count;');
+    parts.push(`way["highway"](${box});`);
+    parts.push('out count;');
+    countLabels.push('affaires', 'adresses', 'routes');
+  }
+  for (const layer of equivalents) {
+    const selecteursEquivalent = EQUIVALENTS_MONDE[layer]?.selecteurs || [];
+    if (!selecteursEquivalent.length) continue;
+    parts.push(`(${selecteursEquivalent.map((s) => `${s}(${box});`).join('')});`);
+    parts.push('out count;');
+    countLabels.push(`eq:${layer}`);
+  }
+  const selecteursObjets = [];
+  if (besoinObjetsEntreprises) selecteursObjets.push(...selecteurs);
+  if (besoinObjetsBan) selecteursObjets.push('nwr["addr:housenumber"]');
+  if (selecteursObjets.length) {
+    const uniques = [...new Set(selecteursObjets)];
+    parts.push(`(${uniques.map((s) => `${s}(${box});`).join('')});`);
+    parts.push('out center 300;');
+  }
+  return { query: parts.join('\n'), countLabels };
+}
+
+const CLES_POI = Object.freeze(['shop', 'amenity', 'office', 'craft', 'tourism', 'leisure', 'healthcare', 'industrial', 'man_made', 'landuse']);
+
+function tagsReduits(tags = {}) {
+  const out = {};
+  for (const key of ['name', 'shop', 'amenity', 'office', 'craft', 'tourism', 'leisure', 'healthcare', 'industrial', 'man_made', 'landuse', 'building', 'construction', 'addr:housenumber', 'addr:street', 'addr:city']) {
+    if (tags[key] != null) out[key] = String(tags[key]);
+  }
+  return out;
+}
+
+function tagCorrespond(tags, categorie) {
+  if (!categorie || !(categorie.key in tags)) return false;
+  if (Array.isArray(categorie.values) && categorie.values.length) {
+    return categorie.values.includes(String(tags[categorie.key]));
+  }
+  if (categorie.value != null) return String(tags[categorie.key]) === categorie.value;
+  return true;
+}
+
+function featuresDepuisElements(elements, { besoinObjetsEntreprises, besoinObjetsBan, categories = [] }) {
+  const entreprises = [];
+  const ban = [];
+  for (const element of elements) {
+    if (!element || element.type === 'count') continue;
+    const lat = Number(element.type === 'node' ? element.lat : element.center?.lat);
+    const lon = Number(element.type === 'node' ? element.lon : element.center?.lon);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) continue;
+    const tags = element.tags && typeof element.tags === 'object' ? element.tags : {};
+    const identifiant = `osm:${element.type}:${element.id}`;
+    const categorie = categories.find((c) => tagCorrespond(tags, c)) || null;
+    const estPoi = Boolean(categorie) || CLES_POI.some((key) => tags[key] != null);
+    if (besoinObjetsEntreprises && estPoi) {
+      const nom = tags.name || tags.brand || (categorie ? `${categorie.key}=${tags[categorie.key] ?? categorie.value}` : `Objet OSM ${element.type} ${element.id}`);
+      entreprises.push({
+        id: `${identifiant}:etablissement`,
+        title: nom,
+        lat,
+        lon,
+        properties: {
+          etablissements: 1,
+          osm_type: element.type,
+          osm_id: element.id,
+          nom,
+          categorie_osm: categorie ? `${categorie.key}=${tags[categorie.key] ?? categorie.value}` : null,
+          tags_osm: tagsReduits(tags),
+        },
+      });
+    }
+    if (besoinObjetsBan && tags['addr:housenumber'] != null) {
+      const rue = tags['addr:street'] ? ` ${tags['addr:street']}` : '';
+      const nom = `${tags['addr:housenumber']}${rue}${tags['addr:city'] ? `, ${tags['addr:city']}` : ''}`.trim();
+      ban.push({
+        id: `${identifiant}:adresse`,
+        title: nom,
+        lat,
+        lon,
+        properties: {
+          adresses: 1,
+          osm_type: element.type,
+          osm_id: element.id,
+          nom,
+          tags_osm: tagsReduits(tags),
+        },
+      });
+    }
+  }
+  return { entreprises, ban };
+}
+
+function cellulesDistinctes(features, bbox, colonnes = 6, lignes = 6) {
+  const [w, s, e, n] = bbox.map(Number);
+  if (![w, s, e, n].every(Number.isFinite) || w >= e || s >= n) return 0;
+  const dx = (e - w) / colonnes;
+  const dy = (n - s) / lignes;
+  const cellules = new Set();
+  for (const feature of features) {
+    const lat = Number(feature.lat);
+    const lon = Number(feature.lon);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+    const col = Math.min(colonnes - 1, Math.max(0, Math.floor((lon - w) / dx)));
+    const row = Math.min(lignes - 1, Math.max(0, Math.floor((lat - s) / dy)));
+    cellules.add(`${row}:${col}`);
+  }
+  return cellules.size;
+}
+
+async function objetsOsmGeneriques(bbox, options = {}) {
+  const box = echapperOverpass(bbox);
+  const query = [
+    '[out:json][timeout:40];',
+    `(${SELECTEURS_POI_GENERIQUES.map((s) => `${s}(${box});`).join('')});`,
+    'out center 200;',
+  ].join('\n');
+  const res = await executerRequeteOverpass(query, bbox, options);
+  if (!res.ok) return { ok: false, reason: res.reason, bytes: res.bytes, latencyMs: res.latencyMs, responseStatus: res.responseStatus, attempts: res.attempts };
+  const elements = Array.isArray(res.data?.elements) ? res.data.elements.filter((e) => e?.type !== 'count') : [];
+  const features = featuresDepuisElements(elements, {
+    besoinObjetsEntreprises: true,
+    besoinObjetsBan: false,
+    categories: [],
+  }).entreprises;
+  return {
+    ok: true,
+    features,
+    endpoint: res.endpoint,
+    timestamp: res.data?.osm3s?.timestamp_osm_base || null,
+    bytes: res.bytes,
+    latencyMs: res.latencyMs,
+    responseStatus: res.responseStatus,
+    attempts: res.attempts,
+  };
+}
+
+/**
+ * Dernier repli pour les primitives de trajet : sommets réels de géométries
+ * OSM linéaires (routes) dans la bbox, quand aucun commerce/adresse n'existe
+ * (zones rurales ou centres administratifs sans POI). Aucun point inventé :
+ * chaque point est une coordonnée réelle d'un way OSM.
+ */
+async function pointsOsmLineaires(bbox, options = {}) {
+  const box = echapperOverpass(bbox);
+  const query = [
+    '[out:json][timeout:30];',
+    `way["highway"](${box});`,
+    'out geom;',
+  ].join('\n');
+  const res = await executerRequeteOverpass(query, bbox, options);
+  if (!res.ok) return { ok: false, pointsReels: [], bytes: res.bytes, latencyMs: res.latencyMs, responseStatus: res.responseStatus, attempts: res.attempts };
+  const [w, s, e, n] = bbox.map(Number);
+  const pointsReels = [];
+  const elements = Array.isArray(res.data?.elements) ? res.data.elements.filter((el) => el?.type === 'way' && Array.isArray(el.geometry)) : [];
+  for (const element of elements) {
+    if (pointsReels.length >= 12) break;
+    const geometry = element.geometry
+      .map((point) => ({ lon: Number(point?.lon), lat: Number(point?.lat) }))
+      .filter((point) => Number.isFinite(point.lat) && Number.isFinite(point.lon)
+        && point.lon >= w && point.lon <= e && point.lat >= s && point.lat <= n);
+    if (geometry.length < 2) continue;
+    const picks = [...new Set([
+      0,
+      Math.floor((geometry.length - 1) / 4),
+      Math.floor((geometry.length - 1) / 2),
+      Math.floor(((geometry.length - 1) * 3) / 4),
+      geometry.length - 1,
+    ])].filter((index) => index >= 0 && index < geometry.length);
+    const nom = element.tags?.name || element.tags?.ref || `Route OSM ${element.id}`;
+    for (const index of picks) {
+      const point = geometry[index];
+      pointsReels.push({
+        id: `osm:way:${element.id}:pt${index}`,
+        title: nom,
+        lat: point.lat,
+        lon: point.lon,
+        properties: {
+          points_osm: 1,
+          osm_type: 'way',
+          osm_id: element.id,
+          nom,
+          highway: element.tags?.highway || null,
+        },
+      });
+      if (pointsReels.length >= 12) break;
+    }
+  }
+  return {
+    ok: pointsReels.length > 0,
+    pointsReels,
+    endpoint: res.endpoint,
+    timestamp: res.data?.osm3s?.timestamp_osm_base || null,
+    bytes: res.bytes,
+    latencyMs: res.latencyMs,
+    responseStatus: res.responseStatus,
+    attempts: res.attempts,
+  };
+}
+
+/**
+ * Une seule requête Overpass par territoire pour : comptages exacts, comptages
+ * des équivalents ouverts et, quand la recette le demande, objets OSM
+ * géolocalisés réels (catégorie du cas + adresses). Repli POI génériques si la
+ * catégorie ne donne pas au moins deux mailles réelles.
+ */
+export async function donneesOsmMonde({
+  bbox,
+  besoinComptes = false,
+  besoinObjetsEntreprises = false,
+  besoinObjetsBan = false,
+  selecteurs = [],
+  categories = [],
+  equivalents = [],
+  options = {},
+} = {}) {
+  if (!Array.isArray(bbox) || bbox.length !== 4 || bbox.map(Number).some((n) => !Number.isFinite(n))) {
+    return { ok: false, reason: 'bbox invalide pour les données OpenStreetMap', bytes: 0, latencyMs: 0, responseStatus: null, attempts: [] };
+  }
+  const equivalentsValides = (Array.isArray(equivalents) ? equivalents : []).filter((layer) => EQUIVALENTS_MONDE[layer]);
+  const { query, countLabels } = construireRequeteOsmMonde({
+    bbox,
+    besoinComptes,
+    besoinObjetsEntreprises,
+    besoinObjetsBan,
+    selecteurs: Array.isArray(selecteurs) && selecteurs.length ? selecteurs : SELECTEURS_POI_GENERIQUES,
+    equivalents: equivalentsValides,
+  });
+  const res = await executerRequeteOverpass(query, bbox, options);
+  if (!res.ok) {
+    return { ok: false, reason: res.reason, bytes: res.bytes, latencyMs: res.latencyMs, responseStatus: res.responseStatus, attempts: res.attempts };
+  }
+  const elements = Array.isArray(res.data?.elements) ? res.data.elements : [];
+  const countsBruts = elements
+    .filter((element) => element?.type === 'count')
+    .map((element) => {
+      const total = Number(element?.tags?.total);
+      return Number.isFinite(total) && total >= 0 ? total : null;
+    });
+  const countsParLabel = {};
+  const comptagesExacts = countsBruts.length === countLabels.length;
+  countLabels.forEach((label, index) => {
+    // Un comptage de substitut n'est retenu que si la réponse contient
+    // exactement les blocs demandés (évite de confondre un comptage France
+    // ou un ancien mock avec le comptage du substitut).
+    countsParLabel[label] = label.startsWith('eq:') && !comptagesExacts
+      ? null
+      : (countsBruts[index] ?? null);
+  });
+  const counts = besoinComptes
+    ? { affaires: countsParLabel.affaires, adresses: countsParLabel.adresses, routes: countsParLabel.routes }
+    : { affaires: null, adresses: null, routes: null };
+  const equivalentCounts = {};
+  for (const layer of equivalentsValides) equivalentCounts[layer] = countsParLabel[`eq:${layer}`] ?? null;
+  const elementsObjets = elements.filter((element) => element?.type !== 'count');
+  let parsed = featuresDepuisElements(elementsObjets, { besoinObjetsEntreprises, besoinObjetsBan, categories });
+  let repliGenerique = false;
+  let endpoint = res.endpoint;
+  let timestamp = res.data?.osm3s?.timestamp_osm_base || null;
+  let bytes = res.bytes;
+  let latencyMs = res.latencyMs;
+  let responseStatus = res.responseStatus;
+  let attempts = res.attempts || [];
+  if (besoinObjetsEntreprises && cellulesDistinctes(parsed.entreprises, bbox) < 2) {
+    const repli = await objetsOsmGeneriques(bbox, options);
+    bytes += Number(repli.bytes || 0);
+    latencyMs += Number(repli.latencyMs || 0);
+    if (repli.ok && repli.features?.length) {
+      const vus = new Set(parsed.entreprises.map((feature) => feature.properties?.osm_type && feature.properties?.osm_id
+        ? `${feature.properties.osm_type}:${feature.properties.osm_id}` : feature.id));
+      for (const feature of repli.features) {
+        const cle = `${feature.properties.osm_type}:${feature.properties.osm_id}`;
+        if (vus.has(cle)) continue;
+        vus.add(cle);
+        parsed.entreprises.push(feature);
+      }
+      repliGenerique = true;
+      endpoint = repli.endpoint || endpoint;
+      timestamp = repli.timestamp || timestamp;
+      responseStatus = repli.responseStatus ?? responseStatus;
+      attempts = attempts.concat(repli.attempts || []);
+    }
+  }
+  let pointsReels = [];
+  const cellulesPoints = cellulesDistinctes([...parsed.entreprises, ...parsed.ban], bbox);
+  if ((besoinObjetsEntreprises || besoinObjetsBan) && cellulesPoints < 2) {
+    const lineaire = await pointsOsmLineaires(bbox, options);
+    bytes += Number(lineaire.bytes || 0);
+    latencyMs += Number(lineaire.latencyMs || 0);
+    if (lineaire.ok && lineaire.pointsReels?.length) {
+      pointsReels = lineaire.pointsReels;
+      endpoint = lineaire.endpoint || endpoint;
+      timestamp = lineaire.timestamp || timestamp;
+      responseStatus = lineaire.responseStatus ?? responseStatus;
+      attempts = attempts.concat(lineaire.attempts || []);
+    }
+  }
+  return {
+    ok: true,
+    counts,
+    equivalentCounts,
+    features: parsed,
+    pointsReels,
+    repliGenerique,
+    endpoint,
+    timestamp,
+    bytes,
+    latencyMs,
+    responseStatus,
     attempts,
   };
 }
@@ -656,7 +1381,7 @@ export async function avisTedMonde(origine, options = {}) {
   return resultat;
 }
 
-function entreeDepuisFeature(resultat, layerId) {
+function entreeDepuisFeature(resultat, _layerId = null) {
   return {
     ok: true,
     features: [resultat.feature],
@@ -681,7 +1406,18 @@ function entreeBloquee(details, fallbackReason) {
  * Collecte les couches réelles d'une simulation étrangère, uniquement celles
  * que la recette demande. Rend les entrées prêtes pour `runSimulationEngine`.
  */
-export async function collecterDonneesMonde({ origine, bbox, recipe, env, options = {} }) {
+export async function collecterDonneesMonde({
+  origine,
+  bbox,
+  recipe,
+  env,
+  options = {},
+  cas = null,
+  secteur = null,
+  activite = null,
+  type = null,
+  filtres = null,
+}) {
   const couches = {};
   const wfs = {};
   const zones = {};
@@ -690,30 +1426,45 @@ export async function collecterDonneesMonde({ origine, bbox, recipe, env, option
   const wfsDemandes = Array.isArray(recipe?.wfs) ? recipe.wfs : [];
   const zonesDemandees = Array.isArray(recipe?.zones) ? recipe.zones : [];
   const nonSupportees = [];
-
-  for (const layer of couchesDemandees) {
-    if (Object.prototype.hasOwnProperty.call(RAISONS_COUCHES_NON_SUPPORTEES, layer)) {
-      nonSupportees.push(layer);
-      couches[layer] = entreeBloquee({
-        reason: RAISONS_COUCHES_NON_SUPPORTEES[layer],
-        objectsRead: 0,
-        pages: 0,
-        bytes: 0,
-        latencyMs: 0,
-        responseStatus: null,
-      });
-    }
-  }
-
+  const substitutions = [];
+  const equivalentsDemandes = couchesDemandees.filter((layer) => Object.prototype.hasOwnProperty.call(EQUIVALENTS_MONDE, layer));
+  const equivalentsDistincts = ['dvf', 'cadastre', 'permis'].filter((layer) => equivalentsDemandes.includes(layer));
   const besoinPopulation = couchesDemandees.includes('population');
-  const besoinOsm = couchesDemandees.some((layer) => layer === 'entreprises' || layer === 'ban')
-    || wfsDemandes.includes('roads');
+  const besoinEntreprises = couchesDemandees.includes('entreprises');
+  const besoinBan = couchesDemandees.includes('ban');
+  const besoinRoads = wfsDemandes.includes('roads');
+  const besoinComptes = besoinEntreprises || besoinBan || besoinRoads;
+  const primitives = Array.isArray(recipe?.primitives) ? recipe.primitives : [];
+  const besoinPoints = primitives.some((primitive) => primitive === 'tournee' || primitive === 'isochrone');
+  const besoinObjetsEntreprises = besoinPoints && besoinEntreprises;
+  const besoinObjetsBan = besoinPoints && besoinBan;
   const besoinRisques = couchesDemandees.includes('georisques');
   const besoinTed = zonesDemandees.includes('marches-publics-boamp');
 
+  let categorie = null;
+  if (besoinObjetsEntreprises) {
+    categorie = await decouvrirCategoriesOsm({
+      secteur: secteur || cas?.secteur || null,
+      activite: activite || filtres?.activite || cas?.simulation?.parametres?.filtres?.activite || null,
+      famille: cas?.famille || null,
+      type: type || cas?.simulation?.type || null,
+    }, contexte);
+  }
+  const besoinOsm = besoinComptes || equivalentsDistincts.length > 0;
   const [population, osm, risques, ted, metaPays] = await Promise.all([
     besoinPopulation ? populationMonde(origine, contexte) : Promise.resolve(null),
-    besoinOsm ? comptesOsmMonde(bbox, contexte) : Promise.resolve(null),
+    besoinOsm
+      ? donneesOsmMonde({
+        bbox,
+        besoinComptes,
+        besoinObjetsEntreprises,
+        besoinObjetsBan,
+        selecteurs: categorie?.selecteurs || [],
+        categories: categorie?.categories || [],
+        equivalents: equivalentsDistincts,
+        options: contexte,
+      })
+      : Promise.resolve(null),
     besoinRisques ? risquesOpenMeteo(origine, contexte) : Promise.resolve(null),
     besoinTed ? avisTedMonde(origine, contexte) : Promise.resolve(null),
     (origine?.iso3 || besoinTed || besoinPopulation) && (origine?.paysCode || origine?.iso3)
@@ -731,42 +1482,123 @@ export async function collecterDonneesMonde({ origine, bbox, recipe, env, option
       ? entreeDepuisFeature(risques, 'georisques')
       : entreeBloquee(risques?.blocked, 'Risques mesurés indisponibles');
   }
-  if (besoinOsm) {
-    for (const layer of couchesDemandees) {
-      if (layer !== 'entreprises' && layer !== 'ban') continue;
-      if (!osm?.ok) {
-        couches[layer] = entreeBloquee(osm, 'Comptage OpenStreetMap indisponible');
-        continue;
-      }
-      const valeur = layer === 'entreprises' ? osm.affaires : osm.adresses;
-      const propriete = layer === 'entreprises' ? 'etablissements' : 'adresses';
-      couches[layer] = {
-        ok: true,
-        features: [{
-          id: `osm:${layer}`,
-          title: layer === 'entreprises'
-            ? 'Commerces et services OpenStreetMap (comptage exact)'
-            : 'Adresses OpenStreetMap (comptage exact)',
-          lat: Number(origine.lat),
-          lon: Number(origine.lon),
-          properties: { [propriete]: valeur, comptage: valeur, osm_timestamp: osm.timestamp },
-        }],
-        meta: {
-          objectsRead: valeur,
-          pages: 1,
-          bytes: osm.bytes,
-          latencyMs: osm.latencyMs,
-          responseStatus: osm.responseStatus,
-          source: {
-            name: layer === 'entreprises'
-              ? 'OpenStreetMap / Overpass — commerces et services'
-              : 'OpenStreetMap / Overpass — adresses',
-            endpoint: osm.endpoint,
-            license: 'ODbL 1.0 (OpenStreetMap)',
+  if (besoinEntreprises) {
+    if (!osm?.ok) {
+      couches.entreprises = entreeBloquee(osm, 'Données OpenStreetMap indisponibles');
+    } else {
+      const reels = besoinObjetsEntreprises && Array.isArray(osm.features?.entreprises) && osm.features.entreprises.length
+        ? osm.features.entreprises
+        : null;
+      const valeur = osm.counts?.affaires;
+      if (reels) {
+        const sourceCat = categorie?.source === 'taginfo'
+          ? `OpenStreetMap / Overpass — objets géolocalisés (tags déduits par Taginfo : ${(categorie.categories || []).map((c) => `${c.key}=${c.value}`).join(', ')})`
+          : categorie?.source === 'lexique'
+            ? 'OpenStreetMap / Overpass — objets géolocalisés (classe déduite du secteur/activité du catalogue)'
+            : 'OpenStreetMap / Overpass — objets géolocalisés (repli POI génériques)';
+        couches.entreprises = {
+          ok: true,
+          features: reels,
+          meta: {
+            objectsRead: reels.length,
+            pages: 1,
+            bytes: osm.bytes,
+            latencyMs: osm.latencyMs,
+            responseStatus: osm.responseStatus,
+            source: {
+              name: sourceCat,
+              endpoint: osm.endpoint,
+              license: 'ODbL 1.0 (OpenStreetMap)',
+            },
+            fallback: false,
+            note: `${reels.length} objet(s) OSM géolocalisé(s) réel(s)${categorie?.libelle ? ` pour le secteur « ${categorie.libelle} »` : ''}${osm.repliGenerique || categorie?.source === 'repli' ? ' — repli POI génériques' : ''}.`,
           },
-          fallback: false,
-        },
-      };
+        };
+      } else if (valeur != null) {
+        couches.entreprises = {
+          ok: true,
+          features: [{
+            id: 'osm:entreprises',
+            title: 'Commerces et services OpenStreetMap (comptage exact)',
+            lat: Number(origine.lat),
+            lon: Number(origine.lon),
+            properties: { etablissements: valeur, comptage: valeur, osm_timestamp: osm.timestamp },
+          }],
+          meta: {
+            objectsRead: valeur,
+            pages: 1,
+            bytes: osm.bytes,
+            latencyMs: osm.latencyMs,
+            responseStatus: osm.responseStatus,
+            source: {
+              name: 'OpenStreetMap / Overpass — commerces et services',
+              endpoint: osm.endpoint,
+              license: 'ODbL 1.0 (OpenStreetMap)',
+            },
+            fallback: false,
+            note: 'Comptage exact agrégé (aucun objet géolocalisé retourné dans la réponse Overpass).',
+          },
+        };
+      } else {
+        couches.entreprises = entreeBloquee({ reason: 'Réponse Overpass sans comptage des commerces et services.' }, 'Données OpenStreetMap indisponibles');
+      }
+    }
+  }
+  if (besoinBan) {
+    if (!osm?.ok) {
+      couches.ban = entreeBloquee(osm, 'Données OpenStreetMap indisponibles');
+    } else {
+      const reels = besoinObjetsBan && Array.isArray(osm.features?.ban) && osm.features.ban.length
+        ? osm.features.ban
+        : null;
+      const valeur = osm.counts?.adresses;
+      if (reels) {
+        couches.ban = {
+          ok: true,
+          features: reels,
+          meta: {
+            objectsRead: reels.length,
+            pages: 1,
+            bytes: osm.bytes,
+            latencyMs: osm.latencyMs,
+            responseStatus: osm.responseStatus,
+            source: {
+              name: 'OpenStreetMap / Overpass — adresses géolocalisées',
+              endpoint: osm.endpoint,
+              license: 'ODbL 1.0 (OpenStreetMap)',
+            },
+            fallback: false,
+            note: `${reels.length} adresse(s) OSM géolocalisée(s) réelle(s) pour alimenter les points de tournée/isochrone.`,
+          },
+        };
+      } else if (valeur != null) {
+        couches.ban = {
+          ok: true,
+          features: [{
+            id: 'osm:ban',
+            title: 'Adresses OpenStreetMap (comptage exact)',
+            lat: Number(origine.lat),
+            lon: Number(origine.lon),
+            properties: { adresses: valeur, comptage: valeur, osm_timestamp: osm.timestamp },
+          }],
+          meta: {
+            objectsRead: valeur,
+            pages: 1,
+            bytes: osm.bytes,
+            latencyMs: osm.latencyMs,
+            responseStatus: osm.responseStatus,
+            source: {
+              name: 'OpenStreetMap / Overpass — adresses',
+              endpoint: osm.endpoint,
+              license: 'ODbL 1.0 (OpenStreetMap)',
+            },
+            fallback: false,
+            note: 'Comptage exact agrégé (aucun objet géolocalisé retourné dans la réponse Overpass).',
+          },
+        };
+      } else {
+        couches.ban = entreeBloquee({ reason: 'Réponse Overpass sans comptage des adresses.' }, 'Données OpenStreetMap indisponibles');
+      }
     }
   }
   for (const layer of wfsDemandes) {
@@ -774,8 +1606,8 @@ export async function collecterDonneesMonde({ origine, bbox, recipe, env, option
       wfs[layer] = entreeBloquee({ reason: `Couche WFS mondiale « ${layer} » non supportée hors France.` });
       continue;
     }
-    if (!osm?.ok) {
-      wfs.roads = entreeBloquee(osm, 'Voirie OpenStreetMap indisponible');
+    if (!osm?.ok || osm.counts?.routes == null) {
+      wfs.roads = entreeBloquee(osm?.ok ? { reason: 'Réponse Overpass sans comptage de la voirie.' } : osm, 'Voirie OpenStreetMap indisponible');
       continue;
     }
     wfs.roads = {
@@ -785,10 +1617,10 @@ export async function collecterDonneesMonde({ origine, bbox, recipe, env, option
         title: 'Voirie OpenStreetMap (comptage exact)',
         lat: Number(origine.lat),
         lon: Number(origine.lon),
-        properties: { routes: osm.routes, comptage: osm.routes, osm_timestamp: osm.timestamp },
+        properties: { routes: osm.counts.routes, comptage: osm.counts.routes, osm_timestamp: osm.timestamp },
       }],
       meta: {
-        objectsRead: osm.routes,
+        objectsRead: osm.counts.routes,
         pages: 1,
         bytes: osm.bytes,
         latencyMs: osm.latencyMs,
@@ -801,6 +1633,64 @@ export async function collecterDonneesMonde({ origine, bbox, recipe, env, option
         fallback: false,
       },
     };
+  }
+  for (const layer of equivalentsDistincts) {
+    const modele = EQUIVALENTS_MONDE[layer];
+    const count = osm?.ok ? osm.equivalentCounts?.[layer] : null;
+    if (osm?.ok && Number.isFinite(count) && count > 0) {
+      const substitution = {
+        couche: layer,
+        source: modele.nom,
+        origine: modele.origine,
+        license: modele.licence,
+        endpoint: osm.endpoint,
+        pays: origine?.pays || null,
+        paysCode: origine?.paysCode || null,
+        iso3: metaPays?.iso3 || origine?.iso3 || null,
+        objetsLus: count,
+        portee: 'bbox du territoire résolu (source ouverte mondiale, aucune table par pays)',
+      };
+      substitutions.push(substitution);
+      couches[layer] = {
+        ok: true,
+        features: [{
+          id: `osm:${layer}:substitut`,
+          title: modele.titre,
+          lat: Number(origine.lat),
+          lon: Number(origine.lon),
+          properties: {
+            [modele.propriete]: count,
+            comptage: count,
+            substitution: layer,
+            origine_substitution: modele.origine,
+          },
+        }],
+        meta: {
+          objectsRead: count,
+          pages: 1,
+          bytes: osm.bytes,
+          latencyMs: osm.latencyMs,
+          responseStatus: osm.responseStatus,
+          source: { name: modele.nom, endpoint: osm.endpoint, license: modele.licence },
+          fallback: false,
+          note: modele.origine,
+          substitution,
+        },
+      };
+    } else {
+      const detail = !osm?.ok
+        ? (osm?.reason || 'Overpass indisponible')
+        : (count == null ? 'comptage Overpass absent dans la réponse' : '0 objet OSM dans la bbox');
+      nonSupportees.push(layer);
+      couches[layer] = entreeBloquee({
+        reason: raisonEquivalentAbsent(layer, origine?.pays, detail),
+        objectsRead: 0,
+        pages: 1,
+        bytes: Number(osm?.bytes || 0),
+        latencyMs: Number(osm?.latencyMs || 0),
+        responseStatus: osm?.responseStatus ?? null,
+      }, `Couche ${layer} indisponible`);
+    }
   }
   for (const layer of zonesDemandees) {
     if (layer !== 'marches-publics-boamp') {
@@ -824,10 +1714,12 @@ export async function collecterDonneesMonde({ origine, bbox, recipe, env, option
     ...(zones['marches-publics-boamp']?.ok ? ['zones:marches-publics-boamp'] : []),
   ];
   const infoFournisseur = fournisseurInfos(origine.fournisseur);
+  const pointsReels = Array.isArray(osm?.pointsReels) ? osm.pointsReels : [];
   return {
     couches,
     wfs,
     zones,
+    pointsReels,
     etranger: {
       pays: origine.pays || null,
       paysCode: origine.paysCode || null,
@@ -839,7 +1731,20 @@ export async function collecterDonneesMonde({ origine, bbox, recipe, env, option
       bbox,
       couchesReelles,
       couchesNonSupportees: nonSupportees,
-      note: 'Couches mondiales réelles lues par pays/territoire ; aucune valeur France réutilisée hors France.',
+      substitutions,
+      pointsReelsGeolocalises: pointsReels.length,
+      categorieOsm: categorie
+        ? {
+          libelle: categorie.libelle || null,
+          source: categorie.source,
+          selecteurs: categorie.selecteurs || [],
+          categories: categorie.categories || [],
+          repliGenerique: Boolean(osm?.repliGenerique),
+          objetsGeolocalises: Number(osm?.features?.entreprises?.length || 0),
+          ...(categorie.raison ? { raison: categorie.raison } : {}),
+        }
+        : null,
+      note: 'Couches mondiales réelles lues par pays/territoire ; aucune valeur France réutilisée hors France. Substituts ouverts DVF/cadastre/permis : parc résidentiel, patrimoine bâti et construction OpenStreetMap, indiqués dans chaque source.',
     },
   };
 }

@@ -60,24 +60,26 @@ export const EXTRACTEURS = Object.freeze({
     };
   },
   dvf: (feature) => {
-    const count = nombreDe(feature, 'count');
+    const count = nombreDe(feature, 'ventes', 'mutations', 'count');
     const prix = nombreDe(feature, 'prixM2', 'prix_m2');
     return {
-      metriques: { ventes: count != null && count > 0 ? count : 1 },
+      metriques: { ventes: count != null && count >= 0 ? count : 1 },
       moyennes: prix != null ? { prix_m2: prix } : {},
     };
   },
   cadastre: (feature) => {
+    const parcelles = nombreDe(feature, 'parcelles', 'count');
     const surface = nombreDe(feature, 'contenance', 'surface');
     return {
-      metriques: { parcelles: 1 },
+      metriques: { parcelles: parcelles != null && parcelles >= 0 ? parcelles : 1 },
       sommes: surface != null ? { surface_parcelle: surface } : {},
     };
   },
   permis: (feature) => {
+    const permis = nombreDe(feature, 'permis', 'count');
     const logements = nombreDe(feature, 'NB_LGT_TOT_CREES', 'logements');
     return {
-      metriques: { permis: 1 },
+      metriques: { permis: permis != null && permis >= 0 ? permis : 1 },
       sommes: logements != null ? { logements } : {},
     };
   },
@@ -555,6 +557,7 @@ function sourcesResume(couches, wfs, zones) {
       endpoint: entry?.meta?.source?.endpoint || null,
       license: entry?.meta?.source?.license || null,
       ...(entry?.meta?.note ? { note: entry.meta.note } : {}),
+      ...(entry?.meta?.substitution ? { substitution: entry.meta.substitution } : {}),
     });
   }
   for (const [layer, entry] of Object.entries(wfs || {})) {
@@ -710,33 +713,54 @@ function seuilIsochrone(seuils) {
   return [];
 }
 
-function pointsIsochrone(rows, bbox) {
+function pointsReelsSecours(pointsReels) {
+  return (Array.isArray(pointsReels) ? pointsReels : [])
+    .filter((point) => Number.isFinite(Number(point?.lat)) && Number.isFinite(Number(point?.lon)))
+    .map((point) => ({
+      id: point.id || 'point-osm',
+      libelle: point.libelle || point.title || point.properties?.nom || point.id || 'Point OSM réel',
+      lat: Number(point.lat),
+      lon: Number(point.lon),
+    }));
+}
+
+function pointsIsochrone(rows, bbox, pointsReels = []) {
   const centre = {
     id: 'centre-zone',
     libelle: 'Centre de la zone',
     lat: round((bbox[1] + bbox[3]) / 2, 5),
     lon: round((bbox[0] + bbox[2]) / 2, 5),
   };
-  const cells = rows
+  let cells = rows
     .filter((row) => Number.isFinite(Number(row.lat)) && Number.isFinite(Number(row.lon)))
     .slice(0, MAX_TRAVEL_POINTS - 1)
     .map((row) => ({ id: row.id, libelle: row.libelle, lat: Number(row.lat), lon: Number(row.lon) }));
+  if (cells.length < 1) cells = pointsReelsSecours(pointsReels).slice(0, MAX_TRAVEL_POINTS - 1);
   return [centre, ...cells];
 }
 
-function pointsTournee(rows, seuils) {
+function pointsTournee(rows, seuils, pointsReels = []) {
   const requested = Number(seuils?.points_max);
   const max = Math.max(2, Math.min(MAX_TRAVEL_POINTS, Number.isFinite(requested) && requested >= 2 ? Math.trunc(requested) : MAX_TRAVEL_POINTS));
   const ordered = rows.filter((row) => row.conforme !== false);
   const pool = ordered.length ? ordered : rows;
-  const candidates = pool
+  let candidates = pool
     .filter((row) => Number.isFinite(Number(row.lat)) && Number.isFinite(Number(row.lon)))
     .map((row) => ({ id: row.id, libelle: row.libelle, lat: Number(row.lat), lon: Number(row.lon) }));
+  let secours = false;
+  if (candidates.length < 2) {
+    const secoursPoints = pointsReelsSecours(pointsReels);
+    if (secoursPoints.length >= 2) {
+      candidates = secoursPoints;
+      secours = true;
+    }
+  }
   return {
     points: candidates.slice(0, max),
     candidats: candidates.length,
     maximum: max,
     tronque: candidates.length > max,
+    ...(secours ? { source: 'points_osm_reels_lineaires' } : {}),
   };
 }
 
@@ -970,7 +994,7 @@ export async function runSimulationEngine(input = {}) {
     let points = [];
     let travelMeta = null;
     if (needsTournee) {
-      const selection = pointsTournee(renderedRows, seuils);
+      const selection = pointsTournee(renderedRows, seuils, input.pointsReels);
       points = selection.points;
       if (selection.tronque) {
         blocages.push(blocage('plafond_tournee', 'zone-travel', `Tournée limitée à ${selection.maximum} points réels sur ${selection.candidats} candidats (plafond matrice).`, {
@@ -981,7 +1005,7 @@ export async function runSimulationEngine(input = {}) {
         }));
       }
     } else {
-      points = pointsIsochrone(renderedRows, bbox);
+      points = pointsIsochrone(renderedRows, bbox, input.pointsReels);
     }
     if (points.length < 2) {
       blocages.push(blocage('points_insuffisants', 'zone-flux', 'Moins de deux mailles localisées : la primitive de trajet ne peut pas être calculée.', {

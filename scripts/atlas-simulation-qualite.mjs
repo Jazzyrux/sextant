@@ -56,7 +56,18 @@ function executerCas(cas, env, simulationOptions) {
       territoireCode: cas.territoire_code || null,
     };
     if (response.status < 400 && body?.ok === true && body?.statut === 'resultat') {
-      return { ...base, statut: 'resultat', code: null, source: null, erreur: null, blocages: [], score: body.score?.global ?? null };
+      return {
+        ...base,
+        statut: 'resultat',
+        code: null,
+        source: null,
+        erreur: null,
+        blocages: [],
+        score: body.score?.global ?? null,
+        substitutions: Array.isArray(body?.etranger?.substitutions)
+          ? body.etranger.substitutions.map((entry) => entry?.couche).filter(Boolean)
+          : [],
+      };
     }
     const blocages = Array.isArray(body?.blocages)
       ? body.blocages.map((entry) => ({

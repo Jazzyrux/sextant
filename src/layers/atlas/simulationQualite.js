@@ -160,6 +160,7 @@ export function agregerRapportQualite(observations, meta = {}) {
   const parPays = {};
   const sources = new Map();
   const codes = new Map();
+  const substitutions = { cas: 0, parCouche: {} };
 
   for (const row of rows) {
     const scope = row.scope || 'inconnu';
@@ -178,7 +179,16 @@ export function agregerRapportQualite(observations, meta = {}) {
       bucket.total += 1;
       bucket[statusKey] += 1;
     }
-    if (statusKey === 'reels') continue;
+    if (statusKey === 'reels') {
+      const couchesSubstituees = Array.isArray(row.substitutions) ? row.substitutions : [];
+      if (couchesSubstituees.length) {
+        substitutions.cas += 1;
+        for (const couche of couchesSubstituees) {
+          substitutions.parCouche[couche] = (substitutions.parCouche[couche] || 0) + 1;
+        }
+      }
+      continue;
+    }
     const blocages = Array.isArray(row.blocages) && row.blocages.length
       ? row.blocages
       : [{ code: row.code || 'erreur_inconnue', source: row.source || 'inconnue', raison: row.erreur || null }];
@@ -233,6 +243,10 @@ export function agregerRapportQualite(observations, meta = {}) {
     parPays: parPaysTrie,
     parType,
     blocages: { parSource, parCode },
+    substitutions: {
+      cas: substitutions.cas,
+      parCouche: Object.fromEntries(Object.entries(substitutions.parCouche).sort(([a], [b]) => a.localeCompare(b, 'fr'))),
+    },
     note: 'Chiffres issus d’exécutions réelles de /api/atlas/simulation ; aucun résultat inventé.',
   };
 }

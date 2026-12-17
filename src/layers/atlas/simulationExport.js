@@ -87,7 +87,15 @@ export function toSimulationText(result) {
     out.push('Sources réelles lues');
     out.push('--------------------');
     for (const source of result.sources) {
-      out.push(`- ${source.couche} (${source.type}) : ${source.objetsLus} lus, ${source.objets} retenus · ${source.source || 'source non nommée'}${source.fallback ? ' · repli local' : ''}`);
+      out.push(`- ${source.couche} (${source.type}) : ${source.objetsLus} lus, ${source.objets} retenus · ${source.source || 'source non nommée'}${source.fallback ? ' · repli local' : ''}${source.note ? ` — ${source.note}` : ''}`);
+    }
+    out.push('');
+  }
+  if (Array.isArray(result?.etranger?.substitutions) && result.etranger.substitutions.length) {
+    out.push('Substitutions ouvertes (hors France)');
+    out.push('-----------------------------------');
+    for (const substitution of result.etranger.substitutions) {
+      out.push(`- ${substitution.couche} : ${substitution.source} · ${substitution.origine} · ${substitution.licence || substitution.license || '—'}`);
     }
     out.push('');
   }

@@ -623,6 +623,11 @@ export async function simulationRoute(request, env, options = {}) {
       recipe,
       env,
       options,
+      cas: caseData,
+      secteur: caseData?.secteur || null,
+      activite: filtres.activite || null,
+      type,
+      filtres,
     });
     Object.assign(couches, collecteMonde.couches || {});
     Object.assign(wfs, collecteMonde.wfs || {});
@@ -703,6 +708,7 @@ export async function simulationRoute(request, env, options = {}) {
     couches,
     wfs,
     zones,
+    pointsReels: collecteMonde?.pointsReels || [],
     chargerVoyage,
   });
   result.cas = cas;
@@ -714,7 +720,7 @@ export async function simulationRoute(request, env, options = {}) {
         ? {
           activite: filtres.activite,
           applique: false,
-          raison: 'Le référentiel NAF est propre à la France ; le comptage OpenStreetMap porte sur tous les commerces et services.',
+          raison: 'Le référentiel NAF est propre à la France ; la classe OSM des objets géolocalisés est déduite du secteur/activité du catalogue (Taginfo, repli POI génériques).',
         }
         : null,
     };
