@@ -350,7 +350,12 @@ test('the ATLAS tools menu loads the geographic importer independently of sales'
   assert.match(page, /\/atlas\/boot-deferred\.js/);
   const boot = read('public/atlas/boot-deferred.js');
   const importer = boot.indexOf('/atlas/geo-files.js');
-  assert.ok(importer >= 0 && boot.indexOf('/atlas/hub.js') > importer);
+  const hubAt = boot.indexOf('/atlas/hub.js');
+  const optionalAt = boot.indexOf('const LAZY_OPTIONAL');
+  // Étape 38 : le hub part au premier écran, l'importeur géographique dans les
+  // modules optionnels chargés à la première interaction, indépendamment des ventes.
+  assert.ok(importer >= 0 && hubAt >= 0 && optionalAt >= 0);
+  assert.ok(hubAt < optionalAt && importer > optionalAt);
   const hub = read('public/atlas/hub.js');
   assert.match(hub, /\['geofiles'.*window\.atlasGeoFiles\(\)/);
   assert.match(hub, /\['sales'.*openImport\(\)/);

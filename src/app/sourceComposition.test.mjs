@@ -37,13 +37,11 @@ test('every acquisition source can be omitted without losing catalog membership'
 
 test('all acquisition sources may be absent, and enable fails before initializing or fetching', async (t) => {
   const actual = catalog({}, t);
-  // 176 : 162 avec le champ de vent (`wind-field`), plus les huit couches
-  // Australie (pays n°6 : géographie et registre), plus les cinq indicateurs
-  // français (adresses, ventes, cadastre, risques, véhicules GTFS-RT), plus la
-  // couche mondiale des sites miniers.
-  // 177 + the seven linear layers (rivers, lakes, canals, France water and
-  // rail, journeys) + France roads and administrative boundaries in WFS flux.
-  assert.equal(actual.layers.length, 187);
+  // 190 couches au 17/12/2026, comme dans constructCatalog.test.mjs : champ de
+  // vent, huit couches Australie, cinq indicateurs français, sites miniers,
+  // sept couches linéaires, routes et limites France en flux WFS par zone,
+  // plus trois couches entrées depuis.
+  assert.equal(actual.layers.length, 190);
   const manager = new LayerLifecycle(
     {},
     { getSourceAvailability: actual.getSourceAvailability },

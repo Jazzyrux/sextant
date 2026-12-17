@@ -20,6 +20,30 @@ import { lineAt } from './text.mjs';
 // AI clients (MCP and the voice model).
 const NOT_UI = [/^src\/tools\//];
 
+// Proper names that stay as written in every locale. src/services/aiProviders.js
+// is shipped verbatim to the Worker and cannot carry an inline i18n-ignore
+// comment; this exact list keeps the check active for any new string there.
+const REVIEWED_CODE_COPY = new Map([
+  ['src/services/aiProviders.js', [
+    'Token Harbor',
+    'Freebuff',
+    'NVIDIA NIM',
+    'OrcaRouter',
+    'OpenRouter',
+    'DeepSeek',
+  ]],
+]);
+
+function withoutReviewedCode(file, issues) {
+  const reviewed = [...(REVIEWED_CODE_COPY.get(file) ?? [])];
+  return issues.filter(({ text }) => {
+    const index = reviewed.indexOf(text);
+    if (index < 0) return true;
+    reviewed.splice(index, 1);
+    return false;
+  });
+}
+
 /**
  * Every message the code can ask for.
  * @returns {Map<string, {plural: boolean, one?: string, where: string}>}
@@ -189,7 +213,7 @@ export function findUnmarked() {
   for (const file of sourceFiles().filter(
     (name) => !NOT_UI.some((pattern) => pattern.test(name)),
   ))
-    found.push(...unmarkedScript(file, readSource(file)));
+    found.push(...withoutReviewedCode(file, unmarkedScript(file, readSource(file))));
   const seen = new Set();
   return found.filter(({ where, text }) => {
     const key = `${where}\0${text}`;

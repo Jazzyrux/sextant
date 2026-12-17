@@ -443,11 +443,11 @@ export async function paysNaturalEarthContenant({ env, lat, lon }) {
 }
 
 const FOURNISSEURS = Object.freeze({
-  nominatim: { label: 'OpenStreetMap / Nominatim', license: 'ODbL 1.0 (OpenStreetMap)', endpoint: NOMINATIM_ENDPOINT },
-  photon: { label: 'Photon / OpenStreetMap', license: 'ODbL 1.0 (OpenStreetMap)', endpoint: PHOTON_ENDPOINT },
-  'open-meteo': { label: 'Open-Meteo Geocoding', license: 'CC BY 4.0 (Open-Meteo)', endpoint: OPEN_METEO_GEOCODING_ENDPOINT },
-  wikidata: { label: 'Wikidata — entité territoriale', license: 'CC0 1.0 (Wikidata)', endpoint: WIKIDATA_API_ENDPOINT },
-  'natural-earth': { label: 'Natural Earth 1:10m admin-0', license: 'Domaine public (Natural Earth)', endpoint: NATURAL_EARTH_PATH },
+  nominatim: { label: 'OpenStreetMap / Nominatim', license: 'ODbL 1.0 (OpenStreetMap)', endpoint: NOMINATIM_ENDPOINT }, // i18n-ignore: nom de fournisseur affiché tel quel
+  photon: { label: 'Photon / OpenStreetMap', license: 'ODbL 1.0 (OpenStreetMap)', endpoint: PHOTON_ENDPOINT }, // i18n-ignore: nom de fournisseur affiché tel quel
+  'open-meteo': { label: 'Open-Meteo Geocoding', license: 'CC BY 4.0 (Open-Meteo)', endpoint: OPEN_METEO_GEOCODING_ENDPOINT }, // i18n-ignore: nom de fournisseur affiché tel quel
+  wikidata: { label: 'Wikidata — entité territoriale', license: 'CC0 1.0 (Wikidata)', endpoint: WIKIDATA_API_ENDPOINT }, // i18n-ignore: nom de fournisseur affiché tel quel
+  'natural-earth': { label: 'Natural Earth 1:10m admin-0', license: 'Domaine public (Natural Earth)', endpoint: NATURAL_EARTH_PATH }, // i18n-ignore: nom de fournisseur affiché tel quel
 });
 
 export function fournisseurInfos(nom) {

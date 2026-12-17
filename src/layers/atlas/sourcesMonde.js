@@ -21,6 +21,7 @@
  * la zone, le blocage nommé `source_bloquee` est conservé, chiffré, sans
  * aucune valeur inventée.
  */
+import { msg } from '../../i18n/marker.js';
 import {
   NATURAL_EARTH_PATH,
   USER_AGENT_GEOCODAGE,
@@ -390,7 +391,7 @@ export async function populationMonde(origine, options = {}) {
   const tentatives = [];
   const baseFeature = (value, extra = {}) => ({
     id: `population:${origine?.paysCode || origine?.iso3 || 'pays'}`,
-    title: `Population — ${origine?.region || origine?.pays || origine?.label || 'territoire'}`,
+    title: msg(`Population — ${origine?.region || origine?.pays || origine?.label || 'territoire'}`),
     lat,
     lon,
     properties: {
@@ -2680,7 +2681,7 @@ export async function risquesOpenMeteo(origine, options = {}) {
     ok: true,
     feature: {
       id: 'open-meteo:risques',
-      title: 'Signaux météo et qualité de l’air mesurés (Open-Meteo)',
+      title: msg('Signaux météo et qualité de l’air mesurés (Open-Meteo)'),
       lat,
       lon,
       properties: {
@@ -2776,7 +2777,7 @@ export async function avisTedMonde(origine, options = {}) {
     ok: true,
     feature: {
       id: `ted:${iso3}`,
-      title: `Marchés publics TED — ${origine?.pays || iso3} (depuis ${depuis})`,
+      title: msg(`Marchés publics TED — ${origine?.pays || iso3} (depuis ${depuis})`),
       lat: Number(origine.lat),
       lon: Number(origine.lon),
       properties: { nbval: total, marches: total, pays: iso3, depuis },
@@ -2787,7 +2788,7 @@ export async function avisTedMonde(origine, options = {}) {
       pointsTotal: 1,
       shards: 1,
       provider: 'TED — Tenders Electronic Daily (Commission européenne)',
-      label: 'TED',
+      label: msg('TED'),
       endpoint: TED_SEARCH_ENDPOINT,
       license: 'Commission européenne — TED, réutilisation ouverte',
       periodFrom: depuis,
@@ -2949,7 +2950,7 @@ export async function collecterDonneesMonde({
           ok: true,
           features: [{
             id: 'osm:entreprises',
-            title: 'Commerces et services OpenStreetMap (comptage exact)',
+            title: msg('Commerces et services OpenStreetMap (comptage exact)'),
             lat: Number(origine.lat),
             lon: Number(origine.lon),
             properties: { etablissements: valeur, comptage: valeur, osm_timestamp: osm.timestamp },
@@ -3006,7 +3007,7 @@ export async function collecterDonneesMonde({
           ok: true,
           features: [{
             id: 'osm:ban',
-            title: 'Adresses OpenStreetMap (comptage exact)',
+            title: msg('Adresses OpenStreetMap (comptage exact)'),
             lat: Number(origine.lat),
             lon: Number(origine.lon),
             properties: { adresses: valeur, comptage: valeur, osm_timestamp: osm.timestamp },
@@ -3044,7 +3045,7 @@ export async function collecterDonneesMonde({
       ok: true,
       features: [{
         id: 'osm:roads',
-        title: 'Voirie OpenStreetMap (comptage exact)',
+        title: msg('Voirie OpenStreetMap (comptage exact)'),
         lat: Number(origine.lat),
         lon: Number(origine.lon),
         properties: { routes: osm.counts.routes, comptage: osm.counts.routes, osm_timestamp: osm.timestamp },

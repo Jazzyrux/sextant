@@ -93,7 +93,11 @@ test('setEnabled(false) coupe le dessin et la requête, puis la tuile TMS repren
   B.setEnabled(true);
   B.draw(e.ctx, cam(5000));
   assert.ok(appels.length >= 1);
-  assert.match(appels[0], /^https:\/\/data\.geopf\.fr\/tms\/1\.0\.0\/BDTOPO\/15\/\d+\/\d+\.pbf$/);
+  // Depuis l'étape 38, l'activation lance d'abord les départements et le
+  // manifeste TMS ; la tuile arrive ensuite.
+  assert.ok(appels.includes('https://geo.api.gouv.fr/departements?fields=nom,code,codeRegion'));
+  const tuiles = appels.filter((u) => /^https:\/\/data\.geopf\.fr\/tms\/1\.0\.0\/BDTOPO\/15\/\d+\/\d+\.pbf$/.test(u));
+  assert.ok(tuiles.length >= 1, 'au moins une tuile TMS demandée');
   // Mercator : la tuile de Lyon tombe bien sur y≈11688 au z15.
   assert.ok(appels.some((u) => /\/15\/1682\d\/1168\d\.pbf$/.test(u)));
   assert.equal(B.state.lod, 'loin');

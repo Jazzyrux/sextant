@@ -2,7 +2,7 @@
  *
  * Mesure du 13 décembre 2026, site publié, navigateur cloud en rendu logiciel :
  * les deux couches ont été posées en même temps et sont restées chargées —
- * `France railways` 104 400 tracés, `Journeys` 36 936 tracés, les deux en état
+ * `France railways` 104 400 tracés, `Journeys` 37 595 tracés (index et étape 18), les deux en état
  * ON, capture prise en 12,9 s sans gel de l'onglet. Le déplacement de la caméra
  * au-dessus de la France avec les deux couches a gelé l'onglet, donc aucune
  * capture à 390 px avec les tracés visibles n'existe : la preuve est la
@@ -41,7 +41,7 @@ test('les rails publiés restent complets', async () => {
 test('les trajets publiés restent complets', async () => {
   const trajets = await compter('trajets.part-');
   assert.equal(trajets.fichiers, 4);
-  assert.equal(trajets.tracés, 36_936);
+  assert.equal(trajets.tracés, 37_595);
 });
 
 test('le découpage des deux couches ne perd pas un tracé', async () => {

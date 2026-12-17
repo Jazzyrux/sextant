@@ -8,6 +8,7 @@
  * `wfs-zone`). Une source manquante produit un blocage chiffré et nommé,
  * jamais un résultat inventé.
  */
+import { msg } from '../../i18n/marker.js';
 import {
   CHOROPLETH_METHOD,
   CHOROPLETH_RAMP,
@@ -31,20 +32,20 @@ import {
 export { RENDER_MODES } from './simulationPrimitives.js';
 export const MAX_TRAVEL_POINTS = 6;
 export const METRIQUES = Object.freeze({
-  etablissements: Object.freeze({ label: 'Établissements', unite: 'établissements' }),
-  population: Object.freeze({ label: 'Population', unite: 'habitants' }),
-  communes: Object.freeze({ label: 'Communes', unite: 'communes' }),
-  ventes: Object.freeze({ label: 'Ventes DVF', unite: 'ventes' }),
-  prix_m2: Object.freeze({ label: 'Prix au m²', unite: '€/m²' }),
-  parcelles: Object.freeze({ label: 'Parcelles', unite: 'parcelles' }),
-  surface_parcelle: Object.freeze({ label: 'Surface cadastrale', unite: 'm²' }),
-  permis: Object.freeze({ label: 'Permis', unite: 'permis' }),
-  logements: Object.freeze({ label: 'Logements autorisés', unite: 'logements' }),
-  risques: Object.freeze({ label: 'Risques localisés', unite: 'objets' }),
-  adresses: Object.freeze({ label: 'Adresses', unite: 'adresses' }),
-  routes: Object.freeze({ label: 'Routes', unite: 'tronçons' }),
-  densite_pour_10000: Object.freeze({ label: 'Densité pour 10 000 hab.', unite: 'pour 10 000 hab.' }),
-  marches: Object.freeze({ label: 'Avis de marchés publics', unite: 'avis' }),
+  etablissements: Object.freeze({ label: msg('Établissements'), unite: 'établissements' }),
+  population: Object.freeze({ label: msg('Population'), unite: 'habitants' }),
+  communes: Object.freeze({ label: msg('Communes'), unite: 'communes' }),
+  ventes: Object.freeze({ label: msg('Ventes DVF'), unite: 'ventes' }),
+  prix_m2: Object.freeze({ label: msg('Prix au m²'), unite: '€/m²' }),
+  parcelles: Object.freeze({ label: msg('Parcelles'), unite: 'parcelles' }),
+  surface_parcelle: Object.freeze({ label: msg('Surface cadastrale'), unite: 'm²' }),
+  permis: Object.freeze({ label: msg('Permis'), unite: 'permis' }),
+  logements: Object.freeze({ label: msg('Logements autorisés'), unite: 'logements' }),
+  risques: Object.freeze({ label: msg('Risques localisés'), unite: 'objets' }),
+  adresses: Object.freeze({ label: msg('Adresses'), unite: 'adresses' }),
+  routes: Object.freeze({ label: msg('Routes'), unite: 'tronçons' }),
+  densite_pour_10000: Object.freeze({ label: msg('Densité pour 10 000 hab.'), unite: 'pour 10 000 hab.' }),
+  marches: Object.freeze({ label: msg('Avis de marchés publics'), unite: 'avis' }),
 });
 
 /** Extracteurs de métriques réelles, par couche ATLAS déjà branchée. */
@@ -630,13 +631,13 @@ function construireTableau(rows, recipe, mode) {
   const metricKeys = [...new Set((recipe.criteres || []).map((c) => c.metrique))]
     .concat([recipe.metriqueCarte].filter(Boolean));
   const colonnes = [
-    { cle: 'rang', label: 'Rang' },
-    { cle: 'libelle', label: 'Maille' },
-    { cle: 'score', label: 'Score /100' },
+    { cle: 'rang', label: msg('Rang') },
+    { cle: 'libelle', label: msg('Maille') },
+    { cle: 'score', label: msg('Score /100') },
     ...metricKeys.map((key) => ({ cle: key, label: METRIQUES[key]?.label || key, unite: METRIQUES[key]?.unite || null })),
-    { cle: 'conforme', label: 'Seuils' },
-    { cle: 'lat', label: 'Latitude' },
-    { cle: 'lon', label: 'Longitude' },
+    { cle: 'conforme', label: msg('Seuils') },
+    { cle: 'lat', label: msg('Latitude') },
+    { cle: 'lon', label: msg('Longitude') },
   ];
   const lignes = rows.slice(0, 64).map((row) => ({
     rang: row.rang,
@@ -658,7 +659,7 @@ function construireTableau(rows, recipe, mode) {
 
 function construireLegende({ mode, rows, recipe }) {
   const metricKey = recipe.metriqueCarte;
-  const meta = metricKey && metricKey !== 'score' ? METRIQUES[metricKey] : { label: 'Score', unite: 'score /100' };
+  const meta = metricKey && metricKey !== 'score' ? METRIQUES[metricKey] : { label: msg('Score'), unite: 'score /100' };
   const values = rows
     .map((row) => (metricKey === 'score' ? Number(row.score) : Number(row.metriques?.[metricKey])))
     .filter(Number.isFinite);
