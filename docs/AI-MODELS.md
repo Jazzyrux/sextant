@@ -21,47 +21,115 @@ Freebuff's **paid** API remains a legitimate hosted option through
 The model is DeepSeek 4.1 Flash, served in the cloud on a provider's free tier —
 nothing is downloaded and nothing runs on this machine.
 
-| Route                     | Model id                            | Key                   |
-| ------------------------- | ----------------------------------- | --------------------- |
-| OrcaRouter (free tier)    | `deepseek/deepseek-v4.1-flash-free` | `ORCAROUTER_API_KEY`  |
-| DeepSeek API (billed)     | `deepseek-chat`                     | `DEEPSEEK_API_KEY`    |
+**Token Harbor is the priority route when `TOKENHARBOR_API_KEY` is set.** It is
+OpenAI-compatible (`https://tokenharbor.ai/v1`, chat completions, streaming,
+tools). Its free model is discovered dynamically from `GET /v1/models`: only
+ids ending in `:free` (or whose `input_usd_per_1m` and `output_usd_per_1m` are
+both zero) are kept; the DeepSeek V4.1 Flash family is preferred, otherwise
+the first free id. A paid id is never selected or called. The discovery is
+cached for 10 minutes per instance; a first 400/404 `model_not_found` clears
+the cache, re-reads `/v1/models` and retries once with the new free id.
 
-The first key present wins; `GEV_AI_BASE_URL` overrides both.
+The Worker (`scripts/site-worker.mjs`) and the local proxy
+(`server/providers/ai.js`) share one registry and one call policy in
+`src/services/aiProviders.js`: `/api/ai/chat`, `/api/ai/insight`, `/api/ai`,
+AI enrichment, geocoding analysis, agents and every reader of `aiConfig` /
+aiKeyedConfig use the same order and the same free-model selection.
 
-**NVIDIA NIM is no longer a route.** It served `deepseek-ai/deepseek-v4.1-flash`
-until 2026-11-16 and then retired it: the endpoint answers HTTP 410 Gone for
-that id, and `GET https://integrate.api.nvidia.com/v1/models` lists 32 models
-with no DeepSeek among them. `NVIDIA_API_KEY` alone therefore leaves the AI
-unconfigured, and `GET /api/ai/status` says so with that reason instead of
-sending a call that cannot succeed.
+| Priority | Route | Model id | Key |
+| ---: | --- | --- | --- |
+| 1 | **Token Harbor (free)** | `:free` chosen dynamically (`deepseek-v4.1-flash:free` preferred) | `TOKENHARBOR_API_KEY` |
+| 2 | Freebuff (owner paid) | `deepseek-v4.1-flash` (or `FREEBUFF_MODEL`) | `FREEBUFF_API_KEY` |
+| 3 | NVIDIA NIM (free, probed) | `deepseek-ai/deepseek-v4.1-flash` | `NVIDIA_API_KEY` |
+| 4 | OrcaRouter (free tier) | `deepseek/deepseek-v4.1-flash-free` | `ORCAROUTER_API_KEY` |
+| 5 | OpenRouter | `deepseek/deepseek-chat` | `OPENROUTER_API_KEY` |
+| 6 | DeepSeek API (billed) | `deepseek-chat` | `DEEPSEEK_API_KEY` |
 
-Without any key there is no model: the actions refuse and name the keys they
-need. `GET /api/ai/status` answers:
+The first usable keyed provider wins; `GEV_AI_BASE_URL` overrides every key.
+If Token Harbor's free list is empty (or `/v1/models` fails), the next keyed
+provider is tried; in the Worker the keyless fallback stays behind. A paid
+model id is never sent, even if `GEV_AI_MODEL` is set: Token Harbor always uses
+its discovered `:free` id.
+
+**NVIDIA NIM** served `deepseek-ai/deepseek-v4.1-flash` until 2026-11-16 and
+then retired it (HTTP 410). A key still configures the route and
+`GET /api/ai/status` probes `/v1/models`; it is only used when its key is the
+first present and the catalogue answers. Without any key the Worker uses the
+declared keyless fallback; the local server reports no model instead of
+running inference locally. `GET /api/ai/status` never contains the key.
+
+With `TOKENHARBOR_API_KEY` set, `GET /api/ai/status` answers:
 
 ```json
 {
-  "provider": "none",
-  "free": false,
-  "model": "deepseek/deepseek-v4.1-flash-free",
-  "reachable": false,
-  "configured": false,
-  "missing": ["ORCAROUTER_API_KEY", "DEEPSEEK_API_KEY"]
+  "provider": "tokenharbor",
+  "providerId": "tokenharbor",
+  "model": "deepseek-v4.1-flash:free",
+  "free": true,
+  "configured": true,
+  "reachable": true,
+  "models": ["mimo-v2.5:free", "deepseek-v4-flash:free", "deepseek-v4.1-flash:free", "mimo-v2.6-flash:free"],
+  "tokenharbor": {
+    "configured": true,
+    "free": true,
+    "model": "deepseek-v4.1-flash:free",
+    "models": ["mimo-v2.5:free", "deepseek-v4-flash:free", "deepseek-v4.1-flash:free", "mimo-v2.6-flash:free"],
+    "error": null
+  }
 }
 ```
+
+If the free list is empty, `tokenharbor.free` is `false`, `tokenharbor.error`
+says `aucun modèle gratuit annoncé`, and the status falls back to the next
+provider. Without any key the local server reports `provider: "none"` and
+names every missing key in `missing`.
+
+### Real limits and data use
+
+Token Harbor's free account enforces **60 requests/minute and 1,800/hour per
+account** (100/minute and 3,000/hour per IP), plus an unpublished rolling
+7-day value quota. On HTTP 429 the response carries `code: "RATE_LIMITED"`, a
+clear message and `Retry-After` (seconds); the Worker `/api/ai/chat`,
+`/api/ai/insight` and `/api/ai`, and the server `/insight` return HTTP 429
+with the `Retry-After` header and **do not loop retries**. When the quota is
+reached, wait for the announced delay or use the declared fallback.
+
+**Privacy:** free requests are used to improve the models. Do not send
+confidential customer data, personal data, private documents or secrets in a
+Token Harbor prompt. The system prompt already pins answers to the supplied
+JSON and forbids inventing figures.
 
 ## Configuration
 
 | Variable                            | Default                             | Meaning                        |
 | ----------------------------------- | ----------------------------------- | ------------------------------ |
-| `ORCAROUTER_API_KEY`                | none                                | Free-tier key, tried first     |
+| `TOKENHARBOR_API_KEY`               | none                                | Token Harbor key, tried first  |
+| `FREEBUFF_API_KEY`                  | none                                | Owner prepaid key              |
+| `NVIDIA_API_KEY`                    | none                                | NVIDIA NIM key, probed         |
+| `ORCAROUTER_API_KEY`                | none                                | Free-tier key                  |
+| `OPENROUTER_API_KEY`                | none                                | OpenRouter key                 |
 | `DEEPSEEK_API_KEY`                  | none                                | Vendor key, billed             |
 | `GEV_AI_BASE_URL`                   | the chosen provider's URL           | Any OpenAI-compatible endpoint |
-| `GEV_AI_MODEL`                      | the chosen provider's model id      | Model id sent upstream         |
+| `GEV_AI_MODEL`                      | the chosen provider's model id      | Model id sent upstream (ignored by Token Harbor: always `:free`) |
 | `GEV_AI_API_KEY`                    | none                                | Key for `GEV_AI_BASE_URL`      |
 | `GEV_AI_TIMEOUT_MS`                 | `45000`                             | Upstream timeout               |
 
 An explicit URL wins over every key, so an existing hosted setup is never
-rerouted.
+rerouted. The key must be set as a Worker secret (`TOKENHARBOR_API_KEY`) or a
+local environment variable, never committed in a tracked file.
+
+## Real proof from Node
+
+`scripts/atlas-ai-check.mjs` reads `TOKENHARBOR_API_KEY` from the environment,
+discovers the free model via `GET /v1/models`, sends one short chat completion
+and prints the provider, selected model, `free: true` and the reply. It never
+prints or writes the key:
+
+```bash
+TOKENHARBOR_API_KEY=... node scripts/atlas-ai-check.mjs
+```
+
+Expected shape: `{"provider":"tokenharbor","model":"deepseek-v4.1-flash:free","free":true}` then a reply containing `OK ATLAS`. In the real call of 2026-12-17, the free list was `mimo-v2.5:free`, `deepseek-v4-flash:free`, `deepseek-v4.1-flash:free`, `mimo-v2.6-flash:free`; the request used `requestedModel: "deepseek-v4.1-flash:free"` and the upstream response named its served model `deepseek-v4.1-flash` with `text: "OK ATLAS"`.
 
 ## Training from agent traces and skills
 

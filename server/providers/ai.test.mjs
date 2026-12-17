@@ -54,7 +54,7 @@ test('no key refuses: cloud model named, local inference gone', () => {
   const config = aiConfig({});
   assert.equal(config.provider, 'none');
   assert.equal(config.configured, false);
-  assert.equal(config.model, 'deepseek/deepseek-v4.1-flash-free');
+  assert.equal(config.model, 'deepseek-v4.1-flash:free');
   assert.deepEqual(config.missing, AI_CLOUD_KEYS);
   assert.equal(config.label, 'DeepSeek V4.1 Flash (cloud)');
   assert.equal(config.note, null);

@@ -9,7 +9,12 @@
  * reported as such instead of looking like a failed import.
  */
 
-import { AI_CLOUD_KEYS, aiConfig, probeModelServer } from '../../../server/providers/ai.js';
+import {
+  AI_CLOUD_KEYS,
+  posterChatCompletion,
+  probeModelServer,
+  resolveAiConfig,
+} from '../../../server/providers/ai.js';
 import { SECTOR_IDS } from './sectors.js';
 
 const SYSTEM = [
@@ -37,6 +42,25 @@ function httpReason(status) {
 function missingKeyReason(config) {
   const base = `aucune clé cloud — renseigne ${config.missing.join(' ou ')} (modèle attendu : ${config.model})`;
   return config.note ? `${base} · ${config.note}` : base;
+}
+
+function appelReason(result) {
+  if (result.code === 'RATE_LIMITED' || result.code === 'MODEL_NOT_FOUND')
+    return result.error;
+  if (result.status) return httpReason(result.status);
+  return `appel impossible : ${String(result.error || 'fournisseur injoignable').slice(0, 120)}`;
+}
+
+function providerPartage(config) {
+  return {
+    id: config.providerId || 'provider',
+    label: config.label || config.providerId || 'fournisseur',
+    baseUrl: config.baseUrl,
+    model: config.model,
+    key: config.key || null,
+    free: Boolean(config.free),
+    dynamicFreeModel: config.providerId === 'tokenharbor',
+  };
 }
 
 function parseJson(text) {
@@ -89,7 +113,7 @@ export async function classifyIndustriesWithAi({
     total: rows.length,
     reset: true,
   });
-  const config = aiConfig();
+  const config = await resolveAiConfig(process.env, { fetchImpl });
   // No key, no model: say which keys unlock the cloud model instead of running
   // anything on the operator's machine.
   if (!config.configured) {
@@ -136,43 +160,31 @@ export async function classifyIndustriesWithAi({
   const size = Math.max(1, Math.min(Number(batchSize) || 15, 40));
   for (let offset = 0; offset < rows.length; offset += size) {
     const chunk = rows.slice(offset, offset + size);
-    let response;
-    try {
-      response = await fetchImpl(`${config.baseUrl}/chat/completions`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(config.key ? { Authorization: `Bearer ${config.key}` } : {}),
-        },
-        body: JSON.stringify({
-          model,
-          temperature: 0,
-          messages: [
-            {
-              role: 'system',
-              content: `Classe chaque activité dans un seul secteur de cette liste: ${SECTOR_IDS.join(
-                ', ',
-              )}. Réponds uniquement en JSON: {"results":[{"industry":"<copie exacte>","sector":"<secteur>"}]}. Ne modifie jamais le texte industry.`,
-            },
-            {
-              role: 'user',
-              content: JSON.stringify(chunk.map((row) => row.industry)),
-            },
-          ],
-        }),
-        signal: AbortSignal.timeout(timeoutMs),
-      });
-    } catch (error) {
-      const reason = `appel impossible : ${String(error?.message || error).slice(0, 120)}`;
+    const result = await posterChatCompletion(
+      providerPartage(config),
+      {
+        temperature: 0,
+        messages: [
+          {
+            role: 'system',
+            content: `Classe chaque activité dans un seul secteur de cette liste: ${SECTOR_IDS.join(
+              ', ',
+            )}. Réponds uniquement en JSON: {"results":[{"industry":"<copie exacte>","sector":"<secteur>"}]}. Ne modifie jamais le texte industry.`,
+          },
+          {
+            role: 'user',
+            content: JSON.stringify(chunk.map((row) => row.industry)),
+          },
+        ],
+      },
+      { fetchImpl, timeoutMs },
+    );
+    if (!result.ok) {
+      const reason = appelReason(result);
       store.failLoad(loadId, reason);
       return { ok: updated > 0, updated, industries: classified, model, reason };
     }
-    if (!response.ok) {
-      const reason = httpReason(response.status);
-      store.failLoad(loadId, reason);
-      return { ok: updated > 0, updated, industries: classified, model, reason };
-    }
-    const body = await response.json().catch(() => ({}));
+    const body = result.data || {};
     const parsed = parseJson(body?.choices?.[0]?.message?.content) || {};
     const results = Array.isArray(parsed) ? parsed : parsed.results || [];
         let landed = 0;
@@ -239,7 +251,7 @@ export async function enrichCompaniesWithAi({
   if (!store || !batch.length)
     return { ok: true, enriched: 0, model: null, reason: null };
 
-  const config = aiConfig();
+  const config = await resolveAiConfig(process.env, { fetchImpl });
   if (!config.configured)
     return {
       ok: false,
@@ -266,54 +278,39 @@ export async function enrichCompaniesWithAi({
     };
   const model = config.model;
 
-  let response;
-  try {
-    response = await fetchImpl(`${config.baseUrl}/chat/completions`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(config.key ? { Authorization: `Bearer ${config.key}` } : {}),
-      },
-      body: JSON.stringify({
-        model,
-        temperature: 0,
-        messages: [
-          {
-            role: 'system',
-            content: `${SYSTEM} Secteurs: ${SECTOR_IDS.join(', ')}.`,
-          },
-          {
-            role: 'user',
-            content: JSON.stringify(
-              batch.map((company) => ({
-                id: company.id,
-                name: company.name,
-                city: company.city,
-                country: company.country,
-              })),
-            ),
-          },
-        ],
-      }),
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-  } catch (error) {
+  const result = await posterChatCompletion(
+    providerPartage(config),
+    {
+      temperature: 0,
+      messages: [
+        {
+          role: 'system',
+          content: `${SYSTEM} Secteurs: ${SECTOR_IDS.join(', ')}.`,
+        },
+        {
+          role: 'user',
+          content: JSON.stringify(
+            batch.map((company) => ({
+              id: company.id,
+              name: company.name,
+              city: company.city,
+              country: company.country,
+            })),
+          ),
+        },
+      ],
+    },
+    { fetchImpl, timeoutMs },
+  );
+  if (!result.ok)
     return {
       ok: false,
       enriched: 0,
       model: config.model,
-      reason: `appel impossible : ${String(error?.message || error).slice(0, 120)}`,
-    };
-  }
-  if (!response.ok)
-    return {
-      ok: false,
-      enriched: 0,
-      model: config.model,
-      reason: httpReason(response.status),
+      reason: appelReason(result),
     };
 
-  const body = await response.json().catch(() => ({}));
+  const body = result.data || {};
   const results = parseResults(body?.choices?.[0]?.message?.content);
   let enriched = 0;
   for (const row of results) {

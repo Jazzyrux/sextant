@@ -157,7 +157,11 @@ import {
 } from '../agents/mcpOAuth.js';
 import { buildConsolidatedReport } from './consolidatedReport.js';
 import { classifyIndustriesWithAi } from '../agents/aiEnrich.js';
-import { aiConfig } from '../../../server/providers/ai.js';
+import {
+  aiConfig,
+  posterChatCompletion,
+  resolveAiConfig,
+} from '../../../server/providers/ai.js';
 import { importBulkSources, recordBulkFile } from '../agents/bulkSources.js';
 import { mergeBook } from '../agents/merge.js';
 import { buildRecipes, materializeRecipes } from '../agents/mcpRecipes.js';
@@ -705,41 +709,36 @@ export function registerSummary() {
  */
 /** One call to the configured model; a transport failure says so. */
 async function askModel(config, { system, user, maxTokens }) {
-  let response;
-  try {
-    response = await fetch(`${config.baseUrl}/chat/completions`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(config.key ? { Authorization: `Bearer ${config.key}` } : {}),
-      },
-      body: JSON.stringify({
-        model: config.model,
-        temperature: 0.1,
-        max_tokens: maxTokens,
-        messages: [
-          { role: 'system', content: system },
-          { role: 'user', content: user },
-        ],
-      }),
-      signal: AbortSignal.timeout(
-        Number(process.env.GEV_AI_TIMEOUT_MS) || 420_000,
-      ),
-    });
-  } catch (error) {
-    return {
-      ok: false,
-      transport: true,
-      reason: `modèle injoignable : ${String(error?.message || error).slice(0, 140)}`,
-    };
+  const result = await posterChatCompletion(
+    {
+      id: config.providerId || config.id || 'provider',
+      label: config.label || config.providerId || 'fournisseur',
+      baseUrl: config.baseUrl,
+      model: config.model,
+      key: config.key || null,
+      free: Boolean(config.free),
+      dynamicFreeModel: config.providerId === 'tokenharbor',
+    },
+    {
+      temperature: 0.1,
+      max_tokens: maxTokens,
+      messages: [
+        { role: 'system', content: system },
+        { role: 'user', content: user },
+      ],
+    },
+    { timeoutMs: Number(process.env.GEV_AI_TIMEOUT_MS) || 420_000 },
+  );
+  if (!result.ok) {
+    const reason =
+      result.code === 'RATE_LIMITED' || result.code === 'MODEL_NOT_FOUND'
+        ? result.error
+        : result.status
+          ? `fournisseur HTTP ${result.status}`
+          : `modèle injoignable : ${String(result.error || 'fournisseur injoignable').slice(0, 140)}`;
+    return { ok: false, transport: true, reason };
   }
-  if (!response.ok)
-    return {
-      ok: false,
-      transport: true,
-      reason: `fournisseur HTTP ${response.status}`,
-    };
-  const body = await response.json().catch(() => ({}));
+  const body = result.data || {};
   const choice = body?.choices?.[0];
   return {
     ok: true,
@@ -750,7 +749,7 @@ async function askModel(config, { system, user, maxTokens }) {
 }
 
 async function draftCode(task, { feedback = null } = {}) {
-  const config = aiConfig();
+  const config = await resolveAiConfig();
   if (!config.configured)
     return {
       ok: false,
@@ -1401,7 +1400,7 @@ export function businessesProxy({ agents = businessAgents } = {}) {
                   return sendJson(response, 400, {
                     error: 'source is required (a register id)',
                   });
-                const ai = aiConfig();
+                const ai = await resolveAiConfig();
                 if (!ai.configured)
                   return sendJson(response, 409, {
                     error: `Aucune clé cloud : renseigne ${ai.missing.join(' ou ')} dans .env (modèle attendu : ${ai.model})${ai.note ? ` · ${ai.note}` : ''}`,

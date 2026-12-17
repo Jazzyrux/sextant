@@ -10,6 +10,12 @@ import { FLUX_LAYERS } from '../src/layers/franceIgn/wfsFlux.js';
 import { BUILTIN_SKILLS } from './atlas-ai-catalog.mjs';
 import { createAtlasService } from './atlas-service.mjs';
 import { atlasComputeRoute } from './atlas-compute.mjs';
+import {
+  AI_CLOUD_KEYS,
+  configFournisseurCleSync,
+  posterChatCompletion,
+  resoudreFournisseurCle,
+} from '../src/services/aiProviders.js';
 
 /**
  * Le Worker du site publié.
@@ -105,10 +111,10 @@ export function donneesUrl(value) {
   return url;
 }
 
-const json = (status, body) =>
+const json = (status, body, extraHeaders = {}) =>
   new Response(JSON.stringify(body), {
     status,
-    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
+    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...extraHeaders },
   });
 
 async function relay(request, url) {
@@ -1180,14 +1186,7 @@ async function firmsAuPoint(env, url) {
 
 /* ---------- IA : statut JSON et relais du fournisseur choisi ---------- */
 
-/* Fournisseurs à clé, dans l'ordre de priorité quand une clé est posée. */
-const AI_KEYED_PROVIDERS = [
-  { id: 'freebuff', label: 'Freebuff', envKey: 'FREEBUFF_API_KEY', baseUrl: 'https://freebuff.com/api/v1/paid', model: 'deepseek-v4.1-flash', modelEnv: 'FREEBUFF_MODEL' },
-  { id: 'nvidia', label: 'NVIDIA NIM', envKey: 'NVIDIA_API_KEY', baseUrl: 'https://integrate.api.nvidia.com/v1', model: 'deepseek-ai/deepseek-v4.1-flash' },
-  { id: 'orcarouter', label: 'OrcaRouter', envKey: 'ORCAROUTER_API_KEY', baseUrl: 'https://api.orcarouter.ai/v1', model: 'deepseek/deepseek-v4.1-flash-free' },
-  { id: 'openrouter', label: 'OpenRouter', envKey: 'OPENROUTER_API_KEY', baseUrl: 'https://openrouter.ai/api/v1', model: 'deepseek/deepseek-chat' },
-  { id: 'deepseek', label: 'DeepSeek', envKey: 'DEEPSEEK_API_KEY', baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat' },
-];
+/* Les fournisseurs à clé partagent le registre unique de src/services/aiProviders.js. */
 /* Fournisseurs ouverts sans clé ni compte, en repli dans cet ordre déclaré. */
 const AI_KEYLESS_PROVIDERS = [
   { id: 'kilo-gateway', label: 'Kilo Gateway (sans clé)', baseUrl: 'https://ai-gateway.kilo.ai/api/v1', model: 'meta/muse-ember-1.1:free', reasoningEffort: 'low', maxTokens: 1200 },
@@ -1195,7 +1194,7 @@ const AI_KEYLESS_PROVIDERS = [
   { id: 'free-ai', label: 'Free.ai (sans clé)', baseUrl: 'https://api.free.ai/v1', model: 'qwen3-8b' },
   { id: 'kilo-ultra', label: 'Kilo Gateway · Nemotron Ultra (sans clé)', baseUrl: 'https://ai-gateway.kilo.ai/api/v1', model: 'nvidia/nemotron-3-ultra-550b-a55b:free', maxTokens: 500 },
 ];
-const AI_KEYS = AI_KEYED_PROVIDERS.map((provider) => provider.envKey);
+const AI_KEYS = AI_CLOUD_KEYS;
 const AI_TIMEOUT_MS = 7500;
 const AI_VALID_TYPES = ['commune', 'site', 'bâtiment', 'événement', 'pays'];
 const AI_SYSTEM_PROMPT = [
@@ -1209,24 +1208,49 @@ const AI_SYSTEM_PROMPT = [
   '- La justification tient en une phrase courte.',
 ].join('\n');
 
-function aiKeyedConfig(env) {
-  for (const provider of AI_KEYED_PROVIDERS) {
-    const key = String(env?.[provider.envKey] || '').trim();
-    if (!key) continue;
-    const model = String(env?.[provider.modelEnv] || '').trim() || provider.model;
-    return {
-      id: provider.id, providerId: provider.id, label: provider.label,
-      envKey: provider.envKey, baseUrl: provider.baseUrl.replace(/\/$/, ''),
-      model, models: [model], key, configured: true, missing: [],
-      mode: 'key', state: 'key', keyless: false,
-    };
-  }
-  return null;
+function aiWorkerKeyedConfig(config) {
+  return {
+    id: config.id, providerId: config.id, label: config.label,
+    envKey: config.envKey, baseUrl: config.baseUrl.replace(/\/$/, ''),
+    model: config.model,
+    models: config.freeModels?.length ? config.freeModels : [config.model],
+    key: config.key, configured: true, missing: [],
+    free: Boolean(config.free), freeModels: config.freeModels || [],
+    dynamicFreeModel: Boolean(config.dynamicFreeModel),
+    discovery: config.discovery || null,
+    mode: 'key', state: 'key', keyless: false,
+  };
+}
+
+function aiTokenHarborState(tokenharbor) {
+  return tokenharbor
+    ? {
+        tokenharbor: {
+          configured: true,
+          free: Boolean(tokenharbor.free),
+          model: tokenharbor.model || null,
+          models: tokenharbor.freeModels || [],
+          error: tokenharbor.error || null,
+        },
+      }
+    : {};
+}
+
+async function aiKeyedState(env, options = {}) {
+  const res = await resoudreFournisseurCle(env, options);
+  return {
+    keyed: res.config ? aiWorkerKeyedConfig(res.config) : null,
+    tokenharbor: res.tokenharbor || null,
+  };
+}
+
+async function aiKeyedConfig(env, options = {}) {
+  return (await aiKeyedState(env, options)).keyed;
 }
 
 function aiConfig(env) {
-  const keyed = aiKeyedConfig(env);
-  if (keyed) return keyed;
+  const shared = configFournisseurCleSync(env);
+  if (shared) return aiWorkerKeyedConfig(shared);
   return {
     id: 'keyless', providerId: 'keyless', label: 'Fournisseurs sans clé', envKey: null,
     baseUrl: null, model: AI_KEYLESS_PROVIDERS[0].model, models: AI_KEYLESS_PROVIDERS.map((provider) => provider.model),
@@ -1242,6 +1266,14 @@ function aiSafeError(value, key) {
 
 async function aiProbe(config) {
   if (!config.configured) return { reachable: false, models: [], error: null };
+  if (config.id === 'tokenharbor' && config.discovery) {
+    return {
+      reachable: Boolean(config.discovery.reachable),
+      models: config.discovery.models || [],
+      freeModels: config.discovery.freeModels || [],
+      error: config.discovery.error || null,
+    };
+  }
   try {
     const response = await fetch(`${config.baseUrl}/models`, {
       headers: { Authorization: `Bearer ${config.key}` },
@@ -1278,13 +1310,20 @@ async function aiProbeKeyless(provider) {
 }
 
 async function aiStatusJson(env) {
-  const keyed = aiKeyedConfig(env);
+  const { keyed, tokenharbor } = await aiKeyedState(env);
+  const th = aiTokenHarborState(tokenharbor);
   if (keyed) {
     const probe = await aiProbe(keyed);
-    const modelAvailable = probe.reachable ? (probe.models.length ? probe.models.includes(keyed.model) : null) : false;
+    const isTokenHarbor = keyed.id === 'tokenharbor';
+    const listedModels = isTokenHarbor ? (keyed.freeModels || []) : (probe.models || []);
+    const modelAvailable = probe.reachable
+      ? (isTokenHarbor
+          ? listedModels.includes(keyed.model)
+          : probe.models.length ? probe.models.includes(keyed.model) : null)
+      : false;
     let hint = null;
     if (probe && !probe.reachable) hint = `Aucune réponse de ${keyed.baseUrl} (${probe.error}) — vérifiez la clé et le modèle ${keyed.model}`;
-    else if (probe.models.length && !probe.models.includes(keyed.model)) hint = `Le fournisseur répond mais ne sert pas ${keyed.model} — modèles annoncés : ${probe.models.slice(0, 8).join(', ')}`;
+    else if (probe.models.length && !(isTokenHarbor ? listedModels.includes(keyed.model) : probe.models.includes(keyed.model))) hint = `Le fournisseur répond mais ne sert pas ${keyed.model} — modèles annoncés : ${listedModels.slice(0, 8).join(', ')}`;
     return {
       configured: true,
       error: null,
@@ -1295,9 +1334,10 @@ async function aiStatusJson(env) {
       provider: keyed.id,
       providerId: keyed.id,
       label: keyed.label,
-      free: false,
+      free: Boolean(keyed.free),
       model: keyed.model,
-      models: [...new Set([keyed.model, ...(probe.models || [])])],
+      models: [...new Set([keyed.model, ...listedModels])],
+      ...th,
       modelAvailable,
       reachable: probe.reachable,
       hint,
@@ -1305,7 +1345,9 @@ async function aiStatusJson(env) {
       missing: [],
       keyedOrder: AI_KEYS,
       keylessOrder: AI_KEYLESS_PROVIDERS.map((provider) => provider.id),
-      note: `fournisseur à clé prioritaire ; repli sans clé déclaré : ${AI_KEYLESS_PROVIDERS.map((provider) => provider.label).join(' puis ')}`,
+      note: isTokenHarbor
+        ? `fournisseur prioritaire Token Harbor (modèle gratuit découvert via /v1/models) ; repli sans clé déclaré : ${AI_KEYLESS_PROVIDERS.map((provider) => provider.label).join(' puis ')}`
+        : `fournisseur à clé prioritaire ; repli sans clé déclaré : ${AI_KEYLESS_PROVIDERS.map((provider) => provider.label).join(' puis ')}`,
     };
   }
   const probes = await Promise.all(AI_KEYLESS_PROVIDERS.map((provider) => aiProbeKeyless(provider)));
@@ -1337,6 +1379,7 @@ async function aiStatusJson(env) {
       keylessOrder: order,
       fallbackOrder: order.slice(index + 1),
       probes: probeSummary,
+      ...th,
       note: 'fournisseurs à clé prioritaires quand une clé est posée ; fournisseurs sans clé en repli',
     };
   }
@@ -1362,6 +1405,7 @@ async function aiStatusJson(env) {
     keyedOrder: AI_KEYS,
     keylessOrder: order,
     probes: probeSummary,
+    ...th,
     note: 'le POST essaie quand même les fournisseurs sans clé dans l’ordre déclaré, dans la limite de 8 s',
   };
 }
@@ -1484,9 +1528,9 @@ function aiFirstSourceFromContext(contextValue) {
   } catch { return null; }
 }
 
-function aiProviderList(env) {
+async function aiProviderList(env, options = {}) {
   const list = [];
-  const keyed = aiKeyedConfig(env);
+  const keyed = await aiKeyedConfig(env, options);
   if (keyed) list.push({ ...keyed, keyless: false });
   for (const provider of AI_KEYLESS_PROVIDERS) {
     list.push({ ...provider, key: null, baseUrl: provider.baseUrl.replace(/\/$/, ''), configured: true, keyless: true, mode: 'keyless', state: 'keyless' });
@@ -1495,42 +1539,24 @@ function aiProviderList(env) {
 }
 
 async function aiCallProvider(provider, prompt, contextRaw, fallbackSource, signal) {
-  const headers = { 'Content-Type': 'application/json', Accept: 'application/json', 'User-Agent': 'Mozilla/5.0 (compatible; SextantAtlas/1.0)' };
-  if (provider.key) headers.Authorization = `Bearer ${provider.key}`;
-  let upstream;
-  try {
-    upstream = await fetch(`${provider.baseUrl}/chat/completions`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({
-        model: provider.model,
-        temperature: 0,
-        max_tokens: provider.maxTokens || 500,
-        response_format: { type: 'json_object' },
-        ...(provider.reasoningEffort ? { reasoning: { effort: provider.reasoningEffort } } : {}),
-        messages: [
-          { role: 'system', content: AI_SYSTEM_PROMPT },
-          { role: 'user', content: `Requête : ${prompt}\n\nContexte JSON :\n${contextRaw}` },
-        ],
-      }),
-      signal,
-    });
-  } catch (error) {
-    return { ok: false, code: 'PROVIDER_UNREACHABLE', error: aiSafeError(error, provider.key) };
-  }
-  const rawText = await upstream.text().catch(() => '');
-  let payload = null;
-  try { payload = rawText ? JSON.parse(rawText) : null; } catch { payload = null; }
-  if (!upstream.ok) {
-    const detail = payload?.error?.message || payload?.error || payload?.message || rawText.slice(0, 160) || `HTTP ${upstream.status}`;
-    return { ok: false, code: 'PROVIDER_ERROR', status: upstream.status, error: aiSafeError(detail, provider.key) };
-  }
+  const result = await posterChatCompletion(provider, {
+    temperature: 0,
+    max_tokens: provider.maxTokens || 500,
+    response_format: { type: 'json_object' },
+    ...(provider.reasoningEffort ? { reasoning: { effort: provider.reasoningEffort } } : {}),
+    messages: [
+      { role: 'system', content: AI_SYSTEM_PROMPT },
+      { role: 'user', content: `Requête : ${prompt}\n\nContexte JSON :\n${contextRaw}` },
+    ],
+  }, { signal });
+  if (!result.ok) return result;
+  const payload = result.data && typeof result.data === 'object' ? result.data : null;
   let text = '';
-  if (payload && typeof payload === 'object') {
+  if (payload) {
     const content = payload?.choices?.[0]?.message?.content ?? payload?.message?.content ?? payload?.text ?? payload?.response ?? '';
     text = typeof content === 'string' ? content : Array.isArray(content) ? content.map((part) => typeof part === 'string' ? part : part?.text || part?.content || '').join('') : '';
   } else {
-    text = rawText;
+    text = result.rawText || '';
   }
   const parsed = aiParseModelOutput(text, fallbackSource);
   if (!parsed.ok) return { ok: false, code: 'INVALID_OUTPUT', error: parsed.error };
@@ -1538,7 +1564,8 @@ async function aiCallProvider(provider, prompt, contextRaw, fallbackSource, sign
     ok: true,
     analysis: parsed.analysis,
     extraction: parsed.extraction,
-    model: String(payload?.model || provider.model),
+    model: String(payload?.model || result.model || provider.model),
+    provider: result.provider || provider,
     usage: payload?.usage || null,
   };
 }
@@ -1687,7 +1714,7 @@ async function aiCatalogRoute(request, env) {
   const asset = await aiReadCatalogAsset(env, request.url);
   const seen = new Set(BUILTIN_SKILLS.map((skill) => skill.id));
   const skills = [...BUILTIN_SKILLS, ...asset.skills.filter((skill) => skill?.id && !seen.has(skill.id))];
-  const keyed = aiKeyedConfig(env);
+  const keyed = await aiKeyedConfig(env);
   const slot = aiStorage(env);
   return json(200, {
     ok: true,
@@ -1704,6 +1731,8 @@ async function aiCatalogRoute(request, env) {
     ai: {
       keyed: Boolean(keyed),
       provider: keyed?.id || null,
+      model: keyed?.model || null,
+      free: keyed ? Boolean(keyed.free) : null,
       missing: AI_KEYS,
       keyless: AI_KEYLESS_PROVIDERS.map((provider) => provider.id),
     },
@@ -2457,10 +2486,7 @@ function aiChatToolDefinitions({ enabledTools, connectors, mcpServers = [] }) {
 }
 
 async function aiChatCompletion(provider, messages, tools, timeoutMs) {
-  const headers = { 'Content-Type': 'application/json', Accept: 'application/json', 'User-Agent': 'Mozilla/5.0 (compatible; SextantAtlas/1.0)' };
-  if (provider.key) headers.Authorization = `Bearer ${provider.key}`;
-  const body = {
-    model: provider.model,
+  const payloadBase = {
     temperature: 0.2,
     max_tokens: provider.maxTokens || 1200,
     stream: false,
@@ -2470,49 +2496,34 @@ async function aiChatCompletion(provider, messages, tools, timeoutMs) {
       tool_choice: 'auto',
     } : {}),
   };
-  const call = async (payload) => {
-    try {
-      return await fetch(`${provider.baseUrl}/chat/completions`, {
-        method: 'POST', headers, body: JSON.stringify(payload), signal: AbortSignal.timeout(Math.max(500, timeoutMs)),
-      });
-    } catch (error) {
-      return { error };
-    }
-  };
-  let upstream = await call(body);
-  if (upstream?.error) return { ok: false, code: 'PROVIDER_UNREACHABLE', error: aiSafeError(upstream.error, provider.key) };
-  if (!upstream.ok && tools.length && [400, 422].includes(upstream.status)) {
-    await upstream.body?.cancel?.().catch?.(() => {});
-    upstream = await call({ ...body, tools: undefined, tool_choice: undefined });
-    if (upstream?.error) return { ok: false, code: 'PROVIDER_UNREACHABLE', error: aiSafeError(upstream.error, provider.key) };
+  let result = await posterChatCompletion(provider, payloadBase, { timeoutMs });
+  if (!result.ok && result.code === 'PROVIDER_ERROR' && tools.length && [400, 422].includes(result.status)) {
+    result = await posterChatCompletion(provider, { ...payloadBase, tools: undefined, tool_choice: undefined }, { timeoutMs });
   }
-  const rawText = await upstream.text().catch(() => '');
-  let payload = null;
-  try { payload = rawText ? JSON.parse(rawText) : null; } catch { payload = null; }
-  if (!upstream.ok) {
-    const detail = payload?.error?.message || payload?.error || payload?.message || rawText.slice(0, 160) || `HTTP ${upstream.status}`;
-    return { ok: false, code: 'PROVIDER_ERROR', status: upstream.status, error: aiSafeError(detail, provider.key) };
-  }
+  if (!result.ok) return result;
+  const payload = result.data && typeof result.data === 'object' ? result.data : null;
   const message = payload?.choices?.[0]?.message;
   if (!message || typeof message !== 'object') return { ok: false, code: 'INVALID_OUTPUT', error: 'Réponse du fournisseur sans message.' };
-  return { ok: true, message, model: String(payload?.model || provider.model) };
+  return { ok: true, message, model: String(payload?.model || result.model || provider.model), provider: result.provider || provider };
 }
 
 async function aiChatWithProvider(provider, system, messages, toolDefs, options) {
+  let courant = provider;
   const wire = [{ role: 'system', content: system }, ...messages.map((message) => ({ role: message.role, content: message.content }))];
   const toolEvents = [];
   const actions = [];
   for (let step = 0; step < AI_CHAT_MAX_STEPS; step += 1) {
     const remaining = options.deadline - Date.now();
     if (remaining < 500) return { ok: false, code: 'AI_TIMEOUT', error: 'Délai de réponse IA dépassé.' };
-    const result = await aiChatCompletion(provider, wire, toolDefs, remaining);
+    const result = await aiChatCompletion(courant, wire, toolDefs, remaining);
     if (!result.ok) return result;
+    if (result.provider) courant = result.provider;
     const message = result.message;
     const calls = Array.isArray(message.tool_calls) ? message.tool_calls : [];
     if (!calls.length) {
       const content = String(message.content || '').trim();
       if (!content) return { ok: false, code: 'INVALID_OUTPUT', error: 'Réponse vide du fournisseur.' };
-      return { ok: true, content, toolEvents, actions, model: result.model, provider };
+      return { ok: true, content, toolEvents, actions, model: result.model, provider: courant };
     }
     wire.push({ role: 'assistant', content: message.content ?? null, tool_calls: calls });
     for (const call of calls) {
@@ -2535,7 +2546,8 @@ function aiChatStreamResponse(result, started) {
   const provider = result.provider;
   const meta = {
     provider: provider.id, providerId: provider.id, label: provider.label,
-    mode: provider.keyless ? 'keyless' : 'key', keyless: Boolean(provider.keyless), model: result.model,
+    mode: provider.keyless ? 'keyless' : 'key', keyless: Boolean(provider.keyless),
+    free: Boolean(provider.free || provider.keyless), model: result.model,
   };
   const sse = (event, data) => encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
   const chunks = [];
@@ -2618,7 +2630,7 @@ async function aiChatRoute(request, env) {
     'Outils étendus : atlas_route pour les lectures ATLAS, atlas_cases pour les 10 000 cas d’usage B2B, atlas_simulation pour exécuter un cas ou des paramètres libres (score, rendu, exports), atlas_compute pour les calculs, atlas_mcp pour les serveurs MCP publics réels, atlas_skill pour exécuter un skill.',
   ].filter(Boolean).join('\n');
   const toolDefs = aiChatToolDefinitions({ enabledTools, connectors: asset.connectors, mcpServers: asset.mcp });
-  const providers = aiProviderList(env);
+  const providers = await aiProviderList(env);
   const started = Date.now();
   const deadline = started + AI_CHAT_TIMEOUT_MS;
   const attempts = [];
@@ -2635,14 +2647,34 @@ async function aiChatRoute(request, env) {
     const result = await aiChatWithProvider(provider, system, clean, toolDefs, {
       env, context, requestUrl: request.url, connectors: asset.connectors, mcpServers: asset.mcp, deadline,
     });
-    const meta = { provider: provider.id, mode: provider.keyless ? 'keyless' : 'key', model: provider.model };
+    const meta = {
+      provider: provider.id,
+      mode: provider.keyless ? 'keyless' : 'key',
+      model: result.provider?.model || provider.model,
+      ...(provider.free || provider.keyless ? { free: true } : {}),
+    };
     if (result.ok) {
       attempts.push({ ...meta, ok: true });
-      return aiChatStreamResponse({ ...result, provider }, started);
+      return aiChatStreamResponse({ ...result, provider: result.provider || provider }, started);
     }
     lastError = result.error || 'échec du fournisseur';
     lastCode = result.code || 'PROVIDER_ERROR';
     attempts.push({ ...meta, ok: false, code: lastCode, ...(result.status ? { status: result.status } : {}), error: lastError });
+    if (result.code === 'RATE_LIMITED') {
+      return json(429, {
+        ok: false,
+        code: 'RATE_LIMITED',
+        error: lastError,
+        retryAfterSeconds: result.retryAfterSeconds,
+        provider: provider.id,
+        attempts,
+        ms: Date.now() - started,
+        fallback: {
+          mode: 'local',
+          commands: ['zone <couche>', 'sources', 'trajet <départ> -> <arrivée>', 'référentiel naf', 'wfs <couche>', 'couches'],
+        },
+      }, result.retryAfterSeconds != null ? { 'Retry-After': String(result.retryAfterSeconds) } : {});
+    }
     if (Date.now() >= deadline) break;
   }
   return json(503, {
@@ -2651,7 +2683,7 @@ async function aiChatRoute(request, env) {
     providerCode: lastCode,
     error: `IA indisponible : ${lastError}`,
     missing: AI_KEYS,
-    keyed: Boolean(aiKeyedConfig(env)),
+    keyed: providers.some((provider) => !provider.keyless),
     attempts,
     ms: Date.now() - started,
     fallback: {
@@ -2711,7 +2743,7 @@ async function aiInsight(request, env) {
     return json(400, { error: 'Contexte non sérialisable', code: 'INVALID_CONTEXT' });
   }
   const fallbackSource = aiFirstSourceFromContext(body?.context);
-  const providers = aiProviderList(env);
+  const providers = await aiProviderList(env);
   const started = Date.now();
   const deadline = started + AI_TIMEOUT_MS;
   const attempts = [];
@@ -2726,7 +2758,12 @@ async function aiInsight(request, env) {
       break;
     }
     const result = await aiCallProvider(provider, prompt, context, fallbackSource, AbortSignal.timeout(remaining));
-    const meta = { provider: provider.id, mode: provider.keyless ? 'keyless' : 'key', model: provider.model };
+    const meta = {
+      provider: provider.id,
+      mode: provider.keyless ? 'keyless' : 'key',
+      model: result.provider?.model || provider.model,
+      ...(provider.free || provider.keyless ? { free: true } : {}),
+    };
     if (result.ok) {
       attempts.push({ ...meta, ok: true });
       return json(200, {
@@ -2740,7 +2777,7 @@ async function aiInsight(request, env) {
         mode: provider.keyless ? 'keyless' : 'key',
         state: provider.keyless ? 'keyless' : 'key',
         keyless: Boolean(provider.keyless),
-        free: Boolean(provider.keyless),
+        free: Boolean(provider.free || provider.keyless),
         extraction: result.extraction,
         sourceUrl: result.analysis.sourceUrl,
         ms: Date.now() - started,
@@ -2752,6 +2789,19 @@ async function aiInsight(request, env) {
     lastError = result.error || 'échec du fournisseur';
     lastCode = result.code || 'PROVIDER_ERROR';
     attempts.push({ ...meta, ok: false, code: lastCode, ...(result.status ? { status: result.status } : {}), error: lastError });
+    if (result.code === 'RATE_LIMITED') {
+      return json(429, {
+        ok: false,
+        code: 'RATE_LIMITED',
+        error: lastError,
+        retryAfterSeconds: result.retryAfterSeconds,
+        provider: provider.id,
+        attempts,
+        ms: Date.now() - started,
+        readAt: new Date().toISOString(),
+        missing: [],
+      }, result.retryAfterSeconds != null ? { 'Retry-After': String(result.retryAfterSeconds) } : {});
+    }
     if (Date.now() >= deadline) break;
   }
   const timedOut = attempts.length > 0 && attempts.every((entry) => entry.code === 'TIMEOUT' || /timeout|aborted|délai/i.test(String(entry.error || '')));

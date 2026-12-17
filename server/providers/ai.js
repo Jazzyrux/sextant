@@ -2,6 +2,24 @@ import { readRequestBodyCapped } from './common/request.js';
 import { sameSiteGated } from './common/same-site.js';
 import { businessBilling } from '../billing/instance.js';
 import { checkModel, checkTokens } from '../billing/entitlements.js';
+import {
+  AI_CLOUD_KEYS as SHARED_AI_CLOUD_KEYS,
+  AI_DEEPSEEK_BASE_URL,
+  AI_DEEPSEEK_HOSTED_MODEL,
+  AI_DEEPSEEK_MODELS,
+  AI_DEFAULT_LOCAL_BASE_URL,
+  AI_FREEBUFF_BASE_URL,
+  AI_FREEBUFF_DEFAULT_MODEL,
+  AI_KEYED_PROVIDERS,
+  AI_TOKENHARBOR_BASE_URL,
+  AI_TOKENHARBOR_DEFAULT_MODEL,
+  configFournisseurCleSync,
+  messageErreurFournisseur,
+  posterChatCompletion,
+  resoudreFournisseurCle,
+} from '../../src/services/aiProviders.js';
+
+export { posterChatCompletion, messageErreurFournisseur };
 
 /**
  * `/api/ai/*` — the metered model endpoint.
@@ -30,10 +48,11 @@ const SYSTEM_PROMPT = [
   '- Termine par une recommandation actionnable en une phrase.',
 ].join('\n');
 
-function sendJson(res, status, body) {
+function sendJson(res, status, body, headers = {}) {
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store',
+    ...headers,
   });
   res.end(JSON.stringify(body));
 }
@@ -77,59 +96,19 @@ async function jsonBody(req, res) {
  * `configured: false` and names the keys that would fix it. Running inference
  * on the operator's machine is not a silent substitute for the cloud model.
  */
-export const DEEPSEEK_BASE_URL = 'https://api.deepseek.com/v1';
-export const DEEPSEEK_MODELS = Object.freeze([
-  'deepseek-chat',
-  'deepseek-reasoner',
-]);
-export const DEEPSEEK_HOSTED_MODEL = DEEPSEEK_MODELS[0];
-export const DEFAULT_LOCAL_BASE_URL = 'http://127.0.0.1:11434/v1';
-export const FREEBUFF_BASE_URL = 'https://freebuff.com/api/v1/paid';
-export const FREEBUFF_DEFAULT_MODEL = 'deepseek-v4.1-flash';
+export const DEEPSEEK_BASE_URL = AI_DEEPSEEK_BASE_URL;
+export const DEEPSEEK_MODELS = AI_DEEPSEEK_MODELS;
+export const DEEPSEEK_HOSTED_MODEL = AI_DEEPSEEK_HOSTED_MODEL;
+export const DEFAULT_LOCAL_BASE_URL = AI_DEFAULT_LOCAL_BASE_URL;
+export const FREEBUFF_BASE_URL = AI_FREEBUFF_BASE_URL;
+export const FREEBUFF_DEFAULT_MODEL = AI_FREEBUFF_DEFAULT_MODEL;
 /** Keys that enable the cloud model, in the order they are tried. */
-export const AI_CLOUD_KEYS = Object.freeze([
-  'FREEBUFF_API_KEY',
-  'NVIDIA_API_KEY',
-  'ORCAROUTER_API_KEY',
-  'DEEPSEEK_API_KEY',
-]);
+export const AI_CLOUD_KEYS = SHARED_AI_CLOUD_KEYS;
 
 /** Cloud providers that serve DeepSeek V4.1 Flash on a free tier. */
-export const AI_PROVIDERS = Object.freeze({
-  freebuff: {
-    id: 'freebuff',
-    label: 'Freebuff',
-    baseUrl: FREEBUFF_BASE_URL,
-    model: FREEBUFF_DEFAULT_MODEL,
-    envKey: 'FREEBUFF_API_KEY',
-    modelEnv: 'FREEBUFF_MODEL',
-    free: false,
-  },
-  nvidia: {
-    id: 'nvidia',
-    label: 'NVIDIA NIM',
-    baseUrl: 'https://integrate.api.nvidia.com/v1',
-    model: 'deepseek-ai/deepseek-v4.1-flash',
-    envKey: 'NVIDIA_API_KEY',
-    free: true,
-  },
-  orcarouter: {
-    id: 'orcarouter',
-    label: 'OrcaRouter',
-    baseUrl: 'https://api.orcarouter.ai/v1',
-    model: 'deepseek/deepseek-v4.1-flash-free',
-    envKey: 'ORCAROUTER_API_KEY',
-    free: true,
-  },
-  deepseek: {
-    id: 'deepseek',
-    label: 'DeepSeek',
-    baseUrl: DEEPSEEK_BASE_URL,
-    model: DEEPSEEK_HOSTED_MODEL,
-    envKey: 'DEEPSEEK_API_KEY',
-    free: false,
-  },
-});
+export const AI_PROVIDERS = Object.freeze(
+  Object.fromEntries(AI_KEYED_PROVIDERS.map((provider) => [provider.id, provider])),
+);
 
 const LOCAL_HOST =
   /^(https?:\/\/)?(127\.0\.0\.1|localhost|0\.0\.0\.0|\[::1\])(:|\/|$)/i;
@@ -164,18 +143,7 @@ export function aiConfig(env = process.env) {
       free: false,
     };
   else {
-    for (const candidate of Object.values(AI_PROVIDERS)) {
-      const key = env[candidate.envKey];
-      if (!key) continue;
-      // Freebuff reads its own model name: `GEV_AI_MODEL` still belongs to
-      // NVIDIA in existing `.env` files and must not leak across providers.
-      const model =
-        candidate.id === 'freebuff'
-          ? String(env[candidate.modelEnv] || '').trim() || candidate.model
-          : explicitModel || candidate.model;
-      chosen = { ...candidate, key, model };
-      break;
-    }
+    chosen = configFournisseurCleSync(env, { explicitModel });
   }
 
   if (chosen) {
@@ -186,22 +154,23 @@ export function aiConfig(env = process.env) {
       providerId: chosen.id,
       label: chosen.label,
       model: chosen.model,
-      models: [chosen.model],
-      free: chosen.free,
+      models: chosen.models || [chosen.model],
+      free: Boolean(chosen.free),
       key: chosen.key,
       configured: true,
       timeoutMs,
+      discovery: chosen.discovery || null,
     };
   }
 
   // No key anywhere: no model, no silent local run. The caller gets the model
   // it would use and every key that would enable it.
   return {
-    baseUrl: AI_PROVIDERS.orcarouter.baseUrl,
+    baseUrl: AI_TOKENHARBOR_BASE_URL,
     provider: 'none',
     providerId: 'none',
     label: 'DeepSeek V4.1 Flash (cloud)',
-    model: explicitModel || AI_PROVIDERS.orcarouter.model,
+    model: explicitModel || AI_TOKENHARBOR_DEFAULT_MODEL,
     models: [],
     free: false,
     key: null,
@@ -210,6 +179,74 @@ export function aiConfig(env = process.env) {
     note: null,
     retired: [],
     timeoutMs,
+  };
+}
+
+/**
+ * Async configuration for real calls and `/api/ai/status`: Token Harbor's free
+ * model is discovered from `GET /v1/models` (cached, never a paid id). If its
+ * list has no free model, the next keyed provider is used.
+ */
+export async function resolveAiConfig(env = process.env, options = {}) {
+  const explicitBase = String(env.GEV_AI_BASE_URL || '').trim();
+  const explicitModel = String(options.explicitModel ?? env.GEV_AI_MODEL ?? '').trim();
+  const timeoutMs = Number(env.GEV_AI_TIMEOUT_MS) || 45_000;
+  if (explicitBase) {
+    const baseUrl = explicitBase.replace(/\/$/, '');
+    return {
+      baseUrl,
+      provider: isLocalEndpoint(baseUrl) ? 'local' : 'remote',
+      providerId: 'custom',
+      label: 'Endpoint personnalisé',
+      model: explicitModel || DEEPSEEK_HOSTED_MODEL,
+      models: [explicitModel || DEEPSEEK_HOSTED_MODEL],
+      free: false,
+      key: env.GEV_AI_API_KEY || null,
+      configured: true,
+      timeoutMs,
+      discovery: null,
+      tokenharbor: null,
+    };
+  }
+  const res = await resoudreFournisseurCle(env, {
+    ...options,
+    explicitModel: explicitModel || undefined,
+  });
+  if (res.config) {
+    const chosen = res.config;
+    const baseUrl = chosen.baseUrl.replace(/\/$/, '');
+    return {
+      baseUrl,
+      provider: isLocalEndpoint(baseUrl) ? 'local' : 'remote',
+      providerId: chosen.id,
+      label: chosen.label,
+      model: chosen.model,
+      models: chosen.freeModels?.length ? chosen.freeModels : [chosen.model],
+      free: Boolean(chosen.free),
+      key: chosen.key,
+      configured: true,
+      timeoutMs,
+      discovery: chosen.discovery || null,
+      tokenharbor: res.tokenharbor || null,
+    };
+  }
+  return {
+    baseUrl: AI_TOKENHARBOR_BASE_URL,
+    provider: 'none',
+    providerId: 'none',
+    label: 'DeepSeek V4.1 Flash (cloud)',
+    model: explicitModel || AI_TOKENHARBOR_DEFAULT_MODEL,
+    models: [],
+    free: false,
+    key: null,
+    configured: false,
+    missing: AI_CLOUD_KEYS,
+    note: res.tokenharbor?.error
+      ? `Token Harbor indisponible : aucun modèle gratuit (${messageErreurFournisseur(res.tokenharbor.error)})`
+      : null,
+    retired: [],
+    timeoutMs,
+    tokenharbor: res.tokenharbor || null,
   };
 }
 
@@ -283,40 +320,69 @@ export function aiProxy() {
         if (req.method === 'GET' && route === '/status') {
           const billing = businessBilling();
           const status = billing.status();
-          const config = aiConfig();
+          const config = await resolveAiConfig();
           // A configured provider is probed, local or remote: "there is a key"
           // is not the same fact as "this model answers today". The answer is
           // what tells a user whose key stopped working that it stopped.
-          const probe = config.configured ? await modelProbe(config) : null;
+          const probe = config.configured
+            ? config.providerId === 'tokenharbor' && config.discovery
+              ? {
+                  reachable: Boolean(config.discovery.reachable),
+                  models: config.discovery.models || [],
+                  freeModels: config.discovery.freeModels || [],
+                  error: config.discovery.error || null,
+                }
+              : await modelProbe(config)
+            : null;
+          const isTokenHarbor = config.providerId === 'tokenharbor';
           const models = [
             ...new Set([
               config.model,
-              ...(probe?.models || []),
-              ...status.models,
-            ]),
+              ...(isTokenHarbor
+                ? config.models || []
+                : [...(probe?.models || []), ...status.models]),
+            ].filter(Boolean)),
           ];
           return sendJson(res, 200, {
             configured: config.configured,
             baseUrl: config.baseUrl,
-            provider: config.provider,
+            provider: config.configured ? config.providerId : config.provider,
             providerId: config.providerId,
+            providerType: config.provider,
             free: config.free,
             model: config.model,
             models,
+            ...(config.tokenharbor
+              ? {
+                  tokenharbor: {
+                    configured: true,
+                    free: Boolean(config.tokenharbor.free),
+                    model: config.tokenharbor.model || null,
+                    models: config.tokenharbor.freeModels || [],
+                    error: config.tokenharbor.error || null,
+                  },
+                }
+              : {}),
             modelAvailable: probe?.reachable
-              ? probe.models.length
-                ? probe.models.includes(config.model)
-                : null
+              ? isTokenHarbor
+                ? (config.models || []).includes(config.model)
+                : probe.models.length
+                  ? probe.models.includes(config.model)
+                  : null
               : false,
             reachable: probe ? probe.reachable : false,
             hint:
-              probe && !probe.reachable
-                ? `Aucune réponse de ${config.baseUrl} (${probe.error}) — vérifiez la clé et le modèle ${config.model}`
-                : probe &&
-                    probe.models.length &&
-                    !probe.models.includes(config.model)
-                  ? `Le fournisseur répond mais ne sert pas ${config.model} — modèles annoncés : ${probe.models.slice(0, 8).join(', ')}`
-                  : null,
+              !config.configured && config.note
+                ? config.note
+                : probe && !probe.reachable
+                  ? `Aucune réponse de ${config.baseUrl} (${probe.error}) — vérifiez la clé et le modèle ${config.model}`
+                  : probe &&
+                      probe.models.length &&
+                      !(isTokenHarbor
+                        ? (config.models || []).includes(config.model)
+                        : probe.models.includes(config.model))
+                    ? `Le fournisseur répond mais ne sert pas ${config.model} — modèles annoncés : ${probe.models.slice(0, 8).join(', ')}`
+                    : null,
             providerError: probe?.error || null,
             plan: status.plan,
             quota: status.metrics.aiCalls,
@@ -337,11 +403,13 @@ export function aiProxy() {
             const billing = businessBilling();
             const status = billing.status();
             const planId = status.plan.id;
-            const config = aiConfig();
+            const config = await resolveAiConfig();
             const model = String(
-              body.model ||
-                (config.free ? config.model : status.models[0]) ||
-                '',
+              config.providerId === 'tokenharbor'
+                ? config.model
+                : body.model ||
+                    (config.free ? config.model : status.models[0]) ||
+                    '',
             );
             if (config.provider === 'local') {
               const probe = await modelProbe(config);
@@ -408,47 +476,48 @@ export function aiProxy() {
               });
 
             const started = Date.now();
-            let payload;
-            try {
-              const upstream = await fetch(
-                `${config.baseUrl}/chat/completions`,
-                {
-                  method: 'POST',
-                  headers: {
-                    ...(config.key
-                      ? { Authorization: `Bearer ${config.key}` }
-                      : {}),
-                    'Content-Type': 'application/json',
+            const providerPourAppel =
+              config.providerId === 'tokenharbor'
+                ? config
+                : { ...config, model };
+            const upstream = await posterChatCompletion(
+              providerPourAppel,
+              {
+                temperature: 0.2,
+                max_tokens: 700,
+                messages: [
+                  { role: 'system', content: SYSTEM_PROMPT },
+                  {
+                    role: 'user',
+                    content: `Contexte JSON:\n${context}\n\nQuestion : ${prompt}`,
                   },
-                  body: JSON.stringify({
-                    model,
-                    temperature: 0.2,
-                    max_tokens: 700,
-                    messages: [
-                      { role: 'system', content: SYSTEM_PROMPT },
-                      {
-                        role: 'user',
-                        content: `Contexte JSON:\n${context}\n\nQuestion : ${prompt}`,
-                      },
-                    ],
-                  }),
-                  signal: AbortSignal.timeout(config.timeoutMs),
-                },
-              );
-              payload = await upstream.json().catch(() => ({}));
-              if (!upstream.ok)
-                return sendJson(response, 502, {
-                  error:
-                    payload?.error?.message ||
-                    `Fournisseur HTTP ${upstream.status}`,
-                  code: 'PROVIDER_ERROR',
-                });
-            } catch (error) {
+                ],
+              },
+              { timeoutMs: config.timeoutMs },
+            );
+            if (!upstream.ok) {
+              if (upstream.code === 'RATE_LIMITED')
+                return sendJson(
+                  response,
+                  429,
+                  {
+                    error: upstream.error,
+                    code: 'RATE_LIMITED',
+                    retryAfterSeconds: upstream.retryAfterSeconds,
+                    provider: config.providerId,
+                  },
+                  upstream.retryAfterSeconds != null
+                    ? { 'Retry-After': String(upstream.retryAfterSeconds) }
+                    : {},
+                );
               return sendJson(response, 502, {
-                error: `Fournisseur injoignable: ${String(error?.message || error).slice(0, 160)}`,
-                code: 'PROVIDER_UNREACHABLE',
+                error: upstream.error || `Fournisseur HTTP ${upstream.status || '?'}`,
+                code: upstream.code || 'PROVIDER_ERROR',
+                ...(upstream.status ? { providerStatus: upstream.status } : {}),
               });
             }
+            const payload = upstream.data || {};
+            const actualModel = upstream.model || model;
 
             const text = payload.choices?.[0]?.message?.content || '';
             const usage = payload.usage || {};
@@ -463,13 +532,14 @@ export function aiProxy() {
             const completionTokens =
               usage.completion_tokens ?? Math.ceil(text.length / 4);
             billing.charge('aiCalls', 1, {
-              model,
+              model: actualModel,
               promptTokens,
               completionTokens,
             });
             return sendJson(response, 200, {
               text,
-              model,
+              model: actualModel,
+              provider: config.providerId,
               free: config.free,
               ms: Date.now() - started,
               usage: {
