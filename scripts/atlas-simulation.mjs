@@ -21,11 +21,13 @@ import { WFS_ZONE_ROUTE, wfsZoneRoute } from './atlas-wfs-zone.mjs';
 import { zonesRoute } from './atlas-zones.mjs';
 import { parseBbox } from '../src/layers/franceIgn/wfsFlux.js';
 import {
+  EXTRACTEURS,
   RENDER_MODES,
   SIMULATION_TYPES,
   normaliserObjetParametre,
   runSimulationEngine,
 } from '../src/layers/atlas/simulationEngine.js';
+import { colonnesMaille, pointDeFeature, round } from '../src/layers/atlas/simulationPrimitives.js';
 import { simulationFilename, toSimulationCsv, toSimulationText } from '../src/layers/atlas/simulationExport.js';
 import { toSimulationGeoJson } from '../src/layers/atlas/simulationGeoJson.js';
 import { buildSimulationPdf } from '../src/layers/atlas/simulationPdf.js';
@@ -72,12 +74,29 @@ function estRuntimeWorker() {
 }
 
 /**
+ * Binding de service vers ce Worker lui-même : `ctx.exports.default` est fourni
+ * automatiquement par le runtime (compatibilité ≥ 2025-11-17) et
+ * `WORKER_SELF_REFERENCE` si la plateforme l’injecte. Un appel par ce binding
+ * crée une invocation séparée avec son propre quota de sous-requêtes, sans
+ * passer par le réseau public (contrairement à un fetch sur son hostname, même
+ * zone, refusé en production).
+ */
+export function resoudreBindingSoi(env, options = {}) {
+  const ctx = options?.workerContext;
+  const loopback = ctx?.exports?.default;
+  if (loopback && typeof loopback.fetch === 'function') return loopback;
+  const self = env?.WORKER_SELF_REFERENCE;
+  if (self && typeof self.fetch === 'function') return self;
+  return null;
+}
+
+/**
  * En invocation Worker, chaque tranche est demandée à la route simulation
  * elle-même (donc une invocation Worker séparée, avec son propre quota de
  * sous-requêtes) ; aucune donnée n’est conservée côté serveur. En Node ou en
  * test, l’appel direct enchaîne les tranches dans le même processus.
  */
-function creerTransportTranchesWfsWorker({ request, type }) {
+export function creerTransportTranchesWfsWorker({ request, type, binding = null, agreger = false, grille = 5 }) {
   return async (params) => {
     const chunkUrl = new URL(SIMULATION_ROUTE, request.url);
     chunkUrl.searchParams.set('type', type);
@@ -85,12 +104,43 @@ function creerTransportTranchesWfsWorker({ request, type }) {
     chunkUrl.searchParams.set('wfsLayer', params.layer);
     if (params.bbox) chunkUrl.searchParams.set('bbox', params.bbox);
     chunkUrl.searchParams.set('wfsStartIndex', String(params.startIndex ?? 0));
+    if (agreger) {
+      chunkUrl.searchParams.set('wfsAggregate', '1');
+      chunkUrl.searchParams.set('wfsGrille', String(Math.max(1, Math.min(12, Math.trunc(Number(grille) || 5)))));
+    }
+    const chunkRequest = new Request(chunkUrl.href, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
     try {
-      const response = await fetch(chunkUrl.href, {
-        headers: { Accept: 'application/json' },
-        cache: 'no-store',
-      });
+      const response = typeof binding?.fetch === 'function'
+        ? await binding.fetch(chunkRequest)
+        : await fetch(chunkUrl.href, {
+          headers: { Accept: 'application/json' },
+          cache: 'no-store',
+        });
       const body = await response.json().catch(() => null);
+      if (!body) {
+        const reason = `Réponse HTTP ${Number(response?.status) || 0} non JSON du sous-appel Worker`;
+        return {
+          status: Number(response?.status) || 503,
+          body: {
+            ok: false,
+            error: reason,
+            blocked: {
+              reason,
+              request: chunkUrl.href,
+              responseStatus: Number(response?.status) || null,
+              response: reason,
+              objectsRead: 0,
+              matched: null,
+              pages: 0,
+              bytes: 0,
+              latencyMs: 0,
+            },
+          },
+        };
+      }
       return { status: response.status, body };
     } catch (error) {
       const reason = String(error?.message || error).slice(0, 200);
@@ -116,6 +166,183 @@ function creerTransportTranchesWfsWorker({ request, type }) {
   };
 }
 
+function cleCellule(row, col) {
+  return `${row}:${col}`;
+}
+
+/** Agrège des features WFS réelles en cellules, avec les mêmes règles que primitiveMaille. */
+export function agregerFeaturesWfs({ layer, features, bbox, colonnes = 5 }) {
+  const [west, south, east, north] = Array.isArray(bbox) ? bbox.map(Number) : [];
+  if (![west, south, east, north].every(Number.isFinite) || west >= east || south >= north) {
+    return { cellules: [], horsBbox: 0 };
+  }
+  const cols = Math.max(1, Math.min(12, Math.trunc(Number(colonnes) || 5)));
+  const rowsN = cols;
+  const dx = (east - west) / cols;
+  const dy = (north - south) / rowsN;
+  const extract = EXTRACTEURS[layer] || null;
+  const cells = new Map();
+  let horsBbox = 0;
+  for (const feature of Array.isArray(features) ? features : []) {
+    const point = pointDeFeature(feature);
+    if (!point) { horsBbox += 1; continue; }
+    if (point.lon < west || point.lon > east || point.lat < south || point.lat > north) {
+      horsBbox += 1;
+      continue;
+    }
+    const col = Math.min(cols - 1, Math.max(0, Math.floor((point.lon - west) / dx)));
+    const row = Math.min(rowsN - 1, Math.max(0, Math.floor((point.lat - south) / dy)));
+    const key = cleCellule(row, col);
+    let cell = cells.get(key);
+    if (!cell) {
+      cell = { row, col, compte: 0, metriques: {}, sommes: {}, moyennes: {}, exemples: [] };
+      cells.set(key, cell);
+    }
+    cell.compte += 1;
+    const extracted = typeof extract === 'function' ? extract(feature) : null;
+    if (extracted) {
+      for (const [cle, valeur] of Object.entries(extracted.metriques || {})) {
+        const nombre = Number(valeur);
+        if (!Number.isFinite(nombre)) continue;
+        cell.metriques[cle] = (cell.metriques[cle] || 0) + nombre;
+      }
+      for (const [cle, valeur] of Object.entries(extracted.sommes || {})) {
+        const nombre = Number(valeur);
+        if (!Number.isFinite(nombre)) continue;
+        cell.sommes[cle] = (cell.sommes[cle] || 0) + nombre;
+      }
+      for (const [cle, valeur] of Object.entries(extracted.moyennes || {})) {
+        const nombre = Number(valeur);
+        if (!Number.isFinite(nombre)) continue;
+        if (!cell.moyennes[cle]) cell.moyennes[cle] = { sum: 0, n: 0 };
+        cell.moyennes[cle].sum += nombre;
+        cell.moyennes[cle].n += 1;
+      }
+    }
+    if (cell.exemples.length < 3) {
+      cell.exemples.push(String(feature?.title || feature?.properties?.nom || feature?.properties?.nom_complet || feature?.id || 'objet'));
+    }
+  }
+  return { cellules: [...cells.values()], horsBbox };
+}
+
+function fusionnerCelluleWfs(cible, source) {
+  const compte = Number(source?.compte);
+  if (Number.isFinite(compte) && compte > 0) cible.compte += compte;
+  for (const [cle, valeur] of Object.entries(source?.metriques || {})) {
+    const nombre = Number(valeur);
+    if (!Number.isFinite(nombre)) continue;
+    cible.metriques[cle] = (cible.metriques[cle] || 0) + nombre;
+  }
+  for (const [cle, valeur] of Object.entries(source?.sommes || {})) {
+    const nombre = Number(valeur);
+    if (!Number.isFinite(nombre)) continue;
+    cible.sommes[cle] = (cible.sommes[cle] || 0) + nombre;
+  }
+  for (const [cle, valeur] of Object.entries(source?.moyennes || {})) {
+    const sum = Number(valeur?.sum);
+    const n = Number(valeur?.n);
+    if (!Number.isFinite(sum) || !Number.isFinite(n) || n <= 0) continue;
+    if (!cible.moyennes[cle]) cible.moyennes[cle] = { sum: 0, n: 0 };
+    cible.moyennes[cle].sum += sum;
+    cible.moyennes[cle].n += n;
+  }
+  for (const exemple of Array.isArray(source?.exemples) ? source.exemples : []) {
+    if (cible.exemples.length >= 3) break;
+    cible.exemples.push(String(exemple));
+  }
+}
+
+/** Reconstruit des features compactes (une par maille) pour le moteur partagé. */
+export function featuresDepuisAgregatWfs({ layer, cellules, horsBbox = 0, bbox, colonnes = 5 }) {
+  const [west, south, east, north] = Array.isArray(bbox) ? bbox.map(Number) : [];
+  if (![west, south, east, north].every(Number.isFinite) || west >= east || south >= north) return [];
+  const cols = Math.max(1, Math.min(12, Math.trunc(Number(colonnes) || 5)));
+  const rowsN = cols;
+  const dx = (east - west) / cols;
+  const dy = (north - south) / rowsN;
+  const pseudos = [];
+  for (const cell of Array.isArray(cellules) ? cellules : []) {
+    const row = Math.trunc(Number(cell?.row));
+    const col = Math.trunc(Number(cell?.col));
+    if (!Number.isFinite(row) || !Number.isFinite(col) || row < 0 || col < 0 || row >= rowsN || col >= cols) continue;
+    const compte = Number(cell?.compte);
+    if (!Number.isFinite(compte) || compte <= 0) continue;
+    const metriques = {};
+    for (const [cle, valeur] of Object.entries(cell.metriques || {})) {
+      const nombre = Number(valeur);
+      if (Number.isFinite(nombre)) metriques[cle] = nombre;
+    }
+    for (const [cle, valeur] of Object.entries(cell.sommes || {})) {
+      const nombre = Number(valeur);
+      if (Number.isFinite(nombre)) metriques[cle] = round(nombre, 2);
+    }
+    for (const [cle, valeur] of Object.entries(cell.moyennes || {})) {
+      const sum = Number(valeur?.sum);
+      const n = Number(valeur?.n);
+      if (Number.isFinite(sum) && Number.isFinite(n) && n > 0) metriques[cle] = round(sum / n, 2);
+    }
+    const w = west + col * dx;
+    const s = south + row * dy;
+    pseudos.push({
+      id: `agregat:${layer}:${row}:${col}`,
+      lat: s + dy / 2,
+      lon: w + dx / 2,
+      properties: metriques,
+      __agregat: { compte, exemples: Array.isArray(cell.exemples) ? cell.exemples.slice(0, 3) : [] },
+    });
+  }
+  const hors = Number(horsBbox);
+  if (Number.isFinite(hors) && hors > 0) {
+    pseudos.push({
+      id: `agregat:${layer}:hors`,
+      properties: {},
+      __agregat: { compte: hors, exemples: [] },
+    });
+  }
+  return pseudos;
+}
+
+/**
+ * Enchaîne les tranches WFS agrégées par le Worker : chaque tranche renvoie
+ * ses cellules compactes (jamais ses géométries brutes au parent), ce qui
+ * garde le parent sous 128 Mo même pour 180 000 tronçons.
+ */
+export async function chargerWfsZoneAgrege({ layer, bbox, colonnes = 5, env, options = {}, chargerTranche = null }) {
+  const cellules = new Map();
+  let horsBbox = 0;
+  const result = await chargerWfsZoneComplet({
+    layer,
+    bbox,
+    env,
+    options,
+    chargerTranche,
+    surTranche: (payload) => {
+      if (payload?.agregat !== true || !Array.isArray(payload.cellules)) {
+        throw new Error(`Tranche WFS sans agrégat de mailles pour la couche ${layer}`);
+      }
+      for (const source of payload.cellules) {
+        const row = Math.trunc(Number(source?.row));
+        const col = Math.trunc(Number(source?.col));
+        if (!Number.isFinite(row) || !Number.isFinite(col)) continue;
+        const key = cleCellule(row, col);
+        let cell = cellules.get(key);
+        if (!cell) {
+          cell = { row, col, compte: 0, metriques: {}, sommes: {}, moyennes: {}, exemples: [] };
+          cellules.set(key, cell);
+        }
+        fusionnerCelluleWfs(cell, source);
+      }
+      const hors = Number(payload.horsBbox);
+      if (Number.isFinite(hors) && hors > 0) horsBbox += hors;
+    },
+  });
+  if (result.status >= 400 || !result.body || result.body.ok === false) return result;
+  const features = featuresDepuisAgregatWfs({ layer, cellules: [...cellules.values()], horsBbox, bbox, colonnes });
+  const objets = Number(result.body.objectsRead ?? result.body.objects ?? features.length);
+  return { status: result.status, body: { ...result.body, features, objets } };
+}
+
 /**
  * Lit une couche WFS via le transport par tranches de /api/atlas/wfs-zone
  * (curseur startIndex → nextStartIndex/done) et assemble toutes les features.
@@ -123,9 +350,11 @@ function creerTransportTranchesWfsWorker({ request, type }) {
  * comportement d’appel unique ; une tranche en échec ou incomplète produit un
  * blocage nommé et chiffré.
  */
-export async function chargerWfsZoneComplet({ layer, bbox, env, options = {}, chargerTranche = null }) {
+export async function chargerWfsZoneComplet({ layer, bbox, env, options = {}, chargerTranche = null, surTranche = null }) {
   const features = [];
   const paramsBase = { layer, bbox: bbox ? bbox.join(',') : '', zoom: 500 };
+  const transmetTranche = typeof surTranche === 'function';
+  const recus = { total: 0 };
   const lireTranche = typeof chargerTranche === 'function'
     ? chargerTranche
     : (params) => callAtlasRoute(wfsZoneRoute, WFS_ZONE_ROUTE, params, env, options);
@@ -153,7 +382,7 @@ export async function chargerWfsZoneComplet({ layer, bbox, env, options = {}, ch
             reason: `Tranche WFS ${chunks + 1} en échec : ${blocked.reason}`,
             request: blocked.request || lastRequest,
             responseStatus: blocked.responseStatus ?? result.status ?? null,
-            objectsRead: Math.max(features.length, Number(blocked.objectsRead || 0)),
+            objectsRead: Math.max(recus.total, Number(blocked.objectsRead || 0)),
             matched: matched ?? blocked.matched,
             pages: pages + Number(blocked.pages || 0),
             bytes: bytes + Number(blocked.bytes || 0),
@@ -176,7 +405,7 @@ export async function chargerWfsZoneComplet({ layer, bbox, env, options = {}, ch
             request: payload.request?.last || lastRequest,
             responseStatus: result.status,
             response: `matched=${matched} puis ${payload.matched} à startIndex=${cursor}`,
-            objectsRead: features.length,
+            objectsRead: recus.total,
             matched,
             pages,
             bytes,
@@ -186,7 +415,39 @@ export async function chargerWfsZoneComplet({ layer, bbox, env, options = {}, ch
       };
     }
     const chunk = Array.isArray(payload.features) ? payload.features : [];
-    for (const feature of chunk) features.push(feature);
+    if (transmetTranche) {
+      try {
+        await surTranche(payload, chunk);
+      } catch (error) {
+        const reason = String(error?.message || error).slice(0, 200);
+        return {
+          status: 503,
+          body: {
+            ok: false,
+            error: reason,
+            blocked: {
+              reason: `Tranche WFS ${chunks + 1} illisible : ${reason}`,
+              request: payload.request?.last || lastRequest,
+              responseStatus: result.status ?? null,
+              response: reason,
+              objectsRead: recus.total,
+              matched,
+              pages,
+              bytes,
+              latencyMs,
+            },
+          },
+        };
+      }
+    } else {
+      for (const feature of chunk) features.push(feature);
+    }
+    if (transmetTranche) {
+      const objetsTranche = Number(payload.objects ?? payload.objectsRead ?? 0);
+      recus.total += Number.isFinite(objetsTranche) && objetsTranche > 0 ? objetsTranche : 0;
+    } else {
+      recus.total += chunk.length;
+    }
     pages += Number(payload.pages || 0);
     bytes += Number(payload.bytes || 0);
     latencyMs += Number(payload.latencyMs || 0);
@@ -206,7 +467,7 @@ export async function chargerWfsZoneComplet({ layer, bbox, env, options = {}, ch
             request: payload.request?.last || lastRequest,
             responseStatus: result.status,
             response: `startIndex=${cursor} · nextStartIndex=${payload.nextStartIndex}`,
-            objectsRead: features.length,
+            objectsRead: recus.total,
             matched,
             pages,
             bytes,
@@ -221,9 +482,9 @@ export async function chargerWfsZoneComplet({ layer, bbox, env, options = {}, ch
     ...firstBody,
     ok: true,
     features,
-    objects: features.length,
-    objectsRead: features.length,
-    placed: features.length,
+    objects: recus.total,
+    objectsRead: recus.total,
+    placed: transmetTranche ? 0 : features.length,
     unplaced: 0,
     pages,
     bytes,
@@ -235,18 +496,18 @@ export async function chargerWfsZoneComplet({ layer, bbox, env, options = {}, ch
       last: lastRequest ?? firstBody.request?.last ?? null,
     },
   };
-  if (body.rawRelay === true && matched != null && features.length !== matched) {
+  if (body.rawRelay === true && matched != null && recus.total !== matched) {
     return {
       status: 503,
       body: {
         ok: false,
-        error: `Flux WFS brut incomplet : ${features.length} objet(s) reçu(s) sur ${matched} annoncé(s)`,
+        error: `Flux WFS brut incomplet : ${recus.total} objet(s) reçu(s) sur ${matched} annoncé(s)`,
         blocked: {
           reason: 'Pagination WFS incomplète : nombre d’objets reçus différent du nombre annoncé',
           request: body.request?.last || null,
           responseStatus: firstBody.responseStatus ?? null,
-          response: `features=${features.length} · matched=${matched}`,
-          objectsRead: features.length,
+          response: `features=${recus.total} · matched=${matched}`,
+          objectsRead: recus.total,
           matched,
           pages,
           bytes,
@@ -981,6 +1242,39 @@ export async function simulationRoute(request, env, options = {}) {
     }
     const body = result.body;
     const features = Array.isArray(body.features) ? body.features : [];
+    const wfsAgrege = ['1', 'true', 'oui'].includes(String(url.searchParams.get('wfsAggregate') || '').toLowerCase());
+    if (wfsAgrege) {
+      const grilleDemandee = Number(url.searchParams.get('wfsGrille') || 5);
+      const colonnes = Number.isFinite(grilleDemandee) ? Math.max(1, Math.min(12, Math.trunc(grilleDemandee))) : 5;
+      const agregat = agregerFeaturesWfs({ layer: wfsLayer, features, bbox, colonnes });
+      const { features: _featuresBrutes, ...metaSansFeatures } = body;
+      return json(200, {
+        ...metaSansFeatures,
+        ok: true,
+        wfsOnly: true,
+        wfsAggregate: true,
+        agregat: true,
+        statut: 'tranche',
+        cas,
+        type,
+        wfsLayer,
+        wfsLayers,
+        bbox,
+        wfsStartIndex: startIndex,
+        startIndex: body.startIndex ?? startIndex,
+        nextStartIndex: body.nextStartIndex ?? null,
+        done: body.chunked === true ? body.done === true : true,
+        matched: body.matched ?? null,
+        pages: Number(body.pages || 0),
+        bytes: Number(body.bytes || 0),
+        latencyMs: Number(body.latencyMs || 0),
+        objects: Number(body.objects ?? features.length),
+        objectsRead: Number(body.objectsRead ?? features.length),
+        grille: { colonnes, lignes: colonnes },
+        cellules: agregat.cellules,
+        horsBbox: agregat.horsBbox,
+      });
+    }
     return json(200, {
       ...body,
       ok: true,
@@ -1004,10 +1298,20 @@ export async function simulationRoute(request, env, options = {}) {
     });
   }
 
+  const bindingSoi = !monde ? resoudreBindingSoi(env, options) : null;
+  const agregerTranchesWfs = Boolean(bindingSoi) && typeof options.chargerTrancheWfs !== 'function';
   const transportTrancheWfs = !monde
     ? (typeof options.chargerTrancheWfs === 'function'
       ? options.chargerTrancheWfs
-      : (estRuntimeWorker() ? creerTransportTranchesWfsWorker({ request, type }) : null))
+      : (bindingSoi
+        ? creerTransportTranchesWfsWorker({
+          request,
+          type,
+          binding: bindingSoi,
+          agreger: true,
+          grille: colonnesMaille(filtres.maille),
+        })
+        : (estRuntimeWorker() ? creerTransportTranchesWfsWorker({ request, type }) : null)))
     : null;
   const couches = {};
   const wfs = {};
@@ -1058,13 +1362,27 @@ export async function simulationRoute(request, env, options = {}) {
         }
       }),
       ...(recipe.wfs || []).map(async (layer) => {
-        const result = await chargerWfsZoneComplet({ layer, bbox, env, options, chargerTranche: transportTrancheWfs });
+        const result = agregerTranchesWfs
+          ? await chargerWfsZoneAgrege({
+            layer,
+            bbox,
+            colonnes: colonnesMaille(filtres.maille),
+            env,
+            options,
+            chargerTranche: transportTrancheWfs,
+          })
+          : await chargerWfsZoneComplet({ layer, bbox, env, options, chargerTranche: transportTrancheWfs });
         if (result.status >= 400 || !result.body || result.body.ok === false) {
           wfs[layer] = { ok: false, features: [], meta: null, blocked: blockedDetails(result.body, `Couche WFS ${layer} indisponible`) };
         } else {
           const body = result.body;
           const features = Array.isArray(body.features) ? body.features : [];
-          wfs[layer] = { ok: true, features, meta: body };
+          wfs[layer] = {
+            ok: true,
+            features,
+            meta: body,
+            ...(agregerTranchesWfs ? { objets: Number(body.objectsRead ?? body.objects ?? features.length) } : {}),
+          };
         }
       }),
       ...(recipe.zones || []).map(async (layer) => {

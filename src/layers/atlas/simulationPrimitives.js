@@ -24,6 +24,12 @@ export function round(value, digits = 1) {
   return Math.round(number * factor) / factor;
 }
 
+/** Nombre de colonnes et de lignes de la maille de simulation selon `filtres.maille`. */
+export function colonnesMaille(maille) {
+  const value = String(maille || '').toLowerCase();
+  return /iris|quartier/.test(value) ? 8 : /commune/.test(value) ? 6 : 5;
+}
+
 export function clamp01(value) {
   const number = Number(value);
   if (!Number.isFinite(number)) return 0;
@@ -325,20 +331,24 @@ export function primitiveMaille(featuresParCouche, bbox, { colonnes = 6, lignes 
   const layers = Object.keys(extracteurs || {});
   for (const layer of layers) {
     const list = Array.isArray(featuresParCouche?.[layer]) ? featuresParCouche[layer] : [];
-    total[layer] = list.length;
+    total[layer] = 0;
     horsBbox[layer] = 0;
     const extract = extracteurs[layer];
     for (const feature of list) {
+      const agregat = feature && typeof feature === 'object' ? feature.__agregat : null;
+      const compteBrut = Number(agregat?.compte);
+      const compte = Number.isFinite(compteBrut) && compteBrut > 0 ? compteBrut : 1;
+      total[layer] += compte;
       const point = pointDeFeature(feature);
-      if (!point) { horsBbox[layer] += 1; continue; }
+      if (!point) { horsBbox[layer] += compte; continue; }
       if (point.lon < west || point.lon > east || point.lat < south || point.lat > north) {
-        horsBbox[layer] += 1;
+        horsBbox[layer] += compte;
         continue;
       }
       const col = Math.min(cols - 1, Math.max(0, Math.floor((point.lon - west) / dx)));
       const row = Math.min(rowsN - 1, Math.max(0, Math.floor((point.lat - south) / dy)));
       const cell = cells[row * cols + col];
-      cell.couches[layer] = (cell.couches[layer] || 0) + 1;
+      cell.couches[layer] = (cell.couches[layer] || 0) + compte;
       const extracted = typeof extract === 'function' ? extract(feature) : null;
       if (!extracted) continue;
       for (const [key, value] of Object.entries(extracted.metriques || {})) {
@@ -358,7 +368,13 @@ export function primitiveMaille(featuresParCouche, bbox, { colonnes = 6, lignes 
         cell._moyennes[key].sum += number;
         cell._moyennes[key].n += 1;
       }
-      if (cell.exemples.length < 3) {
+      const exemplesAgregat = Array.isArray(agregat?.exemples) ? agregat.exemples : null;
+      if (exemplesAgregat) {
+        for (const exemple of exemplesAgregat) {
+          if (cell.exemples.length >= 3) break;
+          cell.exemples.push(String(exemple));
+        }
+      } else if (cell.exemples.length < 3) {
         cell.exemples.push(String(feature?.title || feature?.properties?.nom || feature?.properties?.nom_complet || feature?.id || 'objet'));
       }
     }

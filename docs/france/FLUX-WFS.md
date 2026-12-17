@@ -406,3 +406,45 @@ chaque tranche reste sous le quota et la carte dessine 100 % des routes.
   `tests/atlas-etape32-wfs-curseur.test.mjs` : 3/3 ; `tests/atlas-etape30-france-restes.test.mjs`
   + `tests/atlas-simulations.test.mjs` : 9/9 → **18/18** sur le lot ciblé.
 
+## Étape 37 — binding de service vers soi et tranches agrégées
+
+### Cause du blocage en production
+
+Le sous-appel HTTP du Worker à son propre hostname public (`*.freebuff.site`)
+est refusé par Cloudflare Workers for Platforms (même zone, erreur 1042 /
+boucle locale, réponse non JSON immédiate, `latencyMs: 0`) : aucune invocation
+séparée n'était créée. En production avant correctif : `ATL-02352` → HTTP 503,
+`statut: bloque`, 3 blocages (`zone-flux:entreprises`, `zone-flux:ban` avec
+`Too many subrequests by single Worker invocation`, `wfs-zone:roads` sans
+requête) ; la tranche publique isolée `wfsOnly=1` répondait 200 (30 000 objets,
+6 pages, 24 773 017 octets, 19,6 s), et `simulation-qualite` restait 980/20/0.
+
+### Correctif
+
+- **Invocation par binding de service** : le handler `fetch` transmet `ctx` à
+  `simulationRoute` (`options.workerContext`). `resoudreBindingSoi` utilise
+  `ctx.exports.default` (loopback automatique du runtime, compatibilité
+  `2026-12-14` ≥ 2025-11-17), avec repli `env.WORKER_SELF_REFERENCE`. Chaque
+  tranche est appelée par `binding.fetch(request)` : invocation Worker distincte,
+  quota de 50 sous-requêtes propre, 1 sous-requête comptée chez le parent.
+- **Agrégat par tranche** : `wfsOnly=1&wfsAggregate=1&wfsGrille=<n>` renvoie
+  `agregat:true`, `cellules` (même règle que `primitiveMaille`), `horsBbox`, les
+  compteurs (`objects`, `objectsRead`, `matched`, `pages`, `bytes`, `latencyMs`,
+  `startIndex`, `nextStartIndex`, `done`) et **sans `features` brutes**. Le
+  parent fusionne les cellules et transmet au moteur des features compactes
+  `__agregat` ; aucun état serveur, aucun plafond, et le parent ne garde jamais
+  les 145 923 à 180 005 géométries (limite mémoire Worker 128 Mo).
+- **Compatibilité** : `wfsOnly=1` sans `wfsAggregate` est inchangé ; le chemin
+  Node direct reste complet et inchangé ; `primitiveMaille` gère `__agregat`
+  (compte, exemples) et `sourcesResume` lit `entry.objets` pour les couches WFS.
+
+### Preuve locale
+
+- `tests/atlas-etape37-simulation-binding-soi.test.mjs` : 3/3 (binding et
+  paramètres, équivalence agrégat/direct sur cellules, métriques, exemples,
+  totaux et hors-bbox, mode agrégé compact).
+- Intégration Node bbox `-0.55,43.85,-0.45,43.93` : chemin binding HTTP 200,
+  score 25, `wfs:roads:7260/7260`, cellules et sources identiques au direct.
+- Re-mesure production (`ATL-02352`, `ATL-08682`, `simulation-qualite`,
+  `ATL-01476`) : à faire après publication, non publiée par cette session.
+

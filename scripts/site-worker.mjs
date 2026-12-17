@@ -860,7 +860,7 @@ async function relaisRoutes(request, url) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (['/api/atlas/plans','/api/atlas/shards','/api/atlas/market','/api/atlas/collab'].includes(url.pathname)) {
       const computed = await atlasComputeRoute(request, env);
@@ -873,7 +873,7 @@ export default {
       return env.ATLAS_SERVICE.fetch(new Request(request,{headers,redirect:'manual'}));
     }
     if (url.pathname === CASE_CATALOGUE_ROUTE) return caseCatalogueRoute(request, env);
-    if (url.pathname === SIMULATION_ROUTE) return simulationRoute(request, env);
+    if (url.pathname === SIMULATION_ROUTE) return simulationRoute(request, env, { workerContext: ctx });
     if (url.pathname === QUALITE_ROUTE) return simulationQualiteRoute(request, env);
     if (url.pathname === '/api/atlas/zones') return zonesRoute(request, env);
     if (url.pathname === ROUTE_TAXIS) {

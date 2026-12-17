@@ -116,7 +116,7 @@ export async function relayStarnet(request, env) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname === CATALOGUE_ASSET_ROUTE) {
       if (request.method !== 'GET' && request.method !== 'HEAD')
@@ -124,7 +124,7 @@ export default {
       return catalogueAsset(request, env, url);
     }
     if (!isStarnetPublicRoute(url.pathname))
-      return baseWorker.fetch(request, env);
+      return baseWorker.fetch(request, env, ctx);
     return relayStarnet(request, env);
   },
 };

@@ -17,6 +17,7 @@ import {
 } from './choropleth.js';
 import {
   RENDER_MODES,
+  colonnesMaille,
   primitiveClassement,
   primitiveIsochrone,
   primitiveMaille,
@@ -581,8 +582,8 @@ function sourcesResume(couches, wfs, zones) {
       couche: `wfs:${layer}`,
       type: 'wfs-zone',
       ok: entry?.ok !== false,
-      objets: Number(entry?.features?.length ?? entry?.objets ?? 0),
-      objetsLus: Number(entry?.meta?.objectsRead ?? entry?.features?.length ?? 0),
+      objets: Number(entry?.objets ?? entry?.features?.length ?? 0),
+      objetsLus: Number(entry?.meta?.objectsRead ?? entry?.objets ?? entry?.features?.length ?? 0),
       pages: Number(entry?.meta?.pages ?? 0),
       bytes: Number(entry?.meta?.bytes ?? 0),
       fallback: Boolean(entry?.meta?.fallback),
@@ -958,8 +959,7 @@ export async function runSimulationEngine(input = {}) {
   for (const layer of recipe.wfs || []) featuresParCouche[layer] = Array.isArray(wfs[layer]?.features) ? wfs[layer].features : [];
   for (const layer of recipe.zones || []) featuresParCouche[layer] = featuresDeZones(layer, zones[layer]);
 
-  const maille = String(filtres.maille || '').toLowerCase();
-  const colonnes = /iris|quartier/.test(maille) ? 8 : /commune/.test(maille) ? 6 : 5;
+  const colonnes = colonnesMaille(filtres.maille);
   const grid = primitiveMaille(featuresParCouche, bbox, {
     colonnes,
     lignes: colonnes,

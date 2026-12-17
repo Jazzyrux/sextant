@@ -1077,9 +1077,41 @@ Aucune source officielle ouverte ne donne de ventes localisables pour la Moselle
 - Tests ciblés (`etape35`, `etape33`, `etape32`, `etape30`, `simulations`) : **18/18** ; avec `atlas-simulations-engine` : **23/23**.
 - `npm run lint` (0), `npm run lint:atlas` (0, 21 scripts), `npm run check:boundaries` (0), `npm run build` (0, 244 assets / 13 848 sources), `node --test mcp/sextant-3d/*.test.mjs` (46/46), `node mcp/sextant-3d/apprentissages-index.mjs --check` (0).
 
+## Étape 37 — binding de service vers soi et agrégat par tranche
+
+### Constat en production (avant correctif, 17 décembre 2026)
+
+- `/api/atlas/simulation-qualite` : HTTP 200, `x-atlas-qualite-reels: 980`, `x-atlas-qualite-bloques: 20`, snapshot 1, 1,18 s.
+- `/api/atlas/simulation?cas=ATL-01476` : HTTP 200, `statut: resultat`, score 100, 0 blocage, 5,7 s.
+- `/api/atlas/simulation?cas=ATL-02352` (Landes) : HTTP 503, `statut: bloque`, score null, 3 blocages (`zone-flux:entreprises`, `zone-flux:ban`, `wfs-zone:roads`), 6,96 s ; `entreprise`/`ban` montrent `Too many subrequests by single Worker invocation`, et `roads` est bloqué avec `latencyMs: 0` et aucune requête (réponse non JSON du sous-appel à soi-même).
+- Le mode tranche public isolé fonctionne : `/api/atlas/simulation?cas=ATL-02352&wfsOnly=1&wfsLayer=roads&wfsStartIndex=0` → HTTP 200, `statut: tranche`, 30 000 objets, 6 pages, 24 773 017 octets, `nextStartIndex: 30000`, 19,6 s.
+
+### Cause réelle
+
+- Le Worker de production tourne sur Cloudflare Workers for Platforms (site `*.freebuff.site`) : un `fetch` d'un Worker vers son propre hostname public de la même zone est refusé (erreur 1042 / boucle locale), avec une réponse non JSON immédiate. Le transport par sous-appel HTTP introduit à l'étape 35 ne créait donc aucune invocation séparée en production.
+- Même quand les tranches fonctionnent, un parent qui conserve 145 923 à 180 005 géométries WFS (124 à 139 Mo de JSON brut) dépasse la mémoire Worker de 128 Mo.
+
+### Correctif
+
+- **Binding de service vers soi** : `scripts/site-worker-starnet.mjs` et `scripts/site-worker.mjs` transmettent le `ctx` du handler `fetch` à la route simulation. `scripts/atlas-simulation.mjs` résout `options.workerContext.exports.default` (loopback `ctx.exports` fourni automatiquement par le runtime pour une compatibilité ≥ 2025-11-17 ; `site-deploy.json` est en `2026-12-14`), avec repli sur `env.WORKER_SELF_REFERENCE` s'il est injecté. Chaque appel `binding.fetch(request)` crée une **invocation Worker distincte** avec son propre quota de 50 sous-requêtes ; un sous-appel compte pour 1 sous-requête chez le parent (plafond de 32 invocations par requête, ici 5 à 7 tranches + parent).
+- **Tranches agrégées par maille** : en mode binding, le parent demande chaque tranche avec `wfsOnly=1&wfsAggregate=1&wfsGrille=<n>` (n = `colonnesMaille(filtres.maille)`, partagé avec le moteur). La tranche agrège ses features en cellules compactes (`compte`, métriques, exemples, `horsBbox`) avec `agregerFeaturesWfs`, même règle que `primitiveMaille` ; le parent fusionne les cellules et reconstruit des features compactes (`__agregat`) que le moteur partagé traite sans connaître le détail brut. Aucun état serveur, aucun plafond d'objets/pages/octets, aucune géométrie brute renvoyée au parent.
+- **Moteur** : `primitiveMaille` accepte `__agregat` (compte et exemples) pour garder des totaux et exemples identiques ; `sourcesResume` des couches WFS lit `entry.objets` (total réel) avant la longueur du tableau compact ; `colonnesMaille` centralise la dimension de la maille.
+- **Node et compatibilité** : sans binding, le chemin Node reste direct et inchangé ; `wfsOnly=1` sans `wfsAggregate` garde la réponse brute de l'étape 35 ; le repli `fetch` public ne sert plus qu'aux runtimes Worker sans binding (et nomme désormais la réponse HTTP non JSON).
+
+### Tests et preuve locale
+
+- `tests/atlas-etape37-simulation-binding-soi.test.mjs` : 3 tests (binding `ctx.exports.default` prioritaire + repli `WORKER_SELF_REFERENCE` + paramètres de tranche ; agrégat 3 tranches égal au chemin direct sur mailles, métriques, exemples, totaux et hors-bbox ; mode `wfsAggregate` compact sans `features` brutes).
+- Intégration locale bbox `-0.55,43.85,-0.45,43.93`, `charge_voirie` : chemin direct HTTP 200 score 25, `entreprises:5/18`, `ban:17850/17850`, `wfs:roads:7260/7260` ; chemin binding HTTP 200 score 25, mêmes cellules, mêmes sources, 1 appel de tranche.
+- Lot ciblé (`etape37`, `etape35`, `etape33`, `atlas-simulations-engine`, `atlas-simulations`) : 20/20.
+- `npm run lint` (0), `npm run lint:atlas` (0, 21 scripts), `npm run check:boundaries` (0), `npm run build` (0, 244 assets / 13 848 sources), `node --test mcp/sextant-3d/*.test.mjs` (46/46), `node mcp/sextant-3d/apprentissages-index.mjs --check` (0).
+
+### Ce qui reste
+
+- **Re-mesure production après publication** : le correctif n'est pas publié par cette session ; après publication par l'autre chat, appeler `ATL-02352`, `ATL-08682`, `simulation-qualite` et `ATL-01476` pour confirmer le binding `ctx.exports` en ligne, le quota parent (≈ 44 sous-requêtes pour Oise), la mémoire, la durée totale et les scores.
+
 ## Ce qui reste pour les étapes suivantes
 
-- **Worker — validation en ligne** : le code fait une invocation par tranche en runtime Worker, mais aucun déploiement n'a été fait ici ; il reste à publier le commit et à mesurer en production le comportement du sous-appel à soi-même (`/api/atlas/simulation?...&wfsOnly=1`), le quota de sous-requêtes du parent, la mémoire et le CPU sur Landes/Oise.
+- **Worker — validation en ligne** : le chemin binding de service + tranches agrégées (étape 37) reste à mesurer en production après publication : `ctx.exports.default` disponible, durée cumulée des 5 à 7 tranches séquentielles, quota parent et mémoire.
 
 - **Territoires étrangers — limites restantes (étape 24)** : après sources officielles dynamiques et bbox élargie, il reste **6 cas `source_bloquee`** sur 182 (5 `zone-flux:permis`, 1 `zone-flux:entreprises`, pays Australie 2, Canada 2, États-Unis 1, Pays-Bas 1) ; `points_insuffisants` est à 0 et les erreurs techniques à 0. Les substituts OSM (105 occurrences) sont des mesures réelles mais **ni actes de vente, ni parcelles légales, ni permis officiels** ; leur couverture dépend d'OSM local. La découverte officielle dépend des API des portails (CKAN/DCAT/ArcGIS/WFS) ; beaucoup ne fournissent pas de comptage spatial dans la bbox. Les sources publiques Overpass/Taginfo/Banque mondiale/Wikidata/data.europa restent soumises à variation de charge (cache, retry, seconde passe rapide, repli multi-endpoints et REST Countries).
 - **Sources amont France (étape 23)** : les blocages France passent de 594 à 88 cas sur 1000. Restent des plafonds techniques chiffrés (entreprises > 200 pages : 13 cas ; permis : 10 cas ; WFS routes : plus de plafond applicatif depuis l'étape 30, simulation par tranches depuis l'étape 33), les indisponibilités amont de geo.api/BAN observées pendant le relevé (27 cas, 429/5xx/504), 2 géocodages de zone et 14 cas DVF 57/67/68/976 non publiés par la source officielle (source nommée, réponses et URL dans le blocage). Les budgets de pages/objets peuvent encore être ajustés selon les limites réelles du Worker.

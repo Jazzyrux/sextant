@@ -3,7 +3,7 @@
 > Fichier tenu à jour par une commande. Ne pas modifier à la main :
 > `node mcp/sextant-3d/apprentissages-index.mjs` le régénère, et `coffre_apprendre` l’appelle après chaque écriture.
 
-Entrées : 109. Types : decision (7), best_practice (24), piege (23), fait_verifie (52), fait_non_verifie (3).
+Entrées : 110. Types : decision (7), best_practice (24), piege (23), fait_verifie (53), fait_non_verifie (3).
 
 ## decision
 
@@ -88,6 +88,7 @@ Entrées : 109. Types : decision (7), best_practice (24), piege (23), fait_verif
 | 2026-12-17 | fait_verifie | Étape 31 — DVF 57/67/68/976 nommé et BOAMP Haute-Marne réparé | freebuff/5220083374105c0ee33de59c | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-17-etape-31-dvf-57-67-68-976-nomme-et-boamp-haute-marne-repare]] |
 | 2026-12-17 | fait_verifie | Étape 33 — la simulation serveur consomme le curseur WFS par tranches | freebuff/5220083374105c0ee33de59c | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-17-etape-33-la-simulation-serveur-consomme-le-curseur-wfs-par-t]] |
 | 2026-12-17 | fait_verifie | Étape 35 — simulation Worker WFS : une tranche par invocation et mode wfsOnly | freebuff/5220083374105c0ee33de59c | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-17-etape-35-simulation-worker-wfs-une-tranche-par-invocation-et]] |
+| 2026-12-17 | fait_verifie | Étape 37 — simulation Worker : binding de service vers soi et agrégat par tranche | freebuff/5220083374105c0ee33de59c | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-17-etape-37-simulation-worker-binding-de-service-vers-soi-et-ag]] |
 | 2026-12-17 | fait_verifie | WFS France entière sur Workers : streamer par pages et refuser chiffré au-delà de 250 objets ou 160 Mio | chat étape 21 WFS France entière | [[INDEX]] | [[apprentissages/2026-12-17-wfs-france-entiere-sur-workers-streamer-par-pages-et-refuser]] |
 | 2026-12-16 | fait_verifie | Actualités 20 points graine 20261217 : 118 articles pertinents sur 20 fiches, zéro hors sujet | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-actualites-20-points-graine-20261217-118-articles-pertinents]] |
 | 2026-12-16 | fait_verifie | ATLAS — ADS-B : cache Worker 45 s, registre serveur de 7 sources, quarantaine 180 s et dernier état connu | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-ads-b-cache-worker-45-s-registre-serveur-de-7-sources-]] |
