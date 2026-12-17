@@ -43,6 +43,11 @@
       "path": "scripts/atlas-service.mjs"
     },
     {
+      "name": "scripts/atlas-compute.mjs",
+      "type": "esm",
+      "path": "scripts/atlas-compute.mjs"
+    },
+    {
       "name": "scripts/atlas-wfs-zone.mjs",
       "type": "esm",
       "path": "scripts/atlas-wfs-zone.mjs"

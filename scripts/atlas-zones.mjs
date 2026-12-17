@@ -10,6 +10,9 @@
  * poids de toutes les cellules de base comprises dans les bornes de la zone.
  */
 
+import { zoneFluxRoute } from './atlas-zone-flux.mjs';
+import { ZONE_FLUX_LAYERS } from '../src/layers/franceIgn/zoneFlux.js';
+
 const META_CACHE = new Map();
 const SHARD_CACHE = new Map();
 const SOURCE_CACHE = new Map();
@@ -38,9 +41,22 @@ const json = (status, body) => new Response(JSON.stringify(body), {
 async function getJson(env, path, cache, max) {
   const cached = cacheGet(cache, path);
   if (cached) return cached;
-  const res = await env.ASSETS.fetch(new Request('https://atlas.local' + path));
-  if (!res.ok) throw Object.assign(new Error(`Asset introuvable : ${path}`), {status: 404});
-  const value = await res.json();
+  let res;
+  try {
+    res = await env.ASSETS.fetch(new Request('https://atlas.local' + path));
+  } catch (error) {
+    throw Object.assign(new Error(`Asset injoignable : ${path} : ${String(error?.message || error).slice(0, 180)}`), {status: 503});
+  }
+  if (!res.ok) throw Object.assign(new Error(`Asset introuvable : ${path}`), {status: res.status === 404 ? 404 : 502});
+  const text = await res.text();
+  let value;
+  try {
+    value = JSON.parse(text);
+  } catch {
+    // En production, le repli SPA peut renvoyer index.html en 200 pour un
+    // asset absent : ce n'est jamais un index de zones valide.
+    throw Object.assign(new Error(`Asset absent ou non JSON : ${path}`), {status: 404});
+  }
   cacheSet(cache, path, value, max);
   return value;
 }
@@ -103,6 +119,103 @@ function round(n, digits = 6) {
   return Math.round(n * f) / f;
 }
 
+/** Repli dynamique pour une couche publiée sans index de zones : agrège ses nbval réels. */
+async function dynamicLayerFallback(env, id, bbox, focus, zoom, method) {
+  let catalog;
+  try {
+    catalog = await getJson(env, '/data/layers/index.json', META_CACHE, MAX_META);
+  } catch { return null; }
+  const entry = (catalog.layers || []).find((item) => item.id === id);
+  if (!entry) return null;
+  if (Number(entry.bytes || 0) > 32 * 1024 * 1024 || Number(entry.parts || 1) > 1) {
+    return json(503, {
+      ok: false, layer: id, fallback: 'layer-dynamic', error: `Couche ${id} sans index de zones et trop volumineuse pour un repli dynamique (${entry.bytes || 0} o, ${entry.parts || 1} partie(s), plafond explicite 33554432 o et 1 partie).`,
+      blocked: { reason: 'layer_too_large_for_dynamic_fallback', bytes: Number(entry.bytes || 0), parts: Number(entry.parts || 1), limitBytes: 32 * 1024 * 1024 },
+    });
+  }
+  let payload;
+  try {
+    payload = await getJson(env, `/data/layers/${id}.json`, META_CACHE, MAX_META);
+  } catch (err) {
+    return json(503, { ok: false, layer: id, fallback: 'layer-dynamic', error: `Couche ${id} absente du dépôt : ${err.message}`, blocked: { reason: 'layer_missing', bytes: Number(entry.bytes || 0) } });
+  }
+  const points = Array.isArray(payload.points) ? payload.points : [];
+  const records = Array.isArray(payload.records) ? payload.records : [];
+  const [w, s, e, n] = bbox || [focus.lon - 0.25, focus.lat - 0.25, focus.lon + 0.25, focus.lat + 0.25];
+  const bounds = [Math.min(w, e), Math.min(s, n), Math.max(w, e), Math.max(s, n)];
+  const inside = [];
+  for (const point of points) {
+    const lat = Number(point?.lat ?? point?.latitude);
+    const lon = Number(point?.lon ?? point?.lng ?? point?.longitude);
+    if (!validCoord(lat, lon)) continue;
+    if (lon < bounds[0] || lon > bounds[2] || lat < bounds[1] || lat > bounds[3]) continue;
+    inside.push({ lat, lon, row: point });
+  }
+  const weightOf = (row) => {
+    const value = Number(row?.nbval ?? row?.count ?? row?.value);
+    return Number.isFinite(value) && value >= 0 ? value : 1;
+  };
+  const recordsTotal = records.length;
+  const recordsNbval = records.reduce((sum, row) => sum + weightOf(row), 0);
+  if (inside.length) {
+    const span = Math.max(bounds[2] - bounds[0], bounds[3] - bounds[1], 1e-6);
+    const target = Math.max(1, Math.min(16, Math.ceil(Math.sqrt(Math.max(1, zoom)) * 2)));
+    const zonePas = span / target;
+    const zones = new Map();
+    let total = 0;
+    for (const item of inside) {
+      const weight = weightOf(item.row);
+      total += weight;
+      const x = Math.floor(item.lon / zonePas);
+      const y = Math.floor(item.lat / zonePas);
+      const key = x + ':' + y;
+      let zone = zones.get(key);
+      if (!zone) {
+        zone = {
+          x, y,
+          w: round(x * zonePas), s: round(y * zonePas),
+          e: round((x + 1) * zonePas), n: round((y + 1) * zonePas),
+          nbval: 0, cells: 0,
+        };
+        zones.set(key, zone);
+      }
+      zone.nbval += weight;
+      zone.cells += 1;
+    }
+    const zoneRows = [...zones.values()].sort((a, b) => a.y - b.y || a.x - b.x);
+    const body = {
+      ok: true, layer: id, zoom, query: focus ? 'focus' : 'bbox', bbox: bbox || null, focus: focus || null,
+      basePas: round(zonePas, 10), zonePas: round(zonePas, 10), level: 0,
+      mode: 'heatmap', fallback: 'layer-dynamic', detail: false,
+      zones: zoneRows, nbvalTotal: total, cellsTotal: inside.length, shards: 1,
+      pointsTotal: points.length, pointsInBounds: inside.length, recordsTotal,
+      method: {
+        nbval: 'agrégation dynamique des nbval réels des points de la couche dans la bbox ; aucune estimation.',
+        zoneSize: `maille dynamique ${round(zonePas, 10)}° pour ${target} zones sur la plus grande dimension de la bbox.`,
+      },
+      note: 'Index de zones absent : agrégation dynamique de la couche publiée.',
+    };
+    if (method === 'HEAD') return new Response(null, { status: 200, headers: { 'Content-Type': 'application/json' } });
+    return json(200, body);
+  }
+  const body = {
+    ok: true, layer: id, zoom, query: focus ? 'focus' : 'bbox', bbox: bbox || null, focus: focus || null,
+    mode: 'records', fallback: 'layer-dynamic', detail: false,
+    zones: [], nbvalTotal: points.length ? 0 : recordsNbval, cellsTotal: 0, shards: 0,
+    pointsTotal: points.length, pointsInBounds: 0, recordsTotal, recordsNbvalTotal: recordsNbval,
+    method: {
+      nbval: points.length
+        ? 'aucun point de cette couche dans la bbox : nbvalTotal = 0.'
+        : 'couche de fiches sans coordonnées : nbvalTotal = somme réelle des nbval des fiches.',
+    },
+    note: points.length
+      ? `Aucun point dans la bbox (${points.length} points au total dans la couche).`
+      : 'Index de zones absent : total réel des fiches de la couche publiée.',
+  };
+  if (method === 'HEAD') return new Response(null, { status: 200, headers: { 'Content-Type': 'application/json' } });
+  return json(200, body);
+}
+
 export async function zonesRoute(request, env) {
   const url = new URL(request.url);
   if (url.pathname !== '/api/atlas/zones') return null;
@@ -121,7 +234,69 @@ export async function zonesRoute(request, env) {
     config = await getJson(env, '/data/atlas-zones/config.json', META_CACHE, MAX_META);
     layer = await getJson(env, `/data/atlas-zones/layers/${id}.json`, META_CACHE, MAX_META);
   } catch (error) {
-    return json(error.status || 404, {ok: false, error: error.status ? error.message : `Couche ${id} sans index de zones`});
+    if (error.status === 404) {
+      const fluxSpec = Object.values(ZONE_FLUX_LAYERS).find((spec) => spec.id === id);
+      if (fluxSpec) {
+        const [w, s, e, n] = focus
+          ? [focus.lon - 0.25, focus.lat - 0.25, focus.lon + 0.25, focus.lat + 0.25]
+          : bbox;
+        const fluxUrl = new URL('https://atlas.local/api/atlas/zone-flux');
+        fluxUrl.searchParams.set('layer', fluxSpec.key);
+        fluxUrl.searchParams.set('bbox', [w, s, e, n].map((v) => round(v)).join(','));
+        fluxUrl.searchParams.set('zoom', String(zoom));
+        const upstream = await zoneFluxRoute(new Request(fluxUrl, {method: 'GET'}), env);
+        const payload = await upstream.json().catch(() => null);
+        if (!upstream.ok || payload?.ok === false) {
+          return json(upstream.status || 502, {
+            ok: false,
+            layer: id,
+            mode: 'zone-flux',
+            fallback: 'zone-flux',
+            error: payload?.error || payload?.reason || `Flux par zone indisponible pour ${id}`,
+            blocked: payload?.blocked || null,
+            flux: payload,
+          });
+        }
+        const objectCount = Number(payload?.objects ?? payload?.objectsRead ?? 0);
+        const fluxBody = {
+          ...payload,
+          ok: true,
+          layer: id,
+          layerId: id,
+          layerKey: fluxSpec.key,
+          label: fluxSpec.label,
+          unit: fluxSpec.unit || payload?.unit || 'objets',
+          zoom,
+          query: focus ? 'focus' : 'bbox',
+          bbox: [w, s, e, n].map((v) => round(v)),
+          focus: focus || null,
+          mode: 'zone-flux',
+          fallback: 'zone-flux',
+          zoneIndex: false,
+          zones: [],
+          zoneCount: 0,
+          nbvalTotal: Number.isFinite(objectCount) ? objectCount : 0,
+          cellsTotal: 0,
+          shards: Number(payload?.pages ?? 0),
+          method: {
+            nbval: 'pas d’index de zones pour cette couche : nbvalTotal reprend le nombre réel d’objets renvoyé par le flux par zone, sans estimation de grille.',
+            flux: 'délégation à /api/atlas/zone-flux avec la même bbox et le même zoom.',
+          },
+          note: 'Index de zones absent : réponse réelle cohérente avec le flux par zone.',
+        };
+        if (request.method === 'HEAD') return new Response(null, {status: 200, headers: {'Content-Type': 'application/json'}});
+        return json(200, fluxBody);
+      }
+    }
+    if (error.status === 404) {
+      const fallback = await dynamicLayerFallback(env, id, bbox, focus, zoom, request.method);
+      if (fallback) return fallback;
+    }
+    return json(error.status || 404, {
+      ok: false,
+      layer: id,
+      error: error.status === 404 ? `Couche ${id} sans index de zones ni flux par zone` : error.message,
+    });
   }
 
   const basePas = Number(layer.basePas);

@@ -10,7 +10,7 @@ import {pathToFileURL} from 'node:url';
 
 test('A second owner device sees only a verified receipt; a supplier never sees it and a changed artifact invalidates it',async t=>{
   const dir=mkdtempSync(join(tmpdir(),'atlas-receipts-'));
-  const files=['scripts/atlas-http.mjs','scripts/atlas-store.mjs','scripts/atlas-market.mjs','scripts/atlas-collab.mjs','scripts/site-worker.mjs','services/starnet/api/services/mandates.mjs','scripts/atlas-zones.mjs','scripts/atlas-taxis.mjs','scripts/atlas-wfs-zone.mjs','scripts/atlas-zone-flux.mjs','src/layers/franceIgn/wfsFlux.js','src/layers/franceIgn/zoneFlux.js','src/layers/franceIgn/zoneDiscovery.js','src/layers/franceIgn/zoneBusiness.js'];
+  const files=['scripts/atlas-http.mjs','scripts/atlas-store.mjs','scripts/atlas-compute.mjs','scripts/atlas-market.mjs','scripts/atlas-collab.mjs','services/starnet/api/services/mandates.mjs','scripts/site-worker.mjs','scripts/atlas-case-catalogue.mjs','scripts/atlas-ai-catalog.mjs','scripts/atlas-service.mjs','scripts/atlas-zones.mjs','scripts/atlas-taxis.mjs','scripts/atlas-wfs-zone.mjs','scripts/atlas-zone-flux.mjs','src/layers/atlas/caseCatalogue.js','src/layers/franceIgn/wfsFlux.js','src/layers/franceIgn/zoneFlux.js','src/layers/franceIgn/zoneDiscovery.js','src/layers/franceIgn/zoneBusiness.js'];
   const env={...process.env};
   t.after(()=>{
     for(const key of ['ATLAS_DB_FILE','ATLAS_IDENTITIES','ATLAS_STARNET_EXECUTION']){

@@ -5,38 +5,9 @@
 import {readFile,realpath,stat} from 'node:fs/promises';
 import {resolve,dirname} from 'node:path';
 import {createHash} from 'node:crypto';
-import {setImmediate as yieldTurn} from 'node:timers/promises';
+import {check, validateShardRequest, countPointsRange} from './atlas-compute.mjs';
 
-function check(ok,message,status=422){
-  if(!ok)throw Object.assign(new Error(message),{status});
-}
-function fields(o,allowed){
-  return o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).every(k=>allowed.includes(k));
-}
-function validate(body,actor){
-  check(actor?.id&&['owner','reviewer'].includes(actor.role),'Identité de calcul requise',403);
-  check(fields(body,['id','origin','limits','readAt','part','slices','fingerprint']),'Paramètres de calcul invalides');
-  const {id,origin,limits,readAt}=body;
-  check(typeof id==='string'&&/^[A-Za-z0-9_-][A-Za-z0-9._-]{0,159}$/.test(id),'Identifiant de relevé invalide');
-  check(fields(origin,['lat','lon'])&&Number.isFinite(origin.lat)&&Number.isFinite(origin.lon)&&Math.abs(origin.lat)<=90&&Math.abs(origin.lon)<=180,'Coordonnées invalides');
-  check(Array.isArray(limits)&&limits.length===3&&limits.every((v,i)=>Number.isFinite(v)&&v>=0.001&&v<=20016&&(!i||v>limits[i-1])),'Rayons invalides');
-  check(Number.isSafeInteger(readAt)&&readAt>0,'Horodatage de relevé requis');
-  if(body.part===undefined)check(body.fingerprint===undefined&&body.slices===undefined,'Partition non demandée');
-}
 const digest=data=>createHash('sha256').update(data).digest('hex');
-const valid=(v,max)=>(typeof v==='number'||(typeof v==='string'&&v.trim()))&&Math.abs(v)<=max;
-async function count(points,start,end,{origin,limits}){
-  const counts=[0,0,0,0,0],rad=Math.PI/180,cos=Math.cos(origin.lat*rad);
-  for(let i=start;i<end;i++){
-    if(i>start&&i%16384===0)await yieldTurn();
-    const p=points[i];
-    if(!valid(p?.lat,90)||!valid(p?.lon,180)){counts[4]++;continue}
-    const h=Math.sin((p.lat-origin.lat)*rad/2)**2+cos*Math.cos(p.lat*rad)*Math.sin((p.lon-origin.lon)*rad/2)**2;
-    const km=12742*Math.asin(Math.sqrt(Math.min(1,h)));
-    counts[km<=limits[0]?0:km<=limits[1]?1:km<=limits[2]?2:3]++;
-  }
-  return counts;
-}
 function configured(raw){
   try{
     const unique=new Map();
@@ -79,7 +50,7 @@ async function ask(peer,body,expected,timeout){
 export function createShardRunner({directory=resolve('public/data/layers'),peers,timeout=4500}={}){
   let active=0;
   return async function run(body,actor){
-    validate(body,actor);
+    validateShardRequest(body,actor);
     const {id,origin,limits,readAt,part}=body;
     const start=performance.now();
     check(active<5,'Serveur de calcul occupé',409);
@@ -120,7 +91,7 @@ export function createShardRunner({directory=resolve('public/data/layers'),peers
         const fingerprint=digest(JSON.stringify([hash,id,readAt,origin.lat,origin.lon,limits,i,slices]));
         if(part!==undefined){
           check(fingerprint===body.fingerprint,'Empreinte différente',409);
-          return {mode:'part',id,readAt,fingerprint,part:i,slices,total:end-begin,counts:await count(points,begin,end,body)};
+          return {mode:'part',id,readAt,fingerprint,part:i,slices,total:end-begin,counts:countPointsRange(points,begin,end,body)};
         }
         let result;
         if(peer){
@@ -129,7 +100,7 @@ export function createShardRunner({directory=resolve('public/data/layers'),peers
             remoteParts++;workers.add(peer.origin);
           }catch{fallbackParts++}
         }
-        if(!result)result=await count(points,begin,end,body);
+        if(!result)result=countPointsRange(points,begin,end,body);
         for(let k=0;k<5;k++)counts[k]+=result[k];
         total+=end-begin;
       }

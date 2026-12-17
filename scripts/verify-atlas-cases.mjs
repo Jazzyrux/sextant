@@ -341,10 +341,126 @@ function territoryInfoFor(item, sourceMeta, itemSources) {
 }
 
 /** Point d'entrée CLI : lit les fichiers, vérifie et imprime le rapport. */
+export const BRANCHED_SOURCE_LAYERS = [
+  'dpe-ademe', 'hubeau-nappes', 'bruit-paris', 'air-qualite', 'dechets-dechetteries',
+  'reseaux-energie-iris', 'marches-publics-boamp', 'subventions-associations', 'securite-ssmsi',
+  'prix-indices-insee', 'ecoles-education', 'gtfs-local', 'cadastre-local-pluto',
+  'foncier-local-nyc', 'urbanisme-local-uk', 'sante-locale-nhs',
+];
+
+function seededOrder(count, seedText) {
+  let state = 2166136261;
+  for (let i = 0; i < seedText.length; i += 1) {
+    state ^= seedText.charCodeAt(i);
+    state = Math.imul(state, 16777619);
+  }
+  const indices = Array.from({ length: count }, (_, i) => i);
+  for (let i = count - 1; i > 0; i -= 1) {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    const j = state % (i + 1);
+    [indices[i], indices[j]] = [indices[j], indices[i]];
+  }
+  return indices;
+}
+
+/** Vérifie les 16 sources branchées, l'échantillon aléatoire de 100 nbval et la source non branchable. */
+export async function verifyBranchedSources(root = ROOT) {
+  const errors = [];
+  const index = JSON.parse(await readFile(path.join(root, CASE_CATALOGUE_DIR_REL, 'index.json'), 'utf8'));
+  const layersIndex = JSON.parse(await readFile(path.join(root, 'public/data/layers/index.json'), 'utf8'));
+  const branchReport = JSON.parse(await readFile(path.join(root, 'public/data/atlas-sources-branch.json'), 'utf8'));
+  const sources = Array.isArray(index.sources) ? index.sources : [];
+  const present = sources.filter((source) => source.statut === 'présente');
+  const nonBranchable = sources.filter((source) => source.statut === 'non branchable');
+  const aBrancher = sources.filter((source) => source.statut === 'à brancher');
+  if (sources.length !== 52) addError(errors, `Sources catalogue : ${sources.length} au lieu de 52`);
+  if (present.length !== 51) addError(errors, `Sources présentes : ${present.length} au lieu de 51`);
+  if (nonBranchable.length !== 1) addError(errors, `Sources non branchables : ${nonBranchable.length} au lieu de 1`);
+  if (aBrancher.length) addError(errors, `${aBrancher.length} source(s) restent « à brancher »`);
+  for (const source of nonBranchable) {
+    if (!source.raison || !/\d/.test(source.raison)) addError(errors, `Source non branchable ${source.nom} sans raison chiffrée`);
+    if (source.layerId) addError(errors, `Source non branchable ${source.nom} avec layerId`);
+  }
+  const reportByLayer = new Map((branchReport.sources || []).filter((entry) => entry.layerId).map((entry) => [entry.layerId, entry]));
+  const samples = [];
+  let sampledValues = 0;
+  for (const layerId of BRANCHED_SOURCE_LAYERS) {
+    const source = sources.find((entry) => entry.layerId === layerId);
+    if (!source) { addError(errors, `Source branchée sans entrée catalogue : ${layerId}`); continue; }
+    if (source.statut !== 'présente') addError(errors, `Source ${source.nom} statut ${source.statut} au lieu de présente`);
+    const entry = (layersIndex.layers || []).find((item) => item.id === layerId);
+    if (!entry) { addError(errors, `Couche absente de index.json : ${layerId}`); continue; }
+    let layer;
+    try {
+      layer = JSON.parse(await readFile(path.join(root, 'public/data/layers', `${layerId}.json`), 'utf8'));
+    } catch (error) {
+      addError(errors, `Couche ${layerId} illisible : ${error.message}`);
+      continue;
+    }
+    const points = Array.isArray(layer.points) ? layer.points : [];
+    const records = Array.isArray(layer.records) ? layer.records : [];
+    const rows = [...points, ...records];
+    if (layer.id !== layerId) addError(errors, `Couche ${layerId} : id interne ${layer.id}`);
+    if (layer.ok !== true) addError(errors, `Couche ${layerId} : ok différent de true`);
+    if (!Number.isFinite(layer.readAt)) addError(errors, `Couche ${layerId} : readAt invalide`);
+    if (!layer.sourceUrl || !layer.license || !layer.unit) addError(errors, `Couche ${layerId} : sourceUrl/license/unit manquant`);
+    const declared = Number(layer.count);
+    if (rows.length !== declared || Number(entry.count) !== declared || Number(entry.points) !== points.length || Number(entry.records) !== records.length) {
+      addError(errors, `Couche ${layerId} : compteurs incohérents (${rows.length}/${declared}, index ${entry.count}/${entry.points}/${entry.records})`);
+    }
+    if (rows.length < 100) addError(errors, `Couche ${layerId} : seulement ${rows.length} valeurs (< 100)`);
+    const invalid = rows.findIndex((row) => typeof row?.nbval !== 'number' || !Number.isFinite(row.nbval));
+    if (invalid >= 0) addError(errors, `Couche ${layerId} : nbval non numérique à l'index ${invalid}`);
+    const order = seededOrder(rows.length, layerId);
+    const sample = order.slice(0, 100).map((rowIndex) => ({ rowIndex, nbval: rows[rowIndex]?.nbval }));
+    if (sample.length !== 100) addError(errors, `Couche ${layerId} : échantillon ${sample.length} au lieu de 100`);
+    const badSample = sample.find((item) => typeof item.nbval !== 'number' || !Number.isFinite(item.nbval));
+    if (badSample) addError(errors, `Couche ${layerId} : nbval non numérique dans l'échantillon (index ${badSample.rowIndex})`);
+    sampledValues += sample.length;
+    const sampleValues = sample.map((item) => item.nbval).filter((value) => Number.isFinite(value));
+    samples.push({
+      layerId, rows: rows.length, sample: sample.length,
+      min: sampleValues.length ? Math.min(...sampleValues) : null,
+      max: sampleValues.length ? Math.max(...sampleValues) : null,
+      distinct: new Set(sampleValues).size,
+    });
+    const reportEntry = reportByLayer.get(layerId);
+    if (!reportEntry || reportEntry.status !== 'branché') addError(errors, `Rapport de branchement sans succès pour ${layerId}`);
+  }
+  for (const source of sources) {
+    if (source.statut === 'présente' && source.layerId && !(layersIndex.layers || []).some((item) => item.id === source.layerId)) {
+      addError(errors, `Source ${source.nom} : couche ${source.layerId} absente de index.json`);
+    }
+  }
+  const failedReads = (branchReport.sources || []).filter((entry) => entry.status === 'bloqué');
+  if (failedReads.length) addError(errors, `${failedReads.length} source(s) bloquée(s) lors du branchement`);
+  if (Number(branchReport.branched) !== BRANCHED_SOURCE_LAYERS.length) addError(errors, `Rapport branches=${branchReport.branched} au lieu de ${BRANCHED_SOURCE_LAYERS.length}`);
+  if (Number(branchReport.blocked) !== 1) addError(errors, `Rapport blocked=${branchReport.blocked} au lieu de 1`);
+  return {
+    ok: errors.length === 0,
+    errors,
+    sourceTotal: sources.length,
+    presentes: present.length,
+    nonBranchables: nonBranchable.length,
+    aBrancher: aBrancher.length,
+    newlyBranched: BRANCHED_SOURCE_LAYERS.length,
+    layersPublished: samples.length,
+    sampledValues,
+    nonBranchableList: nonBranchable.map((source) => ({ nom: source.nom, raison: source.raison })),
+    samples,
+  };
+}
+
+/** Point d'entrée CLI : lit les fichiers, vérifie et imprime le rapport. */
 export async function verifyAtlasCases({ root = ROOT } = {}) {
   const { index, cases, shards } = await loadCatalogueFiles(root);
   const report = verifyCatalogue(cases, index);
-  return { ...report, shards: shards.length, shardsDeclared: index.shards?.length || 0 };
+  const branches = await verifyBranchedSources(root);
+  if (!branches.ok) {
+    for (const error of branches.errors) addError(report.errors, error);
+    report.ok = false;
+  }
+  return { ...report, shards: shards.length, shardsDeclared: index.shards?.length || 0, branches };
 }
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);

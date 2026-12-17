@@ -7,6 +7,7 @@ import { ZONE_FLUX_LAYERS } from '../src/layers/franceIgn/zoneFlux.js';
 import { FLUX_LAYERS } from '../src/layers/franceIgn/wfsFlux.js';
 import { BUILTIN_SKILLS } from './atlas-ai-catalog.mjs';
 import { createAtlasService } from './atlas-service.mjs';
+import { atlasComputeRoute } from './atlas-compute.mjs';
 
 /**
  * Le Worker du site publié.
@@ -853,7 +854,11 @@ async function relaisRoutes(request, url) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (['/api/atlas/plans','/api/atlas/shards','/api/atlas/market','/api/atlas/collab','/api/atlas/missions','/api/atlas/studies','/api/starnet/mandate'].includes(url.pathname)) {
+    if (['/api/atlas/plans','/api/atlas/shards','/api/atlas/market','/api/atlas/collab'].includes(url.pathname)) {
+      const computed = await atlasComputeRoute(request, env);
+      if (computed) return computed;
+    }
+    if (['/api/atlas/missions','/api/atlas/studies','/api/starnet/mandate'].includes(url.pathname)) {
       if (!env.ATLAS_SERVICE?.fetch) return json(503,{error:'Service ATLAS non relié. Brouillon local conservé.'});
       const headers = new Headers();
       for(const key of ['authorization','content-type']) if(request.headers.has(key))headers.set(key,request.headers.get(key));
@@ -1569,7 +1574,7 @@ function aiToolCatalog() {
     { id: 'atlas_list_layers', label: 'Lister les couches', description: 'Liste les identifiants réels des couches ATLAS.', route: null, params: [] },
     { id: 'atlas_route', label: 'Route ATLAS en lecture', description: 'Interroge une route ATLAS réelle en lecture : inventaire, zones, catalogue des cas d’usage, WFS, actualités, air, routes, taxis, GTFS, FIRMS, StarNet.', route: AI_ROUTE_WHITELIST, params: ['path', 'params'] },
     { id: 'atlas_cases', label: 'Catalogue des cas d’usage', description: 'Cherche et filtre les 10 000 cas d’usage B2B réels : q, famille, secteur, type, source, page, limit.', route: CASE_CATALOGUE_ROUTE, params: ['q', 'famille', 'secteur', 'type', 'source', 'page', 'limit'] },
-    { id: 'atlas_compute', label: 'Calcul ATLAS', description: 'Appelle un calcul ATLAS réel : plans, shards, marché ou collaboration (service ATLAS requis).', route: ['/api/atlas/plans', '/api/atlas/shards', '/api/atlas/market', '/api/atlas/collab'], params: ['path', 'body'] },
+    { id: 'atlas_compute', label: 'Calcul ATLAS', description: 'Appelle un calcul ATLAS réel : plans, shards, marché ou collaboration (Worker/R2 et couches du dépôt).', route: ['/api/atlas/plans', '/api/atlas/shards', '/api/atlas/market', '/api/atlas/collab'], params: ['path', 'body'] },
     { id: 'atlas_mcp', label: 'Serveur MCP', description: 'Liste les outils ou appelle un outil d’un serveur MCP public réel (data.gouv, NWS, Open-Meteo, Eurostat, Banque mondiale, OSM).', route: null, params: ['server', 'tool', 'arguments'] },
     { id: 'atlas_skill', label: 'Exécuter un skill', description: 'Exécute un skill intégré ATLAS ou rend la procédure d’un skill du dépôt.', route: null, params: ['id', 'args'] },
   ];
@@ -1916,11 +1921,24 @@ async function aiAtlasCompute(path, body, env) {
   const cleanPath = String(path || '').trim().replace(/\/+$/, '');
   if (!['/api/atlas/plans', '/api/atlas/shards', '/api/atlas/market', '/api/atlas/collab'].includes(cleanPath))
     return { ok: false, status: 400, error: `Calcul non autorisé : ${cleanPath}` };
-  const service = env?.ATLAS_SERVICE?.fetch ? env.ATLAS_SERVICE : null;
-  if (!service?.fetch) return { ok: false, status: 503, code: 'ATLAS_SERVICE_UNAVAILABLE', error: 'Service ATLAS de calcul non relié dans ce déploiement.', route: cleanPath };
-  const response = await service.fetch(new Request(`https://atlas.internal${cleanPath}`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body && typeof body === 'object' ? body : {}),
-  }));
+  let response;
+  if (env?.ATLAS_SERVICE?.fetch) {
+    response = await env.ATLAS_SERVICE.fetch(new Request(`https://atlas.internal${cleanPath}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body && typeof body === 'object' ? body : {}),
+    }));
+    if (response.status === 503) {
+      const computed = await atlasComputeRoute(new Request(`https://atlas.internal${cleanPath}`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body && typeof body === 'object' ? body : {}),
+      }), env);
+      if (computed) response = computed;
+    }
+  } else {
+    const computed = await atlasComputeRoute(new Request(`https://atlas.internal${cleanPath}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body && typeof body === 'object' ? body : {}),
+    }), env);
+    if (!computed) return { ok: false, status: 404, error: `Route de calcul absente : ${cleanPath}` };
+    response = computed;
+  }
   const payload = await response.json().catch(() => null);
   const ok = response.status < 400 && payload?.ok !== false && !payload?.error;
   return { ok, status: response.status, route: cleanPath, data: aiTrimPayload(payload), ...(ok ? {} : { error: String(payload?.error || `HTTP ${response.status}`).slice(0, 400) }) };

@@ -296,6 +296,8 @@ export function buildCatalogueIndex(cases) {
       libelle: source.libelle,
       statut: source.statut,
       portee: source.portee,
+      layerId: source.layerId || null,
+      raison: source.raison || null,
       count: sourceCounts.get(source.nom) || 0,
     })),
     territoires: {

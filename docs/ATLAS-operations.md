@@ -1,17 +1,36 @@
 # ATLAS · vérification avant mise en service
 
-La page racine charge les scripts de public/atlas. Le mode statique garde la
-carte et les brouillons locaux. Le serveur Vite du conteneur installe les routes
+La page racine charge les scripts de public/atlas. Le mode statique garde
+la carte et les brouillons locaux. Le serveur Vite du conteneur installe les routes
 ATLAS et relaie `/api/starnet/*` (sauf `/api/starnet/mandate` servi par Atlas)
 vers StarNet sur le port 4180. Sur Worker, l'entrée `site-worker-starnet.mjs`
 relaie les routes StarNet (`/api/starnet/*`, `/api/macro`, `/api/businesses`,
 `/api/intel`, `/api/platform`, `/api/admin/connections`) et les routes Atlas
-vers le service privé `ATLAS_SERVICE`. Sans ce service, le Worker renvoie 503.
+vers le service privé `ATLAS_SERVICE`. Sans ce service, les routes
+`/api/atlas/missions`, `/api/atlas/studies` et `/api/starnet/mandate` renvoient
+503 ; en revanche les quatre routes de calcul `/api/atlas/plans`, `/shards`,
+`/market` et `/collab` sont servies directement par le Worker avec
+`scripts/atlas-compute.mjs` (même logique pure que les modules Node).
 Quand Sites ne fournit pas de binding service Cloudflare, le Worker branche
 `ATLAS_SERVICE` sur le service embarqué `scripts/atlas-service.mjs`, qui sert
 les lectures réelles capturées depuis le serveur StarNet par
 `node scripts/starnet-public-snapshot.mjs` dans `public/data/starnet/`.
 Un binding `ATLAS_SERVICE` injecté reste prioritaire.
+
+## Routes de calcul ATLAS (étape 17)
+
+- `POST /api/atlas/plans` : `{action:'get'|'save', missionId, version?, steps?, mission?}`. Révisions immuables, validation budget/DAG, conflit de version HTTP 409.
+- `POST /api/atlas/shards` : `{id, origin:{lat,lon}, limits, readAt, part?, slices?, fingerprint?}`. Recompte les points réels de `/data/layers/index.json` (et des parties) en 5 classes de rayon ; aucune donnée de point renvoyée.
+- `POST /api/atlas/market` : `publish`, `search`, `get`, `withdraw`, `compose`. Offres et missions réelles, composition au centime près.
+- `POST /api/atlas/collab` : `get`, `comment`, `opinion`, `decision`, versions incrémentales, page de 40 entrées.
+
+Les quatre routes exigent `Content-Type: application/json`, plafond 131 072 octets, et partagent `scripts/atlas-compute.mjs` avec les modules Node (`atlas-plans/shards/market/collab.mjs`). L'état est stocké dans R2/KV `AI_SESSIONS`, clé `atlas-compute/state.json` (repli mémoire par instance si le binding est absent). L'outil IA `atlas_compute` appelle cette même route Worker, sans 503 `ATLAS_SERVICE_UNAVAILABLE`.
+
+Identité : avec `ATLAS_IDENTITIES` (objet JSON `{sha256(token): {id, role}}`), l'en-tête `Authorization: Bearer <jeton>` est strict et obligatoire. Sans `ATLAS_IDENTITIES`, le mode ouvert documenté utilise un acteur `owner` (`id: public`) et accepte les en-têtes `x-atlas-role` (`owner|provider|reviewer`) et `x-atlas-id` pour distinguer les rôles dans les tests et démonstrations ; ces en-têtes sont ignorés dès que `ATLAS_IDENTITIES` est configuré.
+
+`GET /api/atlas/zones?layer=<id>&bbox=w,s,e,n&zoom=<n>` (ou `focus=lat,lon`) : index de zones existant pour les couches lourdes ; sans index, délégation à `/api/atlas/zone-flux` pour les couches de flux (`fr-ban-adresses`, `fr-cadastre-parcels`, `fr-dvf-sales`, `fr-georisques-risks`, `fr-entreprises`, `fr-population-communes`, `fr-permis-construire`) ; sinon agrégation dynamique des `nbval` réels de la couche publiée (`fallback: 'layer-dynamic'`). Une couche publiée ne rend plus de 404 sec ; les blocages amont restent chiffrés (`blocked`).
+
+Pour régénérer les couches des sources et vérifier : `node scripts/atlas-sources-branch.mjs` puis `npm run cases:build && npm run cases:verify`.
 
 ## Contrôles sur Node 24
 

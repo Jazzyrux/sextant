@@ -1,0 +1,398 @@
+{
+  "ok": true,
+  "step": 17,
+  "generatedAt": "2026-12-17T03:17:25.674Z",
+  "method": "découverte par catalogue/API publique, lecture réelle, couche complète publiée sans plafond à 100 ; échantillon de contrôle 100 nbval.",
+  "sources": [
+    {
+      "source": "dpe",
+      "status": "branché",
+      "layerId": "dpe-ademe",
+      "file": "public/data/layers/dpe-ademe.json",
+      "points": 447,
+      "records": 0,
+      "values": 447,
+      "bytes": 99442,
+      "elapsedMs": 1384,
+      "read": {
+        "endpoint": "https://data.ademe.fr/data-fair/api/v1/datasets/meg-83tjwtg8dyz4vv7h1dqe/lines?size=500&select=numero_dpe,etiquette_dpe,etiquette_ges,date_etablissement_dpe,code_postal_ban,nom_commune_ban,_geopoint,conso_5_usages_par_m2_ep,surface_habitable,conso_5_usages_ep,type_batiment,periode_construction",
+        "datasetId": "meg-83tjwtg8dyz4vv7h1dqe",
+        "returned": 500,
+        "kept": 447,
+        "totalDeclared": 16187729,
+        "bytes": 3009622,
+        "latencyMs": 712,
+        "status": 200
+      },
+      "blocked": null
+    },
+    {
+      "source": "hubeau",
+      "status": "branché",
+      "layerId": "hubeau-nappes",
+      "file": "public/data/layers/hubeau-nappes.json",
+      "points": 485,
+      "records": 0,
+      "values": 485,
+      "bytes": 112743,
+      "elapsedMs": 712,
+      "read": {
+        "endpoint": "https://hubeau.eaufrance.fr/api/v1/niveaux_nappes/stations?size=500",
+        "returned": 500,
+        "kept": 485,
+        "totalDeclared": 23417,
+        "bytes": 417857,
+        "latencyMs": 708,
+        "status": 206
+      },
+      "blocked": null
+    },
+    {
+      "source": "air",
+      "status": "branché",
+      "layerId": "air-qualite",
+      "file": "public/data/layers/air-qualite.json",
+      "points": 120,
+      "records": 0,
+      "values": 120,
+      "bytes": 39672,
+      "elapsedMs": 3304,
+      "read": {
+        "endpoint": "https://air-quality-api.open-meteo.com/v1/air-quality",
+        "discovered": {
+          "communes": 34969,
+          "sampled": 120
+        },
+        "returned": 120,
+        "kept": 120,
+        "upstreamErrors": [],
+        "bytes": 0,
+        "latencyMs": 0,
+        "status": 200
+      },
+      "blocked": null
+    },
+    {
+      "source": "ecoles",
+      "status": "branché",
+      "layerId": "ecoles-education",
+      "file": "public/data/layers/ecoles-education.json",
+      "points": 500,
+      "records": 0,
+      "values": 500,
+      "bytes": 127666,
+      "elapsedMs": 1584,
+      "read": {
+        "endpoint": "https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/fr-en-annuaire-education/records",
+        "datasetId": "fr-en-annuaire-education",
+        "returned": 500,
+        "kept": 500,
+        "totalDeclared": 68549,
+        "bytes": 36367,
+        "latencyMs": 132,
+        "status": 200
+      },
+      "blocked": null
+    },
+    {
+      "source": "dechets",
+      "status": "branché",
+      "layerId": "dechets-dechetteries",
+      "file": "public/data/layers/dechets-dechetteries.json",
+      "points": 500,
+      "records": 0,
+      "values": 500,
+      "bytes": 74791,
+      "elapsedMs": 482,
+      "read": {
+        "endpoint": "https://data.ademe.fr/data-fair/api/v1/datasets/-ss6azv4nz1hlo30fx6e1qzl/lines?size=500",
+        "datasetId": "-ss6azv4nz1hlo30fx6e1qzl",
+        "returned": 500,
+        "kept": 500,
+        "totalDeclared": 4615,
+        "bytes": 193709,
+        "latencyMs": 174,
+        "status": 200
+      },
+      "blocked": null
+    },
+    {
+      "source": "reseaux",
+      "status": "branché",
+      "layerId": "reseaux-energie-iris",
+      "file": "public/data/layers/reseaux-energie-iris.json",
+      "points": 495,
+      "records": 0,
+      "values": 495,
+      "bytes": 142560,
+      "elapsedMs": 2835,
+      "read": {
+        "endpoint": "https://odre.opendatasoft.com/api/explore/v2.1/catalog/datasets/consommation-annuelle-par-iris/records",
+        "datasetId": "consommation-annuelle-par-iris",
+        "returned": 500,
+        "kept": 495,
+        "totalDeclared": 17891,
+        "bytes": 772613,
+        "latencyMs": 346,
+        "status": 200
+      },
+      "blocked": null
+    },
+    {
+      "source": "marches_publics",
+      "status": "branché",
+      "layerId": "marches-publics-boamp",
+      "file": "public/data/layers/marches-publics-boamp.json",
+      "points": 491,
+      "records": 0,
+      "values": 491,
+      "bytes": 245225,
+      "elapsedMs": 3912,
+      "read": {
+        "endpoint": "https://boamp-datadila.opendatasoft.com/api/explore/v2.1/catalog/datasets/boamp/records",
+        "datasetId": "boamp",
+        "returned": 500,
+        "kept": 491,
+        "totalDeclared": 1736952,
+        "bytes": 1647343,
+        "latencyMs": 344,
+        "status": 200
+      },
+      "blocked": null
+    },
+    {
+      "source": "subventions",
+      "status": "branché",
+      "layerId": "subventions-associations",
+      "file": "public/data/layers/subventions-associations.json",
+      "points": 0,
+      "records": 593,
+      "values": 593,
+      "bytes": 193847,
+      "elapsedMs": 8444,
+      "read": {
+        "endpoint": "https://static.data.gouv.fr/resources/subventions-aux-associations-votees-2/20260122-083124/subventions-votees-aux-associations-de-de-23000-euro-depuis-2017.csv",
+        "datasetId": "6646a0ab9af638e1a8b34ed8",
+        "returned": 593,
+        "kept": 593,
+        "totalDeclared": null,
+        "bytes": 221800,
+        "latencyMs": 6817,
+        "status": 200
+      },
+      "blocked": null
+    },
+    {
+      "source": "securite",
+      "status": "branché",
+      "layerId": "securite-ssmsi",
+      "file": "public/data/layers/securite-ssmsi.json",
+      "points": 1812,
+      "records": 0,
+      "values": 1812,
+      "bytes": 810706,
+      "elapsedMs": 1145,
+      "read": {
+        "endpoint": "https://static.data.gouv.fr/resources/bases-statistiques-communale-departementale-et-regionale-de-la-delinquance-enregistree-par-la-police-et-la-gendarmerie-nationales/20260709-120038/donnee-dep-data.gouv-2025-geographie2026-produit-le2026-06-25.csv",
+        "datasetId": "621df2954fa5a3b5a023e23c",
+        "returned": 18180,
+        "kept": 1812,
+        "annee": 2025,
+        "bytes": 2001231,
+        "latencyMs": 571,
+        "status": 200
+      },
+      "blocked": null
+    },
+    {
+      "source": "prix_indices",
+      "status": "branché",
+      "layerId": "prix-indices-insee",
+      "file": "public/data/layers/prix-indices-insee.json",
+      "points": 0,
+      "records": 518,
+      "values": 518,
+      "bytes": 136042,
+      "elapsedMs": 1226,
+      "read": {
+        "endpoint": "https://api.insee.fr/series/BDM/V1/data/SERIES_BDM",
+        "discoveredBy": "identifiants officiels INSEE BDM",
+        "returned": 518,
+        "kept": 518,
+        "series": [
+          {
+            "id": "010567058",
+            "observations": 123,
+            "bytes": 12754
+          },
+          {
+            "id": "010567012",
+            "observations": 139,
+            "bytes": 14135
+          },
+          {
+            "id": "010567010",
+            "observations": 128,
+            "bytes": 13184
+          },
+          {
+            "id": "010567006",
+            "observations": 128,
+            "bytes": 13233
+          }
+        ],
+        "upstreamErrors": [],
+        "bytes": 53306,
+        "latencyMs": 464,
+        "status": 200
+      },
+      "blocked": null
+    },
+    {
+      "source": "gtfs_local",
+      "status": "branché",
+      "layerId": "gtfs-local",
+      "file": "public/data/layers/gtfs-local.json",
+      "points": 1329,
+      "records": 0,
+      "values": 1329,
+      "bytes": 147818,
+      "elapsedMs": 2554,
+      "read": {
+        "endpoint": "https://www.data.gouv.fr/api/1/datasets/r/c1415ff3-7457-4b51-aead-aacbf03a474e",
+        "datasetSlug": "agen-gtfs-urbain",
+        "returned": 1329,
+        "kept": 1329,
+        "bytes": 1003419,
+        "latencyMs": 890,
+        "status": 200,
+        "attempts": []
+      },
+      "blocked": null
+    },
+    {
+      "source": "cadastre_local",
+      "status": "branché",
+      "layerId": "cadastre-local-pluto",
+      "file": "public/data/layers/cadastre-local-pluto.json",
+      "points": 400,
+      "records": 0,
+      "values": 400,
+      "bytes": 67210,
+      "elapsedMs": 248,
+      "read": {
+        "endpoint": "https://data.cityofnewyork.us/resource/64uk-42ks.json",
+        "resourceId": "64uk-42ks",
+        "returned": 400,
+        "kept": 400,
+        "totalDeclared": null,
+        "bytes": 73929,
+        "latencyMs": 131,
+        "status": 200
+      },
+      "blocked": null
+    },
+    {
+      "source": "foncier_local",
+      "status": "branché",
+      "layerId": "foncier-local-nyc",
+      "file": "public/data/layers/foncier-local-nyc.json",
+      "points": 309,
+      "records": 0,
+      "values": 309,
+      "bytes": 76657,
+      "elapsedMs": 1446,
+      "read": {
+        "endpoint": "https://data.cityofnewyork.us/resource/w2pb-icbu.json",
+        "resourceId": "w2pb-icbu",
+        "returned": 400,
+        "kept": 309,
+        "totalDeclared": null,
+        "bytes": 266532,
+        "latencyMs": 603,
+        "status": 200
+      },
+      "blocked": null
+    },
+    {
+      "source": "urbanisme_local",
+      "status": "branché",
+      "layerId": "urbanisme-local-uk",
+      "file": "public/data/layers/urbanisme-local-uk.json",
+      "points": 500,
+      "records": 0,
+      "values": 500,
+      "bytes": 86387,
+      "elapsedMs": 73,
+      "read": {
+        "endpoint": "https://www.planning.data.gov.uk/entity.json?dataset=conservation-area&limit=500",
+        "datasetId": "conservation-area",
+        "returned": 500,
+        "kept": 500,
+        "totalDeclared": 10000,
+        "bytes": 2712481,
+        "latencyMs": 39,
+        "status": 200
+      },
+      "blocked": null
+    },
+    {
+      "source": "sante_local",
+      "status": "branché",
+      "layerId": "sante-locale-nhs",
+      "file": "public/data/layers/sante-locale-nhs.json",
+      "points": 298,
+      "records": 0,
+      "values": 298,
+      "bytes": 55422,
+      "elapsedMs": 1915,
+      "read": {
+        "endpoint": "https://directory.spineservices.nhs.uk/ORD/2-0-0/organisations?Limit=300&Status=Active",
+        "returned": 300,
+        "kept": 298,
+        "postcodes": 286,
+        "geocoded": 284,
+        "bytes": 638364,
+        "latencyMs": 1907,
+        "status": 200
+      },
+      "blocked": null
+    },
+    {
+      "source": "bruit",
+      "status": "branché",
+      "layerId": "bruit-paris",
+      "file": "public/data/layers/bruit-paris.json",
+      "points": 0,
+      "records": 314,
+      "values": 314,
+      "bytes": 41686,
+      "elapsedMs": 584,
+      "read": {
+        "endpoint": "https://opendata.paris.fr/api/explore/v2.1/catalog/datasets/bruit-evolution-de-l-indice-du-bruit-mesure-sur-des-stations-parisiennes/records",
+        "datasetId": "bruit-evolution-de-l-indice-du-bruit-mesure-sur-des-stations-parisiennes",
+        "returned": 16,
+        "kept": 314,
+        "values": 314,
+        "totalDeclared": 16,
+        "bytes": 20662,
+        "latencyMs": 161,
+        "status": 200
+      },
+      "blocked": null
+    },
+    {
+      "source": "enquete",
+      "status": "non branchable",
+      "layerId": null,
+      "blocked": {
+        "reason": "0 API publique, 0 jeu de données ouvert, 0 valeur localisable : relevés terrain et enquêtes de fréquentation propriétaires.",
+        "status": null,
+        "bytes": 0,
+        "valeurs": 0
+      }
+    }
+  ],
+  "branched": 16,
+  "blocked": 1
+}

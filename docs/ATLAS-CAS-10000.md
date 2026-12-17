@@ -13,7 +13,7 @@ Catalogue structuré de **10 000 cas d'usage B2B ATLAS** en français, sans doub
 | Archétypes de décision | **14** (5 décisions × 4 méthodes par secteur = 1 600 combinaisons) |
 | Types de simulation paramétrables | **42** (tous couverts, de 181 à 278 cas) |
 | Modes de rendu | **7** (`carte_choroplethe`, `isochrones`, `cercles`, `heatmap`, `reseau`, `tableau_classe`, `tournee`) |
-| Sources / référentiels ATLAS | **52** (35 présentes, 17 à brancher ; 5 à 6 sources par cas) |
+| Sources / référentiels ATLAS | **52** (51 présentes dont 16 branches réelles, 1 non branchable chiffrée ; 5 à 6 sources par cas) |
 | Territoires distincts | **205** dans **21 pays** |
 | France métropolitaine | **6 634** cas (96 départements, 24 communes, 16 EPCI) |
 | DOM | **488** cas (5 départements, 5 communes) |
@@ -36,7 +36,7 @@ La commande contrôle : exactement 10 000 cas, ids uniques et séquentiels, clé
 Chaque cas du catalogue vérifie les trois critères du cahier des charges :
 
 1. **Quelqu'un paie** : un `client` identifié (ex. « Président d’une coopérative de boulangers ») et un `prix_indicatif` en euros HT, calculé à partir de l'archétype, du secteur, de la méthode et du territoire (coefficient DOM 1,18, étranger 1,30, commune/Paris 1,10).
-2. **Trois sources ou plus croisées sur un territoire** : chaque cas liste 5 ou 6 sources/référentiels ATLAS (minimum 3 contrôlé), tous présents dans l'index ou marqués `à brancher`, appliqués à un territoire précis (département, commune, EPCI, DOM, région étrangère).
+2. **Trois sources ou plus croisées sur un territoire** : chaque cas liste 5 ou 6 sources/référentiels ATLAS (minimum 3 contrôlé), tous présents dans l'index (51 `présente` dont 16 avec `layerId`, 1 `non branchable` chiffrée), appliqués à un territoire précis (département, commune, EPCI, DOM, région étrangère).
 3. **Google Maps ne sait pas le faire** : `pourquoi_pas_maps` nomme la limite de la méthode, cite le territoire et les sources croisées que Google Maps ne fournit pas (ex. SIRENE + DVF + Cadastre + PLU, isochrones + IRIS + FINESS, etc.).
 4. **Zéro cas gadget** : chaque sortie est un livrable métier exploitable (`sortie`, `livrable`) et un `simulation.type` parmi les 42 types paramétrables, avec zone, critère de score, seuils, filtres et rendu.
 
@@ -163,10 +163,50 @@ L'attribution des territoires est déterministe (curseur global, pas 73 modulo 2
 
 ## Sources et référentiels (52)
 
-- **35 sources présentes** : DVF, BAN, Cadastre, Géorisques, IGN routes, IGN limites, Rail, Permis de construire, SIRENE, Melodi, PLU, Trajets, Actualités, OSM/WFS, IRIS, FINESS, RPPS, ZNIEFF/Natura 2000, Vigicrues, GTFS, GBFS, Covoiturage, IRVE, ICPE, Forêts, Parcs, Patrimoine, Taxis, ADS-B, AIS, FIRMS, Satellites, Météo, Annuaire UE, Registres monde.
-- **17 sources à brancher** : Cadastre local, Foncier local, Urbanisme local, GTFS local, Santé locale, Écoles, DPE, Hub’Eau, Bruit, Qualité de l’air, Déchets, Réseaux énergie, Marchés publics, Subventions, Sécurité, Prix indices, Enquête terrain.
+- **51 sources présentes** : les 35 sources déjà branchées (DVF, BAN, Cadastre, Géorisques, IGN routes, IGN limites, Rail, Permis de construire, SIRENE, Melodi, PLU, Trajets, Actualités, OSM/WFS, IRIS, FINESS, RPPS, ZNIEFF/Natura 2000, Vigicrues, GTFS, GBFS, Covoiturage, IRVE, ICPE, Forêts, Parcs, Patrimoine, Taxis, ADS-B, AIS, FIRMS, Satellites, Météo, Annuaire UE, Registres monde) et les 16 sources branchées à l'étape 17 avec une couche publiée réelle.
+- **0 source « à brancher »**.
+- **1 source non branchable** : Enquête terrain — `0 API publique, 0 jeu de données ouvert, 0 valeur localisable` (relevés terrain et enquêtes de fréquentation propriétaires). Aucune fausse couche n'est publiée.
 
 Portée : France 35, Monde 16, Europe 1. Chaque cas cite 5 ou 6 sources ; au moins 3 sont contrôlées par le script de vérification, toutes connues de l'index.
+
+### Sources branchées à l'étape 17 (16 couches réelles)
+
+Chaque connecteur découvre le jeu par l'API/catalogue public (data-fair ADEME, data.gouv.fr, OpenDataSoft, transport.data.gouv.fr, Socrata, Planning Data, NHS ODS, Open-Meteo, INSEE BDM, Hub’Eau, geo.api.gouv.fr), lit les vraies valeurs et écrit **toutes** les lignes valides (aucun plafond à 100). Le rapport chiffré est dans `public/data/atlas-sources-branch.json` ; la vérification tire un échantillon aléatoire reproductible de **100 `nbval` par couche (1 600 valeurs)** et contrôle tous les fichiers.
+
+| Source | Identifiant de couche | Jeu réel lu | Valeurs `nbval` | Unité |
+|---|---|---|---:|---|
+| DPE | `dpe-ademe` | ADEME data-fair, DPE logements existants depuis 2021-07 | 447 points | kWh/m²/an |
+| Hub’Eau | `hubeau-nappes` | Hub’Eau niveaux des nappes, 500 stations lues | 485 points | mesures piézométriques |
+| Bruit | `bruit-paris` | Open Data Paris, évolution annuelle des indicateurs aux stations | 314 fiches | dB (Lden / Ln) |
+| Qualité de l’air | `air-qualite` | 120 communes geo.api.gouv.fr → Open-Meteo CAMS PM2.5 | 120 points | µg/m³ |
+| Déchets | `dechets-dechetteries` | ADEME data-fair déchèteries (SINOE), 500 lignes lues | 500 points | déchèteries |
+| Réseaux énergie | `reseaux-energie-iris` | ODRÉ consommation annuelle par IRIS, 495 lignes retenues | 495 points | MWh |
+| Marchés publics | `marches-publics-boamp` | BOAMP (DILA), 500 avis lus, centre du département | 491 points | avis |
+| Subventions | `subventions-associations` | data.gouv.fr, subventions associations (CSV 593 montants > 0) | 593 fiches | EUR |
+| Sécurité | `securite-ssmsi` | SSMSI DEP 2025, 18 180 lignes lues, 1 812 séries positives | 1 812 points | faits enregistrés |
+| Prix indices | `prix-indices-insee` | INSEE BDM, 4 séries Notaires-INSEE (518 observations) | 518 fiches | indice base 100 |
+| Écoles | `ecoles-education` | data.education.gouv.fr annuaire, 500 établissements localisés | 500 points | établissements |
+| GTFS local | `gtfs-local` | transport.data.gouv.fr, GTFS Agen (`agen-gtfs-urbain`) | 1 329 points | arrêts |
+| Cadastre local | `cadastre-local-pluto` | NYC Open Data PLUTO (`64uk-42ks`), 400 parcelles | 400 points | pi² lotarea |
+| Foncier local | `foncier-local-nyc` | NYC Open Data ventes (`w2pb-icbu`), 309 ventes localisées | 309 points | USD |
+| Urbanisme local | `urbanisme-local-uk` | Planning Data UK, `conservation-area` (500 entités) | 500 points | zones |
+| Santé locale | `sante-locale-nhs` | NHS ODS 300 organisations + géocodage postcodes.io | 298 points | organisations |
+
+Localisation dérivée explicite : BOAMP et SSMSI sont rattachés au centre du département (commune la plus peuplée, geo.api.gouv.fr), marqué `derived: true` et `basis: 'departement-centre'` ; les points DPE/Hub’Eau/écoles/déchets/ODRÉ/PLUTO/ventes/GTFS sont les coordonnées publiées par la source.
+
+### Source non branchable (raison chiffrée)
+
+| Source | Raison |
+|---|---|
+| Enquête terrain | **0** API publique, **0** jeu de données ouvert, **0** valeur localisable : relevés terrain et enquêtes de fréquentation propriétaires. |
+
+Régénération et contrôle :
+
+```bash
+node scripts/atlas-sources-branch.mjs   # découvre, lit, publie les 16 couches + rapport chiffré
+npm run cases:build                      # met à jour index.json/shards (statut présente + layerId)
+npm run cases:verify                     # 10 000 cas + 16 couches + 16 × 100 nbval aléatoires
+```
 
 ## Lecture dans ATLAS
 
@@ -233,7 +273,7 @@ La pièce 1 livre le catalogue complet, les contrats paramétrables (`simulation
 
 1. **Moteurs des 42 types** : calculs réels (isochrones et accessibilité, chalandise, tournées, réseau logistique, risque, foncier, solaire, etc.) à partir des sources branchées, avec seuils et filtres du cas.
 2. **Rendu cartographique** des 7 modes (`carte_choroplethe`, `isochrones`, `cercles`, `heatmap`, `reseau`, `tableau_classe`, `tournee`) sur le globe ATLAS.
-3. **Branchement des 17 sources « à brancher »** (DPE, Hub’Eau, Bruit, Qualité de l’air, Déchets, Réseaux énergie, Marchés publics, Subventions, Sécurité, Prix indices, Enquête terrain, Cadastre/Foncier/Urbanisme/GTFS/Santé locaux, Écoles) et validation de leurs licences.
+3. **Sources** : 16 sources sur 17 sont branchées avec des couches réelles (étape 17, voir tableau ci-dessus) ; seule « Enquête terrain » reste non branchable (0 API publique, 0 jeu ouvert), sans fausse couche. Les licences sont documentées dans chaque couche (`license`, `attribution`, `sourceUrl`).
 4. **Génération des livrables** (notes, classements, listes de prospection, argumentaires) et export réel depuis le panneau.
 5. **Contrôles de qualité d'exécution** : vérité terrain par territoire, reproductibilité des scores, coûts et délais par cas.
 
