@@ -1,0 +1,73 @@
+/* Panneau et légendes des simulations ATLAS (pièce 2) — conventions existantes. */
+#panel-simulation .body{overflow-wrap:anywhere}
+.sim-root{display:flex;flex-direction:column;gap:8px}
+.sim-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;border:1px solid var(--line-soft);border-radius:12px;padding:10px;background:#152234}
+.sim-kicker{display:block;font-size:10px;letter-spacing:.04em;color:var(--mint);text-transform:uppercase}
+.sim-head h2{margin:2px 0 0;font-size:14px;line-height:1.3}
+.sim-status{border:1px solid var(--line-strong);border-radius:999px;padding:2px 8px;font-size:10px;white-space:nowrap}
+.sim-status-ok{color:var(--mint)}
+.sim-status-no{border-color:#8a4a4a;color:var(--amber)}
+.sim-decision{margin:0;font-size:11px;line-height:1.45;color:#cfe1e6}
+.sim-score{display:flex;align-items:center;gap:10px;border:1px solid var(--line-soft);border-radius:12px;padding:9px 10px;background:#0f1e29}
+.sim-score-main{display:flex;align-items:baseline;gap:3px;color:var(--lime);font-variant-numeric:tabular-nums}
+.sim-score-main strong{font-size:24px;line-height:1}
+.sim-score-main span{font-size:11px}
+.sim-score-meta{display:flex;flex-direction:column;font-size:11px;line-height:1.35;color:#c6d9dc}
+.sim-score-meta small{color:var(--muted);font-size:10px}
+.sim-stats{display:flex;flex-wrap:wrap;gap:4px}
+.sim-chip{border:1px solid var(--line-soft);border-radius:999px;padding:1px 7px;font-size:10px;line-height:1.5;color:#cfe1e6;background:#0e1d28;white-space:nowrap}
+.sim-chip b{color:#eef7f4;font-weight:600}
+.sim-blockages{border:1px solid #8a4a4a;border-radius:10px;padding:8px;background:#2a1717cc;color:#f1d5c8;font-size:11px}
+.sim-blockages h3{margin:0 0 4px;font-size:11px;color:var(--amber)}
+.sim-blockages ol{margin:0;padding-left:18px}
+.sim-blockages li{margin:0 0 5px;line-height:1.4}
+.sim-blockages p{margin:2px 0}
+.sim-src{color:#ffe1b8}
+.sim-nums{display:flex;flex-wrap:wrap;gap:3px 8px;font-size:10px;color:#e7d3c4}
+.sim-num b{color:#fff1e0;font-weight:600}
+.sim-preview{border:1px solid var(--line-soft);border-radius:12px;padding:6px;background:#0b1b23}
+.sim-preview svg{display:block;width:100%;height:auto;border-radius:8px;background:#08151d}
+.sim-legend{border:1px solid var(--line-soft);border-radius:12px;padding:8px 10px;background:#0f1e29}
+.sim-legend h3{margin:0 0 4px;font-size:11px;color:var(--mint)}
+.sim-legend-title{margin:0 0 4px;font-size:10px;color:var(--muted)}
+.sim-legend-classes,.sim-legend-rings{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px;font-size:10px;color:#d7e8e7}
+.sim-legend-classes li,.sim-legend-rings li{display:flex;align-items:center;gap:6px}
+.sim-legend-classes i,.sim-legend-rings i{display:inline-block;width:12px;height:12px;border-radius:3px;flex:0 0 auto}
+.sim-legend-rings i.sim-ring{border-radius:999px;border:1px dashed #93c5fd;background:transparent}
+.sim-legend-classes b,.sim-legend-rings b{margin-left:auto;color:var(--lime);font-variant-numeric:tabular-nums}
+.sim-legend-note{margin:4px 0 0;font-size:10px;line-height:1.4;color:#b6ccd0}
+.sim-table-wrap{border:1px solid var(--line-soft);border-radius:12px;padding:8px;background:#0f1e29}
+.sim-table-wrap h3{margin:0 0 5px;font-size:11px;color:var(--mint)}
+.sim-table-wrap h3 small{color:var(--muted);font-weight:400}
+.sim-table-scroll{max-height:34vh;overflow:auto}
+.sim-table{width:100%;border-collapse:collapse;font-size:10px;font-variant-numeric:tabular-nums}
+.sim-table th,.sim-table td{padding:3px 5px;border-bottom:1px solid var(--line-soft);text-align:left;white-space:nowrap}
+.sim-table th{color:#9db6ba;font-weight:600;position:sticky;top:0;background:#0f1e29}
+.sim-badge{display:inline-block;border-radius:999px;padding:0 5px;font-size:9px;border:1px solid var(--line-soft)}
+.sim-badge-ok{color:var(--mint)}
+.sim-badge-no{color:var(--amber);border-color:#8a4a4a}
+.sim-sources{border:1px solid var(--line-soft);border-radius:10px;padding:7px 9px;font-size:10px;color:#b6ccd0;background:#0e1d28}
+.sim-sources h3{margin:0 0 3px;font-size:10px;color:var(--mint)}
+.sim-sources ul{margin:0;padding-left:16px}
+.sim-actions{display:flex;flex-wrap:wrap;gap:6px}
+.sim-actions button,.sim-error button{font-size:11px;min-height:34px;padding:5px 10px;border:1px solid var(--line-strong);border-radius:8px;background:#0b1b23;color:#eef7f4;cursor:pointer}
+.sim-actions button[data-sim-action="globe"]{background:var(--mint);border-color:var(--line-strong);color:#0b1f1a;font-weight:650}
+.sim-actions button:hover{background:var(--lime);color:#0b1f1a}
+.sim-foot{margin:0;font-size:10px;color:var(--muted)}
+.sim-loading,.sim-error{border:1px solid var(--line-soft);border-radius:10px;padding:10px;font-size:12px;color:var(--muted)}
+.sim-error{border-color:#8a4a4a;background:#2a1717cc;color:#f1d5c8}
+.sim-error strong{display:block;color:var(--amber);margin-bottom:3px}
+@media(max-width:600px){
+  .sim-root{gap:6px}
+  .sim-head{flex-direction:column}
+  .sim-score{flex-direction:column;align-items:flex-start;gap:4px}
+  .sim-table-scroll{max-height:30vh}
+  .sim-actions button{flex:1 1 46%}
+  .sim-legend-classes li,.sim-legend-rings li{flex-wrap:wrap}
+}
+@media(prefers-reduced-transparency:reduce){
+  .sim-head,.sim-score,.sim-preview,.sim-legend,.sim-table-wrap,.sim-sources,.sim-error{background:#0b1d26}
+}
+@media(forced-colors:active){
+  .sim-head,.sim-score,.sim-preview,.sim-legend,.sim-table-wrap,.sim-sources,.sim-actions button,.sim-chip{border:1px solid CanvasText}
+}

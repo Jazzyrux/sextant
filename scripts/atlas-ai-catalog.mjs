@@ -81,4 +81,17 @@ export const BUILTIN_SKILLS = Object.freeze([
       'Pour afficher une couche, appelle atlas_select_layer puis atlas_globe_focus.',
     ].join(' '),
   }),
+  Object.freeze({
+    id: 'atlas:simulation',
+    tool: 'atlas_simulation',
+    name: 'Exécuter une simulation ATLAS',
+    description: 'Exécute un cas du catalogue ou des paramètres libres sur les données réelles des routes ATLAS et rend score, rendu, tableau et exports.',
+    source: 'scripts/atlas-ai-catalog.mjs',
+    procedure: [
+      'Appelle atlas_simulation avec cas (par exemple ATL-00001) ou avec type et zone/bbox.',
+      'Cite le score, le nombre de mailles, le rendu et les sources réellement renvoyées.',
+      'Si la réponse est bloquée, recopie chaque blocage numéroté avec sa source et ses chiffres ; ne fabrique aucun résultat.',
+      'Donne les liens exports.csv et exports.texte pour télécharger le résultat.',
+    ].join(' '),
+  }),
 ]);

@@ -14,6 +14,7 @@ const catalog = {
   tools: [
     { id: 'atlas_zone_flux', label: 'Flux par zone', description: 'Interroge /api/atlas/zone-flux.', route: '/api/atlas/zone-flux' },
     { id: 'atlas_globe_focus', label: 'Cadrer le globe', description: 'Ramène le globe sur une zone.', route: null },
+    { id: 'atlas_simulation', label: 'Simulation ATLAS', description: 'Exécute une simulation réelle.', route: '/api/atlas/simulation' },
   ],
   layers: {
     zone: [{ key: 'entreprises', id: 'fr-entreprises', label: 'Entreprises et établissements actifs', unit: 'établissements' }],
@@ -120,6 +121,21 @@ function createApp({ storage = null, chat = null, zone = zonePayload, server = n
         source: 'USGS Earthquake Hazards Program', endpoint: 'https://earthquake.usgs.gov/', license: 'Domaine public (USGS)',
         snapshot: { at: '2026-12-15T00:12:00Z' }, note: 'Instantané public test.',
       }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    if (target.startsWith('/api/atlas/simulation')) {
+      const payload = {
+        ok: true, statut: 'resultat', cas: { id: 'ATL-00051', territoire: 'Allemagne — Bade-Wurtemberg' },
+        type: 'dynamique_prix', libelle: 'Dynamique des prix immobiliers', bbox: [2.32, 48.871, 2.33, 48.879],
+        parametres: { zone: 'Test Paris' },
+        score: { global: 100, max: 100, min: 100, mailles: 1, conformes: 1 },
+        rendu: { mode: 'tableau_classe', cellules: [], tableau: { colonnes: [], lignes: [] } },
+        tableau: { colonnes: ['rang', 'libelle', 'score'], lignes: [{ rang: 1, id: 'maille:0:0', libelle: 'Maille 1-1', score: 100, conforme: true, metriques: { ventes: 123102, prix_m2: 78327.77 } }] },
+        totaux: { objetsLus: 1, maillesOccupees: 1 },
+        sources: [{ couche: 'dvf', objetsLus: 1, source: 'Repli local existant (fr-dvf-sales)' }],
+        blocages: [],
+        exports: { csv: '/api/atlas/simulation?cas=ATL-00051&format=csv', texte: '/api/atlas/simulation?cas=ATL-00051&format=texte' },
+      };
+      return new Response(JSON.stringify(payload), { status: 200, headers: { 'Content-Type': 'application/json' } });
     }
     if (target.startsWith('/api/atlas/catalogue-cas')) {
       return new Response(JSON.stringify({
@@ -384,4 +400,57 @@ test('outils : état d’échec clair, et repli local sur connecteur natif et se
   await wait(160);
   assert.match(k.document.getElementById('aiw-messages').textContent, /ATL-00001/);
   assert.ok(casesApp.calls.fetch.some((url) => url.startsWith('/api/atlas/catalogue-cas?limit=5&q=boulangerie')));
+});
+
+test('chat IA simulation : préremplit le cas ATL, exécute la route réelle et propose les exports', async () => {
+  const app = createApp();
+  await wait();
+  const { window, calls } = app;
+  const runCalls = [];
+  window.ATLAS_SIMULATION = { runCase: async (id) => { runCalls.push(id); return null; } };
+  window.document.getElementById('aiModeToggle').click();
+  window.document.getElementById('aiw-input').value = 'Lance la simulation ATL-00051';
+  window.document.getElementById('aiw-form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+  await wait(160);
+  const messages = window.document.getElementById('aiw-messages');
+  assert.match(messages.textContent, /Mode local/);
+  assert.match(messages.textContent, /ATL-00051/);
+  assert.match(messages.textContent, /Score global : 100\/100/);
+  assert.match(messages.textContent, /Exports :/);
+  assert.match(messages.innerHTML, /data-card-action="simulation"/);
+  assert.match(messages.innerHTML, /Ouvrir la simulation/);
+  assert.match(messages.innerHTML, /Télécharger CSV/);
+  assert.match(messages.innerHTML, /\/api\/atlas\/simulation\?cas=ATL-00051&amp;format=csv/);
+  assert.ok(calls.fetch.some((url) => url === '/api/atlas/simulation?cas=ATL-00051'));
+  const action = window.document.querySelector('[data-card-action="simulation"]');
+  assert.ok(action);
+  action.click();
+  await wait(20);
+  assert.deepEqual(runCalls, ['ATL-00051']);
+});
+
+test('chat IA outil atlas_simulation : carte structurée avec score, blocages et exports', async () => {
+  const chat = () => sseResponse([
+    ['meta', { provider: 'test', label: 'Test', model: 'm', keyless: true }],
+    ['tool', { name: 'atlas_simulation', args: { cas: 'ATL-00051' }, result: { ok: true, status: 200, cas: 'ATL-00051', type: 'dynamique_prix', statut: 'resultat', rendu: 'tableau_classe', score: { global: 100 }, tableau: { total: 1, lignes: [] }, blocages: [], exports: { csv: '/api/atlas/simulation?cas=ATL-00051&format=csv', texte: '/api/atlas/simulation?cas=ATL-00051&format=texte' } } }],
+    ['delta', { text: 'Simulation exécutée pour ATL-00051.' }],
+    ['done', { ok: true, mode: 'keyless' }],
+  ]);
+  const app = createApp({ chat });
+  await wait();
+  const { window, calls } = app;
+  window.ATLAS_SIMULATION = { runCase: async (id) => { calls.simulationRun = id; return null; } };
+  window.document.getElementById('aiModeToggle').click();
+  window.document.getElementById('aiw-input').value = 'Exécute le cas ATL-00051';
+  window.document.getElementById('aiw-form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+  await wait(200);
+  const messages = window.document.getElementById('aiw-messages');
+  assert.match(messages.textContent, /Simulation ATL-00051/);
+  assert.match(messages.textContent, /Score 100\/100/);
+  assert.match(messages.innerHTML, /Ouvrir la simulation/);
+  assert.match(messages.innerHTML, /Télécharger CSV/);
+  assert.match(messages.innerHTML, /Télécharger le résultat/);
+  window.document.querySelector('[data-card-action="simulation"]').click();
+  await wait(20);
+  assert.equal(calls.simulationRun, 'ATL-00051');
 });

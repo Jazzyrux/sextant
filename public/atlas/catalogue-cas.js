@@ -122,6 +122,7 @@
         <span><b>Type</b> ${esc(item.simulation?.type || '—')}</span>
       </div>
       <div class="cc-sources">${sources}</div>
+      <div class="cc-case-actions"><button type="button" class="cc-run" data-cc-run="${esc(item.id)}">Lancer la simulation</button></div>
       <details class="cc-more">
         <summary>Sortie, sources croisées, livrable et paramètres</summary>
         <p><b>Sortie ATLAS :</b> ${esc(item.sortie)}</p>
@@ -240,6 +241,13 @@
         } else if (action === 'retry') {
           load();
         }
+      });
+    });
+    root.querySelectorAll?.('[data-cc-run]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const id = button.dataset.ccRun;
+        const item = (state.data?.cases || []).find((row) => row.id === id) || null;
+        if (window.ATLAS_SIMULATION?.runCase) window.ATLAS_SIMULATION.runCase(id, item);
       });
     });
     root.querySelectorAll?.('[data-cc-page]').forEach((button) => {

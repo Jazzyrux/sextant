@@ -1,4 +1,5 @@
 import { caseCatalogueRoute, CASE_CATALOGUE_ROUTE } from './atlas-case-catalogue.mjs';
+import { simulationRoute, SIMULATION_ROUTE } from './atlas-simulation.mjs';
 import { zonesRoute } from './atlas-zones.mjs';
 import { taxisRoute } from './atlas-taxis.mjs';
 import { wfsZoneRoute, WFS_ZONE_ROUTE } from './atlas-wfs-zone.mjs';
@@ -865,6 +866,7 @@ export default {
       return env.ATLAS_SERVICE.fetch(new Request(request,{headers,redirect:'manual'}));
     }
     if (url.pathname === CASE_CATALOGUE_ROUTE) return caseCatalogueRoute(request, env);
+    if (url.pathname === SIMULATION_ROUTE) return simulationRoute(request, env);
     if (url.pathname === '/api/atlas/zones') return zonesRoute(request, env);
     if (url.pathname === ROUTE_TAXIS) {
       if (request.method !== 'GET' && request.method !== 'HEAD')
@@ -1574,6 +1576,7 @@ function aiToolCatalog() {
     { id: 'atlas_list_layers', label: 'Lister les couches', description: 'Liste les identifiants réels des couches ATLAS.', route: null, params: [] },
     { id: 'atlas_route', label: 'Route ATLAS en lecture', description: 'Interroge une route ATLAS réelle en lecture : inventaire, zones, catalogue des cas d’usage, WFS, actualités, air, routes, taxis, GTFS, FIRMS, StarNet.', route: AI_ROUTE_WHITELIST, params: ['path', 'params'] },
     { id: 'atlas_cases', label: 'Catalogue des cas d’usage', description: 'Cherche et filtre les 10 000 cas d’usage B2B réels : q, famille, secteur, type, source, page, limit.', route: CASE_CATALOGUE_ROUTE, params: ['q', 'famille', 'secteur', 'type', 'source', 'page', 'limit'] },
+    { id: 'atlas_simulation', label: 'Simulation ATLAS', description: 'Exécute une simulation réelle par cas ou paramètres libres sur les routes ATLAS existantes : score, rendu, tableau et exports.', route: SIMULATION_ROUTE, params: ['cas', 'type', 'zone', 'bbox', 'niveau', 'rendu', 'seuils', 'filtres'] },
     { id: 'atlas_compute', label: 'Calcul ATLAS', description: 'Appelle un calcul ATLAS réel : plans, shards, marché ou collaboration (Worker/R2 et couches du dépôt).', route: ['/api/atlas/plans', '/api/atlas/shards', '/api/atlas/market', '/api/atlas/collab'], params: ['path', 'body'] },
     { id: 'atlas_mcp', label: 'Serveur MCP', description: 'Liste les outils ou appelle un outil d’un serveur MCP public réel (data.gouv, NWS, Open-Meteo, Eurostat, Banque mondiale, OSM).', route: null, params: ['server', 'tool', 'arguments'] },
     { id: 'atlas_skill', label: 'Exécuter un skill', description: 'Exécute un skill intégré ATLAS ou rend la procédure d’un skill du dépôt.', route: null, params: ['id', 'args'] },
@@ -1876,7 +1879,7 @@ function aiTrimPayload(value, depth = 0) {
 }
 
 const AI_ROUTE_WHITELIST = Object.freeze([
-  '/api/atlas/inventory', '/api/atlas/zones', '/api/atlas/catalogue-cas', '/api/atlas/wfs', '/api/atlas/news',
+  '/api/atlas/inventory', '/api/atlas/zones', '/api/atlas/catalogue-cas', '/api/atlas/simulation', '/api/atlas/wfs', '/api/atlas/news',
   '/api/atlas/air', '/api/atlas/roads', '/api/atlas/taxis', '/api/atlas/gtfs',
   '/api/firms', '/api/firms/status', '/api/starnet', '/api/starnet/map',
   '/api/starnet/offices', '/api/starnet/api/intel/summary', '/api/starnet/api/platform/summary',
@@ -1895,6 +1898,7 @@ async function aiAtlasRead(path, params, env) {
   if (cleanPath === '/api/atlas/inventory') response = await inventory(request, env);
   else if (cleanPath === '/api/atlas/zones') response = await zonesRoute(request, env);
   else if (cleanPath === CASE_CATALOGUE_ROUTE) response = await caseCatalogueRoute(request, env);
+  else if (cleanPath === SIMULATION_ROUTE) response = await simulationRoute(request, env);
   else if (cleanPath === '/api/atlas/wfs') response = await relaisDonnees(request, url);
   else if (cleanPath === '/api/atlas/news') response = await newsSearch(env, url);
   else if (cleanPath === '/api/atlas/air') response = await relaisAir(url, env);
@@ -2096,6 +2100,7 @@ async function aiSkillTool(skillId, args, options) {
     'atlas:referentiels': ['atlas_zone_referentials', { ...args }],
     'atlas:wfs-zone': ['atlas_wfs_zone', { ...args }],
     'atlas:couches': ['atlas_list_layers', {}],
+    'atlas:simulation': ['atlas_simulation', { ...args }],
   }[skill.id];
   if (!builtin) {
     return {
@@ -2254,6 +2259,50 @@ async function aiExecuteTool(name, args, options) {
         meta: payload.meta,
       };
     }
+    if (name === 'atlas_simulation') {
+      const params = {};
+      for (const key of ['cas', 'case', 'type', 'zone', 'bbox', 'niveau', 'rendu', 'seuils', 'filtres', 'critere_score']) {
+        if (a[key] === undefined || a[key] === null || a[key] === '') continue;
+        params[key] = typeof a[key] === 'object' ? JSON.stringify(a[key]) : a[key];
+      }
+      const { status, payload } = await aiCallAtlasRoute(simulationRoute, SIMULATION_ROUTE, params, env);
+      if (!payload) return { ok: false, status, route: SIMULATION_ROUTE, error: `HTTP ${status}` };
+      const ok = status < 400 && payload.ok !== false;
+      const mode = payload.rendu?.mode || null;
+      return {
+        ok, status, route: SIMULATION_ROUTE,
+        cas: payload.cas?.id || null, type: payload.type || null, libelle: payload.libelle || null,
+        statut: payload.statut || null, rendu: mode, score: payload.score || null,
+        parametres: payload.parametres || null,
+        blocages: (Array.isArray(payload.blocages) ? payload.blocages : []).slice(0, 6).map((entry) => ({
+          rang: entry.rang, code: entry.code, source: entry.source, raison: String(entry.raison || '').slice(0, 180), chiffres: entry.chiffres || {},
+        })),
+        tableau: {
+          colonnes: (payload.tableau?.colonnes || []).slice(0, 10),
+          total: payload.tableau?.lignes?.length || 0,
+          lignes: (payload.tableau?.lignes || []).slice(0, 6),
+        },
+        cellules: (payload.rendu?.cellules || []).slice(0, 6),
+        isochrones: payload.rendu?.isochrones ? {
+          centre: payload.rendu.isochrones.centre,
+          anneaux: (payload.rendu.isochrones.anneaux || []).slice(0, 4),
+          points: (payload.rendu.isochrones.points || []).slice(0, 6),
+        } : null,
+        tournee: payload.rendu?.tournee ? {
+          arrets: (payload.rendu.tournee.arrets || []).slice(0, 6),
+          distance_km: payload.rendu.tournee.distance_km, duree_min: payload.rendu.tournee.duree_min,
+        } : null,
+        reseau: payload.rendu?.reseau ? {
+          noeuds: (payload.rendu.reseau.noeuds || []).slice(0, 6),
+          arcs: (payload.rendu.reseau.arcs || []).slice(0, 8),
+          densite: payload.rendu.reseau.densite,
+        } : null,
+        sources: (payload.sources || []).slice(0, 6),
+        totaux: payload.totaux || null,
+        exports: payload.exports || null,
+        ...(ok ? {} : { error: payload.error || payload.blocages?.[0]?.raison || `HTTP ${status}`, blocked: payload.blocked || payload.blocages?.[0] || null }),
+      };
+    }
     if (name === 'atlas_compute') {
       return await aiAtlasCompute(a.path, a.body || {}, env);
     }
@@ -2358,6 +2407,21 @@ function aiChatToolDefinitions({ enabledTools, connectors, mcpServers = [] }) {
         q: { type: 'string', description: 'Recherche texte (secteur, décision, client, territoire, méthode).' },
         famille: { type: 'string' }, secteur: { type: 'string' }, type: { type: 'string' }, source: { type: 'string' },
         page: { type: 'number' }, limit: { type: 'number', description: '1 à 200, défaut 40.' },
+      }, required: [] },
+    },
+    {
+      name: 'atlas_simulation',
+      description: 'Exécute une simulation ATLAS réelle par cas du catalogue (cas: ATL-00001) ou paramètres libres (type parmi les 42, zone ou bbox, seuils, filtres, rendu parmi les 7). Retourne score, tableau classé, rendu, blocages chiffrés et liens d’export CSV/texte.',
+      parameters: { type: 'object', properties: {
+        cas: { type: 'string', description: 'Identifiant du cas du catalogue, par exemple ATL-00001.' },
+        type: { type: 'string', description: 'Type de simulation parmi les 42 du catalogue.' },
+        zone: { type: 'string', description: 'Zone lisible à géocoder (département, commune, EPCI, région).' },
+        bbox: { type: 'string', description: 'w,s,e,n ; remplace la résolution par géocodage.' },
+        niveau: { type: 'string', enum: ['commune', 'epci', 'departement', 'region'] },
+        rendu: { type: 'string', enum: ['carte_choroplethe', 'isochrones', 'cercles', 'heatmap', 'reseau', 'tableau_classe', 'tournee'] },
+        seuils: { type: 'object', description: 'Seuils numériques, par exemple { score_min: 70 }.' },
+        filtres: { type: 'object', description: 'Filtres du cas (activite, taille, maille, periode).' },
+        critere_score: { type: 'string' },
       }, required: [] },
     },
     {
@@ -2548,7 +2612,7 @@ async function aiChatRoute(request, env) {
     `Contexte JSON : ${JSON.stringify(context).slice(0, 6000)}`,
     skill ? `Skill active « ${skill.name} » : ${String(skill.procedure || skill.description || '').slice(0, 1200)}` : '',
     connector ? `Connecteur actif « ${connector.label} » (${connector.kind}, ${connector.transport || 'natif'}) : ${connector.endpoint || connector.source || ''}` : '',
-    'Outils étendus : atlas_route pour les lectures ATLAS, atlas_cases pour les 10 000 cas d’usage B2B, atlas_compute pour les calculs, atlas_mcp pour les serveurs MCP publics réels, atlas_skill pour exécuter un skill.',
+    'Outils étendus : atlas_route pour les lectures ATLAS, atlas_cases pour les 10 000 cas d’usage B2B, atlas_simulation pour exécuter un cas ou des paramètres libres (score, rendu, exports), atlas_compute pour les calculs, atlas_mcp pour les serveurs MCP publics réels, atlas_skill pour exécuter un skill.',
   ].filter(Boolean).join('\n');
   const toolDefs = aiChatToolDefinitions({ enabledTools, connectors: asset.connectors, mcpServers: asset.mcp });
   const providers = aiProviderList(env);

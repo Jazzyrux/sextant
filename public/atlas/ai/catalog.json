@@ -50,6 +50,14 @@
       "procedure": "Appelle atlas_list_layers pour obtenir les identifiants réels. Ne propose jamais un identifiant de couche absent de la réponse. Pour afficher une couche, appelle atlas_select_layer puis atlas_globe_focus."
     },
     {
+      "id": "atlas:simulation",
+      "tool": "atlas_simulation",
+      "name": "Exécuter une simulation ATLAS",
+      "description": "Exécute un cas du catalogue ou des paramètres libres sur les données réelles des routes ATLAS et rend score, rendu, tableau et exports.",
+      "source": "scripts/atlas-ai-catalog.mjs",
+      "procedure": "Appelle atlas_simulation avec cas (par exemple ATL-00001) ou avec type et zone/bbox. Cite le score, le nombre de mailles, le rendu et les sources réellement renvoyées. Si la réponse est bloquée, recopie chaque blocage numéroté avec sa source et ses chiffres ; ne fabrique aucun résultat. Donne les liens exports.csv et exports.texte pour télécharger le résultat."
+    },
+    {
       "id": "repo:apprendre-un-registre",
       "name": "apprendre-un-registre",
       "description": "Apprendre un registre national inconnu avec les agents connecteurs, et n’écrire la recette qu’une fois recoupée.",
@@ -2051,7 +2059,7 @@
     }
   ],
   "counts": {
-    "skills": 238,
+    "skills": 239,
     "connectors": 6,
     "mcp": 8,
     "mcpLayers": 27

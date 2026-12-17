@@ -1089,6 +1089,7 @@
       'Affiche la couche population',
       'Trajet Lyon -> Grenoble',
       'Référentiel NAF',
+      'Lance la simulation ATL-00051',
     ];
     root.innerHTML = suggestions.map((text) => `<button type="button" data-prompt="${escapeHTML(text)}">${escapeHTML(text)}</button>`).join('');
   }
@@ -1148,6 +1149,9 @@
       <div class="aiw-card-actions">
         ${card.globe ? `<button type="button" data-card-action="focus" data-card-index="${index}">Voir sur le globe</button>` : ''}
         ${card.layer ? `<button type="button" data-card-action="layer" data-card-index="${index}">Afficher la couche</button>` : ''}
+        ${card.simulation ? `<button type="button" data-card-action="simulation" data-card-index="${index}">Ouvrir la simulation</button>` : ''}
+        ${card.simulation?.exports?.csv ? `<a href="${escapeHTML(card.simulation.exports.csv)}" download>Télécharger CSV</a>` : ''}
+        ${card.simulation?.exports?.texte ? `<a href="${escapeHTML(card.simulation.exports.texte)}" download>Télécharger le résultat</a>` : ''}
       </div>
     </article>`;
   }
@@ -1186,6 +1190,11 @@
     if (!card) return;
     if (actionButton.dataset.cardAction === 'focus' && card.globe) applyAction(card.globe, { background: false });
     if (actionButton.dataset.cardAction === 'layer' && card.layer) applyAction(card.layer, { background: false });
+    if (actionButton.dataset.cardAction === 'simulation' && card.simulation) {
+      const casId = card.simulation.casId;
+      if (casId && window.ATLAS_SIMULATION?.runCase) window.ATLAS_SIMULATION.runCase(casId);
+      else if (card.simulation.result) window.ATLAS_SIMULATION?.showResult?.(card.simulation.result);
+    }
   }
 
   /* ---------- Actions globe ---------- */
@@ -1503,6 +1512,28 @@
         globe: result.globe || null,
       };
     }
+    if (name === 'atlas_simulation') {
+      const blocked = Array.isArray(result.blocages) ? result.blocages : [];
+      const score = Number(result.score?.global);
+      const facts = [
+        { label: 'Cas', value: result.cas || 'paramètres libres' },
+        { label: 'Type', value: result.type || '—' },
+        { label: 'Score', value: Number.isFinite(score) ? `${fmt(score, 1)}/100` : '—' },
+        { label: 'Rendu', value: result.rendu || '—' },
+        { label: 'Statut', value: result.statut || (result.ok === false ? 'bloqué' : '—') },
+      ];
+      if (blocked.length) facts.push({ label: 'Blocages', value: blocked.map((entry) => `${entry.rang}. ${entry.code} · ${entry.source}`).join(' · ') });
+      return {
+        kind: 'simulation',
+        title: `Simulation ${result.cas || result.type || 'ATLAS'}`,
+        summary: result.ok === false
+          ? `${blocked.length} blocage(s) chiffré(s)`
+          : `Score ${fmt(score, 1)}/100 · ${fmt(result.tableau?.total ?? result.tableau?.lignes?.length)} maille(s)`,
+        facts,
+        source: '/api/atlas/simulation',
+        simulation: { casId: result.cas || null, result, exports: result.exports || null },
+      };
+    }
     return null;
   }
 
@@ -1575,6 +1606,79 @@
     const mcpServer = selectedConnector && selectedConnector.kind === 'mcp' ? selectedConnector : null;
     const zoneMatch = zoneLayerMatch(text);
     const hasOtherIntent = Boolean(zoneMatch) || /\b(sources?|services?|trajet|itineraire|itinéraire|distance|referentiel|référentiel|naf|effectif|wfs|couches|liste des couches|catalogue|cas d['’]usage)\b/.test(q);
+
+    const simId = /\b(ATL-\d{5})\b/i.exec(text)?.[1]?.toUpperCase() || null;
+    const simWanted = Boolean(simId) || (/\bsimulation\b/.test(q) && /\b(lance[rz]?|executer|exécuter|simuler|joue[rz]?|run|cas)\b/.test(q));
+    if (simWanted) {
+      let url = null;
+      let simType = null;
+      if (simId) {
+        url = `/api/atlas/simulation?cas=${encodeURIComponent(simId)}`;
+      } else {
+        const match = /\bsimulation\s+(?:de\s+|type\s+|du\s+type\s+)?([a-z_]{4,})/i.exec(text);
+        simType = match?.[1]?.toLowerCase() || null;
+        if (!simType) {
+          return { content: `${intro}\n\nIndiquez l’identifiant du cas à lancer, par exemple \`ATL-00051\`, ou \`simulation <type>\` pour des paramètres libres.`, cards, tools, actions };
+        }
+        url = `/api/atlas/simulation?type=${encodeURIComponent(simType)}${bbox ? `&bbox=${encodeURIComponent(bbox)}` : ''}`;
+      }
+      const { ok, status, payload } = await fetchJson(url);
+      tools.push({ name: 'local:simulation', args: { cas: simId, type: simType }, result: payload || { ok: false, error: `HTTP ${status}` } });
+      if (!payload || typeof payload !== 'object') {
+        return { content: `${intro}\n\nLa route \`/api/atlas/simulation\` a échoué : HTTP ${status}.`, cards, tools, actions };
+      }
+      const blocked = Array.isArray(payload.blocages) ? payload.blocages : [];
+      const isBlocked = payload.ok === false || payload.statut === 'bloque';
+      const exports = payload.exports || null;
+      const score = Number(payload.score?.global);
+      if (isBlocked) {
+        const lines = [
+          intro,
+          '',
+          `**Simulation ${simId || payload.type || ''} · ${payload.libelle || payload.type || ''}** : bloquée, aucun chiffre inventé.`,
+          ...blocked.map((entry) => `${entry.rang}. \`${entry.code}\` — **${entry.source}** : ${entry.raison}${entry.chiffres ? ` (${Object.entries(entry.chiffres).map(([key, value]) => `${key}=${value}`).join(', ')})` : ''}`),
+          !blocked.length && payload.error ? payload.error : '',
+        ].filter(Boolean);
+        cards.push({
+          kind: 'simulation',
+          title: `Simulation ${simId || payload.type || 'ATLAS'} · bloquée`,
+          summary: `${blocked.length} blocage(s) chiffré(s)`,
+          facts: [
+            { label: 'Cas', value: simId || '—' },
+            { label: 'Type', value: payload.type || '—' },
+            { label: 'Blocages', value: blocked.map((entry) => `${entry.rang}. ${entry.code} · ${entry.source}`).join(' · ') || payload.error || '—' },
+          ],
+          source: '/api/atlas/simulation',
+          simulation: { casId: simId, result: payload, exports },
+        });
+        return { content: lines.join('\n'), cards, tools, actions };
+      }
+      const lignes = Array.isArray(payload.tableau?.lignes) ? payload.tableau.lignes : [];
+      const contentLines = [
+        intro,
+        '',
+        `**${simId || payload.type} · ${payload.libelle || payload.type || 'Simulation'}** sur ${payload.parametres?.zone || payload.bbox?.join(', ') || 'la zone'}.`,
+        `Score global : **${fmt(score, 1)}/100** · ${fmt(payload.score?.mailles)} maille(s) · ${fmt(payload.score?.conformes)} conforme(s) aux seuils · rendu \`${payload.rendu?.mode || '—'}\`.`,
+        ...lignes.slice(0, 3).map((row) => `- #${row.rang} ${row.libelle || row.id} · score ${fmt(row.score, 1)}${row.conforme === false ? ' (non conforme)' : ''}`),
+        payload.totaux ? `Objets lus : ${fmt(payload.totaux.objetsLus)} · sources : ${(payload.sources || []).map((entry) => entry.couche).join(', ')}.` : '',
+        exports ? `Exports : [CSV](${exports.csv}) · [livrable texte](${exports.texte}).` : '',
+      ].filter(Boolean);
+      cards.push({
+        kind: 'simulation',
+        title: `${simId || payload.type} · ${payload.libelle || 'Simulation'}`,
+        summary: `Score ${fmt(score, 1)}/100 · ${fmt(payload.score?.mailles)} maille(s) · rendu ${payload.rendu?.mode || '—'}`,
+        facts: [
+          { label: 'Cas', value: simId || 'paramètres libres' },
+          { label: 'Zone', value: payload.parametres?.zone || payload.bbox?.join(', ') || '—' },
+          { label: 'Mailles', value: fmt(payload.score?.mailles) },
+          { label: 'Conformes', value: fmt(payload.score?.conformes) },
+          { label: 'Rendu', value: payload.rendu?.mode || '—' },
+        ],
+        source: '/api/atlas/simulation',
+        simulation: { casId: simId, result: payload, exports },
+      });
+      return { content: contentLines.join('\n'), cards, tools, actions };
+    }
 
     if (connectorTool && (hasOtherIntent === false || /\b(connecteur|instantane|instantané|seisme|séisme|inondation|cyclone|incendie|maritime|alerte|alertes)\b/.test(q))) {
       const { ok, status, payload } = await fetchJson(`/atlas/connectors/${encodeURIComponent(connectorTool.id)}.json`);
