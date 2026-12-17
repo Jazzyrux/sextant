@@ -115,16 +115,30 @@ export async function relayStarnet(request, env) {
   return service.fetch(new Request(request, { headers, redirect: 'manual' }));
 }
 
+async function handleRequest(request, env, ctx) {
+  const url = new URL(request.url);
+  if (url.pathname === CATALOGUE_ASSET_ROUTE) {
+    if (request.method !== 'GET' && request.method !== 'HEAD')
+      return json(405, { ok: false, reason: 'GET ou HEAD seulement' });
+    return catalogueAsset(request, env, url);
+  }
+  if (!isStarnetPublicRoute(url.pathname))
+    return baseWorker.fetch(request, env, ctx);
+  return relayStarnet(request, env);
+}
+
+// Entrée nommée exposée par le runtime comme binding automatique
+// (`ctx.exports.AtlasSiteLoopback`). Le handler par défaut n'est pas exposé
+// dans `ctx.exports` : cette entrée donne au Worker une invocation distincte
+// réelle quand la simulation par tranches appelle son binding de service.
+export const AtlasSiteLoopback = {
+  async fetch(request, env, ctx) {
+    return handleRequest(request, env, ctx);
+  },
+};
+
 export default {
   async fetch(request, env, ctx) {
-    const url = new URL(request.url);
-    if (url.pathname === CATALOGUE_ASSET_ROUTE) {
-      if (request.method !== 'GET' && request.method !== 'HEAD')
-        return json(405, { ok: false, reason: 'GET ou HEAD seulement' });
-      return catalogueAsset(request, env, url);
-    }
-    if (!isStarnetPublicRoute(url.pathname))
-      return baseWorker.fetch(request, env, ctx);
-    return relayStarnet(request, env);
+    return handleRequest(request, env, ctx);
   },
 };

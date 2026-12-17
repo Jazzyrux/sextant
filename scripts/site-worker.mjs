@@ -874,7 +874,14 @@ export default {
       return env.ATLAS_SERVICE.fetch(new Request(request,{headers,redirect:'manual'}));
     }
     if (url.pathname === CASE_CATALOGUE_ROUTE) return caseCatalogueRoute(request, env);
-    if (url.pathname === SIMULATION_ROUTE) return simulationRoute(request, env, { workerContext: ctx });
+    if (url.pathname === SIMULATION_ROUTE) {
+      // `ctx.exports` expose les exports nommés (le handler par défaut n'y est
+      // pas). On transmet l'entrée nommée comme binding par défaut attendu par
+      // la route simulation, sans changer la logique de simulation.
+      const selfBinding = ctx?.exports?.default || ctx?.exports?.AtlasSiteLoopback || env?.WORKER_SELF_REFERENCE;
+      const workerContext = selfBinding ? { exports: { default: selfBinding } } : ctx;
+      return simulationRoute(request, env, { workerContext });
+    }
     if (url.pathname === QUALITE_ROUTE) return simulationQualiteRoute(request, env);
     if (url.pathname === '/api/atlas/zones') return zonesRoute(request, env);
     if (url.pathname === ROUTE_TAXIS) {

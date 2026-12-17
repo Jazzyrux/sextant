@@ -462,3 +462,106 @@ requête) ; la tranche publique isolée `wfsOnly=1` répondait 200 (30 000 objet
   (`resoudreBindingSoi` null). À corriger par `38b216fb` ; aucun code de
   simulation modifié ici.
 
+## Étape 40 — binding Worker vers soi en production Freebuff Sites : diagnostic
+
+### Cause exacte
+
+- **Forme du module** : `scripts/site-worker-starnet.mjs` n’exportait qu’un
+  `export default { fetch }`. La documentation Cloudflare indique que
+  `ctx.exports` expose les exports nommés qui étendent `WorkerEntrypoint`
+  (ou un objet simple avec `fetch`). Ajout de l’export nommé
+  `AtlasSiteLoopback = { fetch }` partageant `handleRequest`. Preuve locale
+  (workerd 4.148, date 2026-10-13) : `ctx.exports` contient bien
+  `["default", "AtlasSiteLoopback", "__INTERNAL_WRANGLER_MIDDLEWARE__"]`
+  et `ctx.exports.AtlasSiteLoopback.fetch` est une fonction. La forme du
+  module n’est donc pas la cause en production.
+- **Date de compatibilité et manifeste** : `site-deploy.json` porte
+  `compatibilityDate: 2026-12-14` (≥ 2025-11-17, `ctx.exports` actif par
+  défaut) et un tableau `modules` ESM. Le schéma strict Freebuff Sites
+  n’accepte ni `services` ni binding de service dans le manifeste ; inspect
+  production ne liste que `AI_SESSIONS` (R2), `NASA_FIRMS_MAP_KEY` et
+  `TOKENHARBOR_API_KEY` (secrets). Aucun `WORKER_SELF_REFERENCE`.
+- **Mode hébergé Freebuff** : le code des Sites hébergés désactive
+  explicitement `ctx.exports`. Dans `common/src/sites/next-prepare.ts`,
+  `hostedFlags = ['nodejs_compat','global_fetch_strictly_public',
+  'disable_ctx_exports']`, alors que le preview local utilise
+  `enable_ctx_exports` et injecte `WORKER_SELF_REFERENCE = ctx.exports.default`.
+  `WORKER_SELF_REFERENCE` figure d’ailleurs dans les bindings réservés à la
+  plateforme (`SITE_RESERVED_BINDINGS`). En production, `ctx.exports.default`
+  et `ctx.exports.AtlasSiteLoopback` sont donc absents/inutilisables malgré
+  l’export nommé, la date et le mapping de `scripts/site-worker.mjs`.
+- **Conséquence** : le transport par tranches retombe sur l’URL publique du
+  Worker (`/api/atlas/simulation?...wfsOnly=1...`). Le sous-appel vers son
+  propre hostname répond 522 et consomme le quota du parent ; `zone-flux`
+  épuise ensuite les 50 sous-requêtes (`Too many subrequests by single Worker
+  invocation`).
+
+### Ce qui a changé (dormant en prod tant que `ctx.exports` est coupé)
+
+- `scripts/site-worker-starnet.mjs` : factorisation `handleRequest`, export
+  nommé `AtlasSiteLoopback` et `export default` qui le partage.
+- `scripts/site-worker.mjs` : sur `SIMULATION_ROUTE`,
+  `selfBinding = ctx?.exports?.default || ctx?.exports?.AtlasSiteLoopback ||
+  env?.WORKER_SELF_REFERENCE`, transmis comme
+  `workerContext = { exports: { default: selfBinding } }` à `simulationRoute`.
+  Aucun changement de `scripts/atlas-simulation.mjs`, ni de `aiProviders.js`,
+  des routes `/api/ai/*` ou des secrets.
+- `tests/atlas-etape40-binding-worker-prod.test.mjs` : export nommé, mapping
+  et date de compatibilité.
+
+### Mesure en ligne après publication
+
+- Publication unique `req-atlas-etape40-20261217-1` (2026-12-17T22:47:23Z),
+  secrets intacts, `published: true`.
+- Tranche isolée `type=charge_voirie&wfsOnly=1&wfsLayer=roads&wfsStartIndex=0`
+  bbox Landes : **HTTP 200**, 21,30 s, 30 000 objets / 145 923 annoncés, 6 pages,
+  24 773 017 octets, `statut: tranche`, `done: false`, `nextStartIndex: 30000`.
+- `ATL-02352` (Landes) : **HTTP 503**, 5,09 s, `statut: bloque`, 3 blocages :
+  `zone-flux:entreprises` et `zone-flux:ban` → `Too many subrequests…`
+  (`latencyMs` 150/450, `responseStatus` null) ; `wfs-zone:roads` →
+  `Réponse HTTP 522 non JSON du sous-appel Worker` (`responseStatus: 522`,
+  `latencyMs: 0`). Le binding n’est donc pas actif en production.
+- `ATL-08682` (Oise) : premier appel transitoire HTTP 502 « Site unavailable »,
+  puis **HTTP 503**, 4,53 s, `statut: bloque`, 3 blocages identiques
+  (`responseStatus` 522 pour `wfs-zone:roads`).
+- `simulation-qualite` : **HTTP 200**, 0,19 s, 980 réels / 20 bloqués / 0 erreur.
+- `ai/status` : **HTTP 200**, 0,76 s, Token Harbor configuré, modèle
+  `deepseek-v4.1-flash:free` joignable.
+- Accueil 1440×900 cache désactivé : **HTTP 200**, titre `ATLAS — Le monde en
+  couches`, FCP/LCP 336 ms, load 341 ms, responseEnd 196 ms, HTML 9 936 o
+  transférés / 31 456 o décodés, 169 ressources, 35 JS, 0 erreur.
+- Diagnostics isolés : `zone-flux?layer=entreprises` **HTTP 200** 1,96 s
+  (3 objets, 1 page) ; `zone-flux?layer=ban` **HTTP 200** 13,45 s
+  (13 507 objets, repli local, plafond 20 000 atteint).
+
+### Option réaliste pour `38b216fb`
+
+1. **Compte Cloudflare propre** : déployer avec Wrangler et un vrai binding
+   de service vers soi (`services: [{ binding: "WORKER_SELF_REFERENCE",
+   service: "<worker>" }]`) ou avec `ctx.exports` activé. Le code déjà en
+   place (`resoudreBindingSoi`) s’active sans modifier la simulation. C’est la
+   seule voie qui donne une invocation Worker distincte par tranche avec le
+   quota de sous-requêtes séparé.
+2. **Rester sur Freebuff Sites** : la plateforme n’offre ni `ctx.exports` ni
+   binding `WORKER_SELF_REFERENCE` injecté ni `services` dans le manifeste.
+   L’option propre est d’orchestrer les invocations depuis l’extérieur du
+   Worker (navigateur ou appelant) : chaque appel HTTP à
+   `/api/atlas/simulation?type=...&wfsOnly=1&wfsAggregate=1&wfsGrille=5&
+   wfsLayer=roads&wfsStartIndex=<curseur>&bbox=...` est une invocation séparée
+   (30 000 objets, 6 pages, 145 923 annoncés mesurés ici) ; appeler aussi
+   `zone-flux` layer par layer dans des invocations séparées, puis agréger.
+   Cela demande de déplacer l’orchestration hors du parent (client ou route
+   dédiée) et sort du périmètre de cette étape : ne pas modifier
+   `scripts/atlas-simulation.mjs` ici.
+3. **À éviter** : le `fetch` du Worker vers son propre hostname public
+   (522 + consommation du quota parent).
+
+### Tests et contrôles
+
+- `node --test tests/atlas-etape40-binding-worker-prod.test.mjs
+  tests/atlas-starnet-proxy.test.mjs tests/atlas-etape37-simulation-binding-soi.test.mjs
+  tests/atlas-taxis-live.test.mjs` : 16/16.
+- `node --test mcp/sextant-3d/*.test.mjs` : 46/46.
+- `npm run lint`, `npm run lint:atlas`, `npm run check:boundaries`,
+  `npm run build` : OK.
+
