@@ -398,7 +398,7 @@
       const l = meta.localization;
       const bm = l.byMethod || {};
       const ban = l.banIndex || {};
-      extras.push(`localisation ${fmtInt(l.localized)}/${fmtInt(l.total)} (${l.rate != null ? `${(l.rate * 100).toFixed(1)} %` : '—'}) · source=${fmtInt(bm.source || 0)} · BAN=${fmtInt(bm.ban || 0)} · géocodage=${fmtInt(bm.geocode || 0)} · non localisés=${fmtInt(l.nonLocalized || 0)} · hors bbox=${fmtInt(l.outsideBbox || 0)} · index BAN zone ${ban.available ? `${fmtInt(ban.records || 0)} adresse(s), ${fmtInt(ban.matched ?? ban.records ?? 0)} lue(s)` : 'indisponible'}`);
+      extras.push(`localisation ${fmtInt(l.localized)}/${fmtInt(l.total)} (${l.rate != null ? `${(l.rate * 100).toFixed(1)} %` : '—'}) · source=${fmtInt(bm.source || 0)} · BAN=${fmtInt(bm.ban || 0)} · cadastre=${fmtInt(bm.cadastre || 0)} · géocodage=${fmtInt(bm.geocode || 0)} · non localisés=${fmtInt(l.nonLocalized || 0)} · hors bbox=${fmtInt(l.outsideBbox || 0)} · index BAN zone ${ban.available ? `${fmtInt(ban.records || 0)} adresse(s), ${fmtInt(ban.matched ?? ban.records ?? 0)} lue(s)` : 'indisponible'}`);
     }
     if (meta.matrixMethod) extras.push(`matrice ${meta.matrixMethod === 'osrm-table' ? 'OSRM table (1 appel, régulée)' : 'Géoplateforme par paires (repli)'}${meta.limit?.maxPoints != null ? ` · plafond ${fmtInt(meta.limit.maxPoints)} points` : ''}`);
     if (meta.melodi) extras.push(`Melodi régulée : ${fmtInt(meta.melodi.requests ?? 0)} requête(s), intervalle min ${fmtInt(meta.melodi.minIntervalMs ?? 0)} ms (max ${fmtInt(meta.melodi.maxRequestsPerMinute ?? 0)}/min)`);

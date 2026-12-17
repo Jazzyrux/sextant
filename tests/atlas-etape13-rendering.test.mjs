@@ -140,8 +140,8 @@ test('étape 13 — rendu : entreprises en points orange, permis en points roses
     ], 'point', {
       localization: {
         total: 3, localized: 2, nonLocalized: 1, placed: 2, outsideBbox: 1, rate: 0.6667,
-        byMethod: { source: 0, ban: 1, geocode: 1 },
-        placedByMethod: { source: 0, ban: 1, geocode: 1 },
+        byMethod: { source: 0, ban: 1, cadastre: 0, geocode: 1 },
+        placedByMethod: { source: 0, ban: 1, cadastre: 0, geocode: 1 },
         banIndex: { available: true, records: 4, matched: 1 },
       },
     }),

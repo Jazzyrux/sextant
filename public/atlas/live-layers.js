@@ -1309,7 +1309,7 @@
       const isPermis = id === 'fr-permis-construire';
       const loc = entry.fluxMeta?.localization;
       const locText = isPermis && loc
-        ? ` · localisation ${nf.format(loc.localized)}/${nf.format(loc.total)} (${loc.rate != null ? `${(loc.rate * 100).toFixed(1)} %` : '—'}) · source=${nf.format(loc.byMethod?.source || 0)}, BAN=${nf.format(loc.byMethod?.ban || 0)}, géocodage=${nf.format(loc.byMethod?.geocode || 0)}`
+        ? ` · localisation ${nf.format(loc.localized)}/${nf.format(loc.total)} (${loc.rate != null ? `${(loc.rate * 100).toFixed(1)} %` : '—'}) · source=${nf.format(loc.byMethod?.source || 0)}, BAN=${nf.format(loc.byMethod?.ban || 0)}, cadastre=${nf.format(loc.byMethod?.cadastre || 0)}, géocodage=${nf.format(loc.byMethod?.geocode || 0)}`
         : '';
       return {
         title: `${entry.desc.label || id} · points`,

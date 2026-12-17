@@ -54,7 +54,7 @@ function wfsCaps() {
   ], { countDefault: 7, href: 'https://data.geopf.fr/wfs' });
 }
 
-function permisResolveMock({ rows, banFeatures = [], geoMode = 'ok', communes = [communeFeature({ bounds: [0, 44.7, 0.05, 44.8] })] } = {}) {
+function permisResolveMock({ rows, banFeatures = [], cadastreFeatures = [], lieuxDitFeatures = [], geoMode = 'ok', communes = [communeFeature({ bounds: [0, 44.7, 0.05, 44.8] })] } = {}) {
   let now = 1_000_000;
   const clock = () => now;
   const requests = [];
@@ -72,8 +72,12 @@ function permisResolveMock({ rows, banFeatures = [], geoMode = 'ok', communes = 
     const raw = String(url);
     requests.push(parsed.href);
     if (parsed.hostname === 'www.data.gouv.fr' && parsed.pathname === '/api/1/dataservices/') {
-      if (/geocodage/i.test(parsed.searchParams.get('q') || '')) {
+      const q = parsed.searchParams.get('q') || '';
+      if (/geocodage/i.test(q)) {
         return jsonRes({ data: [{ title: 'API Géoplateforme - Géocodage', base_api_url: 'https://geo.exemple.test/geocodage' }] });
+      }
+      if (/cadastre/i.test(q)) {
+        return jsonRes({ data: [{ title: 'API Cadastre', base_api_url: 'https://cadastre.exemple.test/bundler/cadastre-etalab/' }] });
       }
       return jsonRes({ data: [] });
     }
@@ -91,6 +95,12 @@ function permisResolveMock({ rows, banFeatures = [], geoMode = 'ok', communes = 
     }
     if (parsed.hostname === 'dido.exemple.test' && parsed.pathname === '/dido/api/v1/datafiles/rid1/rows') {
       return jsonRes({ total: rows.length, page: 1, pageSize: 100, data: rows, nextPage: null });
+    }
+    if (parsed.hostname === 'cadastre.exemple.test' && parsed.pathname.endsWith('/geojson/parcelles')) {
+      return jsonRes({ type: 'FeatureCollection', features: cadastreFeatures });
+    }
+    if (parsed.hostname === 'cadastre.exemple.test' && parsed.pathname.endsWith('/geojson/lieux_dits')) {
+      return jsonRes({ type: 'FeatureCollection', features: lieuxDitFeatures });
     }
     if (parsed.hostname === 'geo.exemple.test' && parsed.pathname === '/geocodage/getcapabilities') {
       return jsonRes({ operations: [{ id: 'search', url: '/search?', parameters: [{ name: 'q' }, { name: 'limit' }] }] });
@@ -183,8 +193,8 @@ test('étape 13 — permis : coordonnées source, lieux-dits par index BAN bbox,
   assert.equal(result.localization.nonLocalized, 1);
   assert.equal(result.localization.placed, 3);
   assert.equal(result.localization.rate, 0.75);
-  assert.deepEqual(result.localization.byMethod, { source: 1, ban: 1, geocode: 1 });
-  assert.deepEqual(result.localization.placedByMethod, { source: 1, ban: 1, geocode: 1 });
+  assert.deepEqual(result.localization.byMethod, { source: 1, ban: 1, cadastre: 0, geocode: 1 });
+  assert.deepEqual(result.localization.placedByMethod, { source: 1, ban: 1, cadastre: 0, geocode: 1 });
   assert.equal(result.localization.banIndex.available, true);
   assert.equal(result.localization.banIndex.records, 1);
   assert.ok(result.localization.banIndex.keys >= 1);
@@ -211,7 +221,57 @@ test('étape 13 — permis : coordonnées source, lieux-dits par index BAN bbox,
   assert.match(blockage.response, /localisés=3\/4/);
   assert.match(blockage.response, /BAN=1/);
   assert.ok(!mock.requests.some((u) => /\/csv(\?|$)/.test(u)), 'aucun téléchargement global');
-}); 
+});
+
+test('étape 13 — permis : localisation par parcelle cadastrale et lieu-dit, sans point au centre', async () => {
+  resetZoneFluxCaches();
+  resetZoneBusinessCaches();
+  const rows = [
+    {
+      COMM: '99999', TYPE_DAU: 'PC', NUM_DAU: 'P1', DENOM_DEM: 'Parcelle', DATE_REELLE_AUTORISATION: '2026-01-01',
+      ADR_NUM_TER: '1', ADR_LIBVOIE_TER: 'PELINE', ADR_LIEUDIT_TER: '', ADR_LOCALITE_TER: 'RUCH', ADR_CODPOST_TER: '33350',
+      SEC_CADASTRE1: 'ZE', NUM_CADASTRE1: '92', NB_LGT_TOT_CREES: 1,
+    },
+    {
+      COMM: '99999', TYPE_DAU: 'PC', NUM_DAU: 'L1', DENOM_DEM: 'Lieu-dit', DATE_REELLE_AUTORISATION: '2026-01-01',
+      ADR_NUM_TER: '', ADR_LIBVOIE_TER: 'LOT 2', ADR_LIEUDIT_TER: '', ADR_LOCALITE_TER: 'RUCH', ADR_CODPOST_TER: '33350',
+      SEC_CADASTRE1: 'ZO', NUM_CADASTRE1: '298', NB_LGT_TOT_CREES: 1,
+    },
+  ];
+  const parcel = {
+    type: 'Feature',
+    properties: { section: 'ZE', numero: '92', commune: '99999' },
+    geometry: { type: 'Polygon', coordinates: [[[0.009, 44.759], [0.011, 44.759], [0.011, 44.761], [0.009, 44.761], [0.009, 44.759]]] },
+  };
+  const lieu = {
+    type: 'Feature',
+    properties: { nom: 'LOT 2', commune: '99999' },
+    geometry: { type: 'Polygon', coordinates: [[[0.019, 44.769], [0.021, 44.769], [0.021, 44.771], [0.019, 44.771], [0.019, 44.769]]] },
+  };
+  const mock = permisResolveMock({ rows, banFeatures: [], cadastreFeatures: [parcel], lieuxDitFeatures: [lieu] });
+  const result = await queryZoneFlux({
+    layerId: 'permis', bbox: [0, 44.7, 0.05, 44.8], zoom: 500, fetchImpl: mock.fetchImpl, clock: mock.clock, cache: new Map(),
+  });
+  assert.equal(result.objects, 2);
+  assert.equal(result.localization.localized, 2);
+  assert.equal(result.localization.byMethod.cadastre, 2);
+  assert.equal(result.localization.placedByMethod.cadastre, 2);
+  assert.equal(result.localization.cadastre.available, true);
+  assert.equal(result.localization.cadastre.parcels, 1);
+  assert.equal(result.localization.cadastre.lieuxDits, 1);
+  assert.equal(result.localization.cadastre.matched, 2);
+  assert.equal(mock.geocodeCalls, 0, 'aucun géocodage quand le cadastre localise');
+  const byNum = new Map(result.features.map((f) => [f.properties.numero_dossier, f]));
+  assert.equal(byNum.get('P1').properties.methode_localisation, 'cadastre');
+  assert.match(byNum.get('P1').properties.adresse_geocodee, /Parcelle ZE 92/);
+  assert.ok(byNum.get('P1').lon >= 0.009 && byNum.get('P1').lon <= 0.011);
+  assert.ok(byNum.get('P1').lat >= 44.759 && byNum.get('P1').lat <= 44.761);
+  assert.equal(byNum.get('L1').properties.methode_localisation, 'cadastre');
+  assert.match(byNum.get('L1').properties.adresse_geocodee, /Lieu-dit LOT 2/);
+  assert.ok(byNum.get('L1').lon >= 0.019 && byNum.get('L1').lon <= 0.021);
+  assert.ok(mock.requests.some((u) => /cadastre\.exemple\.test.*\/geojson\/parcelles/.test(u)));
+  assert.ok(mock.requests.some((u) => /cadastre\.exemple\.test.*\/geojson\/lieux_dits/.test(u)));
+});
 
 test('étape 13 — permis : une adresse précise qui retombe au centre de la commune est comptée non localisée, pas posée', async () => {
   resetZoneFluxCaches();

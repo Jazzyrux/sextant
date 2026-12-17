@@ -30,6 +30,18 @@ const htmlRes = (value, status = 200) => new Response(value, {
   headers: { 'Content-Type': 'text/html' },
 });
 
+function nafValues(count = 732) {
+  const values = [
+    { code: '99.99Z', libelle: 'Activité test' },
+    { code: '88.88Z', libelle: 'Autre activité' },
+    { code: '77.77Z', libelle: 'Troisième activité' },
+  ];
+  for (let i = values.length; i < count; i += 1) {
+    values.push({ code: `X${String(i).padStart(3, '0')}`, libelle: `Activité test ${i}` });
+  }
+  return values.slice(0, count);
+}
+
 function capsXml(featureTypes, { countDefault = 7, href = 'https://data.geopf.fr/wfs' } = {}) {
   const types = featureTypes.map((ft) => `<FeatureType>
     <Name>${ft.name}</Name>
@@ -132,13 +144,7 @@ function entreprisesMock() {
       },
     },
   };
-  const reference = {
-    values: [
-      { code: '99.99Z', libelle: 'Activité test' },
-      { code: '88.88Z', libelle: 'Autre activité' },
-      { code: '77.77Z', libelle: 'Troisième activité' },
-    ],
-  };
+  const reference = { values: nafValues(732) };
   const nearPointBody = {
     results: [
       {
@@ -257,7 +263,7 @@ test('étape 11 — Entreprises : endpoint/params/plafonds lus dans OpenAPI, ré
   assert.ok(result.latencyMs >= 0);
   assert.equal(result.api.endpoint, 'https://entreprises.exemple.test/near_point');
   assert.ok(result.api.radiusKm > 0 && result.api.radiusKm <= 50);
-  assert.equal(result.discovery.naf.count, 3);
+  assert.equal(result.discovery.naf.count, 732);
   assert.match(result.discovery.naf.source.endpoint, /naf\.json$/);
   assert.deepEqual(result.discovery.service.openapi.paths, ['/near_point']);
   assert.deepEqual(result.filters.naf.codes, ['99.99Z']);
@@ -706,7 +712,7 @@ function travelMock() {
       });
     }
     if (parsed.hostname === 'ref.exemple.test' && parsed.pathname === '/naf.json') {
-      return jsonRes({ values: [{ code: '99.99Z', libelle: 'Activité test' }, { code: '88.88Z', libelle: 'Autre activité' }] });
+      return jsonRes({ values: nafValues(732) });
     }
     if (parsed.hostname === 'geo.exemple.test' && parsed.pathname === '/geocodage/getcapabilities') {
       return jsonRes({
@@ -775,11 +781,46 @@ function travelMock() {
   };
 }
 
+test('étape 11 — référentiel NAF : toutes les sources en échec → blocage nommé et chiffré', async () => {
+  resetZoneFluxCaches();
+  const fetchImpl = async (url) => {
+    const parsed = new URL(String(url));
+    if (parsed.hostname === 'www.data.gouv.fr' && parsed.pathname === '/api/1/datasets/') {
+      return jsonRes({
+        data: [{
+          title: 'Codes NAF INSEE',
+          slug: 'codes-naf-insee',
+          resources: [
+            { format: 'csv', title: 'Codes NAF INSEE', url: 'https://dead.exemple.test/naf.csv' },
+            { format: 'json', title: 'Codes NAF INSEE', url: 'https://dead.exemple.test/naf.json' },
+          ],
+        }],
+      });
+    }
+    if (parsed.hostname === 'dead.exemple.test') return new Response('mort', { status: 404 });
+    return new Response('not found', { status: 404 });
+  };
+  await assert.rejects(
+    () => loadNafReferential({ fetchImpl, clock: () => 1000, forceRefresh: true }),
+    (error) => {
+      assert.equal(error.message, 'Référentiel NAF introuvable');
+      assert.equal(error.details.reason, 'Référentiel NAF introuvable');
+      assert.ok(error.details.bytes > 0);
+      assert.ok(error.details.latencyMs >= 0);
+      assert.match(error.details.response, /dead\.exemple\.test\/naf\.csv/);
+      assert.match(error.details.response, /404/);
+      assert.ok(Array.isArray(error.details.blockages) && error.details.blockages.length >= 2);
+      assert.ok(error.details.blockages.every((b) => b.source && b.reason));
+      return true;
+    },
+  );
+});
+
 test('étape 11 — référentiel NAF, géocodage, itinéraire et matrice découverts dynamiquement', async () => {
   resetZoneFluxCaches();
   const mock = travelMock();
   const reference = await loadNafReferential({ fetchImpl: mock.fetchImpl, clock: mock.clock });
-  assert.equal(reference.count, 2);
+  assert.equal(reference.count, 732);
   assert.equal(reference.byCode.get('99.99Z'), 'Activité test');
   assert.match(reference.request, /ref\.exemple\.test\/naf\.json$/);
   assert.equal(reference.cached, false);
@@ -933,8 +974,8 @@ test('étape 11 — routes /api/atlas/zone-flux (filtres, repli local), zone-tra
   assert.equal(referentials.status, 200);
   const refBody = await referentials.json();
   assert.equal(refBody.ok, true);
-  assert.equal(refBody.count, 3);
-  assert.deepEqual(refBody.categories.map((c) => c.code), ['99.99Z', '88.88Z', '77.77Z']);
+  assert.equal(refBody.count, 732);
+  assert.deepEqual(refBody.categories.slice(0, 3).map((c) => c.code), ['99.99Z', '88.88Z', '77.77Z']);
 
   const travelMockInstance = travelMock();
   const travelOk = await zoneTravelRoute(
@@ -1081,7 +1122,7 @@ test('étape 11 — front : 3 nouvelles couches dans zone-flux, filtres NAF/effe
   assert.ok(live.includes("'fr-entreprises'") && live.includes("'fr-population-communes'") && live.includes("'fr-permis-construire'"));
   const html = readFileSync('index.html', 'utf8');
   assert.ok(html.includes('/atlas/zone-flux.js?v=20261216c'));
-  assert.ok(html.includes('/atlas/live-layers.js?v=20261216x'));
+  assert.ok(html.includes('/atlas/live-layers.js?v=20261217a'));
 });
 
 /* ---------- 8. Flux réels + nbval 100 ---------- */
@@ -1106,7 +1147,7 @@ test('étape 11 — flux réels : entreprises, population, permis, géocodage, i
   assert.equal(ent.complete, true);
   assert.equal(ent.geometryKind, 'point');
   assert.ok(ent.pages >= 1 && ent.bytes > 0 && ent.latencyMs >= 0);
-  assert.ok(ent.discovery.naf.count > 500, 'référentiel NAF lu à la source');
+  assert.equal(ent.discovery.naf.count, 732, 'référentiel NAF complet lu à la source');
   assert.deepEqual(ent.filters.naf.codes, ['56.10A']);
   assert.equal(ent.discovery.naf.cached, false);
   assert.ok(ent.filters.naf.labels['56.10A']);
@@ -1171,7 +1212,8 @@ test('étape 11 — flux réels : entreprises, population, permis, géocodage, i
   assert.ok(permis.objects > 0, 'permis : autorisations localisées dans la zone');
   assert.equal(permis.localization.total, permis.objectsRead, 'taux de localisation exposé sur le total lu');
   assert.ok(permis.localization.localized + permis.localization.nonLocalized === permis.localization.total);
-  assert.ok(permis.localization.byMethod.geocode >= permis.objects);
+  assert.ok(permis.localization.byMethod.cadastre + permis.localization.byMethod.geocode >= permis.objects);
+  assert.equal(permis.localization.cadastre.available, true);
   assert.equal(typeof permis.localization.banIndex.available, 'boolean');
   assert.ok(permis.localization.banIndex.records >= 0);
   assert.equal(permis.complete, true);
@@ -1202,7 +1244,7 @@ test('étape 11 — flux réels : entreprises, population, permis, géocodage, i
     assert.equal(typeof record.properties.numero_dossier, 'string');
     assert.equal(typeof record.properties.adresse, 'string');
     assert.equal(typeof record.properties.adresse_geocodee, 'string');
-    assert.ok(['source', 'ban', 'geocode'].includes(record.properties.methode_localisation));
+    assert.ok(['source', 'ban', 'cadastre', 'geocode'].includes(record.properties.methode_localisation));
     assert.ok(record.properties.NB_LGT_TOT_CREES !== undefined || record.properties.DATE_REELLE_AUTORISATION !== undefined || record.properties.DENOM_DEM !== undefined);
     seeds.permis += 1;
   }

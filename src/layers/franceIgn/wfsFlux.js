@@ -31,7 +31,7 @@ export const FLUX_LAYERS = Object.freeze({
   waterways: Object.freeze({
     key: 'waterways',
     id: 'lignes-france-waterways',
-    label: "Cours d'eau (France, IGN — flux WFS)",
+    label: "Cours d'eau (France, IGN — flux WFS)", // i18n-ignore: libellé ATLAS en français
     family: 'river',
     unit: 'tracés',
     fallbackLayer: 'rivers',
@@ -44,7 +44,7 @@ export const FLUX_LAYERS = Object.freeze({
   lakes: Object.freeze({
     key: 'lakes',
     id: 'lignes-france-lakes',
-    label: 'Lacs (France, IGN — flux WFS)',
+    label: 'Lacs (France, IGN — flux WFS)', // i18n-ignore: libellé ATLAS en français
     family: 'lake',
     unit: 'tracés',
     fallbackLayer: 'lakes',
@@ -57,7 +57,7 @@ export const FLUX_LAYERS = Object.freeze({
   roads: Object.freeze({
     key: 'roads',
     id: 'lignes-france-roads',
-    label: 'Routes (France, IGN — flux WFS)',
+    label: 'Routes (France, IGN — flux WFS)', // i18n-ignore: libellé ATLAS en français
     family: 'road',
     unit: 'tracés',
     fallbackLayer: null,
@@ -70,7 +70,7 @@ export const FLUX_LAYERS = Object.freeze({
   limites: Object.freeze({
     key: 'limites',
     id: 'lignes-france-limites',
-    label: 'Limites administratives (France, IGN — flux WFS)',
+    label: 'Limites administratives (France, IGN — flux WFS)', // i18n-ignore: libellé ATLAS en français
     family: 'boundary',
     unit: 'tracés',
     fallbackLayer: null,

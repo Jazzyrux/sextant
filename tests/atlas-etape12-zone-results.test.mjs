@@ -859,7 +859,7 @@ test('étape 12/13 — front VM : preuve permis avec taux de localisation exact 
   const bbox = [0, 44.75, 0.03, 44.78];
   const localization = {
     total: 4, localized: 3, nonLocalized: 1, placed: 3, outsideBbox: 0, rate: 0.75,
-    byMethod: { source: 1, ban: 1, geocode: 1 }, placedByMethod: { source: 1, ban: 1, geocode: 1 },
+    byMethod: { source: 1, ban: 1, cadastre: 0, geocode: 1 }, placedByMethod: { source: 1, ban: 1, cadastre: 0, geocode: 1 },
     banIndex: { available: true, records: 47, matched: 1 },
   };
   const meta = {
@@ -892,7 +892,7 @@ test('étape 12/13 — front VM : preuve permis avec taux de localisation exact 
   await vm.settle();
   const plain = (value) => String(value).replace(/[\u202f\u00a0]/g, ' ');
   assert.ok(plain(vm.html).includes('localisation 3/4 (75.0 %)'));
-  assert.ok(plain(vm.html).includes('source=1 · BAN=1 · géocodage=1'));
+  assert.ok(plain(vm.html).includes('source=1 · BAN=1 · cadastre=0 · géocodage=1'));
   assert.ok(plain(vm.html).includes('non localisés=1'));
   assert.ok(plain(vm.html).includes('index BAN zone 47 adresse(s), 1 lue(s)'));
   assert.ok(plain(vm.html).includes('Permis non localisés dans la bbox'));
@@ -949,10 +949,10 @@ test('étape 12 — intégration front : live-layers expose filtres/résultats, 
   const app = readFileSync('public/atlas/app.js', 'utf8');
   assert.ok(app.includes('window.ATLAS_ZONE_RESULTS?.onMapPick?.(hit)'), 'clic carte branché');
   const html = readFileSync('index.html', 'utf8');
-  assert.ok(html.includes('/atlas/zone-results.js?v=20261216c'));
+  assert.ok(html.includes('/atlas/zone-results.js?v=20261217a'));
   assert.ok(html.includes('/atlas/zone-results.css?v=20261216a'));
   assert.ok(html.includes('/atlas/zone-flux.js?v=20261216c'));
-  assert.ok(html.includes('/atlas/live-layers.js?v=20261216x'));
+  assert.ok(html.includes('/atlas/live-layers.js?v=20261217a'));
   assert.ok(existsSync('public/atlas/zone-results.css'));
   const results = readFileSync('public/atlas/zone-results.js', 'utf8');
   for (const forbidden of ['56.10A', '56.10C', '10 à 19 salariés', 'Restauration traditionnelle', '732 catégories']) {

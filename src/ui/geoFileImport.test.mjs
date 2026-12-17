@@ -347,8 +347,10 @@ test('the application composition wires the import and owns its teardown', () =>
 test('the ATLAS tools menu loads the geographic importer independently of sales', () => {
   const read = (file) => fs.readFileSync(new URL('../../' + file, import.meta.url), 'utf8');
   const page = read('index.html');
-  const importer = page.indexOf('/atlas/geo-files.js');
-  assert.ok(importer >= 0 && page.indexOf('/atlas/hub.js') > importer);
+  assert.match(page, /\/atlas\/boot-deferred\.js/);
+  const boot = read('public/atlas/boot-deferred.js');
+  const importer = boot.indexOf('/atlas/geo-files.js');
+  assert.ok(importer >= 0 && boot.indexOf('/atlas/hub.js') > importer);
   const hub = read('public/atlas/hub.js');
   assert.match(hub, /\['geofiles'.*window\.atlasGeoFiles\(\)/);
   assert.match(hub, /\['sales'.*openImport\(\)/);

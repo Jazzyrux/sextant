@@ -139,7 +139,7 @@ test('Cockpit has one reset action beside its bottom exit path', () => {
     /id="map-view-switch"[^>]*aria-label="Exit cockpit view"[^>]*aria-keyshortcuts="Escape"[\s\S]*?close_fullscreen[\s\S]*?EXIT COCKPIT/,
   );
   assert.equal((atlas.match(/id="home"/g) || []).length, 1);
-  assert.match(atlas, /<button id="home" title="Retour au globe">/);
+  assert.match(atlas, /<button id="home" title="Retour au globe"[^>]*>/);
   assert.match(globe, /\$\('home'\)\.onclick=home\b/);
   assert.doesNotMatch(atlas, /id="(?:cockpit-reset-globe|map-view-switch)"/);
   assert.equal(
@@ -416,7 +416,7 @@ test('Cockpit owns a focused shared Display portal and compact Radio controls', 
   );
   assert.doesNotMatch(html, /data-cockpit-display-slot="presets"/);
   for (const [id, title] of [['plus', 'Zoom avant'], ['minus', 'Zoom arrière'], ['full', 'Plein écran']]) {
-    assert.ok(atlas.includes('<button id="' + id + '" title="' + title + '">'));
+    assert.match(atlas, new RegExp('<button id="' + id + '" title="' + title + '"[^>]*>'));
     assert.ok(globe.includes("$('" + id + "').onclick="));
   }
   assert.match(
@@ -1310,7 +1310,7 @@ test('ATLAS has a single layer chooser and the context layer stays out of the to
 
 test('ATLAS exposes the globe gestures and the keyboard shortcuts for search and exit', () => {
   assert.match(atlas, /<canvas id="overlay" tabindex="0" role="img" aria-label="Globe interactif [^"]*sélectionner les points"/);
-  const help = atlas.match(/<div class="help" id="help" hidden>[\s\S]+?<\/div>/);
+  const help = atlas.match(/<div class="help" id="help"[^>]*hidden>[\s\S]+?<\/div>/);
   assert.ok(help);
   assert.match(help[0], /<b>K<\/b> ouvre la recherche/);
   assert.match(help[0], /<b>Échap<\/b> ferme le dernier atelier/);

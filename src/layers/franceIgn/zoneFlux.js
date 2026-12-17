@@ -45,22 +45,22 @@ const BAN_DISCOVERY = Object.freeze({
 
 /** Les 9 familles de dangers Géorisques, reconnues par titre dans le WFS. */
 const GEORISQUES_DANGERS = Object.freeze([
-  Object.freeze({ key: 'sismique', label: 'Zonage sismique', allTitles: Object.freeze([/zonage\s+sismique/i]) }),
-  Object.freeze({ key: 'cavites', label: 'Cavités souterraines', allTitles: Object.freeze([/cavit[ée]s?\s+souterraines/i]) }),
-  Object.freeze({ key: 'mouvements', label: 'Mouvements de terrain', allTitles: Object.freeze([/^mouvements?\s+de\s+terrain/i]) }),
-  Object.freeze({ key: 'nucleaire', label: 'Installations nucléaires', allTitles: Object.freeze([/installations?\s+nucl[ée]aires/i]) }),
-  Object.freeze({ key: 'pollueurs', label: 'Établissements pollueurs', allTitles: Object.freeze([/[ée]tablissements?\s+pollueurs/i]) }),
-  Object.freeze({ key: 'gaz', label: 'Canalisations de gaz naturel', allTitles: Object.freeze([/canalisations?.*gaz\s+naturel/i]) }),
-  Object.freeze({ key: 'hydrocarbures', label: 'Canalisations d’hydrocarbures', allTitles: Object.freeze([/canalisations?.*hydrocarbures/i]) }),
-  Object.freeze({ key: 'produits_chimiques', label: 'Canalisations de produits chimiques', allTitles: Object.freeze([/canalisations?.*produits?\s+chimiques/i]) }),
-  Object.freeze({ key: 'tri', label: 'Territoires à risque d’inondation (TRI)', allTitles: Object.freeze([/p[ée]rim[èe]tre\s+de\s+TRI/i]) }),
+  Object.freeze({ key: 'sismique', label: 'Zonage sismique', allTitles: Object.freeze([/zonage\s+sismique/i]) }), // i18n-ignore: libellé ATLAS en français
+  Object.freeze({ key: 'cavites', label: 'Cavités souterraines', allTitles: Object.freeze([/cavit[ée]s?\s+souterraines/i]) }), // i18n-ignore: libellé ATLAS en français
+  Object.freeze({ key: 'mouvements', label: 'Mouvements de terrain', allTitles: Object.freeze([/^mouvements?\s+de\s+terrain/i]) }), // i18n-ignore: libellé ATLAS en français
+  Object.freeze({ key: 'nucleaire', label: 'Installations nucléaires', allTitles: Object.freeze([/installations?\s+nucl[ée]aires/i]) }), // i18n-ignore: libellé ATLAS en français
+  Object.freeze({ key: 'pollueurs', label: 'Établissements pollueurs', allTitles: Object.freeze([/[ée]tablissements?\s+pollueurs/i]) }), // i18n-ignore: libellé ATLAS en français
+  Object.freeze({ key: 'gaz', label: 'Canalisations de gaz naturel', allTitles: Object.freeze([/canalisations?.*gaz\s+naturel/i]) }), // i18n-ignore: libellé ATLAS en français
+  Object.freeze({ key: 'hydrocarbures', label: 'Canalisations d’hydrocarbures', allTitles: Object.freeze([/canalisations?.*hydrocarbures/i]) }), // i18n-ignore: libellé ATLAS en français
+  Object.freeze({ key: 'produits_chimiques', label: 'Canalisations de produits chimiques', allTitles: Object.freeze([/canalisations?.*produits?\s+chimiques/i]) }), // i18n-ignore: libellé ATLAS en français
+  Object.freeze({ key: 'tri', label: 'Territoires à risque d’inondation (TRI)', allTitles: Object.freeze([/p[ée]rim[èe]tre\s+de\s+TRI/i]) }), // i18n-ignore: libellé ATLAS en français
 ]);
 
 export const ZONE_FLUX_LAYERS = Object.freeze({
   ban: Object.freeze({
     key: 'ban',
     id: 'fr-ban-adresses',
-    label: 'Adresses (BAN — flux par zone)',
+    label: 'Adresses (BAN — flux par zone)', // i18n-ignore: libellé ATLAS en français
     unit: 'adresses',
     fallbackLayer: 'fr-ban-adresses',
     geometry: 'point',
@@ -76,7 +76,7 @@ export const ZONE_FLUX_LAYERS = Object.freeze({
   cadastre: Object.freeze({
     key: 'cadastre',
     id: 'fr-cadastre-parcels',
-    label: 'Parcelles cadastrales (Etalab — flux par commune)',
+    label: 'Parcelles cadastrales (Etalab — flux par commune)', // i18n-ignore: libellé ATLAS en français
     unit: 'parcelles',
     fallbackLayer: 'fr-cadastre-parcels',
     geometry: 'polygon',
@@ -90,7 +90,7 @@ export const ZONE_FLUX_LAYERS = Object.freeze({
   dvf: Object.freeze({
     key: 'dvf',
     id: 'fr-dvf-sales',
-    label: 'Ventes immobilières (DVF — flux par commune)',
+    label: 'Ventes immobilières (DVF — flux par commune)', // i18n-ignore: libellé ATLAS en français
     unit: 'ventes',
     fallbackLayer: 'fr-dvf-sales',
     geometry: 'point',
@@ -104,7 +104,7 @@ export const ZONE_FLUX_LAYERS = Object.freeze({
   georisques: Object.freeze({
     key: 'georisques',
     id: 'fr-georisques-risks',
-    label: 'Risques localisés (Géorisques — flux WFS par zone)',
+    label: 'Risques localisés (Géorisques — flux WFS par zone)', // i18n-ignore: libellé ATLAS en français
     unit: 'objets',
     fallbackLayer: 'fr-georisques-risks',
     geometry: 'mixed',
@@ -120,7 +120,7 @@ export const ZONE_FLUX_LAYERS = Object.freeze({
   entreprises: Object.freeze({
     key: 'entreprises',
     id: 'fr-entreprises',
-    label: 'Entreprises et établissements actifs (SIRENE — API Recherche d’Entreprises, flux par zone)',
+    label: 'Entreprises et établissements actifs (SIRENE — API Recherche d’Entreprises, flux par zone)', // i18n-ignore: libellé ATLAS en français
     unit: 'établissements',
     fallbackLayer: 'fr-entreprises',
     geometry: 'point',
@@ -134,7 +134,7 @@ export const ZONE_FLUX_LAYERS = Object.freeze({
   population: Object.freeze({
     key: 'population',
     id: 'fr-population-communes',
-    label: 'Population légale par commune (INSEE Melodi — flux par zone)',
+    label: 'Population légale par commune (INSEE Melodi — flux par zone)', // i18n-ignore: libellé ATLAS en français
     unit: 'communes',
     fallbackLayer: 'fr-population-communes',
     geometry: 'point',
@@ -148,7 +148,7 @@ export const ZONE_FLUX_LAYERS = Object.freeze({
   permis: Object.freeze({
     key: 'permis',
     id: 'fr-permis-construire',
-    label: 'Permis de construire et autorisations d’urbanisme (Sitadel / SDES — flux par commune)',
+    label: 'Permis de construire et autorisations d’urbanisme (Sitadel / SDES — flux par commune)', // i18n-ignore: libellé ATLAS en français
     unit: 'autorisations',
     fallbackLayer: 'fr-permis-construire',
     geometry: 'point',
@@ -1140,6 +1140,73 @@ async function discoverCadastreBase({ fetchImpl, clock }) {
   return { base: CADASTRE_BASE_DEFAULT, via: 'base de service par défaut', bytes: 0, latencyMs: 0, request: CADASTRE_DATASERVICE_URL };
 }
 
+/** Couche cadastrale d'une commune (parcelles ou lieux-dits), lue via la base découverte. */
+export async function queryCadastreCommune({
+  code,
+  layer = 'parcelles',
+  fetchImpl = (...args) => fetch(...args),
+  clock = () => Date.now(),
+} = {}) {
+  const cleanCode = String(code || '').trim();
+  if (!cleanCode) {
+    throw new ZoneFluxError('Commune cadastrale absente', blockage('Commune cadastrale absente', {
+      layer: 'cadastre',
+      provider: 'cadastre',
+    }));
+  }
+  const cleanLayer = String(layer || 'parcelles').trim();
+  const key = `cadastre-commune|${cleanLayer}|${cleanCode}`;
+  const cached = cacheGet(DISCOVERY_CACHE, key, clock);
+  if (cached) return { ...cached, cached: true };
+  const baseInfo = await discoverCadastreBase({ fetchImpl, clock });
+  const url = `${baseInfo.base}/communes/${encodeURIComponent(cleanCode)}/geojson/${encodeURIComponent(cleanLayer)}`;
+  const res = await requestText(url, fetchImpl, clock, {
+    timeoutMs: 30000,
+    accept: 'application/json',
+    layer: 'cadastre',
+    provider: 'cadastre',
+  });
+  if (!res.ok) {
+    throw new ZoneFluxError('Cadastre en échec', blockage('Cadastre en échec', {
+      request: url,
+      responseStatus: res.status,
+      response: res.text.slice(0, 300),
+      bytes: res.bytes,
+      latencyMs: res.latencyMs,
+      layer: 'cadastre',
+      provider: 'cadastre',
+    }));
+  }
+  let json;
+  try {
+    json = JSON.parse(res.text);
+  } catch {
+    throw new ZoneFluxError('Réponse cadastre non JSON', blockage('Réponse cadastre non JSON', {
+      request: url,
+      responseStatus: res.status,
+      response: res.text.slice(0, 300),
+      bytes: res.bytes,
+      latencyMs: res.latencyMs,
+      layer: 'cadastre',
+      provider: 'cadastre',
+    }));
+  }
+  const features = Array.isArray(json?.features) ? json.features : [];
+  const value = {
+    code: cleanCode,
+    layer: cleanLayer,
+    features,
+    request: url,
+    base: baseInfo.base,
+    baseVia: baseInfo.via,
+    bytes: res.bytes,
+    latencyMs: res.latencyMs,
+    cached: false,
+  };
+  cacheSet(DISCOVERY_CACHE, key, value, ZONE_FLUX_DISCOVERY_TTL_MS, 32, clock);
+  return value;
+}
+
 function boundsOfGeometry(geometry) {
   try {
     const converted = geometryToParts(geometry);
@@ -1473,7 +1540,7 @@ async function queryCadastre({ bbox, fetchImpl, clock, maxCommunes, maxBytes, ma
     complete: true,
     geometryKind: 'polygon',
     typeName: null,
-    title: 'Parcelles cadastrales — API Etalab',
+    title: 'Parcelles cadastrales — API Etalab', // i18n-ignore: libellé ATLAS en français
     crs: 'EPSG:4326',
     bboxCrs: 'EPSG:4326',
     source: spec.source,
@@ -1912,7 +1979,7 @@ async function queryDvf({ bbox, fetchImpl, clock, maxCommunes, maxBytes, maxObje
       complete: true,
       geometryKind: 'point',
       typeName: null,
-      title: 'DVF — fichiers communaux ciblés',
+      title: 'DVF — fichiers communaux ciblés', // i18n-ignore: libellé ATLAS en français
       crs: 'EPSG:4326',
       bboxCrs: 'EPSG:4326',
       source: spec.source,
@@ -1948,7 +2015,7 @@ async function queryDvf({ bbox, fetchImpl, clock, maxCommunes, maxBytes, maxObje
     complete: true,
     geometryKind: 'point',
     typeName: null,
-    title: 'DVF — fichiers communaux ciblés',
+    title: 'DVF — fichiers communaux ciblés', // i18n-ignore: libellé ATLAS en français
     crs: 'EPSG:4326',
     bboxCrs: 'EPSG:4326',
     source: spec.source,
@@ -2291,7 +2358,7 @@ async function queryGeorisques({ bbox, fetchImpl, clock, maxObjects, maxPages, m
     complete: true,
     geometryKind: geometryKindOf(records),
     typeName: null,
-    title: `Géorisques — ${layers.length} familles de dangers`,
+    title: `Géorisques — ${layers.length} familles de dangers`, // i18n-ignore: libellé ATLAS en français
     crs: 'EPSG:4326',
     bboxCrs: 'EPSG:4326',
     source: spec.source,

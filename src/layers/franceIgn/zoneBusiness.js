@@ -21,6 +21,7 @@ import {
   requestText,
   resolveCommunes,
   queryBanIndex,
+  queryCadastreCommune,
   registerZoneCacheReset,
   ZONE_FLUX_DISCOVERY_TTL_MS,
 } from './zoneFlux.js';
@@ -38,6 +39,12 @@ const DEFAULT_MAX_MATRIX_POINTS = 6;
 const BAN_INDEX_MAX_OBJECTS = 10000;
 const BAN_INDEX_MAX_PAGES = 8;
 const BAN_INDEX_MAX_BYTES = 16 * 1024 * 1024;
+// NAF rév. 2 : 732 classes officielles. Un référentiel plus court est incomplet.
+const NAF_MIN_CATEGORIES = 732;
+const NAF_SEARCH_QUERIES = Object.freeze([
+  Object.freeze({ query: 'codes NAF INSEE', pageSize: 12 }),
+  Object.freeze({ query: 'naf', pageSize: 50 }),
+]);
 // Limite Melodi documentée : ~30 requêtes/minute, soit une toutes les 2 s.
 const MELODI_MAX_REQUESTS_PER_MINUTE = 30;
 const MELODI_MIN_INTERVAL_MS = Math.ceil(60000 / MELODI_MAX_REQUESTS_PER_MINUTE);
@@ -267,8 +274,8 @@ function parseJsonResult(res, { url, layer, provider, fields = {} }) {
   }
 }
 
-async function searchDatasets(query, { fetchImpl, clock, layer, provider }) {
-  const url = `${DATAGOUV_DATASETS}q=${encodeURIComponent(query)}&page_size=12`;
+async function searchDatasets(query, { fetchImpl, clock, layer, provider, pageSize = 12 }) {
+  const url = `${DATAGOUV_DATASETS}q=${encodeURIComponent(query)}&page_size=${pageSize}`;
   const res = await fetchChecked(url, fetchImpl, clock, { timeoutMs: 20000, layer, provider });
   if (!res.ok) {
     throw new ZoneFluxError('Annuaire data.gouv.fr en échec', blockage('Annuaire data.gouv.fr en échec', {
@@ -419,77 +426,144 @@ export async function loadNafReferential({ fetchImpl = (...args) => fetch(...arg
     const cached = cacheGet(key, clock);
     if (cached) return { ...cached, cached: true };
   }
-  const search = await searchDatasets('codes NAF INSEE', { fetchImpl, clock, layer: 'entreprises', provider: 'entreprises' });
+  const searches = [];
   const blockages = [];
-  let totalBytes = search.bytes;
-  let totalLatency = search.latencyMs;
-  for (const dataset of search.rows) {
-    const title = localizedText(dataset?.title);
-    if (!/naf|nomenclature/i.test(`${title} ${localizedText(dataset?.slug)}`)) continue;
-    for (const resource of dataset?.resources || []) {
-      const format = String(resource?.format || '').toLowerCase();
-      if (!/csv|json/.test(format)) continue;
-      const url = String(resource?.url || '').trim();
-      if (!/^https:\/\//i.test(url)) continue;
-      if (/xls|parquet|pdf|html/i.test(format)) continue;
-      const res = await fetchChecked(url, fetchImpl, clock, {
+  const candidates = [];
+  const seenDatasets = new Set();
+  const seenResources = new Set();
+  let totalBytes = 0;
+  let totalLatency = 0;
+  for (const { query, pageSize } of NAF_SEARCH_QUERIES) {
+    try {
+      const search = await searchDatasets(query, { fetchImpl, clock, layer: 'entreprises', provider: 'entreprises', pageSize });
+      searches.push(search.url);
+      totalBytes += search.bytes;
+      totalLatency += search.latencyMs;
+      for (const dataset of search.rows) {
+        const title = localizedText(dataset?.title);
+        const slug = localizedText(dataset?.slug);
+        if (!/naf|nomenclature|ape/i.test(`${title} ${slug}`)) continue;
+        const datasetKey = `${slug}|${title}`;
+        if (seenDatasets.has(datasetKey)) continue;
+        seenDatasets.add(datasetKey);
+        for (const resource of dataset?.resources || []) {
+          const format = String(resource?.format || '').toLowerCase();
+          if (!/csv|json/.test(format)) continue;
+          if (/xls|parquet|pdf|html/i.test(format)) continue;
+          const url = String(resource?.url || '').trim();
+          if (!/^https:\/\//i.test(url)) continue;
+          if (seenResources.has(url)) continue;
+          seenResources.add(url);
+          const resourceTitle = localizedText(resource?.title) || localizedText(resource?.name) || '';
+          const haystack = `${title} ${slug} ${resourceTitle} ${url}`;
+          let score = 0;
+          if (/par\s+code\s+naf|codes?\s+naf|nomenclature.*naf|naf.*nomenclature/i.test(haystack)) score += 100;
+          if (/par[- ]code[- ]naf|codes?[- ]naf/i.test(resourceTitle)) score += 30;
+          if (/sirene/i.test(haystack)) score += 20;
+          if (/par[- ]departement/i.test(resourceTitle)) score -= 20;
+          if (/niveau\s*2|nouveaux\s+codes|2027|consommation|courbes|survie|part\s+des|ouvertures|créations|sociétés|dératisation|restauration\s+mobile|bascule/i.test(haystack)) score -= 60;
+          candidates.push({ title, resourceTitle, url, score });
+        }
+      }
+    } catch (error) {
+      const details = error?.details || {};
+      blockages.push({
+        source: 'data.gouv.fr datasets',
+        query,
+        status: details.responseStatus ?? null,
+        bytes: Number(details.bytes) || 0,
+        latencyMs: Number(details.latencyMs) || 0,
+        reason: String(error?.message || error),
+      });
+    }
+  }
+  candidates.sort((a, b) => b.score - a.score);
+  for (const candidate of candidates) {
+    const { title, resourceTitle, url } = candidate;
+    let res;
+    try {
+      res = await fetchChecked(url, fetchImpl, clock, {
         timeoutMs: 25000,
         accept: 'application/json, text/csv, */*',
         layer: 'entreprises',
         provider: 'entreprises',
       });
-      totalBytes += res.bytes;
-      totalLatency += res.latencyMs;
-      if (!res.ok) {
-        blockages.push({ source: url, status: res.status, bytes: res.bytes, latencyMs: res.latencyMs, reason: res.error || 'Réponse non valide' });
-        continue;
-      }
-      try {
-        const categories = parseReferencePayload(res, url, 'entreprises', 'entreprises');
-        if (categories.length < 2) {
-          blockages.push({ source: url, reason: `Référentiel trop court : ${categories.length} catégories`, bytes: res.bytes, latencyMs: res.latencyMs });
-          continue;
-        }
-        const value = {
-          count: categories.length,
-          categories,
-          byCode: new Map(categories.map((c) => [c.code, c.label])),
-          source: {
-            name: `${title} — ${localizedText(resource?.title) || 'référentiel NAF'}`,
-            endpoint: url,
-            dataset: title,
-            license: 'Licence Ouverte 2.0',
-          },
-          request: url,
-          searchRequest: search.url,
-          bytes: totalBytes,
-          latencyMs: totalLatency,
-          blockages,
-          cached: false,
-        };
-        cacheSet(key, value, ZONE_FLUX_DISCOVERY_TTL_MS, clock, 8);
-        return value;
-      } catch (error) {
+    } catch (error) {
+      const details = error?.details || {};
+      totalBytes += Number(details.bytes) || 0;
+      totalLatency += Number(details.latencyMs) || 0;
+      blockages.push({
+        source: url,
+        status: details.responseStatus ?? null,
+        bytes: Number(details.bytes) || 0,
+        latencyMs: Number(details.latencyMs) || 0,
+        reason: String(error?.message || error),
+        response: String(details.response || '').slice(0, 200),
+      });
+      continue;
+    }
+    totalBytes += res.bytes;
+    totalLatency += res.latencyMs;
+    if (!res.ok) {
+      blockages.push({ source: url, status: res.status, bytes: res.bytes, latencyMs: res.latencyMs, reason: res.error || 'Réponse non valide' });
+      continue;
+    }
+    try {
+      const categories = parseReferencePayload(res, url, 'entreprises', 'entreprises');
+      if (categories.length < NAF_MIN_CATEGORIES) {
         blockages.push({
           source: url,
           status: res.status,
+          reason: `Référentiel incomplet : ${categories.length} catégories (minimum ${NAF_MIN_CATEGORIES})`,
           bytes: res.bytes,
           latencyMs: res.latencyMs,
-          reason: String(error?.message || error),
-          response: String(res.text || '').slice(0, 200),
         });
+        continue;
       }
+      const value = {
+        count: categories.length,
+        categories,
+        byCode: new Map(categories.map((c) => [c.code, c.label])),
+        source: {
+          name: `${title} — ${resourceTitle || 'référentiel NAF'}`,
+          endpoint: url,
+          dataset: title,
+          license: 'Licence Ouverte 2.0',
+        },
+        request: url,
+        searchRequest: searches[0] || null,
+        searchRequests: searches,
+        bytes: totalBytes,
+        latencyMs: totalLatency,
+        blockages,
+        cached: false,
+      };
+      cacheSet(key, value, ZONE_FLUX_DISCOVERY_TTL_MS, clock, 8);
+      return value;
+    } catch (error) {
+      blockages.push({
+        source: url,
+        status: res.status,
+        bytes: res.bytes,
+        latencyMs: res.latencyMs,
+        reason: String(error?.message || error),
+        response: String(res.text || '').slice(0, 200),
+      });
     }
   }
-  throw new ZoneFluxError('Référentiel NAF introuvable', blockage('Référentiel NAF introuvable', {
-    request: search.url,
+  const blocked = blockage('Référentiel NAF introuvable', {
+    request: searches[0] || null,
     responseStatus: null,
-    response: blockages.length ? JSON.stringify(blockages).slice(0, 300) : 'Aucune ressource CSV/JSON lisible',
+    response: blockages.length
+      ? `${blockages.length} source(s) en échec : ${JSON.stringify(blockages).slice(0, 500)}`
+      : 'Aucune ressource CSV/JSON lisible',
     bytes: totalBytes,
     latencyMs: totalLatency,
     layer: 'entreprises',
     provider: 'entreprises',
-  }));
+  });
+  blocked.blockages = blockages;
+  throw new ZoneFluxError('Référentiel NAF introuvable', blocked);
 }
 
 export async function loadEffectifReferential({ fetchImpl = (...args) => fetch(...args), clock = () => Date.now(), forceRefresh = false } = {}) {
@@ -615,7 +689,7 @@ async function discoverEntreprisesService({ fetchImpl, clock, forceRefresh = fal
   const ds = await discoverDataservice({
     query: 'recherche entreprises',
     match: (row, title, base) => /recherche.*entreprises?|annuaire.*entreprises?/i.test(title) && /^https:\/\//i.test(base),
-    label: 'API Recherche d’Entreprises',
+    label: 'API Recherche d’Entreprises', // i18n-ignore: libellé ATLAS en français
     fetchImpl,
     clock,
     layer: 'entreprises',
@@ -1040,7 +1114,7 @@ async function queryEntreprises({ bbox, fetchImpl, clock, maxObjects, maxPages, 
           unplaced += 1;
           unplacedRecords.push(makeUnplacedRecord({
             id,
-            title: `${nomCommercial || legalName} — coordonnées absentes`,
+            title: `${nomCommercial || legalName} — coordonnées absentes`, // i18n-ignore: libellé ATLAS en français
             kind: 'business',
             properties,
             sourceName: spec.source.name,
@@ -1116,7 +1190,7 @@ async function queryEntreprises({ bbox, fetchImpl, clock, maxObjects, maxPages, 
     complete: true,
     geometryKind: 'point',
     typeName: null,
-    title: 'API Recherche d’Entreprises — établissements actifs par zone',
+    title: 'API Recherche d’Entreprises — établissements actifs par zone', // i18n-ignore: libellé ATLAS en français
     crs: 'EPSG:4326',
     bboxCrs: 'EPSG:4326',
     source: {
@@ -1169,7 +1243,7 @@ async function discoverMelodi({ fetchImpl, clock, forceRefresh = false }) {
   const ds = await discoverDataservice({
     query: 'melodi',
     match: (row, title) => /melodi/i.test(title),
-    label: 'API Melodi',
+    label: 'API Melodi', // i18n-ignore: libellé ATLAS en français
     fetchImpl,
     clock,
     layer: 'population',
@@ -1536,7 +1610,7 @@ async function queryPopulation({ bbox, fetchImpl, clock, maxCommunes, maxBytes, 
     }
     records.push(makePointRecord({
       id: `insee:${commune.code}`,
-      title: `${commune.name} — ${outcome.value} habitants`,
+      title: `${commune.name} — ${outcome.value} habitants`, // i18n-ignore: libellé ATLAS en français
       kind: 'commune-population',
       lat,
       lon,
@@ -1580,7 +1654,7 @@ async function queryPopulation({ bbox, fetchImpl, clock, maxCommunes, maxBytes, 
     complete: true,
     geometryKind: 'point',
     typeName: null,
-    title: 'INSEE Melodi — population légale par commune',
+    title: 'INSEE Melodi — population légale par commune', // i18n-ignore: libellé ATLAS en français
     crs: 'EPSG:4326',
     bboxCrs: 'EPSG:4326',
     source: {
@@ -1741,7 +1815,7 @@ async function discoverPermisResources({ fetchImpl, clock, forceRefresh = false 
     }
     resources.push({
       rid: meta.rid || urls.metadataUrl.split('/').pop(),
-      title: localizedText(meta.title) || localizedText(resource.title) || 'Permis',
+      title: localizedText(meta.title) || localizedText(resource.title) || 'Permis', // i18n-ignore: libellé ATLAS en français
       millesime,
       rows: Number(meta.rows) || null,
       columns,
@@ -1789,7 +1863,7 @@ async function discoverGeocoding({ fetchImpl, clock, forceRefresh = false }) {
   const ds = await discoverDataservice({
     query: 'geocodage',
     match: (row, title) => /g[ée]ocodage/i.test(title),
-    label: 'API Géocodage',
+    label: 'API Géocodage', // i18n-ignore: libellé ATLAS en français
     fetchImpl,
     clock,
     layer: 'geocodage',
@@ -1948,7 +2022,7 @@ async function discoverNavigation({ fetchImpl, clock, forceRefresh = false }) {
     match: (row, title) => /itin[ée]raire/i.test(title)
       && (/^api\b/i.test(title) || /calcul/i.test(title) || /navigation/i.test(String(row?.base_api_url || '')))
       && !/cyclable|randonn|balade|piste/i.test(title),
-    label: 'API Calcul d’itinéraire',
+    label: 'API Calcul d’itinéraire', // i18n-ignore: libellé ATLAS en français
     fetchImpl,
     clock,
     layer: 'itineraire',
@@ -2541,6 +2615,119 @@ async function loadBanIndexForZone(bbox, { fetchImpl, clock, forceRefresh }) {
   }
 }
 
+function normalizeCadastreSection(value) {
+  return String(value ?? '').trim().toUpperCase();
+}
+
+function normalizeCadastreNumber(value) {
+  const raw = String(value ?? '').trim().toUpperCase();
+  if (!raw) return '';
+  return raw.replace(/^0+(?=\d)/, '');
+}
+
+function cadastreRefsOf(row) {
+  const refs = [];
+  for (const suffix of ['1', '2']) {
+    const secKey = pickKey(row, [new RegExp(`^SEC_CADASTRE${suffix}$`, 'i'), new RegExp(`SEC.*CADASTRE.*${suffix}`, 'i')]);
+    const numKey = pickKey(row, [new RegExp(`^NUM_CADASTRE${suffix}$`, 'i'), new RegExp(`NUM.*CADASTRE.*${suffix}`, 'i')]);
+    const section = normalizeCadastreSection(valueOf(row, secKey));
+    const number = normalizeCadastreNumber(valueOf(row, numKey));
+    if (section && number) refs.push({ section, number });
+  }
+  return refs;
+}
+
+function pointInRing(point, ring) {
+  let inside = false;
+  const [x, y] = point;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const xi = ring[i][0], yi = ring[i][1];
+    const xj = ring[j][0], yj = ring[j][1];
+    if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) inside = !inside;
+  }
+  return inside;
+}
+
+function pointInPolygonRings(point, rings) {
+  if (!Array.isArray(rings) || !rings.length) return false;
+  if (!pointInRing(point, rings[0])) return false;
+  for (let i = 1; i < rings.length; i += 1) {
+    if (pointInRing(point, rings[i])) return false;
+  }
+  return true;
+}
+
+function ringCentroid(ring) {
+  let crossSum = 0;
+  let cx = 0;
+  let cy = 0;
+  for (let i = 0; i < ring.length - 1; i += 1) {
+    const [x1, y1] = ring[i];
+    const [x2, y2] = ring[i + 1];
+    const cross = x1 * y2 - x2 * y1;
+    crossSum += cross;
+    cx += (x1 + x2) * cross;
+    cy += (y1 + y2) * cross;
+  }
+  if (Math.abs(crossSum) < 1e-12) return null;
+  return { x: cx / (3 * crossSum), y: cy / (3 * crossSum) };
+}
+
+function pointOnSurfaceFromGeometry(geometry) {
+  if (!geometry || typeof geometry !== 'object') return null;
+  const polygons = geometry.type === 'Polygon'
+    ? [geometry.coordinates]
+    : geometry.type === 'MultiPolygon'
+      ? geometry.coordinates
+      : [];
+  for (const rings of polygons) {
+    if (!Array.isArray(rings) || !rings.length) continue;
+    const outer = rings[0];
+    if (!Array.isArray(outer) || outer.length < 4) continue;
+    const centroid = ringCentroid(outer);
+    const candidates = [];
+    if (centroid) candidates.push([centroid.x, centroid.y]);
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const [x, y] of outer) {
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+    }
+    candidates.push([(minX + maxX) / 2, (minY + maxY) / 2]);
+    const scanY = centroid ? centroid.y : (minY + maxY) / 2;
+    const xs = [];
+    for (const ring of rings) {
+      for (let i = 0; i < ring.length - 1; i += 1) {
+        const [x1, y1] = ring[i];
+        const [x2, y2] = ring[i + 1];
+        if ((y1 > scanY) !== (y2 > scanY)) {
+          xs.push(x1 + (scanY - y1) * (x2 - x1) / (y2 - y1));
+        }
+      }
+    }
+    xs.sort((a, b) => a - b);
+    for (let i = 0; i + 1 < xs.length; i += 2) {
+      candidates.push([(xs[i] + xs[i + 1]) / 2, scanY]);
+    }
+    for (const point of candidates) {
+      if (pointInPolygonRings(point, rings)) {
+        return { lon: round6(point[0]), lat: round6(point[1]) };
+      }
+    }
+  }
+  return null;
+}
+
+function lieuDitKeys(value) {
+  const base = normalizeAddressText(value);
+  if (!base) return [];
+  const keys = new Set([base]);
+  const stripped = base.replace(/^(ld|lieu dit|lieudit|lotissement|lot|hameau)\s+/, '').trim();
+  if (stripped) keys.add(stripped);
+  return [...keys];
+}
+
 async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBytes, maxCommunes, maxGeocode, forceRefresh = false }) {
   const spec = ZONE_FLUX_LAYERS.permis;
   const objectLimit = Math.max(1, Number(maxObjects) || 20000);
@@ -2662,8 +2849,10 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
   let outsideBbox = 0;
   let geocodeRequests = 0;
   let cachedGeocode = 0;
-  const resolvedByMethod = { source: 0, ban: 0, geocode: 0 };
-  const placedByMethod = { source: 0, ban: 0, geocode: 0 };
+  const resolvedByMethod = { source: 0, ban: 0, cadastre: 0, geocode: 0 };
+  const placedByMethod = { source: 0, ban: 0, cadastre: 0, geocode: 0 };
+  const cadastreMeta = { available: false, communes: 0, parcels: 0, lieuxDits: 0, matched: 0, pages: 0, bytes: 0, latencyMs: 0, source: null, error: null };
+  const cadastreCommunes = new Set();
 
   function addressPartsOf(row) {
     const numberKey = pickKey(row, [/NUM.*TER/i, /NUM.*VOIE/i]);
@@ -2719,7 +2908,7 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
       unplaced += 1;
       unplacedRecords.push(makeUnplacedRecord({
         id,
-        title: `${type || 'Autorisation'}${num ? ` ${num}` : ''} — adresse absente`,
+        title: `${type || 'Autorisation'}${num ? ` ${num}` : ''} — adresse absente`, // i18n-ignore: libellé ATLAS en français
         kind: 'permit',
         properties,
         sourceName: spec.source.name,
@@ -2736,6 +2925,9 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
       properties,
       method: published ? 'source' : null,
       coords: published ? { lat: published.lat, lon: published.lon, label: null } : null,
+      cadastreRefs: cadastreRefsOf(row),
+      communeCode: commune.code,
+      communeName: commune.name,
     });
   }
 
@@ -2756,6 +2948,115 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
       pages += banMeta.pages || 0;
       bytes += banMeta.bytes || 0;
       latencyMs += banMeta.latencyMs || 0;
+    }
+  }
+
+  // 2 bis) Cadastre Etalab : parcelle du dossier (section + numéro), puis lieu-dit.
+  // Le point est un point intérieur de la parcelle ou du lieu-dit, jamais le centre
+  // de la commune.
+  const cadastrePending = prepared.filter((item) => !item.method && item.cadastreRefs.length);
+  if (cadastrePending.length) {
+    const byCommune = new Map();
+    for (const item of cadastrePending) {
+      const code = item.parts.insee || item.communeCode;
+      if (!code) continue;
+      if (!byCommune.has(code)) byCommune.set(code, []);
+      byCommune.get(code).push(item);
+    }
+    for (const [code, items] of byCommune) {
+      try {
+        const page = await queryCadastreCommune({ code, layer: 'parcelles', fetchImpl, clock });
+        cadastreMeta.available = true;
+        cadastreCommunes.add(code);
+        cadastreMeta.communes = cadastreCommunes.size;
+        cadastreMeta.pages += 1;
+        cadastreMeta.bytes += page.bytes || 0;
+        cadastreMeta.latencyMs += page.latencyMs || 0;
+        cadastreMeta.source = page.base || cadastreMeta.source;
+        pages += 1;
+        bytes += page.bytes || 0;
+        latencyMs += page.latencyMs || 0;
+        const index = new Map();
+        for (const feature of page.features || []) {
+          const props = feature?.properties || {};
+          const section = normalizeCadastreSection(props.section);
+          const number = normalizeCadastreNumber(props.numero);
+          if (section && number) index.set(`${section}|${number}`, feature);
+        }
+        cadastreMeta.parcels += index.size;
+        for (const item of items) {
+          for (const ref of item.cadastreRefs) {
+            const feature = index.get(`${ref.section}|${ref.number}`);
+            if (!feature) continue;
+            const point = pointOnSurfaceFromGeometry(feature.geometry);
+            if (!point) continue;
+            item.method = 'cadastre';
+            item.coords = { lat: point.lat, lon: point.lon, label: `Parcelle ${ref.section} ${ref.number} · ${item.communeName || code}` }; // i18n-ignore: libellé ATLAS en français
+            cadastreMeta.matched += 1;
+            break;
+          }
+        }
+      } catch (error) {
+        cadastreMeta.error = String(error?.message || error);
+        const details = error?.details || {};
+        pages += Number(details.pages) || 0;
+        bytes += Number(details.bytes) || 0;
+        latencyMs += Number(details.latencyMs) || 0;
+      }
+    }
+  }
+  const lieuPending = prepared.filter((item) => !item.method && (item.parts.lieuDit || item.parts.street));
+  if (lieuPending.length) {
+    const byCommune = new Map();
+    for (const item of lieuPending) {
+      const code = item.parts.insee || item.communeCode;
+      if (!code) continue;
+      if (!byCommune.has(code)) byCommune.set(code, []);
+      byCommune.get(code).push(item);
+    }
+    for (const [code, items] of byCommune) {
+      try {
+        const page = await queryCadastreCommune({ code, layer: 'lieux_dits', fetchImpl, clock });
+        cadastreMeta.available = true;
+        cadastreCommunes.add(code);
+        cadastreMeta.communes = cadastreCommunes.size;
+        cadastreMeta.pages += 1;
+        cadastreMeta.bytes += page.bytes || 0;
+        cadastreMeta.latencyMs += page.latencyMs || 0;
+        cadastreMeta.source = page.base || cadastreMeta.source;
+        pages += 1;
+        bytes += page.bytes || 0;
+        latencyMs += page.latencyMs || 0;
+        const index = new Map();
+        for (const feature of page.features || []) {
+          const props = feature?.properties || {};
+          for (const key of lieuDitKeys(props.nom)) {
+            if (!index.has(key)) index.set(key, feature);
+          }
+        }
+        cadastreMeta.lieuxDits += (page.features || []).length;
+        for (const item of items) {
+          let feature = null;
+          for (const name of [item.parts.lieuDit, item.parts.street]) {
+            for (const key of lieuDitKeys(name)) {
+              if (index.has(key)) { feature = index.get(key); break; }
+            }
+            if (feature) break;
+          }
+          if (!feature) continue;
+          const point = pointOnSurfaceFromGeometry(feature.geometry);
+          if (!point) continue;
+          item.method = 'cadastre';
+          item.coords = { lat: point.lat, lon: point.lon, label: `Lieu-dit ${feature.properties?.nom || ''} · ${item.communeName || code}` }; // i18n-ignore: libellé ATLAS en français
+          cadastreMeta.matched += 1;
+        }
+      } catch (error) {
+        cadastreMeta.error = String(error?.message || error);
+        const details = error?.details || {};
+        pages += Number(details.pages) || 0;
+        bytes += Number(details.bytes) || 0;
+        latencyMs += Number(details.latencyMs) || 0;
+      }
     }
   }
 
@@ -2836,7 +3137,7 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
         unplaced += 1;
         unplacedRecords.push(makeUnplacedRecord({
           id,
-          title: `${properties.type_autorisation || 'Autorisation'}${properties.numero_dossier ? ` ${properties.numero_dossier}` : ''} — ${address} (non géocodée)`,
+          title: `${properties.type_autorisation || 'Autorisation'}${properties.numero_dossier ? ` ${properties.numero_dossier}` : ''} — ${address} (non géocodée)`, // i18n-ignore: libellé ATLAS en français
           kind: 'permit',
           properties,
           sourceName: spec.source.name,
@@ -2853,7 +3154,7 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
         unplaced += 1;
         unplacedRecords.push(makeUnplacedRecord({
           id,
-          title: `${properties.type_autorisation || 'Autorisation'}${properties.numero_dossier ? ` ${properties.numero_dossier}` : ''} — ${address} (retombée centre de commune, non retenue)`,
+          title: `${properties.type_autorisation || 'Autorisation'}${properties.numero_dossier ? ` ${properties.numero_dossier}` : ''} — ${address} (retombée centre de commune, non retenue)`, // i18n-ignore: libellé ATLAS en français
           kind: 'permit',
           properties: { ...properties, geocodage_precision: coarseType || 'municipality' },
           sourceName: spec.source.name,
@@ -2884,7 +3185,7 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
     }));
   }
   if (missingAddress || missingGeocode || coarseGeocode || outsideBbox) {
-    const detail = `adresses_absentes=${missingAddress}, non_géocodées=${missingGeocode}, retombées_centre=${coarseGeocode}, hors_bbox=${outsideBbox}, localisés=${records.length}/${rows.length} (source=${resolvedByMethod.source}, BAN=${resolvedByMethod.ban}, géocodage=${resolvedByMethod.geocode})`;
+    const detail = `adresses_absentes=${missingAddress}, non_géocodées=${missingGeocode}, retombées_centre=${coarseGeocode}, hors_bbox=${outsideBbox}, localisés=${records.length}/${rows.length} (source=${resolvedByMethod.source}, BAN=${resolvedByMethod.ban}, cadastre=${resolvedByMethod.cadastre}, géocodage=${resolvedByMethod.geocode})`;
     blockages.push(exclusionBlockage('Permis non localisés dans la bbox', {
       request: lastRequest,
       responseStatus: lastStatus,
@@ -2923,7 +3224,7 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
     complete: true,
     geometryKind: 'point',
     typeName: null,
-    title: 'SDES DiDo / Sitadel — autorisations d’urbanisme par commune',
+    title: 'SDES DiDo / Sitadel — autorisations d’urbanisme par commune', // i18n-ignore: libellé ATLAS en français
     crs: 'EPSG:4326',
     bboxCrs: 'EPSG:4326',
     source: {
@@ -2944,15 +3245,27 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
     excluded: { missingAddress, missingGeocode, coarseGeocode, outsideBbox },
     localization: {
       total: rows.length,
-      localized: resolvedByMethod.source + resolvedByMethod.ban + resolvedByMethod.geocode,
+      localized: resolvedByMethod.source + resolvedByMethod.ban + resolvedByMethod.cadastre + resolvedByMethod.geocode,
       nonLocalized: missingAddress + missingGeocode + coarseGeocode,
       nonLocalizedReasons: { missingAddress, missingGeocode, coarseGeocode },
       placed: records.length,
       outsideBbox,
-      rate: rows.length ? Math.round(((resolvedByMethod.source + resolvedByMethod.ban + resolvedByMethod.geocode) / rows.length) * 10000) / 10000 : null,
+      rate: rows.length ? Math.round(((resolvedByMethod.source + resolvedByMethod.ban + resolvedByMethod.cadastre + resolvedByMethod.geocode) / rows.length) * 10000) / 10000 : null,
       placedRate: rows.length ? Math.round((records.length / rows.length) * 10000) / 10000 : null,
       byMethod: { ...resolvedByMethod },
       placedByMethod: { ...placedByMethod },
+      cadastre: {
+        available: cadastreMeta.available,
+        communes: cadastreMeta.communes,
+        parcels: cadastreMeta.parcels,
+        lieuxDits: cadastreMeta.lieuxDits,
+        matched: cadastreMeta.matched,
+        pages: cadastreMeta.pages,
+        bytes: cadastreMeta.bytes,
+        latencyMs: Math.round(cadastreMeta.latencyMs || 0),
+        source: cadastreMeta.source,
+        error: cadastreMeta.error,
+      },
       banIndex: {
         available: banMeta.available,
         records: banMeta.records,

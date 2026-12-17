@@ -508,7 +508,6 @@ export function createWorldFeedsHandler({
           points,
           stored: points.length,
           drawn: points.length,
-          readAt: now(),
           ...(result.sample ? { sample: result.sample } : {}),
           ...(entry.sample ? { sampleNote: entry.sample } : {}),
         };
