@@ -195,11 +195,38 @@ mean something, and a runaway loop must be visible. Démo gets 25 calls and 25 0
 tokens; paid tiers keep their larger budgets. When a provider omits `usage`, the
 response marks its token counts `estimated: true` instead of writing a zero.
 
+## Agent tools (étape 39)
+
+The chat endpoint is now a real agent loop: OpenAI-compatible `tools`,
+`tool_calls` and `role: tool` messages, streamed live over SSE (`tool_call`,
+`tool`, `action`, `delta`, `done`, `error`). Tools discover layers and sources
+dynamically from the published catalogues (148 inventory layers, 142 indexed
+layers, 13 848 live sources by 200-entry shards, native connectors, MCP,
+case catalogue), read a layer/zone/place, geocode, run a simulation, and emit
+map actions (`showLayer`, `frameZone`, `loadDataset`) instead of touching the
+map directly. Every tool result carries its `source` and `path`. See
+`docs/AI-AGENT.md` for the tool list, the exact SSE contract, the map action
+contract and the front wiring.
+
+Real proof from production on 2026-12-17: `POST /api/ai/chat` against the
+published Worker with `enabledTools: ["atlas_list_layers"]` returned HTTP 200
+`text/event-stream` with `event: tool` (`atlas_list_layers` result: 7 zone
+layers, 7 WFS layers), `event: delta` and `event: done` in 3 798 ms, served by
+Token Harbor's free model (requested `deepseek-v4.1-flash:free`, served
+`deepseek-v4.1-flash`). Token Harbor therefore accepts `tools` on the `:free`
+model. `scripts/atlas-ai-tools-check.mjs` repeats this short test directly
+when `TOKENHARBOR_API_KEY` is set; without the key it prints `skipped: true`.
+If a provider refuses `tools` with HTTP 400/422, the Worker retries once
+without `tools` and reports `toolsSupported: false` plus
+`toolsRefused: {status, error, model}` in the SSE `meta`/`done` events.
+
 ## Limits
 
-- The system prompt pins the answer to the supplied JSON and forbids inventing
-  figures: the endpoint summarises what the app computed, it does not go and
-  find facts. For a different model, set `GEV_AI_MODEL` (or `GEV_AI_BASE_URL`).
+- The system prompt forbids inventing figures and identifiers. The chat can
+  now call read-only ATLAS tools (catalogue search, layer/zone/place read,
+  geocode, simulation, MCP) and must cite the `source` and `path` returned by
+  each tool; it still does not write data or send messages. For a different
+  model, set `GEV_AI_MODEL` (or `GEV_AI_BASE_URL`).
 - The probe answers "does this endpoint serve that model id", not "is the model
   good". Those are different claims.
 - A free tier can withdraw a model. Check `GET /v1/models` when calls start
