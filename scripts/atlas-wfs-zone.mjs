@@ -94,9 +94,15 @@ export async function wfsZoneRoute(request, env, options = {}) {
 
   const baseFetch = options.fetchImpl || ((...args) => fetch(...args));
   const fetchImpl = options.fetchImpl ? baseFetch : async (...args) => {
+    const freshArgs = () => {
+      const [input, init] = args;
+      if (!init || !init.signal) return args;
+      const { signal: _signal, ...rest } = init;
+      return [input, { ...rest, signal: AbortSignal.timeout(30000) }];
+    };
     const retry = async () => {
       await new Promise((resolve) => setTimeout(resolve, 700));
-      return baseFetch(...args);
+      return baseFetch(...freshArgs());
     };
     try {
       const response = await baseFetch(...args);
