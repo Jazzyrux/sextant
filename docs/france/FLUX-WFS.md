@@ -53,7 +53,7 @@ quand la zone tient sous `CountDefault=5000` ; le jeu entier (20,5 M routes,
 - **Pagination complète** : `numberMatched` et `numberHits` guident
   `startIndex`/`count` ; une page vide avant le total annoncé ou un compte
   différent lève `WfsFluxError`. Aucune troncature silencieuse.
-- **Plafonds explicites** : 100 000 objets, 100 pages, 64 Mo par zone pour le flux simple ; le flux streamé des couches administratives linéaires est plafonné à 50 000 objets et 18 pages, sans plafond d'octets (cible de page 20 Mio). Les dépasser lève un blocage chiffré (`objectsRead`, `matched`, `request`, `responseStatus`, `response`, `bytes`, `latencyMs`, `pages`, `limit`), jamais une couche coupée. Une erreur réseau ou HTTP est remontée de la même façon.
+- **Plafonds explicites** : 100 000 objets, 100 pages, 64 Mo par zone pour le flux simple (`queryZone`) ; le flux streamé des couches administratives linéaires est plafonné à 18 pages par défaut (100 000 objets, sans plafond d'octets, cible de page 512 Mio). Les dépasser lève un blocage chiffré (`objectsRead`, `matched`, `request`, `responseStatus`, `response`, `bytes`, `latencyMs`, `pages`, `limit`), jamais une couche coupée. Une erreur réseau ou HTTP est remontée de la même façon. **La couche `roads` n'utilise plus ces chemins** : elle passe par le relais brut multi-pages sans plafond d'objets, de pages ni d'octets (voir étape 30).
 - **Cache court par zone** : mémoire, TTL 5 minutes, 24 entrées au plus
   (LRU), clé `couche|endpoint|bbox arrondie 4 décimales|zoom`. Jamais le jeu
   entier. La réponse HTTP porte aussi `max-age=60`.
@@ -186,4 +186,54 @@ Mesures du 17 décembre 2026 :
 Le plafond applicatif d’objets est retiré (`WFS_STREAM_MAX_OBJECTS =
 FLUX_MAX_OBJECTS`, 50 000 ; 3 couches `roads` Oise, Alpes-Maritimes et Landes
 restent bloquées par ce plafond technique de 50 000, chiffrées : 5 000 lus,
-145 923 à 180 005 annoncés).
+145 923 à 180 005 annoncés). Ce plafond est levé à l’étape 30 ci-dessous.
+
+## Étape 30 — routes par zone : relais brut sans plafond, nombre annoncé = nombre dessiné
+
+### Cause de la coupure
+
+Le chiffre de 50 000 du relevé provenait du plafond applicatif historique
+`FLUX_MAX_OBJECTS` (50 000, porté à 100 000 dans le code actuel) appliqué avant
+ou pendant le flux ; la route `roads` passait par `queryZone`/`queryZoneStream`,
+qui refusent une zone dès que `numberMatched` dépasse `maxObjects`. Le WFS
+Géoplateforme ne coupe pas la zone : `resultType=hits` annonce 180 005 (Oise),
+175 602 (Alpes-Maritimes) et 145 923 (Landes) objets, et `count=6000` est
+plafonné à 5 000 objets par page (pagination `startIndex` obligatoire). La
+limite était donc un plafond applicatif caché, pas une limite de la source.
+
+### Solution livrée
+
+- **Route `roads` en relais brut** (`scripts/atlas-wfs-zone.mjs`) :
+  `queryZoneRaw` (`src/layers/franceIgn/wfsFlux.js`)compte via
+  `resultType=hits`, puis pagine par `count<=5000` **sans plafond d’objets, de
+  pages ni d’octets** et relaie les features GeoJSON brutes page par page
+  (`X-WFS-Mode: raw-relay`, `rawRelay:true`). Aucun `typeName` ni compteur
+  n’est écrit en dur : la zone, le `FeatureType`, le CRS et le format restent
+  lus dans `GetCapabilities`/`DescribeFeatureType` ; tout autre bbox ou autre
+  service WFS autorisé suit le même chemin.
+- **Débit maîtrisé** : jusqu’à 6 pages sont téléchargées en parallèle
+  (`pageConcurrency`, 6 par défaut) puis émises dans l’ordre ; la mémoire par
+  requête reste de l’ordre de 6 pages (~24 Mio pour les routes), le tampon de
+  sortie est émis par blocs de 512 Kio. Le client `public/atlas/wfs-flux.js`
+  normalisait déjà les features brutes (`geometry.coordinates` →
+  `parts/vertices/bounds/title`).
+- **Preuve du nombre** : dans `scripts/atlas-simulation.mjs`, pour tout
+  `rawRelay:true`, le nombre de features réellement reçues est comparé à
+  `matched` (source) ; tout écart produit un blocage nommé
+  `Pagination WFS incomplète : nombre d’objets reçus différent du nombre
+  annoncé` avec `features`, `matched`, `pages`, `bytes`, jamais une couche
+  tronquée. `simulationPrimitives.pointDeFeature` lit désormais aussi les
+  géométries GeoJSON brutes (`geometry.coordinates`) pour répartir les
+  tronçons dans les mailles.
+
+### Mesures live du 17 décembre 2026 (relais brut réel)
+
+| Département (bbox chef-lieu ±0,35°) | `numberMatched` source | Features reçues | Pages | Octets | Durée Node | Verdict |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Landes (`-0.98658,43.5431,-0.01522,44.2431`) | 145 923 | 145 923 | 30 | 124 261 010 | 36,1 s | JSON valide, `ok:true`, `complete:true`, `rawRelay:true` |
+| Oise (`1.54941,49.0925,2.62599,49.7925`) | 180 005 | 180 005 | — | — | — | relevé 1 000 : cas `ATL-08682` `resultat`, `features=matched=180 005` |
+| Alpes-Maritimes (`6.76866,43.3532,7.73694,44.0532`) | 175 602 | 175 602 | — | — | — | relevé 1 000 : cas `ATL-07426` `resultat`, `features=matched=175 602` |
+
+Le plafond de 50 000 n’est plus opposé à `roads` : le nombre dessiné/compté
+égale le `numberMatched` annoncé par la source ; en cas d’écart de pagination,
+le blocage est nommé et chiffré.

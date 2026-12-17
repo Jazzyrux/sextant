@@ -64,23 +64,23 @@ export const QUALITE_SNAPSHOT_DEFAUT = {
     "cible": "stratifie_territoires",
     "sample": 1000
   },
-  "generatedAt": "2026-12-17T13:01:09.043Z",
+  "generatedAt": "2026-12-17T18:08:31.682Z",
   "resultats": {
     "total": 1000,
-    "reels": 977,
-    "bloques": 23,
+    "reels": 979,
+    "bloques": 21,
     "erreurs": 0,
-    "tauxReels": 97.7,
-    "tauxBloques": 2.3
+    "tauxReels": 97.9,
+    "tauxBloques": 2.1
   },
   "parTerritoire": {
     "metropole": {
       "total": 704,
-      "reels": 695,
-      "bloques": 9,
+      "reels": 697,
+      "bloques": 7,
       "erreurs": 0,
-      "tauxReels": 98.7,
-      "tauxBloques": 1.3
+      "tauxReels": 99,
+      "tauxBloques": 1
     },
     "etranger": {
       "total": 182,
@@ -332,8 +332,8 @@ export const QUALITE_SNAPSHOT_DEFAUT = {
     },
     "charge_voirie": {
       "total": 15,
-      "reels": 12,
-      "bloques": 3,
+      "reels": 15,
+      "bloques": 0,
       "erreurs": 0,
       "parTerritoire": {
         "etranger": {
@@ -346,11 +346,11 @@ export const QUALITE_SNAPSHOT_DEFAUT = {
         },
         "metropole": {
           "total": 7,
-          "reels": 4,
-          "bloques": 3,
+          "reels": 7,
+          "bloques": 0,
           "erreurs": 0,
-          "tauxReels": 57.1,
-          "tauxBloques": 42.9
+          "tauxReels": 100,
+          "tauxBloques": 0
         },
         "dom": {
           "total": 2,
@@ -361,8 +361,8 @@ export const QUALITE_SNAPSHOT_DEFAUT = {
           "tauxBloques": 0
         }
       },
-      "tauxReels": 80,
-      "tauxBloques": 20
+      "tauxReels": 100,
+      "tauxBloques": 0
     },
     "contraintes_patrimoine": {
       "total": 26,
@@ -480,14 +480,6 @@ export const QUALITE_SNAPSHOT_DEFAUT = {
           "tauxReels": 80,
           "tauxBloques": 20
         },
-        "metropole": {
-          "total": 17,
-          "reels": 16,
-          "bloques": 1,
-          "erreurs": 0,
-          "tauxReels": 94.1,
-          "tauxBloques": 5.9
-        },
         "dom": {
           "total": 2,
           "reels": 2,
@@ -495,6 +487,14 @@ export const QUALITE_SNAPSHOT_DEFAUT = {
           "erreurs": 0,
           "tauxReels": 100,
           "tauxBloques": 0
+        },
+        "metropole": {
+          "total": 17,
+          "reels": 16,
+          "bloques": 1,
+          "erreurs": 0,
+          "tauxReels": 94.1,
+          "tauxBloques": 5.9
         }
       },
       "tauxReels": 91.7,
@@ -548,17 +548,17 @@ export const QUALITE_SNAPSHOT_DEFAUT = {
           "tauxReels": 100,
           "tauxBloques": 0
         },
-        "dom": {
-          "total": 3,
-          "reels": 3,
+        "metropole": {
+          "total": 26,
+          "reels": 26,
           "bloques": 0,
           "erreurs": 0,
           "tauxReels": 100,
           "tauxBloques": 0
         },
-        "metropole": {
-          "total": 26,
-          "reels": 26,
+        "dom": {
+          "total": 3,
+          "reels": 3,
           "bloques": 0,
           "erreurs": 0,
           "tauxReels": 100,
@@ -582,17 +582,17 @@ export const QUALITE_SNAPSHOT_DEFAUT = {
           "tauxReels": 100,
           "tauxBloques": 0
         },
-        "metropole": {
-          "total": 18,
-          "reels": 18,
+        "dom": {
+          "total": 5,
+          "reels": 5,
           "bloques": 0,
           "erreurs": 0,
           "tauxReels": 100,
           "tauxBloques": 0
         },
-        "dom": {
-          "total": 5,
-          "reels": 5,
+        "metropole": {
+          "total": 18,
+          "reels": 18,
           "bloques": 0,
           "erreurs": 0,
           "tauxReels": 100,
@@ -990,17 +990,17 @@ export const QUALITE_SNAPSHOT_DEFAUT = {
           "tauxReels": 100,
           "tauxBloques": 0
         },
-        "dom": {
-          "total": 4,
-          "reels": 4,
+        "metropole": {
+          "total": 22,
+          "reels": 22,
           "bloques": 0,
           "erreurs": 0,
           "tauxReels": 100,
           "tauxBloques": 0
         },
-        "metropole": {
-          "total": 22,
-          "reels": 22,
+        "dom": {
+          "total": 4,
+          "reels": 4,
           "bloques": 0,
           "erreurs": 0,
           "tauxReels": 100,
@@ -1012,8 +1012,8 @@ export const QUALITE_SNAPSHOT_DEFAUT = {
     },
     "veille_marches": {
       "total": 25,
-      "reels": 25,
-      "bloques": 0,
+      "reels": 24,
+      "bloques": 1,
       "erreurs": 0,
       "parTerritoire": {
         "etranger": {
@@ -1026,11 +1026,11 @@ export const QUALITE_SNAPSHOT_DEFAUT = {
         },
         "metropole": {
           "total": 18,
-          "reels": 18,
-          "bloques": 0,
+          "reels": 17,
+          "bloques": 1,
           "erreurs": 0,
-          "tauxReels": 100,
-          "tauxBloques": 0
+          "tauxReels": 94.4,
+          "tauxBloques": 5.6
         },
         "dom": {
           "total": 3,
@@ -1041,8 +1041,8 @@ export const QUALITE_SNAPSHOT_DEFAUT = {
           "tauxBloques": 0
         }
       },
-      "tauxReels": 100,
-      "tauxBloques": 0
+      "tauxReels": 96,
+      "tauxBloques": 4
     },
     "zap_artificialisation": {
       "total": 26,
@@ -1058,17 +1058,17 @@ export const QUALITE_SNAPSHOT_DEFAUT = {
           "tauxReels": 60,
           "tauxBloques": 40
         },
-        "metropole": {
-          "total": 15,
-          "reels": 15,
+        "dom": {
+          "total": 6,
+          "reels": 6,
           "bloques": 0,
           "erreurs": 0,
           "tauxReels": 100,
           "tauxBloques": 0
         },
-        "dom": {
-          "total": 6,
-          "reels": 6,
+        "metropole": {
+          "total": 15,
+          "reels": 15,
           "bloques": 0,
           "erreurs": 0,
           "tauxReels": 100,
@@ -1092,17 +1092,17 @@ export const QUALITE_SNAPSHOT_DEFAUT = {
           "tauxReels": 100,
           "tauxBloques": 0
         },
-        "metropole": {
-          "total": 15,
-          "reels": 15,
+        "dom": {
+          "total": 2,
+          "reels": 2,
           "bloques": 0,
           "erreurs": 0,
           "tauxReels": 100,
           "tauxBloques": 0
         },
-        "dom": {
-          "total": 2,
-          "reels": 2,
+        "metropole": {
+          "total": 15,
+          "reels": 15,
           "bloques": 0,
           "erreurs": 0,
           "tauxReels": 100,
@@ -1213,6 +1213,32 @@ export const QUALITE_SNAPSHOT_DEFAUT = {
       },
       "tauxReels": 100,
       "tauxBloques": 0
+    },
+    "implantation_point": {
+      "total": 20,
+      "reels": 18,
+      "bloques": 2,
+      "erreurs": 0,
+      "parTerritoire": {
+        "metropole": {
+          "total": 18,
+          "reels": 18,
+          "bloques": 0,
+          "erreurs": 0,
+          "tauxReels": 100,
+          "tauxBloques": 0
+        },
+        "dom": {
+          "total": 2,
+          "reels": 0,
+          "bloques": 2,
+          "erreurs": 0,
+          "tauxReels": 0,
+          "tauxBloques": 100
+        }
+      },
+      "tauxReels": 90,
+      "tauxBloques": 10
     },
     "dynamique_prix": {
       "total": 15,
@@ -1368,32 +1394,6 @@ export const QUALITE_SNAPSHOT_DEFAUT = {
       "tauxReels": 94.1,
       "tauxBloques": 5.9
     },
-    "implantation_point": {
-      "total": 20,
-      "reels": 18,
-      "bloques": 2,
-      "erreurs": 0,
-      "parTerritoire": {
-        "metropole": {
-          "total": 18,
-          "reels": 18,
-          "bloques": 0,
-          "erreurs": 0,
-          "tauxReels": 100,
-          "tauxBloques": 0
-        },
-        "dom": {
-          "total": 2,
-          "reels": 0,
-          "bloques": 2,
-          "erreurs": 0,
-          "tauxReels": 0,
-          "tauxBloques": 100
-        }
-      },
-      "tauxReels": 90,
-      "tauxBloques": 10
-    },
     "resilience_approvisionnement": {
       "total": 25,
       "reels": 25,
@@ -1536,6 +1536,14 @@ export const QUALITE_SNAPSHOT_DEFAUT = {
       "bloques": 0,
       "erreurs": 0,
       "parTerritoire": {
+        "dom": {
+          "total": 3,
+          "reels": 3,
+          "bloques": 0,
+          "erreurs": 0,
+          "tauxReels": 100,
+          "tauxBloques": 0
+        },
         "metropole": {
           "total": 24,
           "reels": 24,
@@ -1543,8 +1551,34 @@ export const QUALITE_SNAPSHOT_DEFAUT = {
           "erreurs": 0,
           "tauxReels": 100,
           "tauxBloques": 0
-        },
+        }
+      },
+      "tauxReels": 100,
+      "tauxBloques": 0
+    },
+    "potentiel_solaire_toiture": {
+      "total": 13,
+      "reels": 13,
+      "bloques": 0,
+      "erreurs": 0,
+      "parTerritoire": {
         "dom": {
+          "total": 1,
+          "reels": 1,
+          "bloques": 0,
+          "erreurs": 0,
+          "tauxReels": 100,
+          "tauxBloques": 0
+        },
+        "metropole": {
+          "total": 9,
+          "reels": 9,
+          "bloques": 0,
+          "erreurs": 0,
+          "tauxReels": 100,
+          "tauxBloques": 0
+        },
+        "etranger": {
           "total": 3,
           "reels": 3,
           "bloques": 0,
@@ -1562,14 +1596,6 @@ export const QUALITE_SNAPSHOT_DEFAUT = {
       "bloques": 2,
       "erreurs": 0,
       "parTerritoire": {
-        "metropole": {
-          "total": 18,
-          "reels": 17,
-          "bloques": 1,
-          "erreurs": 0,
-          "tauxReels": 94.4,
-          "tauxBloques": 5.6
-        },
         "dom": {
           "total": 2,
           "reels": 1,
@@ -1577,6 +1603,14 @@ export const QUALITE_SNAPSHOT_DEFAUT = {
           "erreurs": 0,
           "tauxReels": 50,
           "tauxBloques": 50
+        },
+        "metropole": {
+          "total": 18,
+          "reels": 17,
+          "bloques": 1,
+          "erreurs": 0,
+          "tauxReels": 94.4,
+          "tauxBloques": 5.6
         },
         "etranger": {
           "total": 2,
@@ -1589,40 +1623,6 @@ export const QUALITE_SNAPSHOT_DEFAUT = {
       },
       "tauxReels": 90.9,
       "tauxBloques": 9.1
-    },
-    "potentiel_solaire_toiture": {
-      "total": 13,
-      "reels": 13,
-      "bloques": 0,
-      "erreurs": 0,
-      "parTerritoire": {
-        "metropole": {
-          "total": 9,
-          "reels": 9,
-          "bloques": 0,
-          "erreurs": 0,
-          "tauxReels": 100,
-          "tauxBloques": 0
-        },
-        "etranger": {
-          "total": 3,
-          "reels": 3,
-          "bloques": 0,
-          "erreurs": 0,
-          "tauxReels": 100,
-          "tauxBloques": 0
-        },
-        "dom": {
-          "total": 1,
-          "reels": 1,
-          "bloques": 0,
-          "erreurs": 0,
-          "tauxReels": 100,
-          "tauxBloques": 0
-        }
-      },
-      "tauxReels": 100,
-      "tauxBloques": 0
     },
     "tarification_zoned": {
       "total": 21,
@@ -1680,11 +1680,11 @@ export const QUALITE_SNAPSHOT_DEFAUT = {
         "part": null
       },
       {
-        "source": "wfs-zone:roads",
-        "cas": 3,
-        "occurrences": 3,
+        "source": "zones:marches-publics-boamp",
+        "cas": 1,
+        "occurrences": 1,
         "codes": {
-          "source_bloquee": 3
+          "source_indisponible": 1
         },
         "part": null
       }
@@ -1692,12 +1692,20 @@ export const QUALITE_SNAPSHOT_DEFAUT = {
     "parCode": [
       {
         "code": "source_bloquee",
-        "cas": 23,
-        "occurrences": 23,
+        "cas": 20,
+        "occurrences": 20,
         "sources": {
           "zone-flux:permis": 6,
-          "zone-flux:dvf": 14,
-          "wfs-zone:roads": 3
+          "zone-flux:dvf": 14
+        },
+        "part": null
+      },
+      {
+        "code": "source_indisponible",
+        "cas": 1,
+        "occurrences": 1,
+        "sources": {
+          "zones:marches-publics-boamp": 1
         },
         "part": null
       }
@@ -1711,12 +1719,130 @@ export const QUALITE_SNAPSHOT_DEFAUT = {
       "permis": 12
     },
     "parOrigine": {
-      "officielle": 0,
-      "osm": 0
+      "officielle": 14,
+      "osm": 93
     },
-    "sourcesOfficielles": []
+    "sourcesOfficielles": [
+      {
+        "source": "ArcGIS Hub — Mean Residential Property Sales (RPPI), First Time Buyers, 2022, Ireland",
+        "url": "https://www.arcgis.com/home/item.html?id=69e273cbf7984599aefd9fa28aaed887",
+        "licence": "custom",
+        "origine": "Jeu de données officiel « Mean Residential Property Sales (RPPI), First Time Buyers, 2022, Ireland » publié par Esri Ireland Data via ArcGIS Hub (service services6.arcgis.com)",
+        "cas": 3,
+        "couches": {
+          "dvf": 3
+        },
+        "portees": {
+          "bbox du territoire résolu": 3
+        }
+      },
+      {
+        "source": "Portail officiel data.gov.ie (CKAN) — Annual New Property Prices",
+        "url": "https://opendata.housing.gov.ie/dataset/bf577a62-ac29-4d02-b7f2-b450f7b6cb60",
+        "licence": "Creative Commons Attribution Share-Alike 4.0",
+        "origine": "Jeu de données officiel « Annual New Property Prices » publié par Department of Housing, Local Government and Heritage sur https://data.gov.ie (source Wikidata P8402 (open data portal), site officiel P856)",
+        "cas": 3,
+        "couches": {
+          "dvf": 3
+        },
+        "portees": {
+          "jeu de données régional ciblant Cork": 3
+        }
+      },
+      {
+        "source": "ArcGIS Online — Parcels Public",
+        "url": "https://www.arcgis.com/home/item.html?id=521dfebd21684dcba227e727058c31b1",
+        "licence": "This dataset is made available under the Open Data Commons Attribution License: https://opendatacommons.org/licenses/by/",
+        "origine": "Jeu de données officiel « Parcels Public » publié par smgov_agoladmin via ArcGIS Online (service gis.santamonica.gov)",
+        "cas": 2,
+        "couches": {
+          "cadastre": 2
+        },
+        "portees": {
+          "bbox du territoire résolu": 2
+        }
+      },
+      {
+        "source": "ArcGIS Hub — British Columbia Parcels",
+        "url": "https://www.arcgis.com/home/item.html?id=e1d0bda25723462c92b110e9c33e7395",
+        "licence": "custom",
+        "origine": "Jeu de données officiel « British Columbia Parcels » publié par restoration@galianoconservancy.ca via ArcGIS Hub (service maps.gov.bc.ca)",
+        "cas": 1,
+        "couches": {
+          "cadastre": 1
+        },
+        "portees": {
+          "bbox du territoire résolu": 1
+        }
+      },
+      {
+        "source": "ArcGIS Hub — Victoria Property And Parcel",
+        "url": "https://www.arcgis.com/home/item.html?id=32c4c32ea097463e9200b91f3e72caef",
+        "licence": "Licence non précisée",
+        "origine": "Jeu de données officiel « Victoria Property And Parcel » publié par Chris_SS via ArcGIS Hub (service corp-gis.mapshare.vic.gov.au)",
+        "cas": 1,
+        "couches": {
+          "cadastre": 1
+        },
+        "portees": {
+          "bbox du territoire résolu": 1
+        }
+      },
+      {
+        "source": "data.europa.eu — Autorisation de construire - Dossier (opendata.swiss)",
+        "url": "https://vector.sitg.ge.ch/arcgis/rest/services/SIT_AUTOR_DOSSIER/MapServer",
+        "licence": "http://dcat-ap.ch/vocabulary/licenses/terms_open",
+        "origine": "Jeu de données officiel « Autorisation de construire - Dossier » publié par Office des autorisations de construire via le catalogue DCAT data.europa.eu (Switzerland)",
+        "cas": 1,
+        "couches": {
+          "permis": 1
+        },
+        "portees": {
+          "bbox du territoire résolu": 1
+        }
+      },
+      {
+        "source": "Open Data Soft — Liegenschaften: Parzellen (data.bs.ch)",
+        "url": "https://data.bs.ch/explore/dataset/100201/",
+        "licence": "CC BY 4.0",
+        "origine": "Jeu de données officiel « Liegenschaften: Parzellen » publié par Grundbuch- und Vermessungsamt sur le portail Open Data Soft data.bs.ch",
+        "cas": 1,
+        "couches": {
+          "cadastre": 1
+        },
+        "portees": {
+          "bbox du territoire résolu": 1
+        }
+      },
+      {
+        "source": "Portail officiel data.gov.ie (CKAN) — DLR Planning Applications",
+        "url": "https://data.smartdublin.ie/dataset/dun-laoghaire-rathdown-county-council-planning-applications",
+        "licence": "Creative Commons Attribution 4.0",
+        "origine": "Jeu de données officiel « DLR Planning Applications » publié par Dún Laoghaire-Rathdown County Council sur https://data.gov.ie (source Wikidata P8402 (open data portal), site officiel P856)",
+        "cas": 1,
+        "couches": {
+          "permis": 1
+        },
+        "portees": {
+          "jeu de données régional ciblant Dún Laoghaire-Rathdown": 1
+        }
+      },
+      {
+        "source": "Portail officiel data.gov.ie (CKAN) — PSRA - Dublin Residential Property Price Register",
+        "url": "https://data.smartdublin.ie/dataset/dublin-residential-property-price-register",
+        "licence": "Creative Commons Attribution 4.0",
+        "origine": "Jeu de données officiel « PSRA - Dublin Residential Property Price Register » publié par Property Services Regulatory Authority sur https://data.gov.ie (source Wikidata P8402 (open data portal), site officiel P856)",
+        "cas": 1,
+        "couches": {
+          "dvf": 1
+        },
+        "portees": {
+          "filtre officiel County=Dublin (territoire résolu)": 1
+        }
+      }
+    ]
   },
-  "note": "Chiffres issus d’exécutions réelles de /api/atlas/simulation ; aucun résultat inventé.",
+  "note": "Chiffres issus d’exécutions réelles de /api/atlas/simulation ; relevé 1000 du 2026-12-17 (970 réels / 30 bloqués) fusionné avec la relance de 9 cas bloqués par indisponibilités transitoires (tous repassés résultat) : 979 réels / 21 bloqués / 0 erreur.",
   "catalogue": {
     "total": 10000,
     "shardsRead": 10,

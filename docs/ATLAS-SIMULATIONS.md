@@ -935,6 +935,62 @@ Le module `src/layers/atlas/simulationQualiteSnapshot.js` embarque le rapport ci
 - **WFS** : voir `docs/france/FLUX-WFS.md` (cause CPU Worker ~2–3 s, fallback
   relais brut EPCI/communes, 4 niveaux complets en Node).
 
+## Étape 30 — routes WFS sans plafond, DVF et permis étrangers
+
+### Relevé complet 1 000 cas (graine 20261217)
+
+| Indicateur | Étape 28 (avant) | Étape 30 (après) |
+|---|---|---|
+| Réels | 977 (97,7 %) | 979 (97,9 %) |
+| Bloqués | 23 | 21 |
+| Erreurs | 0 | 0 |
+| Métropole | 695/704 | 697/704 (99,0 %) |
+| DOM | 106/114 | 106/114 (93,0 %) |
+| Étranger | 176/182 | 176/182 (96,7 %) |
+
+Rapport : `generatedAt: relevé brut `2026-12-17T17:33:20.045Z`, fusion `2026-12-17T18:08:31.682Z``. Blocages après : `zone-flux:dvf` 14 (Mayotte 8, Moselle 2, Bas-Rhin 4), `zone-flux:permis` 6 (permis étrangers : Australie 2, Canada 2, États-Unis 1, Suisse 1), `zones:marches-publics-boamp` 1 (Haute-Marne : aucun objet de la couche publiée dans la bbox). Relevé brut : **970 réels / 30 bloqués** ; fusion avec la relance de 9 cas bloqués par indisponibilité transitoire (4 permis France, 4 population, 1 Espagne `stress_foncier` / Overpass), tous repassés `resultat` (dont 3 substituts OSM pour l’Espagne) ; le BOAMP Haute-Marne reste bloqué par absence d’objet dans la bbox..
+
+### Routes WFS sans plafond applicatif
+
+- **Cause** : dans `scripts/atlas-wfs-zone.mjs`, la route `/api/atlas/wfs-zone` servait `roads` avec le flux borné par `FLUX_MAX_OBJECTS = 100 000` et `WFS_STREAM_MAX_OBJECTS`, soit 50 000 objets lus/rendus après le relais ; les bbox Oise (`1.54941,49.0925,2.62599,49.7925`, 180 005 annoncés), Alpes-Maritimes (`6.76866,43.3532,7.73694,44.0532`, 175 602) et Landes (`-0.98658,43.5431,-0.01522,44.2431`, 145 923) dépassaient ce plafond.
+- **Correction** : `roads` passe sur `queryZoneRaw` (relais brut JSON multi-pages, sans plafond d'objets, de pages ni d'octets) pour Node et le Worker ; `X-WFS-Mode: raw-relay` ; `queryZoneRaw` télécharge jusqu'à 6 pages en parallèle (`arrayBuffer()`), émet par blocs de 512 Kio et accepte `features` en dernier ; `pointDeFeature` lit aussi les géométries GeoJSON brutes (`geometry.coordinates`) ; la simulation vérifie `features.length === matched` et bloque sinon avec `Pagination WFS incomplète…`.
+- **Mesure réelle Landes** : 30 pages, 124 261 010 octets, 36,1 s, JSON valide, `matched=145 923`, `features=145 923` ; cas `ATL-02352` : 200 `resultat`, `wfs:roads` 145 923/145 923.
+- **Après relevé** : les 3 cas sont passés `resultat` (`charge_voirie` métropole **7/7**, avant 4/7) : Oise `ATL-08682`, Alpes-Maritimes `ATL-07426`, Landes `ATL-02352` ; aucun plafond résiduel..
+- **Limite technique** : il n'y a plus de plafond applicatif caché sur `roads` ; si une source annonce plus de features que le relais n'en reçoit, le blocage est nommé et chiffré. Les autres couches WFS conservent leurs budgets propres.
+
+### DVF : 14 absences structurelles nommées
+
+- Source officielle : DGFiP via `https://www.data.gouv.fr/fr/datasets/demandes-de-valeurs-foncieres/` (200). Test HEAD `https://files.data.gouv.fr/geo-dvf/latest/csv/{2021..2025}/departements/{57,67,68,976}.csv.gz` : **404 `NoSuchKey`** pour chaque millésime et chaque département ; contrôle `75` : 200. La DGFiP ne publie pas l'Alsace (67/68), la Moselle (57) ni Mayotte (976) (Livre foncier / régime local).
+- Les 14 cas restent bloqués mais la raison `zoneFlux.js` nomme le(s) département(s), les millésimes et fichiers testés, la source officielle et l'URL ; le blocage de simulation porte aussi `preuve.request`, `preuve.sourceUrl`, `preuve.explication` et `preuve.responseTestee` avec la réponse 404 exacte. Aucun chiffre inventé.
+- Détails et preuves : `docs/france/DVF.md`.
+
+### Permis étrangers : 6 cas, portails officiels testés
+
+Aucun des six cas ne dispose d'une source officielle ouverte donnant un comptage spatial exact dans la bbox. Chaque blocage nomme désormais les portails testés (`portailsTestes` dans la raison et dans `preuve.portailsTestes`) ; la preuve est exposée hors `chiffres` par `simulationEngine.js`.
+
+| Cas | Territoire | Bbox | Portails officiels testés et réponses |
+|---|---|---|---|
+| `ATL-07614` | Wimmera (Australie) | `142.42481,-37.47,142.47519,-37.43` | data.gov.au (`building-permit-activity-data-2025` 200, XLSB non spatial) ; Data VIC ; data.europa.eu |
+| `ATL-08976` | NSW (Australie) | `147.00842,-32.18296,147.05567,-32.14296` | data.nsw (`online-da-data-api` 200, sans ressource spatiale) ; planningportal CKAN (202 vide) ; data.gov.au ; data.europa.eu |
+| `ATL-04918` | Ontario (Canada) | `-86.03209,49.98068,-85.96986,50.02068` | Canada Open Data ; Ottawa/Toronto/Peel ; data.ontario CKAN (`building permits` 200, 1 résultat hors permis) ; data.europa.eu |
+| `ATL-05870` | Colombie-Britannique (Canada) | `-125.03731,54.98125,-124.96757,55.02125` | Canada ; B.C. Open Data (`building-permits-bper-` 200, CSV/XLSX agrégé SGC sans coordonnées) ; City of Victoria ; data.europa.eu |
+| `ATL-07423` | Texas (États-Unis) | `-98.56901,31.24389,-98.52221,31.28389` | data.gov ; data.texas.gov (Socrata : `Collin CAD Building Permits` un comté sans lat/lon, `Key Economic Indicators`) ; Open Data for Kilgore ; data.europa.eu ; Overpass indisponible sur les 3 serveurs |
+| `ATL-06038` | Vaud (Suisse) | `6.50294,46.6157,6.5612,46.6557` | opendata.swiss ; data.europa.eu ; viageo.ch (200) ; WMS `vd.demande_permis_construire` (GetCapabilities 200) ; WFS 400 ; REST ArcGIS 403 ; extrait payant 1 CHF/km² + 25 CHF |
+
+- **Résultat après relevé** : les 6 restent `source_bloquee` avec portails testés nommés (aucune source officielle ouverte avec comptage exact dans la bbox) ; Espagne `ATL-08133` (`stress_foncier`) est repassée `resultat` avec 3 substituts OSM après rétablissement d’Overpass ; Vaud `ATL-06038` reste bloquée dans ce relevé..
+- Vaud : la couche officielle WMS existe mais le comptage/extrait est payant et ni WFS ni REST ArcGIS ne répondent ; un substitut OSM (mesure non officielle, `construction` 279 objets observés lors du test ciblé) peut lever le cas si Overpass répond, sinon le blocage reste nommé avec les portails testés.
+
+### Contrôle France court
+
+`node scripts/run-atlas-simulation-qualite.mjs --sample=100 --seed=20261217 --scope=metropole` : avant **34/34 réels (100 %)**, après **34/34 réels (100 %), 0 bloqué, 0 erreur, 0 substitution** (second passage : le premier passage à 32/34 comportait 2 blocages transitoires `zone-flux:entreprises`, cas repassés `resultat` au second passage).
+
+### Tests et vérifications
+
+- `tests/atlas-etape30-france-restes.test.mjs` : 3/3 (relais brut multi-pages sans plafond, `pointDeFeature` GeoJSON, blocage DVF avec URL/404/note).
+- Tests ciblés : `atlas-etape9-flux-wfs` (routes WFS), `atlas-etape10-zone-flux` (DVF), `atlas-etape19-qualite`, `atlas-etape24/25/26/27` (sources officielles et permis), `atlas-etape30-france-restes`, `atlas-simulations` + `atlas-simulations-engine` : **46/46** sur ce lot final.
+- `npm run lint` (0), `npm run lint:atlas` (0, 21 scripts), `npm run check:boundaries` (0), `npm run build` (0, 244 assets / 13 848 sources), `node --test mcp/sextant-3d/*.test.mjs` (46/46).
+- `node mcp/sextant-3d/apprentissages-index.mjs --check` : 0.
+
 ## Ce qui reste pour les étapes suivantes
 
 - **Territoires étrangers — limites restantes (étape 24)** : après sources officielles dynamiques et bbox élargie, il reste **6 cas `source_bloquee`** sur 182 (5 `zone-flux:permis`, 1 `zone-flux:entreprises`, pays Australie 2, Canada 2, États-Unis 1, Pays-Bas 1) ; `points_insuffisants` est à 0 et les erreurs techniques à 0. Les substituts OSM (105 occurrences) sont des mesures réelles mais **ni actes de vente, ni parcelles légales, ni permis officiels** ; leur couverture dépend d'OSM local. La découverte officielle dépend des API des portails (CKAN/DCAT/ArcGIS/WFS) ; beaucoup ne fournissent pas de comptage spatial dans la bbox. Les sources publiques Overpass/Taginfo/Banque mondiale/Wikidata/data.europa restent soumises à variation de charge (cache, retry, seconde passe rapide, repli multi-endpoints et REST Countries).

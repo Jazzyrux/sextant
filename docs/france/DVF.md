@@ -24,6 +24,42 @@ comptée (`sansCoordonnee`) et n'est jamais posée à (0, 0). Aucun département
 Les départements 57, 67 et 68 (livre foncier) et 976 ne sont pas publiés par la
 DVF. C'est un manque de la source, daté, pas une coupe de la couche.
 
+### Étape 30 — source officielle testée pour Moselle, Bas-Rhin, Strasbourg et Mayotte
+
+La DVF est publiée par la DGFiP sur
+`https://www.data.gouv.fr/fr/datasets/demandes-de-valeurs-foncieres/` (page
+officielle, HTTP 200) dans
+`https://files.data.gouv.fr/geo-dvf/latest/csv/<millésime>/departements/<département>.csv.gz`
+et `<millésime>/communes/<département>/<commune>.csv` ; les millésimes sont
+découverts dynamiquement (listing 2021 à 2025).
+
+Mesures live du 17 décembre 2026 (HEAD sur les fichiers départementaux) :
+
+| Département | 2021 | 2022 | 2023 | 2024 | 2025 | Source alternative officielle |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Moselle (57) | 404 | 404 | 404 | 404 | 404 | aucune trouvée |
+| Bas-Rhin (67) | 404 | 404 | 404 | 404 | 404 | aucune trouvée |
+| Haut-Rhin (68) | 404 | 404 | 404 | 404 | 404 | aucune trouvée |
+| Mayotte (976) | 404 | 404 | 404 | 404 | 404 | aucune trouvée |
+| Paris (75) — témoin | 200 | 200 | 200 | 200 | 200 | — |
+
+La réponse HTTP est exactement `404` après redirection S3 (`geo-dvf.s3.sbg.io.cloud.ovh.net`)
+avec le corps `<Error><Code>NoSuchKey</Code></Error>`. La page officielle et sa
+FAQ expliquent l’exclusion structurelle : la DGFiP ne dispose pas des mutations
+du Livre foncier d’Alsace-Moselle (57, 67, 68) ni du régime propre de Mayotte
+(976). Les recherches sur l’API data.gouv.fr (Mayotte, Moselle, Strasbourg
+immobilier), les portails `data.strasbourg.eu`, `opendata.moselle.fr`,
+`opendata.mayotte.fr`, `moselle.fr/open-data` et CKAN Strasbourg n’ont retourné
+aucun jeu officiel alternatif exploitable (0 résultat pertinent, portails
+injoignables ou API sans objet).
+
+Le code (`src/layers/franceIgn/zoneFlux.js`) laisse la raison inchangée
+(`DVF non publié pour ce département` / `DVF non publié pour cette zone`) et
+enrichit le blocage chiffré avec la source, l’URL testée exacte, le statut
+`404`, la note officielle d’exclusion et le lien du jeu data.gouv.fr :
+`sourceUrl`, `explication`, `request` (dernier fichier testé) et `response`
+(`HTTP 404 (...)` + `Livre foncier ou régime local` + URL data.gouv.fr).
+
 ## Ce qui est posé sur la carte
 
 `public/data/layers/fr-dvf-sales.json` (4 610 449 o) :

@@ -374,6 +374,9 @@ function sourceBlocage(details, fallbackReason = 'Source réelle indisponible') 
     bytes: Number(details?.bytes ?? 0),
     latencyMs: Number(details?.latencyMs ?? 0),
     responseStatus: details?.responseStatus ?? null,
+    ...(Array.isArray(details?.portailsTestes) && details.portailsTestes.length
+      ? { portailsTestes: details.portailsTestes }
+      : {}),
   };
 }
 
@@ -3278,6 +3281,9 @@ export async function collecterDonneesMonde({
       bytes: Number(osm?.bytes || 0) + Number(osmElargi?.bytes || 0),
       latencyMs: Number(osm?.latencyMs || 0) + Number(osmElargi?.latencyMs || 0),
       responseStatus: osmElargi?.responseStatus ?? osm?.responseStatus ?? null,
+      portailsTestes: (sourcesOfficielles?.portails || []).map((p) => ({
+        nom: p.nom, url: p.url, host: p.host, type: p.type, origine: p.origine,
+      })),
     }, `Couche ${layer} indisponible`);
   }
   for (const layer of zonesDemandees) {

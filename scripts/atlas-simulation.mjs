@@ -682,7 +682,29 @@ export async function simulationRoute(request, env, options = {}) {
         if (result.status >= 400 || !result.body || result.body.ok === false) {
           wfs[layer] = { ok: false, features: [], meta: null, blocked: blockedDetails(result.body, `Couche WFS ${layer} indisponible`) };
         } else {
-          wfs[layer] = { ok: true, features: Array.isArray(result.body.features) ? result.body.features : [], meta: result.body };
+          const body = result.body;
+          const features = Array.isArray(body.features) ? body.features : [];
+          const matched = body.matched != null && Number.isFinite(Number(body.matched)) ? Number(body.matched) : null;
+          if (body.rawRelay === true && matched != null && features.length !== matched) {
+            const incomplete = {
+              ok: false,
+              error: `Flux WFS brut incomplet : ${features.length} objet(s) reçu(s) sur ${matched} annoncé(s)`,
+              blocked: {
+                reason: 'Pagination WFS incomplète : nombre d’objets reçus différent du nombre annoncé',
+                request: body.request?.last || null,
+                responseStatus: body.responseStatus ?? null,
+                response: `features=${features.length} · matched=${matched}`,
+                objectsRead: features.length,
+                matched,
+                pages: Number(body.pages || 0),
+                bytes: Number(body.bytes || 0),
+                latencyMs: Number(body.latencyMs || 0),
+              },
+            };
+            wfs[layer] = { ok: false, features: [], meta: null, blocked: blockedDetails(incomplete, `Couche WFS ${layer} incomplète`) };
+          } else {
+            wfs[layer] = { ok: true, features, meta: body };
+          }
         }
       }),
       ...(recipe.zones || []).map(async (layer) => {

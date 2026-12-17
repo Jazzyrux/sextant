@@ -42,6 +42,35 @@ export function haversineKm(a, b) {
   return 2 * 6371 * Math.asin(Math.sqrt(Math.min(1, h)));
 }
 
+function pointDeGeometry(geometry) {
+  if (!geometry || typeof geometry !== 'object') return null;
+  const roots = [];
+  if (Array.isArray(geometry.coordinates)) roots.push(geometry.coordinates);
+  if (Array.isArray(geometry.geometries)) roots.push(geometry.geometries);
+  let minLon = Infinity, maxLon = -Infinity, minLat = Infinity, maxLat = -Infinity;
+  const stack = [...roots];
+  while (stack.length) {
+    const current = stack.pop();
+    if (!Array.isArray(current)) continue;
+    if (current.length >= 2 && typeof current[0] === 'number' && typeof current[1] === 'number') {
+      const x = Number(current[0]);
+      const y = Number(current[1]);
+      if (!Number.isFinite(x) || !Number.isFinite(y) || Math.abs(x) > 180 || Math.abs(y) > 90) continue;
+      if (x < minLon) minLon = x;
+      if (x > maxLon) maxLon = x;
+      if (y < minLat) minLat = y;
+      if (y > maxLat) maxLat = y;
+      continue;
+    }
+    for (const child of current) {
+      if (Array.isArray(child)) stack.push(child);
+      else if (child && typeof child === 'object' && child.geometry) stack.push(...(Array.isArray(child.geometry.coordinates) ? [child.geometry.coordinates] : []));
+    }
+  }
+  if (!Number.isFinite(minLon) || !Number.isFinite(minLat)) return null;
+  return { lat: (minLat + maxLat) / 2, lon: (minLon + maxLon) / 2 };
+}
+
 /** Point exploitable d'un objet réel : lat/lon directs, sinon centre des bornes. */
 export function pointDeFeature(feature) {
   const lat = Number(feature?.lat ?? feature?.latitude);
@@ -55,6 +84,8 @@ export function pointDeFeature(feature) {
   if (bounds && bounds.every(Number.isFinite)) {
     return { lat: (bounds[1] + bounds[3]) / 2, lon: (bounds[0] + bounds[2]) / 2 };
   }
+  const geometryPoint = pointDeGeometry(feature?.geometry);
+  if (geometryPoint) return geometryPoint;
   const parts = Array.isArray(feature?.parts) ? feature.parts : [];
   for (const part of parts) {
     if (!Array.isArray(part) || !part.length) continue;

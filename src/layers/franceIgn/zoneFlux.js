@@ -31,6 +31,8 @@ const GEORISQUES_ENDPOINT = 'https://www.georisques.gouv.fr/services';
 const CADASTRE_BASE_DEFAULT = 'https://cadastre.data.gouv.fr/bundler/cadastre-etalab';
 const CADASTRE_DATASERVICE_URL = 'https://www.data.gouv.fr/api/1/dataservices/?q=cadastre&page_size=20';
 const DVF_BASE = 'https://files.data.gouv.fr/geo-dvf/latest/csv/';
+const DVF_OFFICIAL_DATASET = 'https://www.data.gouv.fr/fr/datasets/demandes-de-valeurs-foncieres/';
+const DVF_ABSENCE_NOTE = 'source officielle DVF (DGFiP via data.gouv.fr) : l’Alsace, la Moselle et Mayotte ne sont pas publiées (Livre foncier ou régime local)';
 export const GEO_API_COMMUNES = 'https://geo.api.gouv.fr/communes';
 
 const COMMUNE_DISCOVERY = Object.freeze({
@@ -2171,7 +2173,9 @@ async function queryDvf({ bbox, fetchImpl, clock, maxCommunes, maxBytes, maxObje
       throw new ZoneFluxError('DVF non publié pour ce département', blockage('DVF non publié pour ce département', {
         request: missingYears.at(-1)?.url || DVF_BASE,
         responseStatus: 404,
-        response: `départements=${departments.join(',')} · millésimes tentés=${newestFirst.join(',')} · aucun fichier départemental publié par la source officielle DVF`,
+        response: `départements=${departments.join(',')} · millésimes tentés=${newestFirst.join(',')} · ${requests.length} fichier(s) testé(s) HTTP 404 (${missingYears.map((m) => m.url || `${DVF_BASE}${m.year || newestFirst.at(-1)}/departements/${m.department}.csv.gz`).slice(-2).join(', ')}) · ${DVF_ABSENCE_NOTE} · ${DVF_OFFICIAL_DATASET}`,
+        sourceUrl: DVF_OFFICIAL_DATASET,
+        explication: DVF_ABSENCE_NOTE,
         objectsRead: 0,
         matched: 0,
         pages,
@@ -2292,7 +2296,9 @@ async function queryDvf({ bbox, fetchImpl, clock, maxCommunes, maxBytes, maxObje
     throw new ZoneFluxError('DVF non publié pour cette zone', blockage('DVF non publié pour cette zone', {
       request: missingYears.at(-1)?.url || DVF_BASE,
       responseStatus: 404,
-      response: `communes=${resolved.communes.map((c) => c.code).join(',')} · millésimes tentés=${years.join(',')} · ${requests.length} fichier(s) communal(aux) introuvable(s) · aucun fichier publié par la source officielle DVF`,
+      response: `communes=${resolved.communes.map((c) => c.code).join(',')} · départements=${[...new Set(resolved.communes.map((c) => c.department).filter(Boolean))].join(',')} · millésimes tentés=${years.join(',')} · ${requests.length} fichier(s) testé(s) HTTP 404 (${missingYears.map((m) => m.url).filter(Boolean).slice(-2).join(', ')}) · ${DVF_ABSENCE_NOTE} · ${DVF_OFFICIAL_DATASET}`,
+      sourceUrl: DVF_OFFICIAL_DATASET,
+      explication: DVF_ABSENCE_NOTE,
       objectsRead: rowsRead,
       matched: 0,
       pages,

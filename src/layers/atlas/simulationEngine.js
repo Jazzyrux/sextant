@@ -498,8 +498,23 @@ function formaterNombre(value) {
   return String(rounded).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 }
 
-function blocage(code, source, raison, chiffres = {}) {
-  return { code, source, raison, chiffres: { ...chiffres } };
+function preuveBlocage(details) {
+  if (!details || typeof details !== 'object') return null;
+  const preuve = {};
+  if (details.request) preuve.request = String(details.request).slice(0, 600);
+  if (details.sourceUrl) preuve.sourceUrl = String(details.sourceUrl).slice(0, 300);
+  if (details.explication) preuve.explication = String(details.explication).slice(0, 400);
+  if (details.response) preuve.responseTestee = String(details.response).slice(0, 600);
+  if (Array.isArray(details.portailsTestes) && details.portailsTestes.length) {
+    preuve.portailsTestes = details.portailsTestes.slice(0, 12).map((p) => ({
+      nom: p?.nom || null, url: p?.url || null, host: p?.host || null, type: p?.type || null,
+    }));
+  }
+  return Object.keys(preuve).length ? preuve : null;
+}
+
+function blocage(code, source, raison, chiffres = {}, preuve = null) {
+  return { code, source, raison, chiffres: { ...chiffres }, ...(preuve && typeof preuve === 'object' ? { preuve } : {}) };
 }
 
 function featuresDeZones(layer, entry) {
@@ -880,6 +895,7 @@ export async function runSimulationEngine(input = {}) {
           latencyMs: Number(details.latencyMs ?? 0),
           responseStatus: details.responseStatus ?? null,
         },
+        preuveBlocage(details),
       ));
     }
   }
@@ -903,6 +919,7 @@ export async function runSimulationEngine(input = {}) {
           latencyMs: Number(details.latencyMs ?? 0),
           responseStatus: details.responseStatus ?? null,
         },
+        preuveBlocage(details),
       ));
     }
   }

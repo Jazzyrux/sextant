@@ -2351,6 +2351,7 @@ export async function queryZoneRaw({
   fetchImpl = (...args) => fetch(...args),
   clock = () => Date.now(),
   pageSize = 5000,
+  pageConcurrency = 6,
 } = {}) {
   const zone = parseBbox(bbox);
   if (!zone) throw new WfsFluxError('bbox invalide', blockage('bbox invalide : quatre nombres [w,s,e,n] attendus', { layer: layerId || null }));
@@ -2574,6 +2575,36 @@ export async function queryZoneRaw({
     pendingLen = 0;
     return tail;
   };
+  const concurrency = Math.max(1, Math.min(8, Math.trunc(Number(pageConcurrency) || 6)));
+  const prefetched = new Map();
+  let nextPageToFetch = 0;
+  const schedulePageFetches = () => {
+    if (done) return;
+    while (nextPageToFetch < pageCount && prefetched.size < concurrency) {
+      const idx = nextPageToFetch++;
+      const startIndex = idx * size;
+      const count = Math.min(size, matched - startIndex);
+      const reqUrl = buildFeatureUrl(service, { bbox: zone, startIndex, count });
+      const promise = Promise.resolve()
+        .then(() => fetchImpl(reqUrl, {
+          headers: { Accept: 'application/geo+json, application/json' },
+          signal: plusSignal(180000),
+        }))
+        .then(async (resp) => {
+          if (resp?.ok) {
+            // Téléchargement concurrent des pages (6 max, ~24 Mio en mémoire
+            // pour les routes) : le débit Geoplateforme est le facteur limitant.
+            const buffer = new Uint8Array(await resp.arrayBuffer());
+            return { resp, buffer };
+          }
+          let text = '';
+          try { text = typeof resp?.text === 'function' ? await resp.text() : ''; } catch { /* corps fermé */ }
+          return { resp, text };
+        })
+        .catch((error) => ({ error }));
+      prefetched.set(idx, { promise, request: reqUrl });
+    }
+  };
   const stream = new ReadableStream({
     async pull(controller) {
       if (done) return;
@@ -2598,23 +2629,14 @@ export async function queryZoneRaw({
               controller.close();
               return;
             }
-            const startIndex = pageIndex * size;
-            const count = Math.min(size, matched - startIndex);
-            const reqUrl = buildFeatureUrl(service, { bbox: zone, startIndex, count });
-            if (!firstRequest) firstRequest = reqUrl;
-            lastRequest = reqUrl;
-            const resp = await fetchImpl(reqUrl, {
-              headers: { Accept: 'application/geo+json, application/json' },
-              signal: plusSignal(115000),
-            });
-            lastStatus = Number.isFinite(Number(resp?.status)) ? Number(resp.status) : null;
-            if (!resp?.ok) {
-              let txt = '';
-              try { txt = await resp.text(); } catch { /* ignore */ }
-              throw fail('GetFeature WFS en échec', {
-                request: reqUrl,
+            schedulePageFetches();
+            const entry = prefetched.get(pageIndex);
+            prefetched.delete(pageIndex);
+            if (!entry) {
+              throw fail('Flux WFS brut interrompu', {
+                request: lastRequest,
                 responseStatus: lastStatus,
-                response: String(txt || '').slice(0, 300),
+                response: `page ${pageIndex + 1} non planifiée`,
                 objectsRead: pageIndex * size,
                 matched,
                 pages,
@@ -2622,7 +2644,47 @@ export async function queryZoneRaw({
                 latencyMs: Math.max(0, Math.round(nowMs(clock) - startedAt)),
               });
             }
-            reader = resp.body.getReader();
+            const reqUrl = entry.request;
+            if (!firstRequest) firstRequest = reqUrl;
+            lastRequest = reqUrl;
+            const settled = await entry.promise;
+            if (settled.error) {
+              throw fail('Requête GetFeature WFS échouée', {
+                request: reqUrl,
+                responseStatus: null,
+                response: String(settled.error?.message || settled.error).slice(0, 300),
+                objectsRead: pageIndex * size,
+                matched,
+                pages,
+                bytes: totalBytes,
+                latencyMs: Math.max(0, Math.round(nowMs(clock) - startedAt)),
+              });
+            }
+            const resp = settled.resp;
+            lastStatus = Number.isFinite(Number(resp?.status)) ? Number(resp.status) : null;
+            if (!resp?.ok) {
+              throw fail('GetFeature WFS en échec', {
+                request: reqUrl,
+                responseStatus: lastStatus,
+                response: String(settled.text || '').slice(0, 300),
+                objectsRead: pageIndex * size,
+                matched,
+                pages,
+                bytes: totalBytes,
+                latencyMs: Math.max(0, Math.round(nowMs(clock) - startedAt)),
+              });
+            }
+            const pageBytes = settled.buffer || new Uint8Array(0);
+            let pageRead = false;
+            reader = {
+              async read() {
+                if (pageRead) return { done: true, value: undefined };
+                pageRead = true;
+                return { done: false, value: pageBytes };
+              },
+              releaseLock() {},
+              async cancel() { pageRead = true; },
+            };
             pages += 1;
             prefixDone = false;
             prefixBuf = new Uint8Array(0);
@@ -2630,6 +2692,7 @@ export async function queryZoneRaw({
             pendingLen = 0;
             pageFirst = true;
             pageIndex += 1;
+            schedulePageFetches();
             continue;
           }
           const { done: rdone, value } = await reader.read();
@@ -2640,6 +2703,11 @@ export async function queryZoneRaw({
             let marker = lastIndexOfBytes(tail, suffixMarker);
             if (marker < 0) marker = lastIndexOfBytes(tail, suffixMarker2);
             if (marker < 0) marker = lastIndexOfBytes(tail, suffixMarker3);
+            // Certaines réponses placent « features » en dernier : le tableau
+            // se ferme alors par « ]} » en fin de page.
+            if (marker < 0 && tail.length >= 2 && tail[tail.length - 2] === 93 && tail[tail.length - 1] === 125) {
+              marker = tail.length - 2;
+            }
             if (marker < 0) throw fail('Flux WFS brut incomplet', {
               request: lastRequest,
               responseStatus: lastStatus,

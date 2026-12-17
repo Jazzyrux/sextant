@@ -155,6 +155,32 @@ export async function wfsZoneRoute(request, env, options = {}) {
         },
       });
     }
+    if (request.method === 'GET' && spec?.key === 'roads') {
+      // Routes : relais brut multi-pages, sans plafond applicatif d'objets ni
+      // de pages ; le comptage source (resultType=hits) et les features lues
+      // sont vérifiés par l'appelant (simulation) avant tout rendu.
+      const opened = await queryZoneRaw({
+        layerId: layer || undefined,
+        title: title || null,
+        endpoint,
+        bbox,
+        zoom,
+        fetchImpl,
+        clock,
+        pageSize: options.pageSize,
+        pageConcurrency: options.pageConcurrency,
+      });
+      return new Response(opened.stream, {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Cache-Control': 'public, max-age=60',
+          'X-WFS-Flux-Cache': 'miss',
+          'X-WFS-Stream': '1',
+          'X-WFS-Mode': 'raw-relay',
+        },
+      });
+    }
     if (request.method === 'GET' && spec?.asLines) {
       const opened = await queryZoneStream({
         layerId: layer || undefined,
