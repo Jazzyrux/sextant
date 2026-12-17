@@ -445,6 +445,20 @@ requête) ; la tranche publique isolée `wfsOnly=1` répondait 200 (30 000 objet
   totaux et hors-bbox, mode agrégé compact).
 - Intégration Node bbox `-0.55,43.85,-0.45,43.93` : chemin binding HTTP 200,
   score 25, `wfs:roads:7260/7260`, cellules et sources identiques au direct.
-- Re-mesure production (`ATL-02352`, `ATL-08682`, `simulation-qualite`,
-  `ATL-01476`) : à faire après publication, non publiée par cette session.
+- Re-mesure production après la publication de l’étape 38
+  (`req-atlas-etape38-20261217-1`, tête `19bda3d4`, contient `daf90a60`),
+  appels un par un avec délai 90 s : `ATL-02352` (Landes) **HTTP 503**,
+  4,33 s, `statut: bloque`, 3 blocages, 0 objet lu ; `ATL-08682` (Oise)
+  **HTTP 503**, 4,25 s, `statut: bloque`, 3 blocages, 0 objet lu ; `ATL-01476`
+  (témoin) **HTTP 200**, 0,90 s, `statut: resultat`, score 100, 0 blocage,
+  1 objet / 491 lus ; `simulation-qualite` **HTTP 200**, 0,25 s, 980/20/0 ;
+  `ai/status` **HTTP 200**, 0,71 s, Token Harbor joignable. Les blocages
+  Landes/Oise restent identiques à avant : `zone-flux:entreprises` et
+  `zone-flux:ban` → `Too many subrequests by single Worker invocation…` ;
+  `wfs-zone:roads` → `Réponse HTTP 522 non JSON du sous-appel Worker`
+  (`responseStatus: 522`, `latencyMs: 0`) sur l’URL publique
+  `https://sextant-application-wgbp6l.freebuff.site/api/atlas/simulation?...`.
+  Signature cohérente avec un repli sans binding en production
+  (`resoudreBindingSoi` null). À corriger par `38b216fb` ; aucun code de
+  simulation modifié ici.
 
