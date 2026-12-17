@@ -59,3 +59,12 @@ Un magasin de géométrie hors dépôt, servi par fenêtre (le modèle déjà em
 pour la BAN : `store`, `store`-backed query, maille publiée), et non un fichier
 `public/data/layers/*.json`. Tant que ce magasin n'existe pas, ces trois
 couches restent des blocages datés, pas des « limites » assumées.
+
+## Mise à jour étape 18 (17 décembre 2026)
+
+Les limites administratives françaises sont servies par le flux WFS par zone
+(`/api/atlas/wfs-zone`) en quatre niveaux linéaires : région, département,
+EPCI et commune (Admin Express découvert par titre, `asLines: true`). Voir
+`docs/france/FLUX-WFS.md`. Les trois gros jeux BD TOPO (cours d'eau, plans
+d'eau, routes) restent hors dépôt faute de magasin de géométrie serveur ;
+leur lecture par zone reste disponible via `/api/atlas/wfs-zone`.

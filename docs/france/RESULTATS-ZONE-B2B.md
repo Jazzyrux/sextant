@@ -290,3 +290,22 @@ Précisions :
 - Le plafond de 6 points de la tournée reste en place ; une instance OSRM
   dédiée ou un quota négocié permettrait de l’augmenter proprement.
 - Pas de publication du site par l’assistant.
+
+## Étape 18 — blocages levés (17 décembre 2026)
+
+- **Entreprises** : retry 429/5xx et repli OpenAPI `/search` par commune. Mesure
+  Bordeaux `-0.5785,44.8375,-0.5775,44.8385`, NAF `56.10A` : 2 objets, 4 lus
+  / 4, 1 page, 15 637 o, 0 blocage ; le repli reste disponible si 429.
+- **Permis dense** `0.0,44.75,0.03,44.78` : CSV filtré
+  `millesime=2026-11&COMM=eq:{code}` prioritaire. 151 lus / 151, 35 pages,
+  7 placés dans la bbox, 151/151 localisés (cadastre 124, géocodage 2,
+  dérivés 25), 0 non localisé. Les 144 autres sont hors bbox.
+- **Ruch** : les deux permis sans parcelle (`ZO 298`, `ZO 302`) sont posés au
+  centre de commune, marqués `derived`/`derivedMethod: "commune-center"` avec
+  `positionBasis` ; aucun écart.
+- **Plafonds** : tournée/matrice 50 points, géocodage 5 000 adresses. Au-delà,
+  blocage chiffré avant tout appel (`limit.maxPoints=50`,
+  `limit.maxGeocode=5000`).
+- **Lieux-dits ruraux** : un lieu-dit sans géocodage ni BAN est posé au centre
+  de commune (dérivé dit) ; une adresse précise de rue qui retombe au centre
+  reste refusée et comptée `coarseGeocode`.

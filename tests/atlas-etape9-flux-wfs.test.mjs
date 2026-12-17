@@ -336,7 +336,7 @@ test('étape 9 — route /api/atlas/wfs-zone et repli sur la couche locale exist
   assert.equal(invalid.status, 400);
 });
 
-test('étape 9 — front : le module de flux expose les 4 couches et demande la bbox visible', () => {
+test('étape 9 — front : le module de flux expose les 7 couches et demande la bbox visible', () => {
   const code = readFileSync('public/atlas/wfs-flux.js', 'utf8');
   const sandbox = {
     window: {},
@@ -358,12 +358,15 @@ test('étape 9 — front : le module de flux expose les 4 couches et demande la 
   const flux = sandbox.window.ATLAS_WFS_FLUX;
   assert.ok(flux);
   const catalog = flux.catalog();
-  assert.equal(catalog.length, 4);
+  assert.equal(catalog.length, 7);
   assert.deepEqual(catalog.map((entry) => entry.id), [
     'lignes-france-waterways',
     'lignes-france-lakes',
     'lignes-france-roads',
     'lignes-france-limites',
+    'lignes-france-limites-regions',
+    'lignes-france-limites-epci',
+    'lignes-france-limites-communes',
   ]);
   const cam = { lat: 48.85, lon: 2.35, zoom: 500, lens: 'Carte', CX: 500, CY: 400, W: 1000, H: 800 };
   const bbox = flux.viewBBox(cam);
@@ -375,13 +378,16 @@ test('étape 9 — front : le module de flux expose les 4 couches et demande la 
   assert.equal(flux.layer('lignes-france-lakes').fallback, 'lakes');
 });
 
-test('étape 9 — flux WFS réel : nbval 100/100 sur les objets français des 4 couches', { timeout: 180000 }, async () => {
+test('étape 9 — flux WFS réel : nbval 100/100 sur les objets français des 7 couches', { timeout: 180000 }, async () => {
   resetWfsFluxCaches();
   const zones = {
     waterways: [2.25, 48.82, 2.40, 48.90],
     lakes: [2.25, 48.82, 2.40, 48.90],
     roads: [2.30, 48.85, 2.305, 48.853],
     limites: [1.5, 48.5, 3.5, 49.2],
+    limitesRegions: [1.5, 42.0, 7.0, 49.2],
+    limitesEpci: [2.25, 48.82, 2.40, 48.90],
+    limitesCommunes: [2.30, 48.85, 2.31, 48.86],
   };
   let totalSamples = 0;
   for (const [layerId, bbox] of Object.entries(zones)) {
@@ -440,5 +446,5 @@ test('étape 9 — flux WFS réel : nbval 100/100 sur les objets français des 4
       totalSamples += 1;
     }
   }
-  assert.equal(totalSamples, 400, '100 valeurs tirées par couche × 4 couches');
+  assert.equal(totalSamples, 700, '100 valeurs tirées par couche × 7 couches');
 });

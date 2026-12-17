@@ -87,3 +87,26 @@ quand la zone tient sous `CountDefault=5000` ; le jeu entier (20,5 M routes,
   les objets français des 4 couches** (400 tirages vérifiés : lignes/anneaux
   complets, jamais un point, `vertices` = somme des sommets, coordonnées en
   France, objets intersectant la zone).
+
+## Étape 18 — quatre niveaux administratifs linéaires, toujours sans typeName en dur
+
+Le WFS Géoplateforme porte désormais quatre niveaux Admin Express découverts
+par titre : département (`limites`, déjà présent), région (`limitesRegions`),
+EPCI (`limitesEpci`) et commune (`limitesCommunes`). Chaque niveau est converti
+en lignes complètes (`asLines: true`), avec les alias `limites-*` et
+`limitesDepartements` dans `WFS_LAYER_ALIASES` / `resolveWfsFluxLayer`.
+
+Mesures live du 17 décembre 2026 (bbox France, cache vidé) :
+
+| Couche | Zone `bbox` (lon/lat) | Objets = annoncés | Pages | Octets zone | Latence |
+| --- | --- | ---: | ---: | ---: | ---: |
+| `limitesRegions` | `1.5,42.0,7.0,49.2` | 10 / 10 | 1 | 37 974 907 | 4 146 ms |
+| `limites` (départements) | `1.5,48.5,3.5,49.2` | 14 / 14 | 1 | 4 164 852 | 653 ms |
+| `limitesEpci` | `2.25,48.82,2.40,48.90` | 8 / 8 | 1 | 391 244 | 187 ms |
+| `limitesCommunes` | `2.30,48.85,2.31,48.86` | 1 / 1 | 1 | 37 810 | 117 ms |
+
+La suite `tests/atlas-etape9-flux-wfs.test.mjs` tire **100 nbval par couche
+sur les 7 couches** (700 tirages) : lignes/anneaux complets, jamais un point,
+coordonnées en France. Le catalogue front expose les 4 couches administratives
+(`lignes-france-limites`, `-regions`, `-epci`, `-communes`) ; aucune ligne
+n'est réduite à ses centroïdes.

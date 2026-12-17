@@ -12,6 +12,7 @@ import {
   DEFAULT_WFS_ENDPOINT,
   FLUX_LAYERS,
   WFS_ALLOWED_HOSTS,
+  resolveWfsFluxLayer,
   WfsFluxError,
   filterRecordsToBbox,
   parseBbox,
@@ -44,7 +45,7 @@ export function allowedWfsEndpoint(value) {
 }
 
 async function readLocalFallback(env, requestUrl, layerKey, bbox, { clock, fetcher }) {
-  const spec = FLUX_LAYERS[layerKey];
+  const spec = resolveWfsFluxLayer(layerKey);
   const fallbackId = spec?.fallbackLayer;
   if (!fallbackId || typeof fetcher !== 'function') return null;
   const path = `/data/layers/${fallbackId}.json`;
@@ -76,7 +77,7 @@ export async function wfsZoneRoute(request, env, options = {}) {
   }
   const layer = String(url.searchParams.get('layer') || '').trim();
   const title = String(url.searchParams.get('title') || '').trim();
-  if (!FLUX_LAYERS[layer] && !title) {
+  if (!resolveWfsFluxLayer(layer) && !title) {
     return json(400, {
       ok: false,
       error: `Couche WFS inconnue : utilisez ${Object.keys(FLUX_LAYERS).join(', ')} ou le paramètre title`,
@@ -128,8 +129,8 @@ export async function wfsZoneRoute(request, env, options = {}) {
           bytes: 0,
           latencyMs: 0,
         };
-    const spec = FLUX_LAYERS[layer];
-    const fallback = await readLocalFallback(env, request.url, layer, bbox, { clock, fetcher });
+    const spec = resolveWfsFluxLayer(layer);
+    const fallback = await readLocalFallback(env, request.url, spec?.key || layer, bbox, { clock, fetcher });
     if (fallback) {
       const body = {
         ok: true,

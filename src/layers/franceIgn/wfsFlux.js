@@ -70,7 +70,7 @@ export const FLUX_LAYERS = Object.freeze({
   limites: Object.freeze({
     key: 'limites',
     id: 'lignes-france-limites',
-    label: 'Limites administratives (France, IGN — flux WFS)', // i18n-ignore: libellé ATLAS en français
+    label: 'Limites administratives — départements (France, IGN — flux WFS)', // i18n-ignore: libellé ATLAS en français
     family: 'boundary',
     unit: 'tracés',
     fallbackLayer: null,
@@ -83,7 +83,68 @@ export const FLUX_LAYERS = Object.freeze({
       excludeTitles: Object.freeze([/19e\s*siècle|état[- ]major|chef[- ]lieu/i]),
     }),
   }),
+  limitesRegions: Object.freeze({
+    key: 'limitesRegions',
+    id: 'lignes-france-limites-regions',
+    label: 'Limites administratives — régions (France, IGN — flux WFS)', // i18n-ignore: libellé ATLAS en français
+    family: 'boundary',
+    unit: 'tracés',
+    fallbackLayer: null,
+    asLines: true,
+    discovery: Object.freeze({
+      allTitles: Object.freeze([
+        /limites?\s+administratives?/i,
+        /-\s*r[ée]gion\s*$/i,
+      ]),
+      excludeTitles: Object.freeze([/19e\s*siècle|état[- ]major|chef[- ]lieu/i]),
+    }),
+  }),
+  limitesEpci: Object.freeze({
+    key: 'limitesEpci',
+    id: 'lignes-france-limites-epci',
+    label: 'Limites administratives — EPCI (France, IGN — flux WFS)', // i18n-ignore: libellé ATLAS en français
+    family: 'boundary',
+    unit: 'tracés',
+    fallbackLayer: null,
+    asLines: true,
+    discovery: Object.freeze({
+      allTitles: Object.freeze([
+        /limites?\s+administratives?/i,
+        /-\s*epci\s*$/i,
+      ]),
+      excludeTitles: Object.freeze([/19e\s*siècle|état[- ]major|chef[- ]lieu/i]),
+    }),
+  }),
+  limitesCommunes: Object.freeze({
+    key: 'limitesCommunes',
+    id: 'lignes-france-limites-communes',
+    label: 'Limites administratives — communes (France, IGN — flux WFS)', // i18n-ignore: libellé ATLAS en français
+    family: 'boundary',
+    unit: 'tracés',
+    fallbackLayer: null,
+    asLines: true,
+    discovery: Object.freeze({
+      allTitles: Object.freeze([
+        /limites?\s+administratives?/i,
+        /-\s*commune\s*$/i,
+      ]),
+      excludeTitles: Object.freeze([/19e\s*siècle|état[- ]major|chef[- ]lieu/i]),
+    }),
+  }),
 });
+
+export const WFS_LAYER_ALIASES = Object.freeze({
+  limitesDepartements: 'limites',
+  'limites-departements': 'limites',
+  'limites-regions': 'limitesRegions',
+  'limites-epci': 'limitesEpci',
+  'limites-communes': 'limitesCommunes',
+});
+
+export function resolveWfsFluxLayer(layerId) {
+  const key = WFS_LAYER_ALIASES[layerId] || layerId;
+  return FLUX_LAYERS[key] || null;
+}
 
 /** Hôtes WFS publics déjà relayés par le Worker du site, plus l'IGN. */
 export const WFS_ALLOWED_HOSTS = Object.freeze(new Set([
@@ -456,7 +517,8 @@ function escapeRegExp(text) {
 }
 
 function layerSpec(layerId, title) {
-  if (layerId && FLUX_LAYERS[layerId]) return FLUX_LAYERS[layerId];
+  const known = layerId ? resolveWfsFluxLayer(layerId) : null;
+  if (known) return known;
   if (title) {
     const key = String(layerId || 'custom').replace(/[^a-z0-9_-]/gi, '_');
     return Object.freeze({
@@ -1158,7 +1220,7 @@ export async function queryZone({
     family: service.family,
     unit: service.unit,
     asLines: service.asLines,
-    geometryKind: service.geometryKind,
+    geometryKind: service.asLines ? 'line' : service.geometryKind,
     geometryProperty: service.geometryProperty,
     typeName: service.typeName,
     title: service.title,

@@ -1401,7 +1401,7 @@
   function refreshTray() {
     const rows = $('liveTray');
     if (!rows) return;
-    const main = ['fr-dvf-sales', 'france-georisques', 'fr-georisques-risks', 'fr-ban-adresses', 'fr-entreprises', 'fr-population-communes', 'fr-permis-construire', 'canals', 'rivers', 'lakes', 'trajets', 'france-rail', 'lignes-france-waterways', 'lignes-france-lakes', 'lignes-france-roads', 'lignes-france-limites'];
+    const main = ['fr-dvf-sales', 'france-georisques', 'fr-georisques-risks', 'fr-ban-adresses', 'fr-entreprises', 'fr-population-communes', 'fr-permis-construire', 'canals', 'rivers', 'lakes', 'trajets', 'france-rail', 'lignes-france-waterways', 'lignes-france-lakes', 'lignes-france-roads', 'lignes-france-limites', 'lignes-france-limites-regions', 'lignes-france-limites-epci', 'lignes-france-limites-communes'];
     const known = new Set(state.catalog.map((d) => d.id));
     const ordered = [...main.filter((id) => !known.size || known.has(id)), ...state.catalog.map((d) => d.id).filter((id) => !main.includes(id))];
     const ids = ordered.length ? ordered : main;

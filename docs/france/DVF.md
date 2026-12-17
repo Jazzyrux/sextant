@@ -57,3 +57,26 @@ gigaoctets décompressés), soit un service qui lit le magasin.
 - `public/data/layers/fr-dvf-sales.json` — la couche posée.
 - `public/data/layers/france/dvf/index.json` — par millésime : comptes, octets, cellules, date de lecture.
 - `public/data/layers/france/dvf/par-departement.json` — par département : ventes par millésime.
+
+## Étape 18 — les 492 418 ventes sans coordonnée sont dérivées, jamais écartées
+
+Mesure du 17 décembre 2026, `node scripts/france/dvf-deriver.mjs` :
+
+| Mesure | Avant | Après |
+| --- | ---: | ---: |
+| Ventes sans coordonnée publiée | 492 418 | 492 418 dérivées, 0 écartée |
+| Communes sans centre retrouvées | — | 0 (`missingCommunes.count = 0`) |
+| Morceaux `sans-coordonnee.part-*.json` | 5 | 9 (182 993 616 o) |
+| Départements DVF absents | 57, 67, 68, 976 | confirmés : 0 ligne sur 20 060 182 lignes lues dans les 6 fichiers enrichis, archives 404 |
+
+Chaque ligne dérivée porte `lat`/`lon`, `derived: true`,
+`derivedMethod: "commune-center"` et `positionBasis` (« centre de commune :
+… »). Le centre vient de `geo.api.gouv.fr` (nom, code INSEE, `anciensCodes`,
+arrondissements et outre-mer), sans coordonnée écrite en dur. Les morceaux
+historiques restent lisibles ; `sans-coordonnee.parts.json` et
+`france-dvf/index.json` exposent `derived`, `derivedMethod`, `missingCommunes`
+(0) et `missingDepartments` (57 Moselle, 67 Bas-Rhin, 68 Haut-Rhin, 976
+Mayotte : 0 ligne lue, archive 404). `fr-dvf-sales.json` (mailles) est enrichi
+de la même méthode.
+- `scripts/france/dvf-deriver.mjs` — dérivation reproductible et contrôle des
+  comptes (492 418 lues = 492 418 dérivées).

@@ -13,14 +13,14 @@ lots (voir `docs/france/RESULTATS-ZONE-B2B.md`). Le site n’est pas publié.
   — flux par zone, cache HTTP `public, max-age=60`, en-tête
   `X-Zone-Flux-Cache: hit|miss`. Options :
   - `entreprises` : `naf=code[,code…]`, `effectif=code[,code…]` ;
-  - `permis` : `maxGeocode=N` (500 par défaut depuis l’étape 12) ;
+  - `permis` : `maxGeocode=N` (5 000 par défaut depuis l’étape 18) ;
   - `refresh=1` pour forcer.
 - `GET /api/atlas/zone-travel?q=adresse` — géocodage d’une adresse.
 - `GET /api/atlas/zone-travel?from=lon,lat&to=lon,lat&profile=car`
   — itinéraire (ou `fromAddress`/`toAddress`, ou des adresses directement dans
   `from`/`to`).
 - `GET /api/atlas/zone-travel?points=lon,lat;lon,lat[;…]` — matrice de
-  distances et durées par paires (6 points max par défaut).
+  distances et durées par paires (50 points max par défaut depuis l’étape 18).
 - `GET /api/atlas/zone-referentials?name=naf|effectif` — référentiel NAF (732
   catégories) ou des tranches d’effectif (16 catégories) lu à la source
   (catégories, libellés, preuve de lecture) ; tout autre `name` → 400.
@@ -31,14 +31,14 @@ lots (voir `docs/france/RESULTATS-ZONE-B2B.md`). Le site n’est pas publié.
 
 | Couche | Source retenue et découverte | Filtres / champs | Repli local |
 | --- | --- | --- | --- |
-| Entreprises (`fr-entreprises`) | `www.data.gouv.fr/api/1/dataservices/?q=recherche entreprises` → `base_api_url` ; `GET {base}/openapi.json` → endpoint géographique (`/near_point`), noms de paramètres (`lat`, `long`, `radius`, activité, pagination, limite d’établissements), plafonds lus dans les descriptions (rayon max 50 km, 25 résultats/page, 100 établissements) | `radius` = distance du centre de la bbox à ses coins (plafonnée, sinon `ZoneFluxError`) ; filtre activité envoyé à l’API avec le code NAF validé dans le référentiel ; filtre effectif appliqué côté client sur `matching_etablissements[].tranche_effectif_salarie` (ignoré par `/near_point`, testé) ; établissements `etat_administratif='F'` écartés ; coordonnées hors bbox et sans coordonnées comptées (`excluded`, `unplaced`) | `fr-entreprises.json` s’il existe (absent aujourd’hui) |
+| Entreprises (`fr-entreprises`) | `www.data.gouv.fr/api/1/dataservices/?q=recherche entreprises` → `base_api_url` ; `GET {base}/openapi.json` → endpoint géographique (`/near_point`), noms de paramètres (`lat`, `long`, `radius`, activité, commune, code postal, pagination, limite d’établissements), plafonds lus dans les descriptions (rayon max 50 km, 25 résultats/page, 100 établissements) | `radius` = distance du centre de la bbox à ses coins (plafonnée, sinon `ZoneFluxError`) ; filtre activité envoyé à l’API avec le code NAF validé dans le référentiel ; filtre effectif appliqué côté client sur `matching_etablissements[].tranche_effectif_salarie` (ignoré par `/near_point`, testé) ; établissements `etat_administratif='F'` écartés ; coordonnées hors bbox et sans coordonnées comptées (`excluded`, `unplaced`) ; retry 429/5xx (Retry-After borné) et repli OpenAPI `/search` par commune via `resolveCommunes` | `fr-entreprises.json` s’il existe (absent aujourd’hui) |
 | Référentiel NAF | `www.data.gouv.fr/api/1/datasets/?q=codes NAF INSEE` et `?q=naf` (50 résultats), candidats classés par pertinence ; ressources CSV/JSON essayées dans l’ordre ; source vivante retenue : jeu « Établissements actifs par code NAF et par département (base Sirene, octobre 2026) », ressource `sirene-etablissements-par-code-naf.csv` (**732 catégories**), colonnes code/libellé découvertes ; les référentiels incomplets (< 732, ex. 730 codes APE 2027) et les sources mortes (data.grandlyon 404/timeout) sont écartés et comptés | Aucun code NAF ni URL de référentiel écrit en dur ; si aucune source ne fournit 732 catégories → `ZoneFluxError` « Référentiel NAF introuvable » avec `blockages` nommés et chiffrés (source, HTTP, octets, latence, raison) ; code inconnu → `ZoneFluxError` « Code NAF absent du référentiel » chiffrée | — |
 | Référentiel effectif | OpenAPI de l’API Recherche d’Entreprises → description du paramètre `tranche_effectif_salarie` → lien GitHub `blob` converti en `raw.githubusercontent.com` par dérivation d’URL (aucune URL écrite en dur) → JSON des tranches (**16 catégories**, 689 o) | Libellés sourcés (ex. `11` → « 10 à 19 salariés », `03`, `NN`) ; panne chiffrée 503 avec `blocked` | — |
 | Population (`fr-population-communes`) | `www.data.gouv.fr/api/1/dataservices/?q=melodi` → base `api.insee.fr/melodi` ; `GET /catalog/all` (163 jeux) ; jeu choisi par titre/résumé (populations de référence, pas les séries historiques/estimations) ; produit `DS_POPULATIONS_REFERENCE_2023_CSV_FR` → millésime **2023** ; échantillon `?maxResult=60` pour découvrir dimensions (`GEO`, `TIME_PERIOD`, `POPREF_MEASURE`) et préfixes géographiques ; mesure choisie par `/MUN/i` (`PMUN`), jamais écrite en dur | Une requête Melodi par commune (`GEO=COM-{code}`, `TIME_PERIOD={millésime}`, mesure, `maxResult=10`) ; codes INSEE et centres des communes via WFS Admin Express (découverte existante) ; commune retenue si son territoire intersecte la bbox ; point au centre de l’emprise ; population absente → `missingCommunes` + blocage chiffré, jamais de zéro inventé | `fr-population-communes.json` s’il existe (absent aujourd’hui) |
-| Permis (`fr-permis-construire`) | `www.data.gouv.fr/api/1/datasets/?q=liste des permis de construire et autres autorisations d urbanisme` → jeu SDES (13 ressources) ; ressources CSV retenues par titre (« logements », « locaux non résidentiels »), URL DiDo `/datafiles/{rid}/csv` transformée en métadonnées `/datafiles/{rid}` et lignes `/datafiles/{rid}/rows` ; métadonnées lues pour `rid`, `title`, `millesime` (**2026-11**), `rows`, `columns` ; champ commune découvert dans les colonnes | `GET …/rows?millesime=2026-11&page=1&pageSize=100&COMM=eq:{code}` ; jamais de lecture `/csv` (fichier national ~275 Mo, `Range` ignoré) ; pagination complète ; ordre de localisation : coordonnées source → index BAN bbox → parcelle/lieu-dit Cadastre Etalab → géocodage par lots ; adresses absentes, non géocodées, retombées centre et hors bbox comptées ; plafond `maxGeocode` explicite ; preuve de source = dataset SDES + métadonnées DiDo + URL `/rows` | `fr-permis-construire.json` s’il existe (absent aujourd’hui) |
+| Permis (`fr-permis-construire`) | `www.data.gouv.fr/api/1/datasets/?q=liste des permis de construire et autres autorisations d urbanisme` → jeu SDES (13 ressources) ; ressources CSV retenues par titre (« logements », « locaux non résidentiels »), URL DiDo `/datafiles/{rid}/csv` lue avec filtre `millesime` + `COMM=eq:{code}` (repli `/rows` si CSV indisponible) ; métadonnées lues pour `rid`, `title`, `millesime` (**2026-11**), `rows`, `columns` ; champ commune découvert dans les colonnes | `GET …/csv?millesime=2026-11&COMM=eq:{code}` prioritaire (une requête par ressource et par commune, en-têtes d’origine conservés), pages comptées sur les CSV réussis ; repli `/rows` paginé ; ordre de localisation : coordonnées source → index BAN bbox → parcelle/lieu-dit Cadastre Etalab → lieu-dit rural sans géocodage au centre de commune (`derived`, `derivedMethod`, `positionBasis`) → géocodage par lots ; adresses absentes, non géocodées, retombées centre rue et hors bbox comptées ; plafond `maxGeocode` explicite (5 000) ; preuve de source = dataset SDES + métadonnées DiDo + URL `/csv` ou `/rows` | `fr-permis-construire.json` s’il existe (absent aujourd’hui) |
 | Cadastre Etalab (localisation des permis) | `www.data.gouv.fr/api/1/dataservices/?q=cadastre` → base `cadastre.data.gouv.fr/bundler/cadastre-etalab` ; `GET {base}/communes/{insee}/geojson/parcelles` et `/geojson/lieux_dits` (GeoJSON par commune, cache court) | Parcelle du dossier : `SEC_CADASTRE1/2` + `NUM_CADASTRE1/2` lus dans la ligne DiDo, rapprochés de `section` + `numero` ; point intérieur calculé dans le polygone (centroïde ou point de surface, jamais le centre de la commune) ; repli lieu-dit par nom normalisé exact (`nom` des polygones `lieux_dits`) ; métadonnées `localization.cadastre` (communes, parcelles, lieux-dits, rapprochements, pages, octets, latence, source, erreur) | — |
-| Géocodage | `dataservices/?q=geocodage` → `data.geopf.fr/geocodage` ; `getcapabilities` → opération `search`, URL `/search?`, paramètre `q` lu dans l’opération | Réponse GeoJSON `features[0].geometry.coordinates`, `label`, `score`, `citycode` ; cache adresses **24 h** (étape 12) ; permis : adresses uniques dédupliquées, lots de 8 requêtes, guillemets nettoyés, HTTP 400 « Failed parsing query » compté non géocodé sans faire tomber la zone ; plafond `maxGeocode=500` | — |
-| Itinéraire / matrice | `dataservices/?q=itineraire` → « API Géoplateforme - Calcul d’itinéraire » ; `getcapabilities` → ressource `bdtopo-osrm` ; documentation lue pour trouver le chemin réel `/navigation/itineraire` (le `/route?` annoncé par capabilities renvoie 404, testé) | `resource`, `start`, `end`, `profile`, `optimization` ; distance (m) et durée (s) lues dans la réponse ; matrice par paires appelées une à une (plafond 6 points par défaut) ; OSRM public `router.project-osrm.org/table/v1/driving/...` testé 200 en sonde mais non branché | — |
+| Géocodage | `dataservices/?q=geocodage` → `data.geopf.fr/geocodage` ; `getcapabilities` → opération `search`, URL `/search?`, paramètre `q` lu dans l’opération | Réponse GeoJSON `features[0].geometry.coordinates`, `label`, `score`, `citycode` ; cache adresses **24 h** (étape 12) ;   permis : adresses uniques dédupliquées, lots de 8 requêtes, guillemets nettoyés, HTTP 400 « Failed parsing query » compté non géocodé sans faire tomber la zone ; plafond `maxGeocode=5000` | — |
+| Itinéraire / matrice | `dataservices/?q=itineraire` → « API Géoplateforme - Calcul d’itinéraire » ; `getcapabilities` → ressource `bdtopo-osrm` ; documentation lue pour trouver le chemin réel `/navigation/itineraire` (le `/route?` annoncé par capabilities renvoie 404, testé) | `resource`, `start`, `end`, `profile`, `optimization` ; distance (m) et durée (s) lues dans la réponse ; OSRM public `router.project-osrm.org/table/v1/driving/...` testé 200 et utilisé en priorité ; repli paires Géoplateforme ; plafond 50 points par défaut | — |
 
 Aucune URL de ces sources, aucun code NAF, aucun nom de champ INSEE/DiDo
 n’est écrit en dur dans `zoneBusiness.js` : tout vient des annuaires
@@ -251,3 +251,28 @@ Précisions :
   test VM preuve localisation étape 12, test NAF « toutes sources en échec »
   étape 11, `tests/atlas-receipts.test.mjs` (copie des modules importés).
   Navigateur non ouvert : rendu vérifié par VM et mesures, pas visuellement.
+
+## Étape 18 — blocages levés et plafonds élargis (17 décembre 2026)
+
+- **Entreprises** : `requestText` réessaie 429/502/503/504 avec `Retry-After`
+  borné à 2 s ; `discoverEntreprisesService` découvre `commune`/`postcode` et
+  élargit `textSearch.params` ; `queryEntreprises` tente `/near_point` puis
+  replie sur `/search` par commune (`resolveCommunes`, `maxCommunes`, cache
+  existant) avec provenance `api.fallback`. Aucune URL écrite en dur.
+- **Permis** : `queryPermis` lit `GET {base}/datafiles/{rid}/csv?millesime=…&COMM=eq:{code}`
+  en priorité (une requête par ressource et par commune, colonnes d'origine
+  conservées), pages comptées sur les CSV réussis, repli `/rows` paginé si CSV
+  indisponible. `applyDerived` pose au centre de commune les parcelles
+  cadastrales absentes et les lieux-dits ruraux sans géocodage ; `makePointRecord`
+  porte `derived`, `derivedMethod: "commune-center"`, `positionBasis` ;
+  `localization.byMethod` et `placedByMethod` incluent `derived`. Une adresse
+  précise de rue qui retombe au centre de commune reste refusée (`coarseGeocode`).
+- **Plafonds** : `DEFAULT_MAX_MATRIX_POINTS = 50`, `MAX_TOUR_POINTS = 50`,
+  `DEFAULT_MAX_GEOCODE = 5000`. Le contrôle de plafond de matrice intervient
+  avant la découverte réseau : au-delà, `ZoneFluxError` avec
+  `limit.maxPoints=50` sans requête sortante.
+- **Tests** : `tests/atlas-etape18-france.test.mjs` couvre DVF dérivé (100
+  nbval), cadastre 975 sans débordement (165 844 points), 4 niveaux linéaires,
+  trajets OurAirports (100 nbval), minéraux bloqués, magasin BAN vérifié,
+  plafonds 50/5 000, taxis OSM et sources fermées. Voir aussi
+  `docs/france/ETAPE18-BLOCAGES.md`.

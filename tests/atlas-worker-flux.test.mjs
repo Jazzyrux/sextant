@@ -564,18 +564,20 @@ test('worker taxis : catalogue ouvert distinct taxis/VTC, filtre par rayon, sour
   assert.equal(global.status, 200);
   const all = await global.json();
   assert.equal(all.ok, true);
-  assert.equal(all.totals.sources, 15);
-  assert.equal(all.totals.points, 2512);
-  assert.equal(all.totals.taxis.sources, 15);
-  assert.equal(all.totals.taxis.points, 2512);
+  assert.equal(all.totals.sources, 16);
+  assert.equal(all.totals.points, 4138);
+  assert.equal(all.totals.taxis.sources, 16);
+  assert.equal(all.totals.taxis.points, 4138);
   assert.equal(all.totals.foreign.sources, 4);
   assert.equal(all.totals.foreign.points, 709);
-  assert.equal(all.sources.filter(source => !source.foreign).length, 11);
-  assert.equal(all.sources.filter(source => !source.foreign).reduce((sum, source) => sum + source.pointsCount, 0), 1803);
+  assert.equal(all.sources.filter(source => !source.foreign).length, 12);
+  assert.equal(all.sources.filter(source => !source.foreign).reduce((sum, source) => sum + source.pointsCount, 0), 3429);
   assert.equal(all.totals.derived, 34);
   assert.equal(all.totals.errors, 1);
-  assert.equal(all.taxis.sources.length, 15);
-  assert.equal(all.taxis.points.length, 2512);
+  assert.equal(all.totals.blockedSources, 5);
+  assert.equal(all.totals.liftedSources, 1);
+  assert.equal(all.taxis.sources.length, 16);
+  assert.equal(all.taxis.points.length, 4138);
   assert.equal(all.vtc.sources.length, 0);
   assert.equal(all.vtc.points.length, 0);
   assert.equal(all.vtc.examinedDatasets, 71);
@@ -584,6 +586,7 @@ test('worker taxis : catalogue ouvert distinct taxis/VTC, filtre par rayon, sour
   assert.equal(all.errors[0].name, "Stations de taxis sur la commune d'Anglet");
   assert.equal(all.errors[0].reason, 'HTTP 404');
   const sourceByName = new Map(all.taxis.sources.map(source => [source.name, source]));
+  assert.equal(sourceByName.get('Stations de taxi OpenStreetMap (France)').pointsCount, 1626);
   assert.equal(sourceByName.get('Stations de taxi en France').pointsCount, 914);
   assert.equal(sourceByName.get('Stations de taxi').pointsCount, 420);
   assert.equal(sourceByName.get('Stations Taxi de la Métropole de Lyon').pointsCount, 111);
@@ -607,7 +610,7 @@ test('worker taxis : catalogue ouvert distinct taxis/VTC, filtre par rayon, sour
   const body = await paris.json();
   assert.equal(body.center.lat, 48.8566);
   assert.equal(body.radiusKm, 30);
-  assert.ok(body.taxis.total > 0 && body.taxis.total < 1803);
+  assert.ok(body.taxis.total > 0 && body.taxis.total < 3429);
   assert.equal(body.taxis.points.length, body.taxis.total);
   assert.ok(body.taxis.points.every(point => point.category === 'taxi' && point.distanceKm <= 30));
   assert.equal(body.vtc.total, 0);
@@ -624,7 +627,7 @@ test('worker taxis : catalogue ouvert distinct taxis/VTC, filtre par rayon, sour
   const emptyBlocker = emptyBody.blockers.find(blocker => blocker.kind === 'taxis');
   assert.ok(emptyBlocker && emptyBlocker.count === 0);
   assert.match(emptyBlocker.detail, /0 station dans 10 km/);
-  assert.match(emptyBlocker.detail, /2 512 point\(s\) sur 15 source\(s\) ouvertes/);
+  assert.match(emptyBlocker.detail, /4 138 point\(s\) sur 16 source\(s\) ouvertes/);
   assert.equal(emptyBody.blockers.find(blocker => blocker.kind === 'errors').count, 1);
 
   // Validation des paramètres et méthode.

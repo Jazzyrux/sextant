@@ -40,6 +40,13 @@ const ODS_PORTALS = [
   { id: 'melbourne', label: 'data.melbourne.vic.gov.au', api: 'https://data.melbourne.vic.gov.au/api/explore/v2.1/catalog/datasets' },
 ];
 const READ_TERMS = ['taxi', 'vtc'];
+// Repli Overpass : le miroir openstreetmap.fr a répondu quand l'instance
+// principale était saturée. La requête porte sur la zone France dynamique.
+const OSM_OVERPASS_ENDPOINTS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.openstreetmap.fr/api/interpreter',
+];
+const OSM_TAXI_QUERY = '[out:json][timeout:25];area["ISO3166-1"="FR"][admin_level=2]->.a;node(area.a)[amenity=taxi];out;';
 
 const norm = value => String(value ?? '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const keyNorm = value => norm(value).replace(/[^a-z0-9]/g, '');
@@ -137,6 +144,20 @@ function jsonRows(data) {
     }));
   }
   if (data && Array.isArray(data.records)) return data.records.map(record => ({ properties: record?.fields || record || {}, geometry: null }));
+  if (data && Array.isArray(data.elements)) {
+    return data.elements.map(element => ({
+      properties: {
+        ...(element?.tags || {}),
+        id: `${element?.type || 'node'}/${element?.id ?? ''}`,
+        lat: element?.lat,
+        lon: element?.lon,
+        osm_type: element?.type || null,
+        osm_id: element?.id ?? null,
+      },
+      geometry: null,
+      featureId: `${element?.type || 'node'}/${element?.id ?? ''}`,
+    }));
+  }
   return null;
 }
 function parseTextResource(text, format) {
@@ -841,6 +862,151 @@ async function discover({ log = () => {} } = {}) {
     }
   }
 
+  // 4 bis. OpenStreetMap Overpass : stations de taxi France, lues en direct.
+  log('OpenStreetMap Overpass : stations de taxi');
+  const osmStats = { attempted: OSM_OVERPASS_ENDPOINTS.length, endpoint: null, elements: 0, points: 0, errors: [] };
+  for (const endpoint of OSM_OVERPASS_ENDPOINTS) {
+    try {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': UA },
+        body: `data=${encodeURIComponent(OSM_TAXI_QUERY)}`,
+        signal: AbortSignal.timeout(TIMEOUT_MS + 15_000),
+      });
+      if (!response.ok) throw Object.assign(new Error(`HTTP ${response.status}`), { status: response.status });
+      const payload = await response.json();
+      const rows = jsonRows(payload) || [];
+      const parsed = parseDatasetRows(rows, {
+        datasetId: 'osm-overpass-taxi',
+        title: 'Stations de taxi OpenStreetMap (France)',
+      }, { category: 'taxi', station: true });
+      const points = parsed.points.map(point => ({
+        id: `osm:${point.id}`,
+        lat: point.lat,
+        lon: point.lon,
+        name: point.name,
+        address: point.address,
+        capacity: point.capacity,
+        derived: point.derived,
+        derivedMethod: point.derivedMethod,
+      }));
+      if (!points.length) throw new Error('Overpass : 0 station de taxi');
+      sources.push({
+        id: 'osm:overpass:taxi-fr',
+        name: 'Stations de taxi OpenStreetMap (France)',
+        category: 'taxi',
+        portal: { id: 'osm', label: 'OpenStreetMap / Overpass', type: 'overpass' },
+        foreign: false,
+        organization: 'OpenStreetMap contributors',
+        attribution: '© OpenStreetMap contributors — ODbL 1.0',
+        license: 'ODbL 1.0',
+        licenseUrl: 'https://opendatacommons.org/licenses/odbl/',
+        pageUrl: 'https://www.openstreetmap.org/',
+        resourceUrl: endpoint,
+        resourceFormat: 'json',
+        resourceTitle: 'node[amenity=taxi] dans la zone France',
+        modified: String(payload?.osm3s?.timestamp_osm_base || ''),
+        readRows: rows.length,
+        unlocated: parsed.unlocated,
+        pointsCount: points.length,
+        derivedCount: points.filter(point => point.derived).length,
+        derivedMethod: '',
+        capacityCount: 0,
+        fields: parsed.fields,
+        evidence: parsed.evidence.length ? parsed.evidence : [{ field: 'amenity', value: 'taxi' }],
+        points,
+      });
+      osmStats.endpoint = endpoint;
+      osmStats.elements = rows.length;
+      osmStats.points = points.length;
+      break;
+    } catch (error) {
+      osmStats.errors.push({ endpoint, reason: errorReason(error) });
+    }
+  }
+  stats.osm = osmStats;
+
+  // 4 ter. Sources connues encore fermées : chaque essai est chiffré.
+  const probe = async (url, options = {}) => {
+    try {
+      const response = await fetch(url, {
+        headers: { Accept: 'application/json, text/html, */*', 'User-Agent': UA },
+        redirect: 'follow',
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+        ...options,
+      });
+      const text = await response.text();
+      return { url, status: response.status, ok: response.ok, contentType: response.headers.get('content-type') || '', bytes: text.length, excerpt: text.slice(0, 180).replace(/\s+/g, ' ') };
+    } catch (error) {
+      return { url, status: null, ok: false, contentType: '', bytes: 0, error: errorReason(error) };
+    }
+  };
+  const blockedSources = [];
+  const leTaxi = await probe('https://api.le.taxi/');
+  blockedSources.push({
+    id: 'le.taxi',
+    name: 'le.taxi — API',
+    status: leTaxi.status,
+    reason: leTaxi.status == null ? `hôte injoignable (${leTaxi.error})` : `HTTP ${leTaxi.status}`,
+    alternative: 'stations de taxi le.taxi publiées sur data.gouv.fr déjà comptées dans les 15 sources',
+    probes: [leTaxi],
+  });
+  const lilleProbe = await probe('https://opendata.lillemetropole.fr/api/explore/v2.1/catalog/datasets?where=search(%22taxi%22)&limit=1');
+  const lilleHtml = /text\/html/i.test(lilleProbe.contentType) || /^\s*</.test(lilleProbe.excerpt || '');
+  blockedSources.push({
+    id: 'lille-ods',
+    name: 'Portail Opendatasoft local — stations de taxi',
+    status: lilleProbe.status,
+    reason: lilleProbe.status == null ? `hôte injoignable (${lilleProbe.error})` : lilleHtml ? `HTTP ${lilleProbe.status} HTML (API JSON absente)` : `HTTP ${lilleProbe.status}`,
+    probes: [lilleProbe],
+  });
+  const ilSearch = await probe('https://data.gov.il/api/3/action/package_search?q=taxi');
+  let ilResource = null;
+  let ilResourceCount = 0;
+  try {
+    const searchBody = await jsonFetch('https://data.gov.il/api/3/action/package_search?q=taxi');
+    const firstDataset = searchBody?.result?.results?.[0];
+    const resources = Array.isArray(firstDataset?.resources) ? firstDataset.resources : [];
+    ilResourceCount = resources.length;
+    const candidate = resources.find(r => /geojson|csv/i.test(`${r.format || ''} ${r.name || ''} ${r.url || ''}`)) || resources[0];
+    if (candidate?.url) ilResource = await probe(candidate.url);
+  } catch (error) {
+    ilResource = { url: null, status: null, reason: errorReason(error) };
+  }
+  blockedSources.push({
+    id: 'data.gov.il',
+    name: 'data.gov.il — stations de taxi',
+    status: ilResource?.status ?? ilSearch.status,
+    reason: `API ${ilSearch.status ?? 'injoignable'}, ${ilResourceCount} ressource(s), téléchargement HTTP ${ilResource?.status ?? 'en échec'}`,
+    probes: [ilSearch, ilResource].filter(Boolean),
+  });
+  blockedSources.push({
+    id: 'overpass',
+    name: 'Overpass API — stations de taxi OSM',
+    status: osmStats.endpoint ? 200 : (osmStats.errors[0]?.reason?.match(/HTTP (\d+)/)?.[1] ?? null),
+    reason: osmStats.endpoint
+      ? `source OSM ajoutée via ${osmStats.endpoint} (${osmStats.points} points ; instance principale ${osmStats.errors[0]?.reason || 'non testée'})`
+      : `repli Overpass en échec : ${osmStats.errors.map(e => `${e.endpoint} ${e.reason}`).join(' ; ')}`,
+    lifted: Boolean(osmStats.endpoint),
+    probes: osmStats.errors,
+  });
+  const opensky = await probe('https://opensky-network.org/api/states/all');
+  blockedSources.push({
+    id: 'opensky',
+    name: 'OpenSky — états / départs-arrivées',
+    status: opensky.status,
+    reason: opensky.ok ? 'états 200 mais aucun jeu de stations de taxi ; quota départs/arrivées 0/0' : `HTTP ${opensky.status}`,
+    probes: [opensky],
+  });
+  const gfw = await probe('https://api.gfw.org/');
+  blockedSources.push({
+    id: 'gfw',
+    name: 'Global Fishing Watch — API',
+    status: gfw.status,
+    reason: gfw.ok ? 'HTTP 200 HTML, jeton d’accès requis (en attente)' : `HTTP ${gfw.status}`,
+    probes: [gfw],
+  });
+
   // 5. totaux et blocages chiffrés.
   const totalPoints = sources.reduce((sum, source) => sum + source.pointsCount, 0);
   const taxiSources = sources.filter(source => source.category === 'taxi');
@@ -865,6 +1031,15 @@ async function discover({ log = () => {} } = {}) {
       };
   const blockers = [];
   if (vtcBlocker) blockers.push(vtcBlocker);
+  for (const blocked of blockedSources.filter(entry => !entry.lifted)) {
+    blockers.push({
+      kind: 'blocked-source',
+      id: blocked.id,
+      label: blocked.name,
+      status: blocked.status,
+      detail: blocked.reason,
+    });
+  }
   if (errors.length) {
     blockers.push({
       kind: 'errors',
@@ -893,13 +1068,17 @@ async function discover({ log = () => {} } = {}) {
       derivedPoints,
       errors: errors.length,
       resources: stats.resources,
+      blockedSources: blockedSources.filter(entry => !entry.lifted).length,
+      liftedSources: blockedSources.filter(entry => entry.lifted).length,
     },
     portals: {
       dataGouv: stats.dataGouv,
       vtc: stats.vtc,
       ckan: stats.ckan,
       ods: stats.ods,
+      osm: stats.osm,
     },
+    blockedSources,
     vtc: {
       sources: vtcSources.length,
       points: vtcPoints,

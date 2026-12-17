@@ -69,6 +69,7 @@ export async function taxisRoute(request, env) {
   }
 
   const errors = Array.isArray(catalog.errors) ? catalog.errors : [];
+  const blockedSources = Array.isArray(catalog.blockedSources) ? catalog.blockedSources : [];
   const sourceSummaries = [];
   const taxis = { sources: [], points: [], total: 0, catalogPoints: 0 };
   const vtc = { sources: [], points: [], total: 0, catalogPoints: 0 };
@@ -220,11 +221,14 @@ export async function taxisRoute(request, env) {
       },
       derived: pointCounts.derived,
       errors: errors.length,
+      blockedSources: blockedSources.filter(entry => !entry.lifted).length,
+      liftedSources: blockedSources.filter(entry => entry.lifted).length,
     },
     sources: sourceSummaries,
     taxis: { sources: taxis.sources, points: taxis.points, total: taxis.total, catalogPoints: taxis.catalogPoints },
     vtc: { sources: vtc.sources, points: vtc.points, total: vtc.total, catalogPoints: vtc.catalogPoints, examinedDatasets: examinedVtc, blocker: vtc.blocker },
     errors,
+    blockedSources,
     blockers,
   }, head);
 }

@@ -1296,15 +1296,16 @@
       "id": "trajets",
       "label": "Trajets",
       "unit": "tracés",
-      "count": 36936,
-      "points": 0,
+      "count": 37595,
+      "points": 37595,
       "records": 0,
-      "features": 36936,
-      "vertices": 1218888,
+      "features": 37595,
+      "vertices": 1240635,
       "geometry": "line",
-      "readAt": 1797450531651,
-      "bytes": 69240557,
-      "parts": 4
+      "readAt": 1797481411864,
+      "bytes": 70960924,
+      "parts": 4,
+      "updatedAt": "2026-12-17T04:23:39.368Z"
     },
     {
       "id": "statistical-observations",

@@ -193,8 +193,8 @@ test('étape 13 — permis : coordonnées source, lieux-dits par index BAN bbox,
   assert.equal(result.localization.nonLocalized, 1);
   assert.equal(result.localization.placed, 3);
   assert.equal(result.localization.rate, 0.75);
-  assert.deepEqual(result.localization.byMethod, { source: 1, ban: 1, cadastre: 0, geocode: 1 });
-  assert.deepEqual(result.localization.placedByMethod, { source: 1, ban: 1, cadastre: 0, geocode: 1 });
+  assert.deepEqual(result.localization.byMethod, { source: 1, ban: 1, cadastre: 0, geocode: 1, derived: 0 });
+  assert.deepEqual(result.localization.placedByMethod, { source: 1, ban: 1, cadastre: 0, geocode: 1, derived: 0 });
   assert.equal(result.localization.banIndex.available, true);
   assert.equal(result.localization.banIndex.records, 1);
   assert.ok(result.localization.banIndex.keys >= 1);
@@ -220,7 +220,7 @@ test('étape 13 — permis : coordonnées source, lieux-dits par index BAN bbox,
   assert.match(blockage.response, /non_géocodées=0/);
   assert.match(blockage.response, /localisés=3\/4/);
   assert.match(blockage.response, /BAN=1/);
-  assert.ok(!mock.requests.some((u) => /\/csv(\?|$)/.test(u)), 'aucun téléchargement global');
+  assert.ok(mock.requests.filter((u) => /\/csv(\?|$)/.test(u)).every((u) => /[?&]COMM=eq%3A|[?&]COMM=eq:/.test(u)), 'CSV filtré par commune, jamais global');
 });
 
 test('étape 13 — permis : localisation par parcelle cadastrale et lieu-dit, sans point au centre', async () => {
@@ -285,18 +285,18 @@ test('étape 13 — permis : une adresse précise qui retombe au centre de la co
   const result = await queryZoneFlux({
     layerId: 'permis', bbox: [0, 44.7, 0.05, 44.8], zoom: 500, fetchImpl: mock.fetchImpl, clock: mock.clock, cache: new Map(),
   });
-  assert.equal(result.objects, 0);
-  assert.equal(result.excluded.coarseGeocode, 1);
+  assert.equal(result.objects, 1, 'lieu-dit rural posé au centre de commune, marqué dérivé');
+  assert.equal(result.excluded.coarseGeocode, 0);
   assert.equal(result.excluded.missingGeocode, 0);
-  assert.equal(result.localization.localized, 0);
-  assert.equal(result.localization.nonLocalized, 1);
-  assert.deepEqual(result.localization.nonLocalizedReasons, { missingAddress: 0, missingGeocode: 0, coarseGeocode: 1 });
-  assert.equal(result.localization.rate, 0);
-  assert.equal(result.unplaced, 1);
-  assert.match(result.unplacedRecords[0].title, /retombée centre de commune/);
-  const blockage = result.blockages.find((b) => /Permis non localisés/.test(b.reason));
-  assert.match(blockage.response, /retombées_centre=1/);
-  assert.match(blockage.response, /localisés=0\/1/);
+  assert.equal(result.localization.localized, 1);
+  assert.equal(result.localization.nonLocalized, 0);
+  assert.equal(result.localization.derived, 1);
+  assert.equal(result.localization.byMethod.derived, 1);
+  assert.equal(result.features[0].derived, true);
+  assert.equal(result.features[0].derivedMethod, 'commune-center');
+  assert.match(result.features[0].positionBasis, /lieu-dit rural/);
+  assert.equal(result.localization.rate, 1);
+  assert.equal(result.unplaced, 0);
 });
 
 test('étape 13 — permis : plafond sur les adresses uniques restantes, blocage explicite avant tout géocodage', async () => {
@@ -414,7 +414,7 @@ test('étape 13 — matrice : OSRM public table utilisée quand elle répond, un
   assert.equal(first.pages, 1);
   assert.deepEqual(first.matrix.distances, [[0, 1234.5], [1234.5, 0]]);
   assert.deepEqual(first.matrix.durations, [[0, 321], [321, 0]]);
-  assert.equal(first.limit.maxPoints, 6, 'plafond de 6 points chiffré');
+  assert.equal(first.limit.maxPoints, 50, 'plafond de 50 points chiffré');
   assert.match(first.source.endpoint, /^https:\/\/router\.project-osrm\.org\/table\/v1\/driving\/2\.35,48\.85;2\.36,48\.86\?/);
   assert.equal(first.tableAttempts.length, 1);
   assert.equal(first.tableAttempts[0].ok, true);
@@ -447,7 +447,7 @@ test('étape 13 — matrice : OSRM table en échec ou invalide, repli chiffré s
   assert.equal(fallback.routeCalls, 2);
   assert.equal(fallback.pages, 2);
   assert.deepEqual(fallback.matrix.distances, [[0, 1234.5], [1234.5, 0]]);
-  assert.equal(fallback.limit.maxPoints, 6);
+  assert.equal(fallback.limit.maxPoints, 50);
   assert.equal(fallback.tableAttempts.length, 2);
   assert.deepEqual(fallback.tableAttempts.map((a) => a.status), [404, 500]);
   assert.ok(fallback.tableProbe.bytes > 0);

@@ -6,36 +6,60 @@
  "parts": [
   {
    "file": "sans-coordonnee.part-01.json",
-   "objects": 102456,
-   "bytes": 20967259,
-   "sha256": "fed06d0d777d6dfcc422692849904374c789deffc288881a4b010095edddedc7"
+   "objects": 56683,
+   "bytes": 20967441,
+   "sha256": "934db60ba981e737a61be743cf3f02c111ea4a5826cb56d4daf89129d7132755"
   },
   {
    "file": "sans-coordonnee.part-02.json",
-   "objects": 101557,
-   "bytes": 20967296,
-   "sha256": "68a03d6ed1ed5426af4e6b1633a4b848bc3f9cbfc7740ca5d85ec40ae6bda7b7"
+   "objects": 56340,
+   "bytes": 20967328,
+   "sha256": "e5aedd1783b542bc0a21505c89abb702ba2f0bbcdbd3dca3b7b57785015497d3"
   },
   {
    "file": "sans-coordonnee.part-03.json",
-   "objects": 101609,
-   "bytes": 20967409,
-   "sha256": "fd2f453cf62d581a7e43c1538d8946e3ab0e9388d1166be16a7db8005603678f"
+   "objects": 55869,
+   "bytes": 20967440,
+   "sha256": "e1f0edc576aa6b388ce0289bec6ae179b9b1cec63e4f57b191ce233e89604407"
   },
   {
    "file": "sans-coordonnee.part-04.json",
-   "objects": 102040,
-   "bytes": 20967450,
-   "sha256": "7c6184547d50d31d2b1be7f8f59cda43c3c60e8957b503abf3265337b2e8e753"
+   "objects": 56449,
+   "bytes": 20967410,
+   "sha256": "8ca0e67ba7517ba049f04f0793bd5ec2a070bab5839521af3db6343ea373ec5c"
   },
   {
    "file": "sans-coordonnee.part-05.json",
-   "objects": 84756,
-   "bytes": 17239868,
-   "sha256": "6327a00c2acba2eab2d247a1607557e3d444f69b4b7f01d1745428a6a34ec148"
+   "objects": 55898,
+   "bytes": 20967240,
+   "sha256": "ec82e02d60b254c2dc6ae32a28dd3eedb87c4bfa4e100e0ce62a8f664759e069"
+  },
+  {
+   "file": "sans-coordonnee.part-06.json",
+   "objects": 56153,
+   "bytes": 20967337,
+   "sha256": "42d9847b4cf4b62ccfc0f3f74ff6a01abc16837b104c17773e192ac09b589d8b"
+  },
+  {
+   "file": "sans-coordonnee.part-07.json",
+   "objects": 56462,
+   "bytes": 20967267,
+   "sha256": "bf567ab4c7988e37f18349ed81337e266b4fddfd44d4b497a38a662f61509be1"
+  },
+  {
+   "file": "sans-coordonnee.part-08.json",
+   "objects": 56986,
+   "bytes": 20967394,
+   "sha256": "6c8dc2a6fd6bb8918b3383d7805a4500c4136090bd1a2a320d821b0a2670a51d"
+  },
+  {
+   "file": "sans-coordonnee.part-09.json",
+   "objects": 41578,
+   "bytes": 15254759,
+   "sha256": "f3bf79c2a6ab715bfbcaf5d820e2cc1d5786a482082db5e0195d5f85f8dd09a3"
   }
  ],
- "totalBytes": 101109282,
+ "totalBytes": 182993616,
  "parAnnee": {
   "2021": 142309,
   "2022": 118036,
@@ -143,8 +167,56 @@
   "2A": 1150,
   "2B": 1307
  },
- "note": "Ces ventes n’ont pas de coordonnée publiée : elles ne sont jamais posées à (0,0). Elles restent lisibles par commune, avec leur date, leur prix, leur surface et leur type.",
+ "note": "Chaque vente sans coordonnée publiée est posée au centre de sa commune (geo.api.gouv.fr) avec derived=true, derivedMethod=commune-center et positionBasis ; aucune ligne écartée. Les départements 57, 67, 68 et 976 restent absents de la source officielle (0 ligne sur 20 060 182, archive 404).",
  "sourceUrl": "https://files.data.gouv.fr/geo-dvf/latest/csv/",
  "licence": "Licence Ouverte 2.0",
- "updatedAt": "2026-12-13T21:44:36.489Z"
+ "updatedAt": "2026-12-17T04:20:09.178Z",
+ "beforeDerived": 492418,
+ "derived": 492418,
+ "derivedMethod": "commune-center",
+ "positionBasis": "centre de commune (coordonnée absente de la source DVF)",
+ "sourceUrlCentre": "https://geo.api.gouv.fr/communes?fields=nom,code,centre,anciensCodes&format=json",
+ "referentialCommunes": 34969,
+ "missingCommunes": {
+  "count": 0,
+  "sample": []
+ },
+ "missingDepartments": [
+  {
+   "code": "57",
+   "nom": "Moselle",
+   "region": "Grand Est",
+   "rawLines": 0,
+   "archiveStatus": 404,
+   "enrichedLines": 0,
+   "reason": "La source officielle DVF ne publie ni fichier départemental ni ligne dans les 6 fichiers géolocalisés enrichis ; 0 ligne sur 20 060 182 lues."
+  },
+  {
+   "code": "67",
+   "nom": "Bas-Rhin",
+   "region": "Grand Est",
+   "rawLines": 0,
+   "archiveStatus": 404,
+   "enrichedLines": 0,
+   "reason": "La source officielle DVF ne publie ni fichier départemental ni ligne dans les 6 fichiers géolocalisés enrichis ; 0 ligne sur 20 060 182 lues."
+  },
+  {
+   "code": "68",
+   "nom": "Haut-Rhin",
+   "region": "Grand Est",
+   "rawLines": 0,
+   "archiveStatus": 404,
+   "enrichedLines": 0,
+   "reason": "La source officielle DVF ne publie ni fichier départemental ni ligne dans les 6 fichiers géolocalisés enrichis ; 0 ligne sur 20 060 182 lues."
+  },
+  {
+   "code": "976",
+   "nom": "Mayotte",
+   "region": "Mayotte",
+   "rawLines": 0,
+   "archiveStatus": 404,
+   "enrichedLines": 0,
+   "reason": "La source officielle DVF ne publie ni fichier départemental ni ligne dans les 6 fichiers géolocalisés enrichis ; 0 ligne sur 20 060 182 lues."
+  }
+ ]
 }

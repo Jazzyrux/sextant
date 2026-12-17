@@ -117,12 +117,22 @@ async function readLocalFallback(env, requestUrl, spec, bbox, { clock, fetcher }
   const points = [];
   for (const payload of payloads) {
     if (!payload) continue;
-    if (Array.isArray(payload.features)) features.push(...payload.features);
-    if (Array.isArray(payload.points)) points.push(...payload.points);
+    // Ne jamais étaler un gros tableau avec `push(...rows)` : 165 844 points
+    // dépassent la pile d'appels du Worker. On concatène par boucle.
+    if (Array.isArray(payload.features)) {
+      for (const feature of payload.features) features.push(feature);
+    }
+    if (Array.isArray(payload.points)) {
+      for (const point of payload.points) points.push(point);
+    }
     if (Array.isArray(payload.parts)) {
       for (const part of payload.parts) {
-        if (part && typeof part === 'object' && Array.isArray(part.points)) points.push(...part.points);
-        if (part && typeof part === 'object' && Array.isArray(part.features)) features.push(...part.features);
+        if (part && typeof part === 'object' && Array.isArray(part.points)) {
+          for (const point of part.points) points.push(point);
+        }
+        if (part && typeof part === 'object' && Array.isArray(part.features)) {
+          for (const feature of part.features) features.push(feature);
+        }
       }
     }
   }

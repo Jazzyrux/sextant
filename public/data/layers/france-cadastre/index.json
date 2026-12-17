@@ -902402,6 +902402,28 @@
    ]
   ]
  },
- "updatedAt": "2026-12-14T01:00:18.376Z",
- "restants": []
+ "updatedAt": "2026-12-17T04:22:18.787Z",
+ "restants": [],
+ "missing": [
+  {
+   "code": "975",
+   "nom": "Saint-Pierre-et-Miquelon",
+   "statut": "collectivité (non publiée par Etalab)",
+   "archiveUrl": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/departements/975/cadastre-975-parcelles.json.gz",
+   "archiveStatus": 404,
+   "wfsCodeDep": 0,
+   "reason": "Aucune archive Etalab/bundler pour 975 (HTTP 404) ; le WFS PARCELLAIRE_EXPRESS rend 0 pour 971 à 976 ; aucune parcelle publiée, aucun point inventé."
+  }
+ ],
+ "blocked": [
+  {
+   "code": "975",
+   "nom": "Saint-Pierre-et-Miquelon",
+   "statut": "collectivité (non publiée par Etalab)",
+   "archiveUrl": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/departements/975/cadastre-975-parcelles.json.gz",
+   "archiveStatus": 404,
+   "wfsCodeDep": 0,
+   "reason": "Aucune archive Etalab/bundler pour 975 (HTTP 404) ; le WFS PARCELLAIRE_EXPRESS rend 0 pour 971 à 976 ; aucune parcelle publiée, aucun point inventé."
+  }
+ ]
 }

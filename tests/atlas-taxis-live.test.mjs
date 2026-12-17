@@ -19,16 +19,16 @@ function localAsset(request) {
 }
 const env = { ASSETS: { fetch: localAsset } };
 
-test('découverte taxis : 11 sources françaises, 4 étrangères, VTC bloqué à 0/0/71, aucun jeu ni ville en dur', () => {
-  assert.equal(catalog.totals.sources, 15);
-  assert.equal(catalog.totals.points, 2512);
-  assert.equal(catalog.totals.taxis.sources, 15);
-  assert.equal(catalog.totals.taxis.points, 2512);
+test('découverte taxis : 12 sources françaises, 4 étrangères, VTC bloqué à 0/0/71, aucun jeu ni ville en dur', () => {
+  assert.equal(catalog.totals.sources, 16);
+  assert.equal(catalog.totals.points, 4138);
+  assert.equal(catalog.totals.taxis.sources, 16);
+  assert.equal(catalog.totals.taxis.points, 4138);
   assert.equal(catalog.totals.foreign.sources, 4);
   assert.equal(catalog.totals.foreign.points, 709);
   const domesticSources = catalog.sources.filter(source => !source.foreign);
-  assert.equal(domesticSources.length, 11);
-  assert.equal(domesticSources.reduce((sum, source) => sum + source.pointsCount, 0), 1803);
+  assert.equal(domesticSources.length, 12);
+  assert.equal(domesticSources.reduce((sum, source) => sum + source.pointsCount, 0), 3429);
   assert.equal(catalog.totals.derivedPoints, 34);
   assert.equal(catalog.totals.errors, 1);
   assert.equal(catalog.totals.resources.failed, 3);
@@ -38,12 +38,18 @@ test('découverte taxis : 11 sources françaises, 4 étrangères, VTC bloqué à
   assert.equal(catalog.vtc.examinedDatasets, 71);
   assert.equal(catalog.vtc.blocker.detail, '0 source ouverte, 0 point, 71 jeux examinés');
   assert.ok(catalog.blockers.some(blocker => blocker.kind === 'vtc' && blocker.detail === '0 source ouverte, 0 point, 71 jeux examinés'));
+  assert.ok(Array.isArray(catalog.blockedSources));
+  assert.ok(catalog.blockedSources.some(entry => entry.id === 'overpass' && entry.lifted === true));
+  assert.ok(catalog.blockedSources.some(entry => entry.id === 'le.taxi' && /ENOTFOUND/.test(entry.reason)));
+  assert.ok(catalog.blockedSources.some(entry => entry.id === 'data.gov.il' && entry.status === 403));
+  assert.equal(catalog.totals.liftedSources, 1);
   assert.ok(catalog.blockers.some(blocker => blocker.kind === 'errors' && blocker.count === 1));
   assert.equal(catalog.errors.length, 1);
   assert.equal(catalog.errors[0].name, "Stations de taxis sur la commune d'Anglet");
   assert.equal(catalog.errors[0].reason, 'HTTP 404');
   assert.equal(catalog.errors[0].attempts, 3);
   const byName = new Map(catalog.sources.map(source => [source.name, source]));
+  assert.equal(byName.get('Stations de taxi OpenStreetMap (France)').pointsCount, 1626);
   assert.equal(byName.get('Stations de taxi en France').pointsCount, 914);
   assert.equal(byName.get('Stations de taxi en France').capacityCount, 741);
   assert.equal(byName.get('Stations de taxi').pointsCount, 420);

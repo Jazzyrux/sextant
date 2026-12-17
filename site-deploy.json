@@ -23,9 +23,49 @@
       "path": "scripts/atlas-case-catalogue.mjs"
     },
     {
+      "name": "scripts/atlas-simulation.mjs",
+      "type": "esm",
+      "path": "scripts/atlas-simulation.mjs"
+    },
+    {
+      "name": "scripts/atlas-simulation-qualite.mjs",
+      "type": "esm",
+      "path": "scripts/atlas-simulation-qualite.mjs"
+    },
+    {
       "name": "src/layers/atlas/caseCatalogue.js",
       "type": "esm",
       "path": "src/layers/atlas/caseCatalogue.js"
+    },
+    {
+      "name": "src/layers/atlas/simulationEngine.js",
+      "type": "esm",
+      "path": "src/layers/atlas/simulationEngine.js"
+    },
+    {
+      "name": "src/layers/atlas/simulationExport.js",
+      "type": "esm",
+      "path": "src/layers/atlas/simulationExport.js"
+    },
+    {
+      "name": "src/layers/atlas/simulationGeoJson.js",
+      "type": "esm",
+      "path": "src/layers/atlas/simulationGeoJson.js"
+    },
+    {
+      "name": "src/layers/atlas/simulationPdf.js",
+      "type": "esm",
+      "path": "src/layers/atlas/simulationPdf.js"
+    },
+    {
+      "name": "src/layers/atlas/simulationPrimitives.js",
+      "type": "esm",
+      "path": "src/layers/atlas/simulationPrimitives.js"
+    },
+    {
+      "name": "src/layers/atlas/simulationQualite.js",
+      "type": "esm",
+      "path": "src/layers/atlas/simulationQualite.js"
     },
     {
       "name": "scripts/atlas-zones.mjs",
@@ -76,6 +116,31 @@
       "name": "src/layers/franceIgn/zoneBusiness.js",
       "type": "esm",
       "path": "src/layers/franceIgn/zoneBusiness.js"
+    },
+    {
+      "name": "src/data/adminBoundaries.js",
+      "type": "esm",
+      "path": "src/data/adminBoundaries.js"
+    },
+    {
+      "name": "src/data/bundledJson.js",
+      "type": "esm",
+      "path": "src/data/bundledJson.js"
+    },
+    {
+      "name": "src/data/retryableLoad.js",
+      "type": "esm",
+      "path": "src/data/retryableLoad.js"
+    },
+    {
+      "name": "src/i18n/marker.js",
+      "type": "esm",
+      "path": "src/i18n/marker.js"
+    },
+    {
+      "name": "src/layers/atlas/choropleth.js",
+      "type": "esm",
+      "path": "src/layers/atlas/choropleth.js"
     }
   ],
   "assetsDirectory": "dist",

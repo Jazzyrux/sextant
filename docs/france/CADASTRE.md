@@ -118,3 +118,17 @@ fichier peut faire 2 Gio et où le téléchargement HTTPS est direct.
 - `public/data/layers/france-cadastre/index.json` — départements, parcelles,
   bbox, octets, `sha256` par morceau.
 - `public/data/layers/france-cadastre/etat.json` — faits et restants.
+
+## Étape 18 — 975 nommé et repli local sans débordement de pile
+
+- **975 Saint-Pierre-et-Miquelon** : aucune archive Etalab (404) et WFS
+  `PARCELLAIRE_EXPRESS` 0 parcelle. Le département est désormais dans
+  `index.json` et `etat.json` sous `missing` et `blocked` (archive 404, WFS 0,
+  jamais publié), au lieu d'être implicitement compté dans 101.
+- **Repli local `/api/atlas/zone-flux?layer=cadastre`** : `readLocalFallback`
+  recopiait les points avec `push(...rows)`. Sur une grosse couche, le nombre
+  d'arguments dépassait la pile (`RangeError: Maximum call stack size
+exceeded`). Le remplacement par des boucles permet de lire 165 844 points
+  et de répondre HTTP 200 en mode repli ; la source amont coupée reste
+  chiffrée dans `blocked`. Test : `tests/atlas-etape18-france.test.mjs`
+  (165 844 points, HTTP 503 amont simulé, réponse 200 `fallback: true`).

@@ -269,21 +269,38 @@ export async function requestText(url, fetchImpl, clock, {
   pages = 0,
   bytes = 0,
   latencyMs = 0,
+  retry = 0,
+  retryBaseMs = 150,
 } = {}) {
   const started = nowMs(clock);
+  const maxRetry = Math.max(0, Number(retry) || 0);
   try {
-    const response = await fetchImpl(url, {
-      headers: { Accept: accept, 'User-Agent': 'Sextant-ATLAS/1.0 (flux par zone)' },
-      signal: plusSignal(timeoutMs),
-    });
-    let text = '';
-    if (typeof response?.text === 'function') text = await response.text();
-    else if (typeof response?.json === 'function') text = JSON.stringify(await response.json());
+    let lastResponse = null;
+    let lastText = '';
+    for (let attempt = 0; attempt <= maxRetry; attempt += 1) {
+      const response = await fetchImpl(url, {
+        headers: { Accept: accept, 'User-Agent': 'Sextant-ATLAS/1.0 (flux par zone)' },
+        signal: plusSignal(timeoutMs),
+      });
+      let text = '';
+      if (typeof response?.text === 'function') text = await response.text();
+      else if (typeof response?.json === 'function') text = JSON.stringify(await response.json());
+      lastResponse = response;
+      lastText = text;
+      const status = Number.isFinite(Number(response?.status)) ? Number(response.status) : null;
+      const retryable = status === 429 || status === 502 || status === 503 || status === 504;
+      if (!retryable || attempt >= maxRetry) break;
+      const retryAfter = Number(response?.headers?.get?.('retry-after'));
+      const wait = Number.isFinite(retryAfter) && retryAfter > 0
+        ? Math.min(2000, retryAfter * 1000)
+        : Math.min(2000, (Number(retryBaseMs) || 150) * 2 ** attempt);
+      await new Promise((resolve) => setTimeout(resolve, wait));
+    }
     return {
-      ok: Boolean(response?.ok),
-      status: Number.isFinite(Number(response?.status)) ? Number(response.status) : null,
-      text: String(text ?? ''),
-      bytes: byteLength(text),
+      ok: Boolean(lastResponse?.ok),
+      status: Number.isFinite(Number(lastResponse?.status)) ? Number(lastResponse.status) : null,
+      text: String(lastText ?? ''),
+      bytes: byteLength(lastText),
       latencyMs: Math.max(0, Math.round(nowMs(clock) - started)),
       url,
     };

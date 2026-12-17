@@ -591,7 +591,7 @@ test('étape 11 — Permis : dataset SDES + métadonnées DiDo découverts, lign
   assert.ok(result.bytes > 0 && result.latencyMs >= 0);
   assert.equal(result.millesime, '2026-11');
   assert.match(result.dataset, /permis de construire/i);
-  assert.match(result.source.endpoint, /\/rows$/);
+  assert.match(result.source.endpoint, /\/csv$/);
   assert.equal(result.resources[0].rid, 'rid1');
   assert.equal(result.resources[0].millesime, '2026-11');
   assert.match(result.discovery.range.dataset.request, /datasets/);
@@ -622,8 +622,11 @@ test('étape 11 — Permis : dataset SDES + métadonnées DiDo découverts, lign
   assert.match(result.unplacedRecords[0].title, /adresse absente/);
   assert.ok(result.blockages.some((b) => /Permis non localisés/.test(b.reason) && /adresses_absentes=1/.test(b.response)));
   const didoRows = mock.requests.map((u) => new URL(u)).filter((u) => u.hostname === 'dido.exemple.test');
-  assert.equal(didoRows.filter((u) => u.pathname.endsWith('/rows')).length, 1, 'aucun téléchargement de fichier national');
-  assert.ok(!mock.requests.some((u) => /\/csv(\?|$)/.test(u)), 'jamais de lecture du CSV national');
+  assert.equal(didoRows.filter((u) => u.pathname.endsWith('/rows')).length, 1, 'repli /rows si /csv échoue');
+  const csvRequests = didoRows.filter((u) => u.pathname.endsWith('/csv'));
+  assert.equal(csvRequests.length, 1, 'lecture CSV ciblée par commune');
+  assert.equal(csvRequests[0].searchParams.get('millesime'), '2026-11');
+  assert.equal(csvRequests[0].searchParams.get('COMM'), 'eq:99999');
 
   resetZoneFluxCaches();
   mock.setMetadataMode('noComm');
@@ -1220,8 +1223,9 @@ test('étape 11 — flux réels : entreprises, population, permis, géocodage, i
   assert.equal(permis.geometryKind, 'point');
   assert.ok(permis.pages >= 1 && permis.bytes > 0 && permis.latencyMs >= 0);
   assert.match(permis.dataset, /permis de construire|autorisations d’urbanisme/i);
-  assert.match(permis.source.endpoint, /\/rows$/);
-  assert.ok(!permis.requests.some((r) => /\/csv(\?|$)/.test(r.url)), 'aucun CSV national lu');
+  assert.match(permis.source.endpoint, /\/csv$/);
+  assert.ok(permis.requests.some((r) => /\/csv(\?|$)/.test(r.url)), 'CSV ciblé par commune lu');
+  assert.ok(permis.requests.filter((r) => /\/csv(\?|$)/.test(r.url)).every((r) => /[?&]COMM=eq%3A|[?&]COMM=eq:/.test(r.url)), 'jamais de CSV national');
   assert.equal(permis.millesime, '2026-11');
   assert.ok(permis.discovery.range.metadata.length >= 1);
   assert.equal(permis.discovery.range.metadata[0].millesime, '2026-11');
@@ -1272,7 +1276,7 @@ test('étape 11 — flux réels : entreprises, population, permis, géocodage, i
   assert.equal(matrix.ok, true);
   assert.equal(matrix.mode, 'matrix');
   assert.equal(matrix.pairs, 2);
-  assert.equal(matrix.limit.maxPoints, 6);
+  assert.equal(matrix.limit.maxPoints, 50);
   assert.equal(matrix.matrix.distances[0][0], 0);
   assert.equal(matrix.matrix.durations[0][0], 0);
   assert.ok(matrix.matrix.distances[0][1] > 0 && matrix.matrix.distances[1][0] > 0, 'matrice : distances positives');

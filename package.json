@@ -38,6 +38,7 @@
     "atlas:plu:read": "node scripts/plu-read-complete.mjs",
     "audit:frontend": "node scripts/frontend-audit.mjs",
     "ban:build": "node scripts/ban-build.mjs",
+    "ban:verify": "node scripts/ban-verify.mjs",
     "base:up": "npm run build && node scripts/watchdog.mjs --serve=web",
     "build": "node scripts/build-ai-catalog.mjs && vite build && vite build --config vite.nautique.config.js && node scripts/atlas-integrity.mjs",
     "build:panel": "node scripts/build-panel.mjs",

@@ -33,9 +33,9 @@ const TRAVEL_CACHE_TTL_MS = 5 * 60 * 1000;
 // et la matrice gardent le cache court de 5 min.
 const GEOCODE_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const PERMIS_PAGE_SIZE = 100;
-const DEFAULT_MAX_GEOCODE = 500;
+const DEFAULT_MAX_GEOCODE = 5000;
 const GEOCODE_BATCH_SIZE = 8;
-const DEFAULT_MAX_MATRIX_POINTS = 6;
+const DEFAULT_MAX_MATRIX_POINTS = 50;
 const BAN_INDEX_MAX_OBJECTS = 10000;
 const BAN_INDEX_MAX_PAGES = 8;
 const BAN_INDEX_MAX_BYTES = 16 * 1024 * 1024;
@@ -212,6 +212,7 @@ async function fetchChecked(url, fetchImpl, clock, {
   pages = 0,
   bytes = 0,
   latencyMs = 0,
+  retry = 0,
 } = {}) {
   try {
     return await requestText(url, fetchImpl, clock, {
@@ -224,6 +225,7 @@ async function fetchChecked(url, fetchImpl, clock, {
       pages,
       bytes,
       latencyMs,
+      retry,
     });
   } catch (error) {
     if (error instanceof ZoneFluxError) {
@@ -731,6 +733,9 @@ async function discoverEntreprisesService({ fetchImpl, clock, forceRefresh = fal
     const page = names.find((n) => /^page$/i.test(n)) || 'page';
     const perPage = names.find((n) => /^(per_?page|page_?size|limit)$/i.test(n)) || 'per_page';
     const matchingLimit = names.find((n) => /limite.*matching|matching.*etab/i.test(n));
+    const commune = names.find((n) => /^code.*commune$|^commune$/i.test(n))
+      || params.find((p) => /commune.*insee|code.*commune/i.test(`${p?.name || ''} ${p?.description || ''}`))?.name;
+    const postcode = names.find((n) => /^code.*postal$|^postal$/i.test(n));
     if (lat && lon && radius && !geo) {
       const radiusParam = params.find((p) => p.name === radius);
       const radiusText = `${radiusParam?.description || ''} ${radiusParam?.schema?.description || ''}`;
@@ -755,8 +760,8 @@ async function discoverEntreprisesService({ fetchImpl, clock, forceRefresh = fal
         maxPerPage,
         maxMatching,
       };
-    } else if ((activity || names.some((n) => /code_commune|code_postal/i.test(n))) && !textSearch) {
-      textSearch = { path, url: new URL(path, openapi?.servers?.[0]?.url || ds.base).href, params: { page, perPage, activity, effectif } };
+    } else if ((activity || commune || postcode) && !textSearch) {
+      textSearch = { path, url: new URL(path, openapi?.servers?.[0]?.url || ds.base).href, params: { page, perPage, activity, effectif, commune, postcode } };
     }
   }
   let effectifReferenceUrl = null;
@@ -848,6 +853,9 @@ function makePointRecord({
   properties,
   sourceName,
   sourceUrl,
+  derived = false,
+  derivedMethod = null,
+  positionBasis = null,
 }) {
   return {
     id: String(id),
@@ -863,7 +871,8 @@ function makePointRecord({
     lengthKm: 0,
     bounds: [round6(lon), round6(lat), round6(lon), round6(lat)],
     properties: compactObject(properties),
-    derived: false,
+    derived: Boolean(derived),
+    ...(derived ? { derivedMethod, positionBasis } : {}),
   };
 }
 
@@ -901,7 +910,7 @@ function exclusionBlockage(reason, base, count, extra = {}) {
   });
 }
 
-async function queryEntreprises({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBytes, naf, effectif, forceRefresh = false }) {
+async function queryEntreprises({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBytes, maxCommunes, naf, effectif, forceRefresh = false }) {
   const spec = ZONE_FLUX_LAYERS.entreprises;
   const objectLimit = Math.max(1, Number(maxObjects) || 20000);
   const pageLimit = Math.max(1, Number(maxPages) || 20);
@@ -936,215 +945,297 @@ async function queryEntreprises({ bbox, fetchImpl, clock, maxObjects, maxPages, 
   }
   const radiusKm = Math.max(0.001, Math.ceil(requiredRadius * 1000) / 1000);
   const pageSize = Math.max(1, Math.min(service.maxPerPage, 25));
-  let page = 1;
   let pages = 0;
   let bytes = 0;
   let latencyMs = 0;
   let rowsRead = 0;
   let totalResults = null;
+  let lastRequest = service.endpointUrl;
+  let lastStatus = null;
+  let lastText = '';
+  const fallback = [];
+
+  async function fetchTarget({ urlBase, params, extraParams = {}, retry = 3, pageBudget = pageLimit }) {
+    const collected = [];
+    const requests = [];
+    let page = 1;
+    let localRead = 0;
+    let localTotal = null;
+    let localPages = 0;
+    let localBytes = 0;
+    let localLatency = 0;
+    let localLastRequest = urlBase;
+    let localLastStatus = null;
+    let localLastText = '';
+    for (;;) {
+      if (pages + localPages >= pageBudget) {
+        throw new ZoneFluxError('Plafond technique de pages atteint', blockage('Plafond technique de pages atteint', {
+          request: localLastRequest,
+          responseStatus: localLastStatus,
+          response: String(localLastText || '').slice(0, 300),
+          objectsRead: rowsRead + localRead,
+          matched: localTotal ?? totalResults,
+          pages: pages + localPages,
+          bytes: bytes + localBytes,
+          latencyMs: latencyMs + localLatency,
+          limit: { maxPages: pageLimit },
+          layer: spec.key,
+          provider: spec.key,
+        }));
+      }
+      const url = new URL(urlBase);
+      if (params.lat && params.lon && params.radius) {
+        url.searchParams.set(params.lat, String(center.lat));
+        url.searchParams.set(params.lon, String(center.lon));
+        url.searchParams.set(params.radius, String(radiusKm));
+      }
+      if (params.page) url.searchParams.set(params.page, String(page));
+      if (params.perPage) url.searchParams.set(params.perPage, String(pageSize));
+      if (params.matchingLimit) url.searchParams.set(params.matchingLimit, String(service.maxMatching));
+      if (nafFilter && params.activity) url.searchParams.set(params.activity, nafFilter.raw);
+      for (const [key, value] of Object.entries(extraParams)) {
+        if (key && value != null && value !== '') url.searchParams.set(key, String(value));
+      }
+      localLastRequest = url.href;
+      const res = await fetchChecked(url.href, fetchImpl, clock, {
+        timeoutMs: 30000,
+        layer: spec.key,
+        provider: spec.key,
+        objectsRead: rowsRead + localRead,
+        matched: localTotal ?? totalResults,
+        pages: pages + localPages,
+        bytes: bytes + localBytes,
+        latencyMs: latencyMs + localLatency,
+        retry,
+      });
+      localPages += 1;
+      localBytes += res.bytes;
+      localLatency += res.latencyMs;
+      localLastStatus = res.status;
+      localLastText = res.text;
+      if (bytes + localBytes > byteLimit) {
+        throw new ZoneFluxError('Plafond technique d’octets atteint', blockage('Plafond technique d’octets atteint', {
+          request: localLastRequest,
+          responseStatus: localLastStatus,
+          response: String(localLastText || '').slice(0, 300),
+          objectsRead: rowsRead + localRead,
+          matched: localTotal ?? totalResults,
+          pages: pages + localPages,
+          bytes: bytes + localBytes,
+          latencyMs: latencyMs + localLatency,
+          limit: { maxBytes: byteLimit },
+          layer: spec.key,
+          provider: spec.key,
+        }));
+      }
+      const body = parseJsonResult(res, {
+        url: localLastRequest,
+        layer: spec.key,
+        provider: spec.key,
+        fields: {
+          objectsRead: rowsRead + localRead,
+          matched: localTotal ?? totalResults,
+          pages: pages + localPages - 1,
+          bytes: bytes + localBytes - res.bytes,
+          latencyMs: latencyMs + localLatency - res.latencyMs,
+        },
+      });
+      const totalInfo = findTotalValue(body);
+      if (localTotal == null && totalInfo) localTotal = totalInfo.value;
+      if (localTotal != null && localTotal > objectLimit) {
+        throw new ZoneFluxError('Plafond technique d’objets atteint', blockage('Plafond technique d’objets atteint', {
+          request: localLastRequest,
+          responseStatus: localLastStatus,
+          response: String(localLastText || '').slice(0, 300),
+          objectsRead: rowsRead + localRead,
+          matched: localTotal,
+          pages: pages + localPages,
+          bytes: bytes + localBytes,
+          latencyMs: latencyMs + localLatency,
+          limit: { maxObjects: objectLimit },
+          layer: spec.key,
+          provider: spec.key,
+        }));
+      }
+      const resultsKey = findArrayKey(body, ['results', 'items', 'data']);
+      const data = resultsKey ? body[resultsKey] : [];
+      if (!Array.isArray(data)) {
+        throw new ZoneFluxError('Réponse entreprises sans résultats', blockage('Réponse entreprises sans résultats', {
+          request: localLastRequest,
+          responseStatus: localLastStatus,
+          response: String(localLastText || '').slice(0, 300),
+          objectsRead: rowsRead + localRead,
+          matched: localTotal ?? totalResults,
+          pages: pages + localPages,
+          bytes: bytes + localBytes,
+          latencyMs: latencyMs + localLatency,
+          layer: spec.key,
+          provider: spec.key,
+        }));
+      }
+      localRead += data.length;
+      if (rowsRead + localRead > objectLimit) {
+        throw new ZoneFluxError('Plafond technique d’objets atteint', blockage('Plafond technique d’objets atteint', {
+          request: localLastRequest,
+          responseStatus: localLastStatus,
+          response: String(localLastText || '').slice(0, 300),
+          objectsRead: rowsRead + localRead,
+          matched: localTotal ?? totalResults,
+          pages: pages + localPages,
+          bytes: bytes + localBytes,
+          latencyMs: latencyMs + localLatency,
+          limit: { maxObjects: objectLimit },
+          layer: spec.key,
+          provider: spec.key,
+        }));
+      }
+      requests.push({ url: localLastRequest, status: localLastStatus, page, rows: data.length, bytes: res.bytes, latencyMs: res.latencyMs });
+      for (const row of data) collected.push(row);
+      const totalPages = findTotalPages(body);
+      if (!data.length) break;
+      if (localTotal != null && localRead >= localTotal) break;
+      if (totalPages != null && page >= totalPages) break;
+      if (localTotal == null && totalPages == null && data.length < pageSize) break;
+      if (data.length < pageSize && localTotal == null) break;
+      page += 1;
+    }
+    pages += localPages;
+    bytes += localBytes;
+    latencyMs += localLatency;
+    rowsRead += localRead;
+    if (localTotal != null) totalResults = (totalResults ?? 0) + localTotal;
+    lastRequest = localLastRequest;
+    lastStatus = localLastStatus;
+    lastText = localLastText;
+    return { rows: collected, requests, pages: localPages, bytes: localBytes, latencyMs: localLatency, rowsRead: localRead, total: localTotal, request: localLastRequest, status: localLastStatus };
+  }
+
+  let yielded = null;
+  try {
+    yielded = await fetchTarget({ urlBase: service.endpointUrl, params: service.params, retry: 3 });
+  } catch (error) {
+    const status = error?.details?.responseStatus ?? null;
+    const retryable = status == null || [429, 500, 502, 503, 504].includes(status);
+    const search = service.textSearch;
+    if (!retryable || !search || !search.params?.commune) throw error;
+    let communes = [];
+    try {
+      const resolved = await resolveCommunes({ bbox, fetchImpl, clock, maxCommunes });
+      communes = resolved.communes || [];
+    } catch (resolveError) {
+      fallback.push({
+        stage: 'resolve-communes',
+        request: /communes/.test(String(resolveError?.message || '')) ? null : null,
+        status: resolveError?.details?.responseStatus ?? null,
+        reason: String(resolveError?.message || resolveError),
+      });
+      throw error;
+    }
+    if (!communes.length) throw error;
+    const reason = `HTTP ${status ?? 'réseau'} sur ${service.endpointUrl} · repli /search par commune (${communes.length})`;
+    fallback.push({
+      stage: 'near_point',
+      request: lastRequest,
+      status,
+      response: String(lastText || '').slice(0, 200),
+      reason,
+    });
+    const allRows = [];
+    for (const commune of communes) {
+      const result = await fetchTarget({
+        urlBase: search.url,
+        params: search.params,
+        extraParams: { [search.params.commune]: commune.code },
+        retry: 2,
+        pageBudget: pageLimit + pages,
+      });
+      for (const row of result.rows) allRows.push(row);
+    }
+    yielded = { rows: allRows };
+  }
+
+  const rows = yielded?.rows || [];
   const records = [];
   const unplacedRecords = [];
   const excluded = { inactive: 0, outsideBbox: 0, naf: 0, effectif: 0 };
   let unplaced = 0;
-  let lastRequest = service.endpointUrl;
-  let lastStatus = null;
-  let lastText = '';
-
-  for (;;) {
-    if (pages >= pageLimit) {
-      throw new ZoneFluxError('Plafond technique de pages atteint', blockage('Plafond technique de pages atteint', {
-        request: lastRequest,
-        responseStatus: lastStatus,
-        response: String(lastText || '').slice(0, 300),
-        objectsRead: rowsRead,
-        matched: totalResults,
-        pages,
-        bytes,
-        latencyMs,
-        limit: { maxPages: pageLimit },
-        layer: spec.key,
-        provider: spec.key,
-      }));
+  for (let rowIndex = 0; rowIndex < rows.length; rowIndex += 1) {
+    const legal = rows[rowIndex] || {};
+    const legalName = scalarOf(legal, [/nom.*complet/i, /nom_raison|raison_sociale|denomination/i, /^nom$/i]) || 'Entreprise';
+    const legalNaf = String(scalarOf(legal, [/activit|^naf$|^ape$|^code.*naf/i]) || '').trim().toUpperCase();
+    const legalEffectif = effectifCodeOf(legal);
+    const legalEtat = String(scalarOf(legal, [/etat|statut/i]) || '').trim().toUpperCase();
+    const siren = String(scalarOf(legal, [/^siren$/i]) || '').trim();
+    const etabKey = Object.keys(legal).find((k) => /matching.*etab|etablissements/i.test(k) && Array.isArray(legal[k]));
+    let etabs = etabKey ? legal[etabKey] : [];
+    if (!etabs.length) {
+      const siege = legal.siege && typeof legal.siege === 'object' ? legal.siege : null;
+      if (siege) etabs = [siege];
+      else if (coordinatesOf(legal)) etabs = [legal];
+      else etabs = [{}];
     }
-    const url = new URL(service.endpointUrl);
-    url.searchParams.set(service.params.lat, String(center.lat));
-    url.searchParams.set(service.params.lon, String(center.lon));
-    url.searchParams.set(service.params.radius, String(radiusKm));
-    if (service.params.page) url.searchParams.set(service.params.page, String(page));
-    if (service.params.perPage) url.searchParams.set(service.params.perPage, String(pageSize));
-    if (service.params.matchingLimit) url.searchParams.set(service.params.matchingLimit, String(service.maxMatching));
-    if (nafFilter && service.params.activity) url.searchParams.set(service.params.activity, nafFilter.raw);
-    lastRequest = url.href;
-    const res = await fetchChecked(url.href, fetchImpl, clock, {
-      timeoutMs: 30000,
-      layer: spec.key,
-      provider: spec.key,
-      objectsRead: rowsRead,
-      matched: totalResults,
-      pages,
-      bytes,
-      latencyMs,
-    });
-    pages += 1;
-    bytes += res.bytes;
-    latencyMs += res.latencyMs;
-    lastStatus = res.status;
-    lastText = res.text;
-    if (bytes > byteLimit) {
-      throw new ZoneFluxError('Plafond technique d’octets atteint', blockage('Plafond technique d’octets atteint', {
-        request: lastRequest,
-        responseStatus: lastStatus,
-        response: String(lastText || '').slice(0, 300),
-        objectsRead: rowsRead,
-        matched: totalResults,
-        pages,
-        bytes,
-        latencyMs,
-        limit: { maxBytes: byteLimit },
-        layer: spec.key,
-        provider: spec.key,
-      }));
-    }
-    const body = parseJsonResult(res, {
-      url: lastRequest,
-      layer: spec.key,
-      provider: spec.key,
-      fields: { objectsRead: rowsRead, matched: totalResults, pages, bytes: bytes - res.bytes, latencyMs: latencyMs - res.latencyMs },
-    });
-    const totalInfo = findTotalValue(body);
-    if (totalResults == null && totalInfo) totalResults = totalInfo.value;
-    if (totalResults != null && totalResults > objectLimit) {
-      throw new ZoneFluxError('Plafond technique d’objets atteint', blockage('Plafond technique d’objets atteint', {
-        request: lastRequest,
-        responseStatus: lastStatus,
-        response: String(lastText || '').slice(0, 300),
-        objectsRead: rowsRead,
-        matched: totalResults,
-        pages,
-        bytes,
-        latencyMs,
-        limit: { maxObjects: objectLimit },
-        layer: spec.key,
-        provider: spec.key,
-      }));
-    }
-    const resultsKey = findArrayKey(body, ['results', 'items', 'data']);
-    const rows = resultsKey ? body[resultsKey] : [];
-    if (!Array.isArray(rows)) {
-      throw new ZoneFluxError('Réponse entreprises sans résultats', blockage('Réponse entreprises sans résultats', {
-        request: lastRequest,
-        responseStatus: lastStatus,
-        response: String(lastText || '').slice(0, 300),
-        objectsRead: rowsRead,
-        matched: totalResults,
-        pages,
-        bytes,
-        latencyMs,
-        layer: spec.key,
-        provider: spec.key,
-      }));
-    }
-    rowsRead += rows.length;
-    if (rowsRead > objectLimit) {
-      throw new ZoneFluxError('Plafond technique d’objets atteint', blockage('Plafond technique d’objets atteint', {
-        request: lastRequest,
-        responseStatus: lastStatus,
-        response: String(lastText || '').slice(0, 300),
-        objectsRead: rowsRead,
-        matched: totalResults,
-        pages,
-        bytes,
-        latencyMs,
-        limit: { maxObjects: objectLimit },
-        layer: spec.key,
-        provider: spec.key,
-      }));
-    }
-    for (let rowIndex = 0; rowIndex < rows.length; rowIndex += 1) {
-      const legal = rows[rowIndex] || {};
-      const legalName = scalarOf(legal, [/nom.*complet/i, /nom_raison|raison_sociale|denomination/i, /^nom$/i]) || 'Entreprise';
-      const legalNaf = String(scalarOf(legal, [/activit|^naf$|^ape$|^code.*naf/i]) || '').trim().toUpperCase();
-      const legalEffectif = effectifCodeOf(legal);
-      const legalEtat = String(scalarOf(legal, [/etat|statut/i]) || '').trim().toUpperCase();
-      const siren = String(scalarOf(legal, [/^siren$/i]) || '').trim();
-      const etabKey = Object.keys(legal).find((k) => /matching.*etab|etablissements/i.test(k) && Array.isArray(legal[k]));
-      let etabs = etabKey ? legal[etabKey] : [];
-      if (!etabs.length) {
-        const siege = legal.siege && typeof legal.siege === 'object' ? legal.siege : null;
-        if (siege) etabs = [siege];
-        else if (coordinatesOf(legal)) etabs = [legal];
-        else etabs = [{}];
+    for (let etabIndex = 0; etabIndex < etabs.length; etabIndex += 1) {
+      const etab = etabs[etabIndex] || {};
+      const etat = String(scalarOf(etab, [/etat|statut/i]) || legalEtat || '').trim().toUpperCase();
+      if (etat && etat !== 'A') {
+        excluded.inactive += 1;
+        continue;
       }
-      for (let etabIndex = 0; etabIndex < etabs.length; etabIndex += 1) {
-        const etab = etabs[etabIndex] || {};
-        const etat = String(scalarOf(etab, [/etat|statut/i]) || legalEtat || '').trim().toUpperCase();
-        if (etat && etat !== 'A') {
-          excluded.inactive += 1;
-          continue;
-        }
-        const etabNaf = String(scalarOf(etab, [/activit|^naf$|^ape$|^code.*naf/i]) || legalNaf || '').trim().toUpperCase();
-        if (nafFilter && !nafFilter.codes.includes(etabNaf)) {
-          excluded.naf += 1;
-          continue;
-        }
-        const etabEffectif = effectifCodeOf(etab) || legalEffectif;
-        if (effectifFilter && !effectifFilter.codes.includes(etabEffectif)) {
-          excluded.effectif += 1;
-          continue;
-        }
-        const coords = coordinatesOf(etab) || coordinatesOf(legal);
-        const siret = String(scalarOf(etab, [/^siret$/i]) || scalarOf(legal, [/^siret$/i]) || '').trim();
-        const id = siret || `${siren || 'entreprise'}:${rowIndex}:${etabIndex}`;
-        const address = String(scalarOf(etab, [/adresse/i]) || '').trim();
-        const nomCommercial = String(scalarOf(etab, [/commercial|enseigne/i]) || '').trim();
-        const properties = {
-          ...compactObject(legal),
-          ...compactObject(etab),
-          siren: siren || null,
-          siret: siret || null,
-          naf: etabNaf || null,
-          naf_label: etabNaf ? reference.byCode.get(etabNaf) || null : null,
-          tranche_effectif: etabEffectif || null,
-          etat_administratif: etat || null,
-          etablissement_actif: true,
-          adresse: address || null,
-          nom_commercial: nomCommercial || null,
-        };
-        if (!coords) {
-          unplaced += 1;
-          unplacedRecords.push(makeUnplacedRecord({
-            id,
-            title: `${nomCommercial || legalName} — coordonnées absentes`, // i18n-ignore: libellé ATLAS en français
-            kind: 'business',
-            properties,
-            sourceName: spec.source.name,
-            sourceUrl: service.endpointUrl,
-          }));
-          continue;
-        }
-        if (coords.lon < west || coords.lon > east || coords.lat < south || coords.lat > north) {
-          excluded.outsideBbox += 1;
-          continue;
-        }
-        records.push(makePointRecord({
+      const etabNaf = String(scalarOf(etab, [/activit|^naf$|^ape$|^code.*naf/i]) || legalNaf || '').trim().toUpperCase();
+      if (nafFilter && !nafFilter.codes.includes(etabNaf)) {
+        excluded.naf += 1;
+        continue;
+      }
+      const etabEffectif = effectifCodeOf(etab) || legalEffectif;
+      if (effectifFilter && !effectifFilter.codes.includes(etabEffectif)) {
+        excluded.effectif += 1;
+        continue;
+      }
+      const coords = coordinatesOf(etab) || coordinatesOf(legal);
+      const siret = String(scalarOf(etab, [/^siret$/i]) || scalarOf(legal, [/^siret$/i]) || '').trim();
+      const id = siret || `${siren || 'entreprise'}:${rowIndex}:${etabIndex}`;
+      const address = String(scalarOf(etab, [/adresse/i]) || '').trim();
+      const nomCommercial = String(scalarOf(etab, [/commercial|enseigne/i]) || '').trim();
+      const properties = {
+        ...compactObject(legal),
+        ...compactObject(etab),
+        siren: siren || null,
+        siret: siret || null,
+        naf: etabNaf || null,
+        naf_label: etabNaf ? reference.byCode.get(etabNaf) || null : null,
+        tranche_effectif: etabEffectif || null,
+        etat_administratif: etat || null,
+        etablissement_actif: true,
+        adresse: address || null,
+        nom_commercial: nomCommercial || null,
+      };
+      if (!coords) {
+        unplaced += 1;
+        unplacedRecords.push(makeUnplacedRecord({
           id,
-          title: `${nomCommercial || legalName}${address ? ` — ${address}` : ''}`,
+          title: `${nomCommercial || legalName} — coordonnées absentes`, // i18n-ignore: libellé ATLAS en français
           kind: 'business',
-          lat: coords.lat,
-          lon: coords.lon,
           properties,
           sourceName: spec.source.name,
           sourceUrl: service.endpointUrl,
         }));
+        continue;
       }
+      if (coords.lon < west || coords.lon > east || coords.lat < south || coords.lat > north) {
+        excluded.outsideBbox += 1;
+        continue;
+      }
+      records.push(makePointRecord({
+        id,
+        title: `${nomCommercial || legalName}${address ? ` — ${address}` : ''}`,
+        kind: 'business',
+        lat: coords.lat,
+        lon: coords.lon,
+        properties,
+        sourceName: spec.source.name,
+        sourceUrl: service.endpointUrl,
+      }));
     }
-    const totalPages = findTotalPages(body);
-    if (!rows.length) break;
-    if (totalResults != null && rowsRead >= totalResults) break;
-    if (totalPages != null && page >= totalPages) break;
-    if (totalResults == null && totalPages == null && rows.length < pageSize) break;
-    if (rows.length < pageSize && totalResults == null) break;
-    page += 1;
   }
   const recordsById = new Map(records.map((record) => [record.id, record]));
   const placed = [...recordsById.values()];
@@ -1219,6 +1310,7 @@ async function queryEntreprises({ bbox, fetchImpl, clock, maxObjects, maxPages, 
       totalResults,
       params: service.params,
       maxRadiusKm: service.maxRadiusKm,
+      fallback,
     },
     discovery: {
       naf: {
@@ -2353,7 +2445,6 @@ export async function queryZoneTravel({
   osrmTableBases = OSRM_TABLE_BASES,
   forceRefresh = false,
 } = {}) {
-  const svc = await discoverNavigation({ fetchImpl, clock, forceRefresh });
   const geocodeCache = new Map();
   const geocodeMeta = { requests: 0, bytes: 0, latencyMs: 0 };
   async function resolvePoint(value, explicitAddress) {
@@ -2387,7 +2478,7 @@ export async function queryZoneTravel({
   const effectiveMaxPoints = Math.max(2, Number(maxPoints) || DEFAULT_MAX_MATRIX_POINTS);
   if (parsed.mode === 'matrix' && parsed.points.length > effectiveMaxPoints) {
     throw new ZoneFluxError('Plafond technique de matrice atteint', blockage('Plafond technique de matrice atteint', {
-      request: svc.candidates[0] || svc.base,
+      request: null,
       responseStatus: null,
       response: `points=${parsed.points.length} · maximum=${effectiveMaxPoints}`,
       limit: { maxPoints: effectiveMaxPoints },
@@ -2395,6 +2486,7 @@ export async function queryZoneTravel({
       provider: 'itineraire',
     }));
   }
+  const svc = await discoverNavigation({ fetchImpl, clock, forceRefresh });
   const cacheKey = `travel|${parsed.mode}|${JSON.stringify(parsed)}|${profile || ''}|${optimization || ''}`;
   if (!forceRefresh) {
     const cached = cacheGet(cacheKey, clock);
@@ -2750,6 +2842,74 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
 
   for (const resource of resourcesInfo.resources) {
     for (const commune of resolved.communes) {
+      // 1) Fichier CSV filtré par commune : une requête par ressource et par
+      // commune, sans pagination (le fichier national reste sur le serveur).
+      if (resource.urls.csvUrl) {
+        const csvUrl = new URL(resource.urls.csvUrl);
+        csvUrl.searchParams.set('millesime', String(resource.millesime));
+        csvUrl.searchParams.set(resource.communeColumn, `eq:${commune.code}`);
+        lastRequest = csvUrl.href;
+        const csvRes = await fetchChecked(csvUrl.href, fetchImpl, clock, {
+          timeoutMs: 30000,
+          accept: 'text/csv, */*',
+          layer: spec.key,
+          provider: spec.key,
+          objectsRead: rowsRead,
+          matched: totalRows || null,
+          pages,
+          bytes,
+          latencyMs,
+          retry: 1,
+        });
+        bytes += csvRes.bytes;
+        latencyMs += csvRes.latencyMs;
+        lastStatus = csvRes.status;
+        if (bytes > byteLimit) {
+          throw new ZoneFluxError('Plafond technique d’octets atteint', blockage('Plafond technique d’octets atteint', {
+            request: lastRequest,
+            responseStatus: lastStatus,
+            response: String(csvRes.text || '').slice(0, 300),
+            objectsRead: rowsRead,
+            matched: totalRows || null,
+            pages,
+            bytes,
+            latencyMs,
+            limit: { maxBytes: byteLimit },
+            layer: spec.key,
+            provider: spec.key,
+          }));
+        }
+        const csvText = String(csvRes.text || '').trim();
+        if (csvRes.ok && csvText && !/^[<{]/.test(csvText)) {
+          const parsed = parseCsv(csvText);
+          if (parsed.headers.length) {
+            pages += 1;
+            const originalByLower = new Map((resource.columns || []).map((name) => [String(name).toLowerCase(), name]));
+            const keyFor = (header) => originalByLower.get(header) || header;
+            const data = parsed.rows.map((row) => Object.fromEntries(parsed.headers.map((h, i) => [keyFor(h), row[i] ?? ''])));
+            requests.push({ url: csvUrl.href, status: csvRes.status, page: 1, bytes: csvRes.bytes, latencyMs: csvRes.latencyMs, rows: data.length, resource: resource.rid, commune: commune.code, mode: 'csv' });
+            rowsRead += data.length;
+            if (rowsRead > objectLimit) {
+              throw new ZoneFluxError('Plafond technique d’objets atteint', blockage('Plafond technique d’objets atteint', {
+                request: lastRequest,
+                responseStatus: lastStatus,
+                response: String(csvText).slice(0, 300),
+                objectsRead: rowsRead,
+                matched: totalRows || rowsRead,
+                pages,
+                bytes,
+                latencyMs,
+                limit: { maxObjects: objectLimit },
+                layer: spec.key,
+                provider: spec.key,
+              }));
+            }
+            for (const row of data) rows.push({ row, resource, commune });
+            continue;
+          }
+        }
+      }
+      // 2) Repli sur les lignes paginées DiDo (mocks ou CSV indisponible).
       let page = 1;
       let handled = 0;
       for (;;) {
@@ -2849,8 +3009,8 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
   let outsideBbox = 0;
   let geocodeRequests = 0;
   let cachedGeocode = 0;
-  const resolvedByMethod = { source: 0, ban: 0, cadastre: 0, geocode: 0 };
-  const placedByMethod = { source: 0, ban: 0, cadastre: 0, geocode: 0 };
+  const resolvedByMethod = { source: 0, ban: 0, cadastre: 0, geocode: 0, derived: 0 };
+  const placedByMethod = { source: 0, ban: 0, cadastre: 0, geocode: 0, derived: 0 };
   const cadastreMeta = { available: false, communes: 0, parcels: 0, lieuxDits: 0, matched: 0, pages: 0, bytes: 0, latencyMs: 0, source: null, error: null };
   const cadastreCommunes = new Set();
 
@@ -2912,11 +3072,17 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
         kind: 'permit',
         properties,
         sourceName: spec.source.name,
-        sourceUrl: resource.urls.rowsUrl,
+        sourceUrl: resource.urls.csvUrl || resource.urls.rowsUrl,
       }));
       continue;
     }
     const published = coordinatesOf(row);
+    const bounds = Array.isArray(commune.bounds) && commune.bounds.length === 4 ? commune.bounds : null;
+    const communeCenter = Array.isArray(commune.center) && commune.center.length >= 2
+      ? { lon: Number(commune.center[0]), lat: Number(commune.center[1]) }
+      : bounds
+        ? { lon: round6((bounds[0] + bounds[2]) / 2), lat: round6((bounds[1] + bounds[3]) / 2) }
+        : null;
     prepared.push({
       resource,
       address,
@@ -2928,6 +3094,7 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
       cadastreRefs: cadastreRefsOf(row),
       communeCode: commune.code,
       communeName: commune.name,
+      communeCenter: communeCenter && Number.isFinite(communeCenter.lat) && Number.isFinite(communeCenter.lon) ? communeCenter : null,
     });
   }
 
@@ -3060,6 +3227,27 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
     }
   }
 
+  // 2 ter) Point dérivé explicite : une parcelle cadastrale absente ou un
+  // lieu-dit rural sans BAN ni géocodage n'est jamais écarté ; il est posé au
+  // centre de sa commune avec derived=true et sa méthode dans la fiche.
+  function applyDerived(item, basis) {
+    if (item.method || !item.communeCenter) return false;
+    const center = item.communeCenter;
+    item.method = 'derived';
+    item.derivedMethod = 'commune-center';
+    item.positionBasis = basis;
+    item.coords = {
+      lat: center.lat,
+      lon: center.lon,
+      label: `Centre de commune ${item.communeName || item.communeCode || ''}`.trim(), // i18n-ignore: libellé ATLAS en français
+    };
+    return true;
+  }
+  for (const item of prepared) {
+    if (item.method || !item.cadastreRefs.length) continue;
+    applyDerived(item, `centre de commune : parcelle cadastrale absente (${item.cadastreRefs.map((r) => `${r.section} ${r.number}`).join(', ')})`);
+  }
+
   // 3) Géocodage par lots : une seule requête par adresse unique restante,
   // lots bornés, cache long 24 h. Le plafond porte sur ces adresses uniques.
   const uniqueByKey = new Map();
@@ -3133,46 +3321,62 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
     if (!method) {
       const outcome = geocodeResults.get(address.toLowerCase());
       if (!outcome || !outcome.ok) {
-        missingGeocode += 1;
-        unplaced += 1;
-        unplacedRecords.push(makeUnplacedRecord({
-          id,
-          title: `${properties.type_autorisation || 'Autorisation'}${properties.numero_dossier ? ` ${properties.numero_dossier}` : ''} — ${address} (non géocodée)`, // i18n-ignore: libellé ATLAS en français
-          kind: 'permit',
-          properties,
-          sourceName: spec.source.name,
-          sourceUrl: resource.urls.rowsUrl,
-        }));
-        continue;
+        if ((item.parts.lieuDit || item.cadastreRefs.length) && applyDerived(item, 'centre de commune : lieu-dit rural ou parcelle cadastrale sans BAN ni géocodage')) {
+          method = item.method;
+          point = item.coords;
+        } else {
+          missingGeocode += 1;
+          unplaced += 1;
+          unplacedRecords.push(makeUnplacedRecord({
+            id,
+            title: `${properties.type_autorisation || 'Autorisation'}${properties.numero_dossier ? ` ${properties.numero_dossier}` : ''} — ${address} (non géocodée)`, // i18n-ignore: libellé ATLAS en français
+            kind: 'permit',
+            properties,
+            sourceName: spec.source.name,
+            sourceUrl: resource.urls.csvUrl || resource.urls.rowsUrl,
+          }));
+          continue;
+        }
       }
       const coarseType = String(outcome.geocode.type || '').toLowerCase();
       const hasSpecific = Boolean(item.parts.number || item.parts.street || item.parts.lieuDit);
       if (hasSpecific && ['municipality', 'city', 'region', 'department', 'country'].includes(coarseType)) {
         // Une adresse précise qui retombe sur le centre de la commune n'est pas
         // une localisation fiable : elle est comptée non localisée, pas posée.
-        coarseGeocode += 1;
-        unplaced += 1;
-        unplacedRecords.push(makeUnplacedRecord({
-          id,
-          title: `${properties.type_autorisation || 'Autorisation'}${properties.numero_dossier ? ` ${properties.numero_dossier}` : ''} — ${address} (retombée centre de commune, non retenue)`, // i18n-ignore: libellé ATLAS en français
-          kind: 'permit',
-          properties: { ...properties, geocodage_precision: coarseType || 'municipality' },
-          sourceName: spec.source.name,
-          sourceUrl: resource.urls.rowsUrl,
-        }));
-        continue;
+        if (item.parts.lieuDit && applyDerived(item, `centre de commune : lieu-dit rural sans BAN ni géocodage précis (${coarseType || 'municipality'})`)) {
+          method = item.method;
+          point = item.coords;
+        } else {
+          coarseGeocode += 1;
+          unplaced += 1;
+          unplacedRecords.push(makeUnplacedRecord({
+            id,
+            title: `${properties.type_autorisation || 'Autorisation'}${properties.numero_dossier ? ` ${properties.numero_dossier}` : ''} — ${address} (retombée centre de commune, non retenue)`, // i18n-ignore: libellé ATLAS en français
+            kind: 'permit',
+            properties: { ...properties, geocodage_precision: coarseType || 'municipality' },
+            sourceName: spec.source.name,
+            sourceUrl: resource.urls.csvUrl || resource.urls.rowsUrl,
+          }));
+          continue;
+        }
+      } else {
+        method = 'geocode';
+        point = { lat: outcome.geocode.lat, lon: outcome.geocode.lon, label: outcome.geocode.label };
       }
-      method = 'geocode';
-      point = { lat: outcome.geocode.lat, lon: outcome.geocode.lon, label: outcome.geocode.label };
     }
-    resolvedByMethod[method] += 1;
+    resolvedByMethod[method] = (resolvedByMethod[method] || 0) + 1;
     if (point.lon < west || point.lon > east || point.lat < south || point.lat > north) {
       outsideBbox += 1;
       continue;
     }
     properties.methode_localisation = method;
     properties.adresse_geocodee = point.label || properties.adresse_geocodee || address;
-    placedByMethod[method] += 1;
+    if (item.derivedMethod) {
+      properties.derived = true;
+      properties.derivedMethod = item.derivedMethod;
+      properties.positionBasis = item.positionBasis;
+    }
+    placedByMethod[method] = (placedByMethod[method] || 0) + 1;
     records.push(makePointRecord({
       id,
       title: `${properties.type_autorisation || 'Autorisation'}${properties.numero_dossier ? ` ${properties.numero_dossier}` : ''} — ${properties.demandeur || address}`,
@@ -3181,11 +3385,14 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
       lon: point.lon,
       properties,
       sourceName: spec.source.name,
-      sourceUrl: resource.urls.rowsUrl,
+      sourceUrl: resource.urls.csvUrl || resource.urls.rowsUrl,
+      derived: Boolean(item.derivedMethod),
+      derivedMethod: item.derivedMethod || null,
+      positionBasis: item.positionBasis || null,
     }));
   }
   if (missingAddress || missingGeocode || coarseGeocode || outsideBbox) {
-    const detail = `adresses_absentes=${missingAddress}, non_géocodées=${missingGeocode}, retombées_centre=${coarseGeocode}, hors_bbox=${outsideBbox}, localisés=${records.length}/${rows.length} (source=${resolvedByMethod.source}, BAN=${resolvedByMethod.ban}, cadastre=${resolvedByMethod.cadastre}, géocodage=${resolvedByMethod.geocode})`;
+    const detail = `adresses_absentes=${missingAddress}, non_géocodées=${missingGeocode}, retombées_centre=${coarseGeocode}, hors_bbox=${outsideBbox}, localisés=${records.length}/${rows.length} (source=${resolvedByMethod.source}, BAN=${resolvedByMethod.ban}, cadastre=${resolvedByMethod.cadastre}, géocodage=${resolvedByMethod.geocode}, dérivés=${resolvedByMethod.derived})`;
     blockages.push(exclusionBlockage('Permis non localisés dans la bbox', {
       request: lastRequest,
       responseStatus: lastStatus,
@@ -3229,7 +3436,7 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
     bboxCrs: 'EPSG:4326',
     source: {
       name: spec.source.name,
-      endpoint: resourcesInfo.resources[0]?.urls.rowsUrl || resourcesInfo.request,
+      endpoint: resourcesInfo.resources[0]?.urls.csvUrl || resourcesInfo.resources[0]?.urls.rowsUrl || resourcesInfo.request,
       license: spec.source.license,
     },
     provider: spec.key,
@@ -3245,12 +3452,13 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
     excluded: { missingAddress, missingGeocode, coarseGeocode, outsideBbox },
     localization: {
       total: rows.length,
-      localized: resolvedByMethod.source + resolvedByMethod.ban + resolvedByMethod.cadastre + resolvedByMethod.geocode,
+      localized: resolvedByMethod.source + resolvedByMethod.ban + resolvedByMethod.cadastre + resolvedByMethod.geocode + resolvedByMethod.derived,
+      derived: resolvedByMethod.derived,
       nonLocalized: missingAddress + missingGeocode + coarseGeocode,
       nonLocalizedReasons: { missingAddress, missingGeocode, coarseGeocode },
       placed: records.length,
       outsideBbox,
-      rate: rows.length ? Math.round(((resolvedByMethod.source + resolvedByMethod.ban + resolvedByMethod.cadastre + resolvedByMethod.geocode) / rows.length) * 10000) / 10000 : null,
+      rate: rows.length ? Math.round(((resolvedByMethod.source + resolvedByMethod.ban + resolvedByMethod.cadastre + resolvedByMethod.geocode + resolvedByMethod.derived) / rows.length) * 10000) / 10000 : null,
       placedRate: rows.length ? Math.round((records.length / rows.length) * 10000) / 10000 : null,
       byMethod: { ...resolvedByMethod },
       placedByMethod: { ...placedByMethod },

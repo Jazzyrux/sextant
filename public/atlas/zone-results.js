@@ -12,7 +12,7 @@
   'use strict';
 
   const PANEL_KEY = 'zone-results';
-  const MAX_TOUR_POINTS = 6; // même plafond que DEFAULT_MAX_MATRIX_POINTS côté serveur
+  const MAX_TOUR_POINTS = 50; // même plafond que DEFAULT_MAX_MATRIX_POINTS côté serveur
   const PAGE_ROWS = 80;
   const RAD = Math.PI / 180;
   const nf = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });

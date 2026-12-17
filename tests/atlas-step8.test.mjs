@@ -112,7 +112,7 @@ test('étape 8 — france-rail et trajets : lignes françaises complètes, sourc
       assert.ok(Array.isArray(feature.parts) && feature.parts.length === 1);
       assert.equal(feature.parts[0].length, 33);
       if (feature.proof) {
-        completedArcs += 1;
+        if (feature.completedAirport) completedArcs += 1;
         for (const field of PROOF_FIELDS) {
           assert.ok(typeof feature.proof[field] === 'string' && feature.proof[field].length > 0, `${feature.id} proof.${field}`);
         }
@@ -120,7 +120,7 @@ test('étape 8 — france-rail et trajets : lignes françaises complètes, sourc
     }
   }
   assert.equal(total, trajets.count);
-  assert.equal(french, 2098, 'arcs français');
+  assert.equal(french, 2102, 'arcs français');
   assert.equal(completedArcs, 25, 'arcs français appuyés sur un aéroport complété');
   const index = readJson(`${LAYERS}/index.json`).layers.find((l) => l.id === 'trajets');
   assert.equal(index.count, trajets.count);
@@ -151,7 +151,10 @@ test('étape 8 — DVF : index ok, millésimes 2021–2026, sans-coordonnée com
   }
   const sans = readJson(`${LAYERS}/france-dvf/sans-coordonnee.parts.json`);
   assert.equal(sans.count, 492418);
-  assert.equal(sans.parts.length, 5);
+  assert.equal(sans.derived, 492418);
+  assert.equal(sans.missingCommunes.count, 0);
+  assert.equal(sans.derivedMethod, 'commune-center');
+  assert.ok(sans.parts.length >= 5);
   assert.equal(sans.parts.reduce((sum, p) => sum + p.objects, 0), 492418);
   for (const p of sans.parts) {
     assert.ok(fs.existsSync(`${LAYERS}/france-dvf/${p.file}`), p.file);

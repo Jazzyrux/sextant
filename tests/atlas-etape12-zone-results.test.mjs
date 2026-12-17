@@ -276,12 +276,12 @@ test('étape 12 — permis : plus de 100 autorisations géocodées par lots (dé
   assert.equal(result.pages, 2, 'deux pages DiDo de 100 et 5 lignes');
   assert.equal(result.geocoding.uniqueAddresses, 11, 'déduplication des adresses identiques');
   assert.equal(result.geocoding.requests, 11);
-  assert.equal(result.geocoding.limit, 500, 'nouveau plafond par défaut');
+  assert.equal(result.geocoding.limit, 5000, 'nouveau plafond par défaut');
   assert.equal(result.geocoding.concurrency, 8);
   assert.equal(mock.geocodeCalls, 11, 'une requête par adresse unique, pas par autorisation');
   const didoRows = mock.requests.filter((u) => u.includes('/datafiles/rid1/rows'));
   assert.equal(didoRows.length, 2);
-  assert.ok(!mock.requests.some((u) => /\/csv(\?|$)/.test(u)), 'jamais de CSV national');
+  assert.ok(mock.requests.filter((u) => /\/csv(\?|$)/.test(u)).every((u) => /[?&]COMM=eq%3A|[?&]COMM=eq:/.test(u)), 'CSV filtré par commune, jamais national');
   assert.ok(result.features.every((f) => f.geometry === 'point' && f.properties.adresse_geocodee));
 
   // Cache long 24 h : un second appel dans une nouvelle zone réutilise les adresses géocodées.
@@ -740,17 +740,17 @@ test('étape 12 — front VM : panneau résultats, preuve, filtres NAF/effectif 
   assert.ok(h().includes('Mode carte : cliquez un point affiché sur la carte'));
   assert.equal(vm.api.onMapPick({ id: 'hit-poly', geometry: 'polygon', lat: 44.84, lon: -0.58, name: 'Parcelle' }), true);
   assert.ok(h().includes('Sélection : 3 point(s)'), 'un polygone n’est pas ajouté');
-  for (let i = 1; i <= 4; i += 1) {
+  for (let i = 1; i <= 48; i += 1) {
     assert.equal(vm.api.onMapPick({ id: `hit-${i}`, geometry: 'point', lat: 44.84 + i * 0.001, lon: -0.579, name: `Point carte ${i}` }), true);
   }
   await vm.settle();
-  assert.ok(h().includes('Sélection : 7 point(s)'));
-  assert.ok(h().includes('zrTourCap') && h().includes('7 points sélectionnés pour 6 maximum'));
+  assert.ok(h().includes('Sélection : 51 point(s)'));
+  assert.ok(h().includes('zrTourCap') && h().includes('51 points sélectionnés pour 50 maximum'));
   assert.ok(h().includes('Aucune tournée tronquée'));
   const travelBeforeCap = fetchCalls.filter((c) => c.url.includes('/api/atlas/zone-travel')).length;
   await vm.click('tour-compute');
   assert.equal(fetchCalls.filter((c) => c.url.includes('/api/atlas/zone-travel')).length, travelBeforeCap, 'aucun appel matrice au-delà du plafond');
-  assert.ok(h().includes('zrTourError') && h().includes('Plafond de tournée dépassé') && h().includes('maxPoints=6'));
+  assert.ok(h().includes('zrTourError') && h().includes('Plafond de tournée dépassé') && h().includes('maxPoints=50'));
 
   // Vider la sélection puis calibrage RH : population chargée à la demande, chiffres sources sans extrapolation.
   await vm.click('clear-selection');
@@ -932,7 +932,7 @@ test('étape 12 — front VM : fonctions pures CSV, ordre de proximité, totaux 
   assert.equal(api.formatDurationSeconds(45), '45 s');
   assert.equal(api.formatDurationSeconds(150), '2 min 30 s');
   assert.equal(api.formatDurationSeconds(3900), '1 h 05 min');
-  assert.equal(api.MAX_TOUR_POINTS, 6);
+  assert.equal(api.MAX_TOUR_POINTS, 50);
   const blocked = api.blockedInline({ responseStatus: 503, objectsRead: 4, matched: 7, pages: 2, bytes: 512, latencyMs: 120, limit: { maxGeocode: 30 } });
   assert.equal(blocked, 'HTTP 503 · objets lus 4/7 · 2 page(s) · 512 o · 120 ms · plafond maxGeocode=30');
 });

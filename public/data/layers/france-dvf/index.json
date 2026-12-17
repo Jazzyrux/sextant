@@ -9906,7 +9906,53 @@
   "2026"
  ],
  "ventes": 21588439,
- "sansCoordonnee": 0,
+ "sansCoordonnee": {
+  "count": 492418,
+  "derived": 492418,
+  "derivedMethod": "commune-center",
+  "positionBasis": "centre de commune (coordonnée absente de la source DVF)",
+  "sourceUrlCentre": "https://geo.api.gouv.fr/communes?fields=nom,code,centre,anciensCodes&format=json",
+  "missingCommunes": 0
+ },
  "octets": 1589779544,
- "updatedAt": "2026-12-16T19:38:03.984Z"
+ "updatedAt": "2026-12-17T04:20:09.179Z",
+ "missingDepartments": [
+  {
+   "code": "57",
+   "nom": "Moselle",
+   "region": "Grand Est",
+   "rawLines": 0,
+   "archiveStatus": 404,
+   "enrichedLines": 0,
+   "reason": "La source officielle DVF ne publie ni fichier départemental ni ligne dans les 6 fichiers géolocalisés enrichis ; 0 ligne sur 20 060 182 lues."
+  },
+  {
+   "code": "67",
+   "nom": "Bas-Rhin",
+   "region": "Grand Est",
+   "rawLines": 0,
+   "archiveStatus": 404,
+   "enrichedLines": 0,
+   "reason": "La source officielle DVF ne publie ni fichier départemental ni ligne dans les 6 fichiers géolocalisés enrichis ; 0 ligne sur 20 060 182 lues."
+  },
+  {
+   "code": "68",
+   "nom": "Haut-Rhin",
+   "region": "Grand Est",
+   "rawLines": 0,
+   "archiveStatus": 404,
+   "enrichedLines": 0,
+   "reason": "La source officielle DVF ne publie ni fichier départemental ni ligne dans les 6 fichiers géolocalisés enrichis ; 0 ligne sur 20 060 182 lues."
+  },
+  {
+   "code": "976",
+   "nom": "Mayotte",
+   "region": "Mayotte",
+   "rawLines": 0,
+   "archiveStatus": 404,
+   "enrichedLines": 0,
+   "reason": "La source officielle DVF ne publie ni fichier départemental ni ligne dans les 6 fichiers géolocalisés enrichis ; 0 ligne sur 20 060 182 lues."
+  }
+ ],
+ "sourceUrlCentre": "https://geo.api.gouv.fr/communes?fields=nom,code,centre,anciensCodes&format=json"
 }

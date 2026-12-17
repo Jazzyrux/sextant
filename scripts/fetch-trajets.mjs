@@ -26,6 +26,7 @@ const ROUTES =
   'https://raw.githubusercontent.com/jpatokal/openflights/master/data/routes.dat';
 const AIRPORTS =
   'https://raw.githubusercontent.com/jpatokal/openflights/master/data/airports.dat';
+const OURAIRPORTS = 'https://davidmegginson.github.io/ourairports-data/airports.csv';
 const COMPLETIONS = resolve(root, 'data/france/trajets-completions.json');
 // 32 points intermédiaires suffisent pour qu'un arc suive la sphère à l'écran,
 // et chaque point est un vrai sommet du tracé : aucun n'est un échantillon
@@ -65,10 +66,27 @@ async function read(url, label) {
   return text;
 }
 
+function parseOurAirports(text) {
+  const lines = String(text || '').split(/\r?\n/).filter((line) => line.trim());
+  if (!lines.length) return [];
+  const headers = csvLine(lines[0]).map((h) => h.trim().toLowerCase());
+  const rows = [];
+  for (const line of lines.slice(1)) {
+    const values = csvLine(line);
+    const row = Object.fromEntries(headers.map((h, i) => [h, values[i] ?? '']));
+    const lat = Number(row.latitude_deg);
+    const lon = Number(row.longitude_deg);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+    rows.push({ row, line, lat, lon });
+  }
+  return rows;
+}
+
 async function main() {
-  const [routesText, airportsText] = await Promise.all([
+  const [routesText, airportsText, ourAirportsText] = await Promise.all([
     read(ROUTES, 'OpenFlights routes.dat'),
     read(AIRPORTS, 'OpenFlights airports.dat'),
+    read(OURAIRPORTS, 'OurAirports airports.csv'),
   ]);
 
   // Les aéroports : identifiant OpenFlights → nom, code, coordonnées.
@@ -115,21 +133,88 @@ async function main() {
     }
   }
 
+  // OurAirports : rapprochement des codes IATA qu'OpenFlights ne résout pas,
+  // avec la preuve de la ligne CSV (ident, local_code, keywords). Un aéroport
+  // fermé n'est retenu que s'il n'existe aucun aéroport ouvert pour ce code.
+  const regionNames = (() => {
+    try { return new Intl.DisplayNames(['fr'], { type: 'region' }); } catch { return null; }
+  })();
+  const openBy = { keyword: new Map(), iata: new Map(), local: new Map(), ident: new Map() };
+  const closedBy = { keyword: new Map(), iata: new Map(), local: new Map(), ident: new Map() };
+  const addIndex = (map, code, value) => {
+    const key = String(code || '').trim().toUpperCase();
+    if (key && key.length >= 3 && !map.has(key)) map.set(key, value);
+  };
+  for (const { row, line, lat, lon } of parseOurAirports(ourAirportsText)) {
+    const countryCode = String(row.iso_country || '').trim().toUpperCase();
+    const country = (countryCode && regionNames?.of(countryCode)) || countryCode || null;
+    const airport = {
+      id: `oa-${row.id}`,
+      name: row.name || row.ident || row.id,
+      city: row.municipality || '',
+      country,
+      countryCode,
+      iata: String(row.iata_code || '').trim().toUpperCase() || String(row.local_code || '').trim().toUpperCase(),
+      icao: String(row.ident || '').trim().toUpperCase(),
+      lat,
+      lon,
+      ourAirports: {
+        ident: row.ident || null,
+        type: row.type || null,
+        localCode: row.local_code || null,
+        gpsCode: row.gps_code || null,
+        keywords: row.keywords || null,
+        isoCountry: countryCode || null,
+      },
+      proof: {
+        kind: 'web-research',
+        url: OURAIRPORTS,
+        excerpt: line,
+        source: 'OurAirports — airports.csv (domaine public)',
+        location: `${row.municipality || row.name || ''} (${row.iso_region || countryCode || '?'}), ${country || countryCode || '?'}`.trim(),
+        precision: 'coordonnées publiées (latitude_deg, longitude_deg) ; code rapproché par iata_code, keywords, local_code, gps_code ou ident',
+        path: `ligne CSV id=${row.id}, ident=${row.ident}, local_code=${row.local_code || ''}, keywords=${row.keywords || ''}`,
+      },
+    };
+    const target = String(row.type || '').toLowerCase() === 'closed' ? closedBy : openBy;
+    addIndex(target.iata, row.iata_code, airport);
+    addIndex(target.local, row.local_code, airport);
+    addIndex(target.local, row.gps_code, airport);
+    addIndex(target.ident, row.ident, airport);
+    for (const token of String(row.keywords || '').split(/[\s,;]+/)) addIndex(target.keyword, token, airport);
+  }
+  const resolveOurAirports = (code) => {
+    const key = String(code || '').trim().toUpperCase();
+    if (!key || key === '\\N') return null;
+    for (const maps of [openBy, closedBy]) {
+      const hit = maps.keyword.get(key) || maps.iata.get(key) || maps.local.get(key) || maps.ident.get(key);
+      if (hit) return hit;
+    }
+    return null;
+  };
+
   const pairs = new Map();
+  const ourAirportsUsed = new Set();
   let rows = 0;
   let unplaced = 0;
   let completed = 0;
+  let ourAirportsLines = 0;
   for (const line of routesText.split('\n')) {
     if (!line.trim()) continue;
     rows += 1;
     const row = csvLine(line);
-    const from = airports.get(Number(row[3])) || completions.get(row[2]);
-    const to = airports.get(Number(row[5])) || completions.get(row[4]);
+    let from = airports.get(Number(row[3])) || completions.get(row[2]) || resolveOurAirports(row[2]);
+    let to = airports.get(Number(row[5])) || completions.get(row[4]) || resolveOurAirports(row[4]);
     if (!from || !to) {
       unplaced += 1;
       continue;
     }
     if (from.completion || to.completion) completed += 1;
+    if (from.ourAirports || to.ourAirports) {
+      ourAirportsLines += 1;
+      if (from.ourAirports) ourAirportsUsed.add(from.id);
+      if (to.ourAirports) ourAirportsUsed.add(to.id);
+    }
     const key = `${from.id}->${to.id}`;
     if (pairs.has(key)) continue;
     pairs.set(key, { from, to });
@@ -156,10 +241,14 @@ async function main() {
       },
     );
     if (arc) {
-      const proof = from.completion || to.completion;
+      const proof = from.completion || to.completion || from.proof || to.proof;
       if (proof) {
         arc.proof = proof;
-        arc.completedAirport = from.completion ? from.iata : to.iata;
+        if (from.completion || to.completion) arc.completedAirport = from.completion ? from.iata : to.iata;
+        const ours = from.ourAirports || to.ourAirports;
+        if (ours) {
+          arc.ourAirportsAirport = { iata: (from.ourAirports ? from : to).iata || null, ident: ours.ident, localCode: ours.localCode, type: ours.type };
+        }
       }
       features.push(arc);
     }
@@ -172,7 +261,7 @@ async function main() {
     provider: 'OpenFlights',
     attribution:
       'OpenFlights (openflights.org), ODbL 1.0 — arcs dérivés des deux aéroports de chaque liaison ; ' +
-      '4 aéroports absents d’OpenFlights (MLH, CFK, MCM, TZL) complétés par OurAirports (domaine public), preuve dans la fiche',
+      '4 aéroports absents d’OpenFlights (MLH, CFK, MCM, TZL) complétés par OurAirports (domaine public) et codes restants rapprochés par OurAirports (iata_code, keywords, local_code, gps_code, ident), preuve dans la fiche',
     license: 'ODbL 1.0 (OpenFlights)',
     sourceUrl: ROUTES,
     features,
@@ -182,6 +271,9 @@ async function main() {
       'Lignes sans aéroport localisé': String(unplaced),
       'Lignes localisées par complément': String(completed),
       'Aéroports complétés': String(completions.size),
+      'Lignes rapprochées OurAirports': String(ourAirportsLines),
+      'Aéroports rapprochés OurAirports': String(ourAirportsUsed.size),
+      'Aéroports rapprochés OurAirports utilisés': [...ourAirportsUsed].sort().join(',') || 'aucun',
       'Tracé': `arc géodésique, ${ARC_STEPS + 1} sommets, dérivé des deux extrémités`,
     },
   });

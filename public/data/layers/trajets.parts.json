@@ -1,36 +1,36 @@
 {
  "ok": true,
  "id": "trajets",
- "count": 36936,
+ "count": 37595,
  "parts": [
   {
    "file": "trajets.part-01.json",
-   "objects": 10046,
-   "bytes": 18874201,
-   "sha256": "4cb683431028308577090b317ea81b1de698cf5b515122fd957b6b951eee0def"
+   "objects": 9496,
+   "bytes": 17999799,
+   "sha256": "5e63ba6fb324f48e04df2ab55dc1bf6eeca0afb171588d8bb012ae6dc5cf56c8"
   },
   {
    "file": "trajets.part-02.json",
-   "objects": 10069,
-   "bytes": 18874278,
-   "sha256": "d72a520d22df8780a2d552742d22e915461a2f3c8109d01f17055233a1b234d8"
+   "objects": 9542,
+   "bytes": 17998890,
+   "sha256": "a9ffc5c4912053944800edbee93f1470f2c5415c7e309bf67b935662de463679"
   },
   {
    "file": "trajets.part-03.json",
-   "objects": 10084,
-   "bytes": 18873284,
-   "sha256": "e0b5d02889b08c32607f89372579b013c27508c3f76f79548f970230843cd292"
+   "objects": 9559,
+   "bytes": 17999077,
+   "sha256": "67029e5eb2bbe975afd9afbe9de59a61c5fbeebee5af70a7bbc20a9a0a483963"
   },
   {
    "file": "trajets.part-04.json",
-   "objects": 6737,
-   "bytes": 12618794,
-   "sha256": "f3e5d67f68a03a03d37bf3f4e51a8b3b3414f4c1b3a63aa0353cada4fdb65330"
+   "objects": 8998,
+   "bytes": 16963158,
+   "sha256": "64b4ed40fc79cb04fc82778381c52db45c7209efe6206e0f6e8700dd14b1610f"
   }
  ],
- "totalBytes": 69240557,
- "maxPartBytes": 18874278,
- "splitAt": "2026-12-16T19:48:54.627Z",
+ "totalBytes": 70960924,
+ "maxPartBytes": 17999799,
+ "splitAt": "2026-12-17T04:23:34.390Z",
  "header": {
   "ok": true,
   "id": "trajets",
@@ -38,13 +38,13 @@
   "family": "route",
   "geometry": "line",
   "provider": "OpenFlights",
-  "attribution": "OpenFlights (openflights.org), ODbL 1.0 — arcs dérivés des deux aéroports de chaque liaison ; 4 aéroports absents d’OpenFlights (MLH, CFK, MCM, TZL) complétés par OurAirports (domaine public), preuve dans la fiche",
+  "attribution": "OpenFlights (openflights.org), ODbL 1.0 — arcs dérivés des deux aéroports de chaque liaison ; 4 aéroports absents d’OpenFlights (MLH, CFK, MCM, TZL) complétés par OurAirports (domaine public) et codes restants rapprochés par OurAirports (iata_code, keywords, local_code, gps_code, ident), preuve dans la fiche",
   "license": "ODbL 1.0 (OpenFlights)",
   "sourceUrl": "https://raw.githubusercontent.com/jpatokal/openflights/master/data/routes.dat",
-  "readAt": 1797450531651,
-  "count": 36936,
-  "vertices": 1218888,
-  "lengthKm": 64991514.801,
+  "readAt": 1797481411864,
+  "count": 37595,
+  "vertices": 1240635,
+  "lengthKm": 65599089.209,
   "bounds": [
    -179.99912516464286,
    -61.74049807090877,
@@ -53,10 +53,13 @@
   ],
   "meta": {
    "Lignes publiées": "67663",
-   "Couples départ/arrivée": "36936",
-   "Lignes sans aéroport localisé": "861",
+   "Couples départ/arrivée": "37595",
+   "Lignes sans aéroport localisé": "0",
    "Lignes localisées par complément": "31",
    "Aéroports complétés": "4",
+   "Lignes rapprochées OurAirports": "861",
+   "Aéroports rapprochés OurAirports": "200",
+   "Aéroports rapprochés OurAirports utilisés": "oa-11318,oa-11487,oa-11488,oa-11900,oa-1308,oa-13527,oa-15514,oa-16069,oa-16082,oa-16089,oa-16095,oa-16155,oa-1617,oa-16174,oa-16712,oa-16716,oa-16718,oa-17056,oa-17184,oa-17597,oa-17659,oa-18468,oa-18945,oa-19240,oa-19466,oa-19511,oa-19716,oa-19993,oa-20161,oa-20273,oa-2058,oa-20806,oa-20864,oa-20886,oa-21121,oa-21373,oa-23950,oa-24080,oa-24089,oa-24340,oa-24363,oa-24676,oa-24678,oa-24807,oa-24808,oa-24911,oa-24914,oa-25240,oa-25496,oa-25579,oa-25589,oa-25675,oa-25692,oa-26345,oa-26365,oa-26465,oa-26582,oa-26595,oa-26615,oa-26820,oa-2821,oa-284,oa-29254,oa-29642,oa-29846,oa-299106,oa-299238,oa-300321,oa-300333,oa-300712,oa-30110,oa-302047,oa-308357,oa-308375,oa-308529,oa-30861,oa-308661,oa-308731,oa-309162,oa-30934,oa-314658,oa-314969,oa-315023,oa-31539,oa-315507,oa-315622,oa-317279,oa-31730,oa-31752,oa-31776,oa-31786,oa-317873,oa-318119,oa-318183,oa-31837,oa-318767,oa-31944,oa-32048,oa-32051,oa-32195,oa-32277,oa-32294,oa-323021,oa-323783,oa-32509,oa-32525,oa-32539,oa-32547,oa-32556,oa-327351,oa-327354,oa-328383,oa-328599,oa-3342,oa-344097,oa-346390,oa-34959,oa-350,oa-35125,oa-35126,oa-35188,oa-35192,oa-35194,oa-35195,oa-35197,oa-35208,oa-35276,oa-35305,oa-35319,oa-41394,oa-41411,oa-41597,oa-41838,oa-42182,oa-42194,oa-42196,oa-42207,oa-42208,oa-42209,oa-42212,oa-42213,oa-42215,oa-42217,oa-42218,oa-42949,oa-42955,oa-43214,oa-43215,oa-43216,oa-43217,oa-43218,oa-43219,oa-43220,oa-43222,oa-43223,oa-43224,oa-43541,oa-43975,oa-44046,oa-44047,oa-44052,oa-44056,oa-44057,oa-44060,oa-44062,oa-44063,oa-44066,oa-44068,oa-44069,oa-44070,oa-44074,oa-44075,oa-44076,oa-44159,oa-44578,oa-44865,oa-45,oa-4540,oa-46171,oa-4744,oa-4937,oa-4953,oa-4999,oa-506827,oa-5127,oa-5131,oa-5133,oa-5147,oa-5196,oa-5199,oa-524739,oa-5290,oa-5371,oa-5751,oa-5936,oa-5952,oa-6185,oa-6221,oa-7977,oa-8159",
    "Tracé": "arc géodésique, 33 sommets, dérivé des deux extrémités"
   }
  }
