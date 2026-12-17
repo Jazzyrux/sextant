@@ -237,3 +237,62 @@ limite était donc un plafond applicatif caché, pas une limite de la source.
 Le plafond de 50 000 n’est plus opposé à `roads` : le nombre dessiné/compté
 égale le `numberMatched` annoncé par la source ; en cas d’écart de pagination,
 le blocage est nommé et chiffré.
+
+## Étape 32 — départements entiers en live depuis le Worker : curseur de tranches
+
+### Constat live avant correction (une requête par département, 17 décembre 2026)
+
+En une seule invocation Worker, le relais brut s’arrête à 17 pages (85 000
+objets) sur les trois départements : la réponse streame alors `ok:false`,
+`complete:false` et `blocked.response` = `Too many subrequests by single Worker
+invocation`. Cloudflare plafonne les sous-requêtes d’une invocation (50) ;
+chaque page WFS (et chaque redirection Géoplateforme) en consomme : à 17 pages
+lues, les 6 pages préchargées suivantes franchissent le quota.
+
+| Département (bbox chef-lieu ±0,35°) | `numberMatched` | Features reçues / annoncées | Pages | Octets | Durée | HTTP / mode |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Landes (`-0.98658,43.5431,-0.01522,44.2431`) | 145 923 | 85 000 / 145 923 | 17 | 71 719 975 | 21,4 s (curl 23,3 s) | 200, `raw-relay`, `stream 1`, puis `ok:false` |
+| Oise (`1.54941,49.0925,2.62599,49.7925`) | 180 005 | 85 000 / 180 005 | 17 | 66 142 631 | 16,9 s (curl 18,7 s) | 200, `raw-relay`, `stream 1`, puis `ok:false` |
+| Alpes-Maritimes (`6.76866,43.3532,7.73694,44.0532`) | 175 602 | 85 000 / 175 602 | 17 | 79 458 497 | 49,4 s (curl 51,4 s) | 200, `raw-relay`, `stream 1`, puis `ok:false` |
+
+### Solution livrée : curseur `startIndex` → `nextStartIndex` / `done`
+
+- **Route** (`scripts/atlas-wfs-zone.mjs`) : `startIndex` optionnel (entier ≥ 0,
+sinon 400). En mode curseur, `queryZoneRaw` (`src/layers/franceIgn/wfsFlux.js`)
+lit au plus `WFS_RAW_SLICE_PAGES = 6` pages source par réponse (transport
+borné pour rester loin des 50 sous-requêtes ; ce n’est pas un plafond de
+données : le client enchaîne jusqu’à `done`). Chaque tranche renvoie
+`chunked:true`, `startIndex`, `nextStartIndex` (ou `null`), `done`, `pageSize`,
+`totalPages`, `matched`, `pages`, `bytes`, `latencyMs`, `objects` (objets de la
+tranche) et ses `features` ; l’en-tête garde `X-WFS-Mode: raw-relay` et
+`X-WFS-Stream: 1`. Sans `startIndex`, le comportement d’une seule requête
+(ex. simulation Node) est inchangé. Un `startIndex` désaligné sur la page
+source ou un échec en cours de tranche produit un blocage nommé et chiffré.
+- **Curseur générique** : le mécanisme vit dans `queryZoneRaw` et s’applique à
+tout relais brut servi par la route (`roads` partout, `limitesCommunes`/
+`limitesEpci` en Worker), pour n’importe quelle zone et n’importe quelle
+couche WFS volumineuse ; aucun compteur ni `typeName` en dur.
+- **Front** (`public/atlas/wfs-flux.js`) : `read()` demande `startIndex=0`,
+puis enchaîne `nextStartIndex` jusqu’à `done`, concatène toutes les features,
+additionne `pages`, `bytes` et `latencyMs`, et vérifie
+`features.length === matched` pour `rawRelay` ; un écart, un curseur non
+progressif ou une tranche en échec lève un blocage nommé et chiffré
+(`Pagination WFS incomplète…`).
+
+### Mesures live après publication (`req-atlas-etape32-20261217-1`, même route, même Worker)
+
+Chaque département est lu par le même enchaînement curseur que l’app
+(`startIndex=0` puis `nextStartIndex` jusqu’à `done`), une passe par
+département, sans rafale.
+
+| Département | `numberMatched` | Features assemblées | Tranches | Pages | Octets | `latencyMs` cumulé | Durée murale | Verdict |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| Landes | 145 923 | 145 923 / 145 923 | 5 | 30 | 124 261 010 | 29 910 | 34,5 s | 200, `raw-relay`, `stream 1`, `complete:true` |
+| Oise | 180 005 | 180 005 / 180 005 | 7 | 37 | 138 716 063 | 47 747 | 52,4 s | 200, `raw-relay`, `stream 1`, `complete:true` |
+| Alpes-Maritimes | 175 602 | 175 602 / 175 602 | 6 | 36 | 157 834 985 | 66 165 | 70,2 s | 200, `raw-relay`, `stream 1`, `complete:true` |
+
+Les octets Landes (124 261 010) et le nombre d’objets (145 923) sont identiques
+au relevé Node de l’étape 30. Le plafond de sous-requêtes par invocation reste
+une limite de la plateforme Worker, mais il n’arrête plus le téléchargement :
+chaque tranche reste sous le quota et la carte dessine 100 % des routes.
+
