@@ -203,6 +203,8 @@ export function toSimulationGeoJson(result, { date = new Date() } = {}) {
       statut: result?.statut || (result?.ok === false ? 'bloque' : null),
       rendu: mode,
       score: result?.score || null,
+      origine: result?.origine || null,
+      etranger: result?.etranger || null,
       parametres: result?.parametres || null,
       seuils: result?.totaux?.seuils || result?.rendu?.seuils || null,
       sources: Array.isArray(result?.sources) ? result.sources : [],

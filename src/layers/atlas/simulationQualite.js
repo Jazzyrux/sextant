@@ -157,19 +157,24 @@ export function agregerRapportQualite(observations, meta = {}) {
   const totals = { total: rows.length, reels: 0, bloques: 0, erreurs: 0 };
   const parTerritoire = {};
   const parType = {};
+  const parPays = {};
   const sources = new Map();
   const codes = new Map();
 
   for (const row of rows) {
     const scope = row.scope || 'inconnu';
     const type = row.type || 'inconnu';
+    const pays = row.pays || (typeof row.territoire === 'string' && row.territoire.includes(' — ')
+      ? row.territoire.split(' — ')[0].trim()
+      : null);
     if (!parTerritoire[scope]) parTerritoire[scope] = { total: 0, reels: 0, bloques: 0, erreurs: 0 };
     if (!parType[type]) parType[type] = { total: 0, reels: 0, bloques: 0, erreurs: 0, parTerritoire: {} };
     if (!parType[type].parTerritoire[scope]) parType[type].parTerritoire[scope] = { total: 0, reels: 0, bloques: 0, erreurs: 0 };
+    if (pays && !parPays[pays]) parPays[pays] = { total: 0, reels: 0, bloques: 0, erreurs: 0 };
     const statusKey = row.statut === 'resultat' ? 'reels' : row.statut === 'bloque' ? 'bloques' : 'erreurs';
     totals.total += 0;
     totals[statusKey] += 1;
-    for (const bucket of [parTerritoire[scope], parType[type], parType[type].parTerritoire[scope]]) {
+    for (const bucket of [parTerritoire[scope], parType[type], parType[type].parTerritoire[scope], ...(pays ? [parPays[pays]] : [])]) {
       bucket.total += 1;
       bucket[statusKey] += 1;
     }
@@ -202,6 +207,10 @@ export function agregerRapportQualite(observations, meta = {}) {
     parType[type] = decorate(parType[type]);
     for (const scope of Object.keys(parType[type].parTerritoire)) parType[type].parTerritoire[scope] = decorate(parType[type].parTerritoire[scope]);
   }
+  for (const pays of Object.keys(parPays)) parPays[pays] = decorate(parPays[pays]);
+  const parPaysTrie = Object.fromEntries(
+    Object.entries(parPays).sort(([a], [b]) => a.localeCompare(b, 'fr')),
+  );
   const parSource = [...sources.values()].map(finaliserBlocage).sort((a, b) => b.cas - a.cas || a.source.localeCompare(b.source, 'fr'));
   const parCode = [...codes.values()].map(finaliserBlocage).sort((a, b) => b.cas - a.cas || a.code.localeCompare(b.code, 'fr'));
   return {
@@ -214,12 +223,14 @@ export function agregerRapportQualite(observations, meta = {}) {
       types: Array.isArray(meta.types) ? meta.types : [...new Set(rows.map((row) => row.type).filter(Boolean))].sort(),
       parTerritoireEffectif: meta.parTerritoireEffectif || null,
       parTypeEffectif: meta.parTypeEffectif || null,
+      ...(meta.scope ? { scope: meta.scope } : {}),
     },
     generatedAt: meta.generatedAt || new Date().toISOString(),
     resultats: {
       ...decorate({ total: totals.total, reels: totals.reels, bloques: totals.bloques, erreurs: totals.erreurs }),
     },
     parTerritoire,
+    parPays: parPaysTrie,
     parType,
     blocages: { parSource, parCode },
     note: 'Chiffres issus d’exécutions réelles de /api/atlas/simulation ; aucun résultat inventé.',

@@ -29,6 +29,12 @@ import {
 import { simulationFilename, toSimulationCsv, toSimulationText } from '../src/layers/atlas/simulationExport.js';
 import { toSimulationGeoJson } from '../src/layers/atlas/simulationGeoJson.js';
 import { buildSimulationPdf } from '../src/layers/atlas/simulationPdf.js';
+import { territoireScope } from '../src/layers/atlas/caseCatalogue.js';
+import {
+  RAYON_ETUDE_ETRANGER_DEG,
+  resoudreTerritoireMonde,
+} from '../src/layers/atlas/geocodageMonde.js';
+import { collecterDonneesMonde } from '../src/layers/atlas/sourcesMonde.js';
 
 export const SIMULATION_ROUTE = '/api/atlas/simulation';
 const ZONES_ROUTE = '/api/atlas/zones';
@@ -151,24 +157,57 @@ async function resoudreZoneFranceBrut(zoneLabel, options) {
   return null;
 }
 
-async function resoudreBbox({ zoneLabel, niveau, env, options }) {
+function blockedDetailsGeocodageMonde(resolved, label) {
+  const attempts = Array.isArray(resolved?.attempts) ? resolved.attempts : [];
+  const blocked = resolved?.blocked || {};
+  return {
+    reason: blocked.reason || `Géocodage mondial de « ${label} » impossible`,
+    request: null,
+    responseStatus: attempts[attempts.length - 1]?.httpStatus ?? null,
+    response: null,
+    objectsRead: 0,
+    matched: null,
+    pages: attempts.length,
+    bytes: attempts.reduce((sum, entry) => sum + Number(entry?.bytes || 0), 0),
+    latencyMs: attempts.reduce((sum, entry) => sum + Number(entry?.latencyMs || 0), 0),
+    fournisseursTestes: Number(blocked.fournisseursTestes ?? attempts.length),
+    fournisseursRepondus: Number(blocked.fournisseursRepondus ?? 0),
+    candidatsTrouves: Number(blocked.candidatsTrouves ?? 0),
+    source: 'geocodage-monde',
+  };
+}
+
+async function resoudreBbox({ zoneLabel, niveau, env, options, etranger = false, autoriserMonde = false }) {
   const label = String(zoneLabel || '').trim();
-  if (label.includes(' — ')) {
-    const [pays, region] = label.split(' — ').map((part) => part.trim());
+  const labelEtranger = etranger || /^.+?\s+[—–]\s+.+$/.test(label);
+  if (labelEtranger) {
+    const monde = await resoudreTerritoireMonde(label, {
+      env,
+      fetchImpl: options?.fetchImpl,
+      clock: options?.clock,
+      cache: options?.cache,
+    });
+    if (!monde.ok) {
+      return {
+        ok: false,
+        status: 503,
+        blocked: blockedDetailsGeocodageMonde(monde, label),
+        monde: true,
+      };
+    }
+    const bbox = monde.bbox;
     return {
-      ok: false,
-      status: 503,
-      blocked: {
-        reason: `Territoire étranger « ${pays}${region ? ` — ${region}` : ''} » : le géocodage et les couches France ne s'appliquent pas (${pays}).`,
-        request: null,
-        responseStatus: null,
-        response: null,
-        objectsRead: 0,
-        matched: null,
-        pages: 0,
-        bytes: 0,
-        latencyMs: 0,
+      ok: true,
+      bbox,
+      origine: {
+        ...monde.origine,
+        zoneEtude: {
+          rayon_deg: RAYON_ETUDE_ETRANGER_DEG,
+          bbox,
+          note: 'Maille locale autour du centre résolu ; l’origine (pays, ville ou région et fournisseur) est indiquée dans la fiche.',
+        },
       },
+      monde: true,
     };
   }
   const officiel = await resoudreZoneFrance(zoneLabel, options);
@@ -190,6 +229,29 @@ async function resoudreBbox({ zoneLabel, niveau, env, options }) {
   }
   const res = await callAtlasRoute(zoneTravelRoute, ZONE_TRAVEL_ROUTE, { q: zoneLabel }, env, options);
   if (res.status >= 400 || !res.body?.ok || !Number.isFinite(Number(res.body.lat)) || !Number.isFinite(Number(res.body.lon))) {
+    if (autoriserMonde && label) {
+      const monde = await resoudreTerritoireMonde(label, {
+        env,
+        fetchImpl: options?.fetchImpl,
+        clock: options?.clock,
+        cache: options?.cache,
+      });
+      if (monde.ok) {
+        return {
+          ok: true,
+          bbox: monde.bbox,
+          origine: {
+            ...monde.origine,
+            zoneEtude: {
+              rayon_deg: RAYON_ETUDE_ETRANGER_DEG,
+              bbox: monde.bbox,
+              note: 'Maille locale autour du centre résolu ; l’origine (pays, ville ou région et fournisseur) est indiquée dans la fiche.',
+            },
+          },
+          monde: true,
+        };
+      }
+    }
     return {
       ok: false,
       blocked: blockedDetails(res.body, `Géocodage de la zone « ${zoneLabel} » impossible`),
@@ -370,6 +432,11 @@ function reponseBloqueeZone({ cas, type, recipe, rendu, parms, bbox, blocked, st
         bytes: Number(blocked.bytes ?? 0),
         latencyMs: Number(blocked.latencyMs ?? 0),
         responseStatus: blocked.responseStatus ?? status ?? null,
+        ...(Number.isFinite(Number(blocked.fournisseursTestes)) ? {
+          fournisseursTestes: Number(blocked.fournisseursTestes),
+          fournisseursRepondus: Number(blocked.fournisseursRepondus ?? 0),
+          candidatsTrouves: Number(blocked.candidatsTrouves ?? 0),
+        } : {}),
       },
     }],
   };
@@ -503,8 +570,13 @@ export async function simulationRoute(request, env, options = {}) {
   const exportsUrls = exportUrls(url);
 
   const bboxRaw = url.searchParams.get('bbox');
+  const scopeCas = caseData ? territoireScope(caseData) : null;
+  const estEtranger = scopeCas?.scope === 'etranger'
+    || /^INT-/i.test(String(caseData?.territoire_code || ''))
+    || /^.+?\s+[—–]\s+.+$/.test(String(zone || ''));
   let bbox = null;
   let origine = null;
+  let monde = false;
   if (bboxRaw != null && bboxRaw !== '') {
     bbox = parseBbox(bboxRaw);
     if (!bbox) {
@@ -515,71 +587,96 @@ export async function simulationRoute(request, env, options = {}) {
       });
     }
   } else if (zone) {
-    const resolved = await resoudreBbox({ zoneLabel: zone, niveau, env, options });
+    const resolved = await resoudreBbox({
+      zoneLabel: zone,
+      niveau,
+      env,
+      options,
+      etranger: estEtranger,
+      autoriserMonde: !caseData,
+    });
     if (!resolved.ok) {
       const blockedResult = reponseBloqueeZone({
         cas, type, recipe, rendu: renduRaw, parms, bbox: null,
-        blocked: resolved.blocked, status: resolved.status, source: 'zone-travel:geocode',
+        blocked: resolved.blocked, status: resolved.status,
+        source: resolved.blocked?.source || 'zone-travel:geocode',
       });
       blockedResult.exports = exportsUrls;
       return json(503, blockedResult);
     }
     bbox = resolved.bbox;
     origine = resolved.origine;
+    monde = Boolean(resolved.monde);
   }
 
   const couches = {};
   const wfs = {};
   const zones = {};
   let nafInfo = null;
-  if (recipe.couches.includes('entreprises') && filtres.activite) {
-    nafInfo = await resoudreNaf(filtres.activite, env, options);
+  let collecteMonde = null;
+  if (monde) {
+    // Territoires étrangers : couches réelles par pays (Eurostat, Banque
+    // mondiale, OpenStreetMap/Overpass, Open-Meteo, TED), jamais de couche France.
+    collecteMonde = await collecterDonneesMonde({
+      origine,
+      bbox,
+      recipe,
+      env,
+      options,
+    });
+    Object.assign(couches, collecteMonde.couches || {});
+    Object.assign(wfs, collecteMonde.wfs || {});
+    Object.assign(zones, collecteMonde.zones || {});
+  } else {
+    if (recipe.couches.includes('entreprises') && filtres.activite) {
+      nafInfo = await resoudreNaf(filtres.activite, env, options);
+    }
+    // Les sources d'un même cas sont indépendantes : on les interroge en
+    // parallèle (au lieu de cumuler leurs délais amont) sans changer le calcul.
+    await Promise.all([
+      ...recipe.couches.map(async (layer) => {
+        const result = await callAtlasRoute(zoneFluxRoute, ZONE_FLUX_ROUTE, {
+          layer,
+          bbox: bbox ? bbox.join(',') : '',
+          zoom: 500,
+          naf: layer === 'entreprises' && nafInfo?.code ? nafInfo.code : undefined,
+        }, env, options);
+        if (result.status >= 400 || !result.body || result.body.ok === false) {
+          couches[layer] = { ok: false, features: [], meta: null, blocked: blockedDetails(result.body, `Couche ${layer} indisponible`) };
+        } else {
+          couches[layer] = {
+            ok: true,
+            features: Array.isArray(result.body.features) ? result.body.features : [],
+            meta: result.body,
+          };
+        }
+      }),
+      ...(recipe.wfs || []).map(async (layer) => {
+        const result = await callAtlasRoute(wfsZoneRoute, WFS_ZONE_ROUTE, {
+          layer,
+          bbox: bbox ? bbox.join(',') : '',
+          zoom: 500,
+        }, env, options);
+        if (result.status >= 400 || !result.body || result.body.ok === false) {
+          wfs[layer] = { ok: false, features: [], meta: null, blocked: blockedDetails(result.body, `Couche WFS ${layer} indisponible`) };
+        } else {
+          wfs[layer] = { ok: true, features: Array.isArray(result.body.features) ? result.body.features : [], meta: result.body };
+        }
+      }),
+      ...(recipe.zones || []).map(async (layer) => {
+        const result = await callAtlasRoute(zonesRoute, ZONES_ROUTE, {
+          layer,
+          bbox: bbox ? bbox.join(',') : '',
+          zoom: 8,
+        }, env, options);
+        if (result.status >= 400 || !result.body || result.body.ok === false) {
+          zones[layer] = { ok: false, meta: null, blocked: blockedDetails(result.body, `Couche publiée ${layer} indisponible`) };
+        } else {
+          zones[layer] = { ok: true, meta: result.body };
+        }
+      }),
+    ]);
   }
-  // Les sources d'un même cas sont indépendantes : on les interroge en
-  // parallèle (au lieu de cumuler leurs délais amont) sans changer le calcul.
-  await Promise.all([
-    ...recipe.couches.map(async (layer) => {
-      const result = await callAtlasRoute(zoneFluxRoute, ZONE_FLUX_ROUTE, {
-        layer,
-        bbox: bbox ? bbox.join(',') : '',
-        zoom: 500,
-        naf: layer === 'entreprises' && nafInfo?.code ? nafInfo.code : undefined,
-      }, env, options);
-      if (result.status >= 400 || !result.body || result.body.ok === false) {
-        couches[layer] = { ok: false, features: [], meta: null, blocked: blockedDetails(result.body, `Couche ${layer} indisponible`) };
-      } else {
-        couches[layer] = {
-          ok: true,
-          features: Array.isArray(result.body.features) ? result.body.features : [],
-          meta: result.body,
-        };
-      }
-    }),
-    ...(recipe.wfs || []).map(async (layer) => {
-      const result = await callAtlasRoute(wfsZoneRoute, WFS_ZONE_ROUTE, {
-        layer,
-        bbox: bbox ? bbox.join(',') : '',
-        zoom: 500,
-      }, env, options);
-      if (result.status >= 400 || !result.body || result.body.ok === false) {
-        wfs[layer] = { ok: false, features: [], meta: null, blocked: blockedDetails(result.body, `Couche WFS ${layer} indisponible`) };
-      } else {
-        wfs[layer] = { ok: true, features: Array.isArray(result.body.features) ? result.body.features : [], meta: result.body };
-      }
-    }),
-    ...(recipe.zones || []).map(async (layer) => {
-      const result = await callAtlasRoute(zonesRoute, ZONES_ROUTE, {
-        layer,
-        bbox: bbox ? bbox.join(',') : '',
-        zoom: 8,
-      }, env, options);
-      if (result.status >= 400 || !result.body || result.body.ok === false) {
-        zones[layer] = { ok: false, meta: null, blocked: blockedDetails(result.body, `Couche publiée ${layer} indisponible`) };
-      } else {
-        zones[layer] = { ok: true, meta: result.body };
-      }
-    }),
-  ]);
 
   const chargerVoyage = async (points) => {
     const pointsParam = points.map((point) => `${point.lon},${point.lat}`).join(';');
@@ -610,6 +707,18 @@ export async function simulationRoute(request, env, options = {}) {
   });
   result.cas = cas;
   result.origine = origine;
+  if (collecteMonde) {
+    result.etranger = {
+      ...collecteMonde.etranger,
+      filtres: filtres.activite
+        ? {
+          activite: filtres.activite,
+          applique: false,
+          raison: 'Le référentiel NAF est propre à la France ; le comptage OpenStreetMap porte sur tous les commerces et services.',
+        }
+        : null,
+    };
+  }
   result.catalogue = catalogueMeta;
   result.exports = exportsUrls;
   if (nafInfo?.code) result.filtreNaf = { activite: filtres.activite, code: nafInfo.code, label: nafInfo.label || null, categoriesLues: nafInfo.categoriesLues || 0 };

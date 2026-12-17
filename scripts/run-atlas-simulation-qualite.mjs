@@ -29,7 +29,7 @@ function argsDeLigne(argv) {
 }
 
 function envLocal() {
-  const allowed = /^\/(atlas\/(catalogue-cas|referentiels|ai)|data\/(layers|atlas-zones))\//;
+  const allowed = /^\/(atlas\/(catalogue-cas|referentiels|ai)|data\/(layers|atlas-zones|natural-earth))\//;
   return {
     ASSETS: {
       fetch: async (request) => {
@@ -56,19 +56,30 @@ export async function main(argv = process.argv.slice(2)) {
   const seed = args.seed != null ? args.seed : undefined;
   const types = typeof args.types === 'string' && args.types ? args.types.split(',').map((item) => item.trim()).filter(Boolean) : null;
   const concurrence = args.concurrence != null ? Number(args.concurrence) : 8;
+  const scope = typeof args.scope === 'string' && args.scope ? args.scope.trim().toLowerCase() : null;
   const cache = args['no-cache'] === true ? {} : { cache: new Map(), travelCache: new Map() };
   const rapport = await runSimulationQualite(envLocal(), {
-    parType, sample, seed, types, concurrence,
+    parType, sample, seed, types, scope, concurrence,
     simulationOptions: cache,
     now: () => new Date(),
+    onProgress: args.progress === true
+      ? ({ traites, total, row }) => {
+        if (traites === 1 || traites % 10 === 0 || traites === total) {
+          console.error(`[qualité] ${traites}/${total} · ${row.id} ${row.type} ${row.statut}${row.code ? ` (${row.code})` : ''}`);
+        }
+      }
+      : undefined,
   });
   if (typeof args.out === 'string' && args.out) {
     const target = path.resolve(process.cwd(), args.out);
     await writeFile(target, JSON.stringify(rapport, null, 2), 'utf8');
     console.log(`Rapport écrit : ${target}`);
     console.log(`Échantillon : ${rapport.echantillon.taille} cas · réels ${rapport.resultats.reels} · bloqués ${rapport.resultats.bloques} · erreurs ${rapport.resultats.erreurs}`);
-    for (const [scope, row] of Object.entries(rapport.parTerritoire)) {
-      console.log(`  ${scope}: ${row.reels}/${row.total} réels (${row.tauxReels}%), ${row.bloques} bloqués`);
+    for (const [scopeName, row] of Object.entries(rapport.parTerritoire)) {
+      console.log(`  ${scopeName}: ${row.reels}/${row.total} réels (${row.tauxReels}%), ${row.bloques} bloqués`);
+    }
+    for (const [pays, row] of Object.entries(rapport.parPays || {})) {
+      console.log(`  ${pays}: ${row.reels}/${row.total} réels (${row.tauxReels}%), ${row.bloques} bloqués`);
     }
   } else {
     console.log(JSON.stringify(rapport, null, 2));

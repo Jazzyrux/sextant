@@ -233,7 +233,11 @@
       <span class="sim-chip">Mailles <b>${esc(fmtInt(totaux.maillesOccupees))}</b></span>
     </div>`;
     const sources = Array.isArray(result.sources) ? result.sources : [];
-    const sourcesHtml = sources.length ? `<section class="sim-sources"><h3>Sources réelles</h3><ul>${sources.map((s) => `<li><b>${esc(s.couche)}</b> · ${esc(fmtInt(s.objetsLus))} lus · ${esc(s.source || '—')}${s.fallback ? ' · repli local' : ''}</li>`).join('')}</ul></section>` : '';
+    const sourcesHtml = sources.length ? `<section class="sim-sources"><h3>Sources réelles</h3><ul>${sources.map((s) => `<li><b>${esc(s.couche)}</b> · ${esc(fmtInt(s.objetsLus))} lus · ${esc(s.source || '—')}${s.fallback ? ' · repli local' : ''}${s.note ? ` — ${esc(s.note)}` : ''}</li>`).join('')}</ul></section>` : '';
+    const origine = result.origine;
+    const origineHtml = origine
+      ? `<p class="sim-origin"><b>Origine :</b> ${esc([origine.forme, origine.pays, origine.region, origine.source || origine.fournisseur].filter(Boolean).join(' · '))}${Number.isFinite(Number(origine.lat)) && Number.isFinite(Number(origine.lon)) ? ` (${esc(Number(origine.lat).toFixed(3))}, ${esc(Number(origine.lon).toFixed(3))})` : ''}${origine.note ? ` — ${esc(origine.note)}` : ''}</p>`
+      : '';
     const isBlocked = result.ok === false || result.statut === 'bloque';
     return `<div class="sim-root" data-state="${state.loading ? 'loading' : state.error ? 'error' : isBlocked ? 'bloque' : 'resultat'}" data-mode="${esc(renduMode)}">
       <header class="sim-head">
@@ -246,6 +250,7 @@
       ${cas?.decision ? `<p class="sim-decision">${esc(cas.decision)}</p>` : ''}
       ${scoreHtml}
       ${statsHtml}
+      ${origineHtml}
       ${blocagesHtml(result)}
       ${!isBlocked ? `${previewSvg(result)}${legendHtml(result)}${tableHtml(result)}` : ''}
       ${sourcesHtml}

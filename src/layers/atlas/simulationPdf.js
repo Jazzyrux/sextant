@@ -305,6 +305,7 @@ function createDocument() {
         source.source || 'source non nommée',
       ];
       if (source.fallback) parts.push('repli local');
+      if (source.note) parts.push(source.note);
       if (source.endpoint) parts.push(String(source.endpoint).slice(0, 72));
       text(parts.join(' · '), { size: 8, leading: 11 });
     }
@@ -364,6 +365,22 @@ export function buildSimulationPdf(result, { date = new Date() } = {}) {
   doc.field('Cas', cas.id || 'paramètres libres', { bold: true, size: 10 });
   if (cas.client) doc.field('Client qui paie', cas.client);
   doc.field('Territoire', cas.territoire || result?.parametres?.zone || '—');
+  if (result?.origine) {
+    const origine = result.origine;
+    const coords = Number.isFinite(Number(origine.lat)) && Number.isFinite(Number(origine.lon))
+      ? ` (${Number(origine.lat).toFixed(4)}, ${Number(origine.lon).toFixed(4)})`
+      : '';
+    const parts = [
+      origine.forme || 'point',
+      origine.pays || null,
+      origine.region || null,
+      origine.source || origine.fournisseur || null,
+      coords.trim() || null,
+    ].filter(Boolean);
+    doc.field('Origine géographique', parts.join(' · '), { size: 8.5 });
+    if (origine.zoneEtude?.note) doc.text(origine.zoneEtude.note, { size: 8, color: [0.35, 0.42, 0.46], leading: 11 });
+    if (origine.note) doc.text(origine.note, { size: 8, color: [0.4, 0.35, 0.25], leading: 11 });
+  }
   doc.field('Type', `${result?.type || '—'} — ${result?.libelle || '—'}`);
   doc.field('Rendu', result?.rendu?.mode || '—');
   doc.field('Statut', result?.statut || (result?.ok === false ? 'bloque' : '—'));

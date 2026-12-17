@@ -48,7 +48,10 @@ export const METRIQUES = Object.freeze({
 
 /** Extracteurs de métriques réelles, par couche ATLAS déjà branchée. */
 export const EXTRACTEURS = Object.freeze({
-  entreprises: (feature) => ({ metriques: { etablissements: 1 } }),
+  entreprises: (feature) => {
+    const total = nombreDe(feature, 'etablissements');
+    return { metriques: { etablissements: total != null && total >= 0 ? total : 1 } };
+  },
   population: (feature) => {
     const value = nombreDe(feature, 'population', 'population_municipale');
     return {
@@ -78,9 +81,18 @@ export const EXTRACTEURS = Object.freeze({
       sommes: logements != null ? { logements } : {},
     };
   },
-  georisques: () => ({ metriques: { risques: 1 } }),
-  ban: () => ({ metriques: { adresses: 1 } }),
-  routes: () => ({ metriques: { routes: 1 } }),
+  georisques: (feature) => {
+    const total = nombreDe(feature, 'risques');
+    return { metriques: { risques: total != null && total >= 0 ? total : 1 } };
+  },
+  ban: (feature) => {
+    const total = nombreDe(feature, 'adresses');
+    return { metriques: { adresses: total != null && total >= 0 ? total : 1 } };
+  },
+  routes: (feature) => {
+    const total = nombreDe(feature, 'routes');
+    return { metriques: { routes: total != null && total >= 0 ? total : 1 } };
+  },
   'marches-publics-boamp': (feature) => {
     const value = nombreDe(feature, 'nbval', 'count', 'marches');
     return { metriques: { marches: value != null && value >= 0 ? value : 1 } };
@@ -542,6 +554,7 @@ function sourcesResume(couches, wfs, zones) {
       source: entry?.meta?.source?.name || null,
       endpoint: entry?.meta?.source?.endpoint || null,
       license: entry?.meta?.source?.license || null,
+      ...(entry?.meta?.note ? { note: entry.meta.note } : {}),
     });
   }
   for (const [layer, entry] of Object.entries(wfs || {})) {

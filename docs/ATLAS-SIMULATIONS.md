@@ -125,7 +125,7 @@ Colonnes : type du catalogue, libellé, primitives utilisées, couches réelles 
 
 ## Contrôles qualité des 10 000 cas (étape 19)
 
-La route `GET|HEAD /api/atlas/simulation-qualite` et le script `scripts/run-atlas-simulation-qualite.mjs` exécutent chacun des cas tirés par la **même route réelle** `/api/atlas/simulation` (aucune logique dupliquée, aucun résultat simulé) et agrègent les résultats par territoire, par type, par source et par code de blocage.
+La route `GET|HEAD /api/atlas/simulation-qualite` et le script `scripts/run-atlas-simulation-qualite.mjs` exécutent chacun des cas tirés par la **même route réelle** `/api/atlas/simulation` (aucune logique dupliquée, aucun résultat simulé) et agrègent les résultats par territoire, par type, par source et par code de blocage (et par pays depuis l'étape 20 : `parPays`, filtre `scope=metropole|dom|etranger` après tirage).
 
 - **Échantillon** : `1000` cas sur `10000`, tirage aléatoire reproductible (`seed=20261217`), stratifié par famille de territoire avec au moins 100 cas par famille (`France métropolitaine` 704, DOM 114, étranger 182).
 - **Mode par type** : `?parType=100` (ou `--parType=100`) tire 100 cas par type, soit 4 200 cas pour les 42 types ; `types=...` cible un ou plusieurs types (tests, rapport réduit).
@@ -227,6 +227,115 @@ La route `GET|HEAD /api/atlas/simulation-qualite` et le script `scripts/run-atla
 - Filtre NAF : correspondance lexicale par score et mots-clés métier vers les libellés officiels du référentiel INSEE (aucun code inventé), suppression des `referentiel_naf_sans_correspondance` observés sur la sonde antérieure (photovoltaïque, viticulture, hôtellerie, etc.).
 - Collecte des couches d’un cas en parallèle et cache partagé du géocodage officiel ; exécution qualité groupée par territoire. Aucun calcul métier n’a changé.
 
+## Territoires étrangers (étape 20)
+
+### Géocodage mondial dynamique
+
+- Résolution dynamique d'un libellé `Pays — Région`, d'une ville ou d'un pays, sans table figée ni liste de pays codée en dur : `src/layers/atlas/geocodageMonde.js`.
+- **Lieux** (ville, région) : OpenStreetMap / Nominatim → Photon → Open-Meteo Geocoding. **Pays** : Photon → Nominatim → Open-Meteo → Natural Earth 1:10m déjà publié (`public/data/natural-earth/countries-10m.json`). Chaque tentative est conservée dans `origine.tentatives` (fournisseur, statut HTTP, octets, latence, candidats).
+- Le pays résolu filtre les candidats de région par code pays pour éviter les homonymes ; si la région reste introuvable, le centre du pays résolu est utilisé avec `origine.forme = 'centre du pays (région non résolue)'` et une note explicite (cas `Argentine — Provinces argentines`, `Luxembourg — Grand-Duché`).
+- **Zone d'étude étrangère** : maille locale de rayon `0,02°` autour du point résolu (`origine.zoneEtude.rayon_deg`, `bbox`), indiquée dans la fiche (JSON, texte, GeoJSON, PDF, panneau). Aucun géocodage France n'est appelé pour un cas étranger.
+- Échec de tous les fournisseurs : `geocodage_zone_bloque` avec `source = 'geocodage-monde'` et chiffres mesurés (`fournisseursTestes`, `fournisseursRepondus`, `candidatsTrouves`, `pages`, `bytes`, `latencyMs`).
+
+### Couches réelles par pays
+
+| Couche | Source réelle | Repli / portée |
+| --- | --- | --- |
+| `population` | Eurostat `demo_r_pjanaggr3` via le code NUTS publié dans OSM | population publiée Nominatim → Banque mondiale `SP.POP.TOTL` (portée pays indiquée dans la source) |
+| `entreprises`, `ban`, `wfs:roads` | comptages exacts OpenStreetMap via Overpass : un seul POST avec 3 `out count;` | endpoints `ovp.dresel.systems` par continent (Europe, Amérique du Nord/Sud, Océanie, Afrique, Asie) → `maps.vk.com` → `overpass-api.de` → `overpass.openstreetmap.fr` → miroirs ; cache partagé par bbox |
+| `georisques` | Open-Meteo météo actuelle + qualité de l'air CAMS | seuils documentés : PM2,5 > 15 µg/m³, PM10 > 45 µg/m³, pluie > 10 mm, vent ≥ 60 km/h, température ≥ 35 °C ou ≤ −10 °C |
+| `zones:marches-publics-boamp` | API TED v3 (`POST /v3/notices/search`) : `buyer-country = ISO3 AND publication-date >= YYYYMMDD` sur 12 mois | `totalNoticeCount` réel ; aucun avis → blocage chiffré |
+| `dvf`, `cadastre`, `permis` | aucune source mondiale ouverte retenue | blocage nommé `source_bloquee` sur `zone-flux:<couche>` avec raison explicite et compteurs à zéro ; aucune valeur France réutilisée hors France |
+
+- `origine` (pays, région, forme, fournisseur, coordonnées, licence, zone d'étude) et `etranger` (couches réelles, couches non supportées, filtres) sont ajoutés au résultat et aux exports. Le référentiel NAF reste propre à la France : `etranger.filtres.applique = false` le dit.
+- Les compteurs agrégés des propriétés (`etablissements`, `adresses`, `routes`, `risques`) sont lus par le moteur sans changer les extracteurs France (défaut `1` quand la propriété est absente).
+
+### Avant / après sur l'échantillon étranger (`seed=20261217`, 182 cas)
+
+Même tirage de 1 000 cas que l'étape 19, filtré après tirage par `scope=etranger` : **182 cas, 20 pays, 39 types** (les 42 types du catalogue ne sont pas tous présents dans ce tirage).
+
+| Indicateur | Avant (étape 19) | Après (étape 20) |
+| --- | ---: | ---: |
+| Résultats réels (`statut=resultat`) | 0 (0 %) | **87 (47,8 %)** |
+| Blocages nommés et chiffrés (`statut=bloque`) | 182 (100 %) | 95 (52,2 %) |
+| Erreurs techniques | 0 | 0 |
+| Cas bloqués au géocodage (`geocodage_zone_bloque`) | 182 | **0** |
+
+| Pays | Cas | Avant réels | Après réels | Taux après | Après bloqués |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Allemagne | 13 | 0 | 7 | 53,8 % | 6 |
+| Argentine | 5 | 0 | 4 | 80 % | 1 |
+| Australie | 18 | 0 | 13 | 72,2 % | 5 |
+| Autriche | 2 | 0 | 2 | 100 % | 0 |
+| Belgique | 7 | 0 | 4 | 57,1 % | 3 |
+| Brésil | 3 | 0 | 1 | 33,3 % | 2 |
+| Canada | 8 | 0 | 3 | 37,5 % | 5 |
+| Danemark | 8 | 0 | 4 | 50 % | 4 |
+| Espagne | 13 | 0 | 7 | 53,8 % | 6 |
+| États-Unis | 11 | 0 | 3 | 27,3 % | 8 |
+| Irlande | 12 | 0 | 3 | 25 % | 9 |
+| Italie | 14 | 0 | 3 | 21,4 % | 11 |
+| Luxembourg | 1 | 0 | 0 | 0 % | 1 |
+| Norvège | 10 | 0 | 3 | 30 % | 7 |
+| Pays-Bas | 14 | 0 | 7 | 50 % | 7 |
+| Pologne | 5 | 0 | 3 | 60 % | 2 |
+| Portugal | 10 | 0 | 6 | 60 % | 4 |
+| Royaume-Uni | 9 | 0 | 6 | 66,7 % | 3 |
+| Suède | 3 | 0 | 2 | 66,7 % | 1 |
+| Suisse | 16 | 0 | 6 | 37,5 % | 10 |
+| **Total** | **182** | **0** | **87** | **47,8 %** | **95** |
+
+| Type | Cas | Avant réels | Après réels | Taux après | Après bloqués |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `reseau_partenaires` | 11 | 0 | 11 | 100 % | 0 |
+| `ciblage_renovation` | 8 | 0 | 0 | 0 % | 8 |
+| `mobilite_employes` | 8 | 0 | 8 | 100 % | 0 |
+| `acces_sante` | 7 | 0 | 6 | 85,7 % | 1 |
+| `contraintes_patrimoine` | 7 | 0 | 0 | 0 % | 7 |
+| `chalandise_captive` | 6 | 0 | 4 | 66,7 % | 2 |
+| `charge_voirie` | 6 | 0 | 6 | 100 % | 0 |
+| `reconversion_friche` | 6 | 0 | 0 | 0 % | 6 |
+| `reseau_logistique` | 6 | 0 | 5 | 83,3 % | 1 |
+| `benchmark_territoires` | 5 | 0 | 0 | 0 % | 5 |
+| `calibrage_rh` | 5 | 0 | 4 | 80 % | 1 |
+| `couverture_equipements` | 5 | 0 | 5 | 100 % | 0 |
+| `dernier_km` | 5 | 0 | 5 | 100 % | 0 |
+| `isochrones_acces` | 5 | 0 | 4 | 80 % | 1 |
+| `mixite_locative` | 5 | 0 | 0 | 0 % | 5 |
+| `prospection_entreprises` | 5 | 0 | 5 | 100 % | 0 |
+| `risque_site` | 5 | 0 | 5 | 100 % | 0 |
+| `scoring_risque` | 5 | 0 | 0 | 0 % | 5 |
+| `stress_foncier` | 5 | 0 | 0 | 0 % | 5 |
+| `tournee_terrain` | 5 | 0 | 0 | 0 % | 5 |
+| `zap_artificialisation` | 5 | 0 | 0 | 0 % | 5 |
+| `controle_urbanisme` | 4 | 0 | 0 | 0 % | 4 |
+| `densite_concurrentielle` | 4 | 0 | 4 | 100 % | 0 |
+| `flux_frequentation` | 4 | 0 | 4 | 100 % | 0 |
+| `maintenance_parc` | 4 | 0 | 0 | 0 % | 4 |
+| `permis_pipeline` | 4 | 0 | 0 | 0 % | 4 |
+| `tourisme_flux` | 4 | 0 | 0 | 0 % | 4 |
+| `veille_marches` | 4 | 0 | 4 | 100 % | 0 |
+| `foncier_agricole` | 3 | 0 | 0 | 0 % | 3 |
+| `franchise_maillage` | 3 | 0 | 0 | 0 % | 3 |
+| `potentiel_solaire_toiture` | 3 | 0 | 0 | 0 % | 3 |
+| `resilience_approvisionnement` | 3 | 0 | 2 | 66,7 % | 1 |
+| `stress_hydrique` | 3 | 0 | 3 | 100 % | 0 |
+| `tarification_zoned` | 3 | 0 | 0 | 0 % | 3 |
+| `vacance_logement` | 3 | 0 | 0 | 0 % | 3 |
+| `veille_concurrentielle` | 3 | 0 | 2 | 66,7 % | 1 |
+| `batiments_vacants` | 2 | 0 | 0 | 0 % | 2 |
+| `simulation_choc` | 2 | 0 | 0 | 0 % | 2 |
+| `allocation_budget` | 1 | 0 | 0 | 0 % | 1 |
+
+**Lecture des 95 blocages après** (occurrences, plusieurs par cas possibles) :
+
+- `zone-flux:dvf` 55 cas, `zone-flux:cadastre` 46 cas, `zone-flux:permis` 18 cas : **78 cas** sur 182 exigent au moins une couche réservée à la France sans équivalent mondial ouvert retenu ; ils restent bloqués volontairement et nommément (`source_bloquee`).
+- `zone-flux:entreprises` 10 cas, `zone-flux:ban` 2 cas, `zone-flux:population` 1 cas : source amont en échec ou en surcharge (Overpass / Banque mondiale) au moment de la passe ; blocage chiffré, jamais de chiffre inventé.
+- `zone-flux` 8 cas `points_insuffisants` : une seule maille agrégée par territoire pour les comptages OSM, insuffisante pour la primitive tournée (deux points réels requis) ; aucun point n'est inventé.
+- Hors couches réservées à la France, la recette permet 104 cas : **87 donnent un résultat réel (83,7 %)** ; les 17 autres sont les 8 `points_insuffisants` et 9 cas touchés par un échec de source amont.
+- Exemples réels de la passe : `veille_marches` 4/4 (TED), `stress_hydrique` 3/3 (population + Open-Meteo), `reseau_partenaires` 11/11 (Overpass / Banque mondiale), `charge_voirie` 6/6 (Overpass).
+- **Non-régression France** : le branchement monde ne s'active que pour `scope=etranger` / code `INT-…` / libellé `Pays — Région` ; le chemin France et les couches France de l'étape 18 ne sont pas modifiés. Les tests ciblés France (moteur, route DVF `ATL-00051`, panneau/chat/HTTP) restent verts ; contrôle réseau complémentaire : `ATL-00046` (Alpes-Maritimes, `veille_marches`) → `200`, `statut=resultat`, origine `geo.api.gouv.fr/departements`, 491 objets `marches-publics-boamp` lus.
+
 ## Lancers un cas dans ATLAS
 
 
@@ -240,18 +349,22 @@ La route `GET|HEAD /api/atlas/simulation-qualite` et le script `scripts/run-atla
 
 ```http
 GET /api/atlas/simulation?cas=ATL-00051&bbox=2.32,48.871,2.33,48.879&seuils=prix_m2_min:0,mutations_min:0
+GET /api/atlas/simulation?cas=ATL-02101
+GET /api/atlas/simulation?cas=ATL-00534&format=texte
 GET /api/atlas/simulation?type=dynamique_prix&bbox=2.32,48.871,2.33,48.879&rendu=tableau_classe&format=csv
 GET /api/atlas/simulation?type=veille_marches&bbox=2.2,48.8,2.5,48.95&format=geojson
 GET /api/atlas/simulation?cas=ATL-00051&bbox=2.32,48.871,2.33,48.879&format=pdf
 GET /api/atlas/simulation?type=isochrones_acces&zone=Lyon&niveau=commune&seuils=isochrone_min:20&format=texte
 GET /api/atlas/simulation-qualite?sample=1000&seed=20261217
+GET /api/atlas/simulation-qualite?sample=1000&scope=etranger&seed=20261217
 GET /api/atlas/simulation-qualite?parType=100&seed=20261217
 HEAD /api/atlas/simulation?cas=ATL-00051&bbox=...
 ```
 
 - `format=json` (défaut) : `200` si `ok:true`, `503` si la simulation est bloquée (corps JSON complet avec `blocages` numérotés).
 - `format=csv|texte|geojson|pdf` : `200` avec `Content-Disposition` daté et en-tête `X-Atlas-Simulation-Status` (`resultat` ou `bloque`) ; le blocage est exporté tel quel (`FeatureCollection` vide + `atlas.blocages`, PDF avec section blocages).
-- `geojson` : `application/geo+json; charset=utf-8`, `FeatureCollection` RFC 7946 (métadonnées dans `atlas`). `pdf` : `application/pdf`, PDF 1.4 auto-suffisant (aucune dépendance).
+- `geojson` : `application/geo+json; charset=utf-8`, `FeatureCollection` RFC 7946 (métadonnées dans `atlas`, dont `origine` et `etranger`). `pdf` : `application/pdf`, PDF 1.4 auto-suffisant (aucune dépendance).
+- Un cas étranger sans `bbox` est géocodé dynamiquement (pays/région/ville) et lu sur les couches mondiales réelles ; `origine.pays`, `origine.region`, `origine.forme`, `origine.source` et `origine.zoneEtude` sont affichés dans la fiche JSON, le texte, le GeoJSON, le PDF et le panneau.
 - `400` : `cas`/`type` manquant, type inconnu, rendu inconnu, `bbox` invalide, format inconnu. `404` : cas inconnu. `405` : méthode autre que GET/HEAD.
 - Paramètres surchargeables sur un cas : `bbox`, `zone`, `niveau`, `rendu`, `seuils` (`cle:valeur,cle2:valeur2`), `filtres`, `critere_score`, `sources`, `profile` (trajet).
 
@@ -259,15 +372,16 @@ HEAD /api/atlas/simulation?cas=ATL-00051&bbox=...
 
 - Une source requise absente ou en échec produit un blocage `{rang, code, source, raison, chiffres}` ; les rangs sont consécutifs à partir de 1.
 - `chiffres` contient uniquement des compteurs mesurés (`sourcesDemandees`, `sourcesDisponibles`, `sourcesManquantes`, `objetsLus`, `pages`, `bytes`, `latencyMs`, `responseStatus`, `seeded...`).
-- Codes principaux : `source_bloquee`, `source_indisponible` (dont `zones:marches-publics-boamp`), `geocodage_zone_bloque` (dont territoires étrangers hors géocodage France), `referentiel_naf_indisponible`, `referentiel_naf_sans_correspondance`, `zone_vide`, `aucune_maille_conforme` (avertissement non bloquant), `matrice_trajet_indisponible`, `matrice_trajet_bloquee`, `plafond_tournee` (avertissement non bloquant).
+- Codes principaux : `source_bloquee` (dont `zone-flux:dvf`, `zone-flux:cadastre`, `zone-flux:permis` hors France, sans source mondiale ouverte), `source_indisponible` (dont `zones:marches-publics-boamp`), `geocodage_zone_bloque` (échec du géocodage France ou mondial ; `source = 'geocodage-monde'` avec `fournisseursTestes`, `fournisseursRepondus`, `candidatsTrouves`), `referentiel_naf_indisponible`, `referentiel_naf_sans_correspondance`, `zone_vide`, `points_insuffisants` (maille agrégée unique pour une tournée), `aucune_maille_conforme` (avertissement non bloquant), `matrice_trajet_indisponible`, `matrice_trajet_bloquee`, `plafond_tournee` (avertissement non bloquant).
 - Quand une source manque, `ok:false`, `statut:'bloque'`, `score:null`, aucun tableau n'est produit.
 - Les seuils dont la métrique n'est pas mesurée sont listés dans `totaux.seuils.non_applicables` et dans le livrable texte (`seuil non mesuré : ...`), sans être comptés conformes.
 
 ## Tests et vérifications
 
 ```bash
-node --test tests/atlas-simulations-engine.test.mjs tests/atlas-simulations.test.mjs tests/atlas-etape19-qualite.test.mjs tests/atlas-ai-workspace.test.mjs
+node --test tests/atlas-simulations-engine.test.mjs tests/atlas-simulations.test.mjs tests/atlas-etape19-qualite.test.mjs tests/atlas-etape20-etranger.test.mjs tests/atlas-ai-workspace.test.mjs
 node scripts/run-atlas-simulation-qualite.mjs --sample=1000 --seed=20261217 --out=.qualite-1000.json
+node scripts/run-atlas-simulation-qualite.mjs --sample=1000 --scope=etranger --seed=20261217 --out=.qualite-etranger.json
 npm run lint:atlas
 npm run check:boundaries
 node --test mcp/sextant-3d/*.test.mjs
@@ -280,7 +394,8 @@ Couverture ajoutée :
 - **Moteur/primitives** : distance réelle, maille, score pondéré, classement, seuils mesurés/non mesurés, isochrone et tournée sur matrice, réseau ; 42 recettes valides, **42/42 résultats réels**, 7 modes couverts ; `veille_marches` sur couche `marches-publics-boamp` (total 40 marchés sur la bbox de test) et blocages `zones:marches-publics-boamp` sans couche ou sans objet.
 - **Cas réel sur zone de test** : point DVF local Paris (`count=123102`, `prixM2=78327.77`) → score 100, 1 maille, métriques exactes dans le tableau, le CSV et le texte.
 - **Route HTTP/Worker** : cas `ATL-00051` réel via repli local DVF, **GeoJSON réel** (`application/geo+json`, `FeatureCollection`, Point, `metriques.ventes=123102`, métadonnées `atlas`) et **PDF réel** (`application/pdf`, `%PDF-1.4`, `ATL-00051`, `Score global`, `%%EOF`) ; blocage numéroté `ATL-00001` (503), `veille_marches` réelle puis bloquée sans couche, CSV/texte/GeoJSON/PDF bloqués, HEAD, 400/404/405, branchement Worker et middleware.
-- **Qualité** : `territoireScope` distingue métropole, DOM (codes 971–976) et étranger ; échantillon reproductible de 1 000 cas avec au moins 100 cas par famille de territoire (ou `parType` N cas par type) ; agrégation réels/bloqués/erreurs par source, code, type et territoire ; route `simulation-qualite` et validations 400/405.
+- **Étranger (étape 20)** : libellés `Pays — Région`, `bboxAutourPoint` (`0,02°`), centre Natural Earth ; résolution ville Berlin (Nominatim), repli Photon puis Open-Meteo, pays `Germany` via Natural Earth, région introuvable → centre du pays explicite ; lecture JSON-stat Eurostat, population Nominatim puis Banque mondiale ; comptages OSM (repli entre serveurs, `out count`), seuils Open-Meteo, TED sur 12 mois ; collecte complète avec `dvf` bloqué `source_bloquee` ; routes HTTP réelles `ATL-02101` (Overpass) et `ATL-00534` (population + risques), origine dans texte/GeoJSON/PDF, blocage DVF chiffré, filtre NAF non appliqué ; géocodage en échec → `geocodage_zone_bloque` `source=geocodage-monde` chiffré ; agrégation `parPays` et filtre `scope=etranger` après tirage.
+- **Qualité** : `territoireScope` distingue métropole, DOM (codes 971–976) et étranger ; échantillon reproductible de 1 000 cas avec au moins 100 cas par famille de territoire (ou `parType` N cas par type) ; agrégation réels/bloqués/erreurs par source, code, type, territoire et **pays** ; route `simulation-qualite` avec `scope=metropole|dom|etranger`, `parPays` et validations 400/405.
 - **Rendu VM** : les 7 modes dessinent sur canvas pour desktop `1440×900` et mobile `390×844`, avec rayons isochrones cohérents ; aperçu SVG, légende, tableau et blocages dans le panneau ; **exports CSV, GeoJSON et PDF téléchargés** (brouillon binaire PDF).
 - **Panneau** : bouton « Lancer la simulation » du catalogue déclenche `runCase(id, cas)`.
 - **Chat IA** : intention locale « Lance la simulation ATL-00051 », carte outil `atlas_simulation`, action « Ouvrir la simulation », liens d'export CSV/GeoJSON/PDF/texte.
@@ -288,7 +403,7 @@ Couverture ajoutée :
 
 ## Ce qui reste pour les étapes suivantes
 
-- **Territoires étrangers** : le géocodage et les couches France ne s'appliquent pas ; le moteur les bloque explicitement (`geocodage_zone_bloque`) au lieu de géocoder une adresse française homonyme. Un branchement par pays via `zone-sources`/couches européennes reste à faire si un rendu réel étranger est requis.
+- **Territoires étrangers — limites restantes** : DVF, cadastre et permis n'ont pas de source mondiale ouverte retenue (78 cas de l'échantillon bloqués volontairement) ; les comptages OSM agrégés ne fournissent qu'une maille par territoire, donc les primitives tournée/isochrone multi-points restent bloquées `points_insuffisants` (8 cas) ; les sources publiques amont (Overpass, Banque mondiale) peuvent être en surcharge et produisent alors un blocage chiffré (9 cas de l'échantillon hors couches France). Un maillage étranger plus fin demandera des objets OSM géolocalisés réels plutôt qu'un comptage agrégé.
 - **Sources amont France** : les contrôles qualité montrent que `zone-flux:entreprises`, `zone-flux:cadastre`, `zone-flux:population`, `zone-flux:ban` et `zone-flux:permis` échouent encore sur une partie des zones (délais/plafonds ou sources amont) ; ces couches relèvent de l'étape 18 (blocages France), non modifiées ici.
 - **Seuils métier supplémentaires** : ajouter les correspondances dans `SEUIL_METRIQUES` et les extracteurs dans `EXTRACTEURS` si de nouvelles métriques sont mesurées (sinon elles restent déclarées non applicables, jamais inventées).
 - **Maillage plus fin** : la grille actuelle est une grille bbox (6×6, 8×8 pour IRIS/quartier) ; un découpage communal/IRIS officiel pourra réutiliser les mêmes primitives sans changer les recettes.

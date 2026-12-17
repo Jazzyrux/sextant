@@ -45,10 +45,12 @@ function executerCas(cas, env, simulationOptions) {
     }
     let body = null;
     try { body = await response.json(); } catch { body = null; }
+    const scopeInfo = territoireScope(cas);
     const base = {
       id: cas.id,
       type: cas.simulation?.type || 'inconnu',
-      scope: territoireScope(cas).scope,
+      scope: scopeInfo.scope,
+      pays: scopeInfo.pays || null,
       niveau: cas.simulation?.parametres?.niveau || 'inconnu',
       territoire: cas.territoire || null,
       territoireCode: cas.territoire_code || null,
@@ -99,26 +101,48 @@ export async function runSimulationQualite(env, options = {}) {
   const parType = options.parType != null ? Number(options.parType) : null;
   const sample = options.sample != null ? Number(options.sample) : QUALITE_ECHANTILLON_DEFAUT;
   const types = Array.isArray(options.types) && options.types.length ? options.types : null;
+  const scope = typeof options.scope === 'string' && ['metropole', 'dom', 'etranger'].includes(options.scope) ? options.scope : null;
   const tirage = tirerEchantillonQualite(catalogue.cases, { sample, parType, seed, types });
+  // Filtre optionnel par famille de territoire APRÈS le tirage : avec
+  // --sample=1000 --scope=etranger on rejoue exactement les cas étrangers du
+  // même échantillon de 1 000 cas (même graine), sans changer le tirage.
+  const selection = scope
+    ? tirage.selection.filter((cas) => territoireScope(cas).scope === scope)
+    : tirage.selection;
+  let parTerritoireEffectif = tirage.parTerritoireEffectif || null;
+  if (scope) {
+    const counts = { metropole: 0, dom: 0, etranger: 0 };
+    for (const cas of selection) counts[territoireScope(cas).scope] += 1;
+    parTerritoireEffectif = counts;
+  }
   const simulationOptions = options.simulationOptions || {};
   const concurrence = Math.max(1, Math.min(16, Math.trunc(Number(options.concurrence) || 4)));
   // Même échantillon aléatoire, exécuté groupé par territoire : les cas d'un
   // même territoire partagent bbox, géocodage et couches, ce qui permet au
   // cache partagé de servir les appels suivants sans changer les résultats.
-  const ordonnes = tirage.selection.slice().sort((a, b) => (
+  const ordonnes = selection.slice().sort((a, b) => (
     String(a.territoire || '').localeCompare(String(b.territoire || ''), 'fr')
     || String(a.simulation?.parametres?.niveau || '').localeCompare(String(b.simulation?.parametres?.niveau || ''), 'fr')
     || String(a.id).localeCompare(String(b.id))
   ));
-  const observations = await mapConcurrence(ordonnes, concurrence, (cas) => executerCas(cas, env, simulationOptions));
+  let traites = 0;
+  const observations = await mapConcurrence(ordonnes, concurrence, async (cas) => {
+    const row = await executerCas(cas, env, simulationOptions);
+    traites += 1;
+    if (typeof options.onProgress === 'function') {
+      options.onProgress({ traites, total: ordonnes.length, row });
+    }
+    return row;
+  });
   const now = typeof options.now === 'function' ? options.now() : new Date();
   const rapport = agregerRapportQualite(observations, {
     seed: tirage.graine,
     mode: tirage.mode,
     parType: tirage.parType,
     types: tirage.types,
-    parTerritoireEffectif: tirage.parTerritoireEffectif || null,
+    parTerritoireEffectif,
     parTypeEffectif: tirage.parTypeEffectif || null,
+    scope,
     generatedAt: now instanceof Date && Number.isFinite(now.getTime()) ? now.toISOString() : new Date().toISOString(),
   });
   return {
@@ -149,6 +173,13 @@ export async function simulationQualiteRoute(request, env, options = {}) {
     sample = Math.min(10000, Math.trunc(sample));
   }
   const seed = url.searchParams.get('seed') || QUALITE_GRAINE_DEFAUT;
+  let scope = null;
+  if (url.searchParams.get('scope')) {
+    scope = String(url.searchParams.get('scope')).trim().toLowerCase();
+    if (!['metropole', 'dom', 'etranger'].includes(scope)) {
+      return json(400, { ok: false, error: 'scope invalide : metropole, dom ou etranger attendu' });
+    }
+  }
   let types = null;
   if (url.searchParams.get('types')) {
     const asked = url.searchParams.get('types').split(',').map((item) => item.trim()).filter(Boolean);
@@ -160,7 +191,7 @@ export async function simulationQualiteRoute(request, env, options = {}) {
   let rapport;
   try {
     rapport = await runSimulationQualite(env, {
-      parType, sample, seed, types,
+      parType, sample, seed, types, scope,
       concurrence: options.concurrence,
       simulationOptions: options.simulationOptions || options,
       now: () => (clock ? new Date(clock()) : new Date()),
@@ -178,6 +209,7 @@ export async function simulationQualiteRoute(request, env, options = {}) {
     'X-Atlas-Qualite-Echantillon': String(rapport.echantillon.taille),
     'X-Atlas-Qualite-Reels': String(rapport.resultats.reels),
     'X-Atlas-Qualite-Bloques': String(rapport.resultats.bloques),
+    ...(scope ? { 'X-Atlas-Qualite-Scope': scope } : {}),
   };
   return new Response(request.method === 'HEAD' ? null : JSON.stringify(rapport), { status: 200, headers });
 }

@@ -49,6 +49,13 @@ export function toSimulationText(result) {
   if (cas?.decision) out.push(`Décision : ${cas.decision}`);
   out.push(`Type : ${result?.type || '—'} — ${result?.libelle || '—'}`);
   out.push(`Zone : ${result?.parametres?.zone || '—'}${result?.parametres?.niveau ? ` (${result.parametres.niveau})` : ''}`);
+  if (result?.origine) {
+    const origine = result.origine;
+    const coords = Number.isFinite(Number(origine.lat)) && Number.isFinite(Number(origine.lon))
+      ? ` (${Number(origine.lat).toFixed(4)}, ${Number(origine.lon).toFixed(4)})` : '';
+    out.push(`Origine : ${[origine.forme, origine.pays, origine.region, origine.source || origine.fournisseur].filter(Boolean).join(' · ')}${coords}`);
+    if (origine.note) out.push(`  Note d’origine : ${origine.note}`);
+  }
   out.push(`Rendu : ${result?.rendu?.mode || '—'}`);
   out.push(`Statut : ${result?.statut || '—'}`);
   out.push('');
