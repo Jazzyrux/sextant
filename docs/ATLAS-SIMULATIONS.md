@@ -650,6 +650,61 @@ Les occurrences OSM baissent de **105 à 93 (−12, −11,4 %)** et les occurren
 
 **Limites** : OSM reste le repli majoritaire (93 occurrences) car beaucoup de portails publics ne publient pas de comptage spatial directement interrogeable dans la bbox (tables non spatiales, WFS lents ou sans `resultType=hits`, services à jeton, formats non tabulaires) ; les licences `custom` ou non précisées sont reportées telles que publiées, sans les inventer. Les 6 blocages restants dépendent de la disponibilité d'une source de permis officielle spatiale dans la bbox ou d'objets OSM ; ils restent chiffrés et jamais inventés.
 
+## Étape 26 — permis étrangers : territoire résolu, portails régionaux et tentatives chiffrées
+
+L'étape 25 laissait **6 blocages `zone-flux:permis`** (Australie 2, Canada 2, États-Unis 1, Suisse 1) et **93 occurrences OSM**. Le diagnostic montre que ces blocages venaient d'abord du **géocodage régional** : Nominatim/Photon/Open-Meteo échouaient ou renvoyaient un homonyme (lieu-dit, ferme, ville hors territoire), puis la bbox était élargie autour du centre du pays ou du mauvais lieu, d'où 0 objet OSM et aucune source officielle dans la zone.
+
+### Ce qui change dans le code
+
+- **Résolution de territoire générique par Wikidata** (`src/layers/atlas/geocodageMonde.js`) : après Nominatim et Photon, et avant Open-Meteo, recherche d'entité (`wbsearchentities` + `wbgetentities`) avec coordonnée P625, pays P17, portail open data P8402 et site P856 ; aucun table pays/région. Les lieux-dits/parcelles/bâtiments renvoyés par Nominatim sont rejetés pour une région (`farm`, `plot`, `building`, etc.) au profit de l'entité administrative. Cache dédié et repli avant le centre du pays.
+- **Portails régionaux** (`src/layers/atlas/sourcesMonde.js`) : les portails P8402 de la région sont ajoutés aux portails pays déjà découverts, avec cache **isolé par région** (une région ne masque plus les portails d'une autre région du même pays). La bbox de repli part du centre Wikidata du territoire résolu (P625) au lieu du centre erroné, et reste bornée à 0,5°.
+- **Recherche de permis multilingue** : synonymes de permis élargis (`autorisation de construire`, `demande de permis`, `baugesuch`, `baubewilligung`, `construction certificate`, `complying development`, `licencia de construccion`, etc.), requêtes CKAN et Socrata élargies aux mots-clés multilingues, tout en rejetant les registres d'autorités d'urbanisme (`Planning Act approval authority`, `planning boards`, `zoning by-law`, etc.) qui ne sont pas des permis et ne doivent pas produire de faux comptage.
+- **Aucune régression France** : le chemin France n'est pas modifié ; la découverte officielle étendue reste réservée aux cas étrangers.
+
+### Échantillon étranger — avant / après
+
+Même tirage de 1 000 cas, graine `20261217`, filtré après tirage par `scope=etranger` : **182 cas, 20 pays, 39 types**.
+
+| Indicateur | Étape 25 | Étape 26 |
+| --- | ---: | ---: |
+| Résultats réels (`statut=resultat`) | 176 (96,7 %) | **177 (97,3 %)** |
+| Blocages nommés et chiffrés (`statut=bloque`) | 6 (3,3 %) | **5 (2,7 %)** |
+| Erreurs techniques | 0 | **0** |
+| Cas avec au moins une substitution ouverte | 72 (`cadastre` 41, `dvf` 54, `permis` 12) | **73** (`cadastre` 42, `dvf` 54, `permis` 13) |
+| Substitutions par origine | 14 officielles + **93 OSM** | **14 officielles + 95 OSM** |
+| Détail officiel par couche | `dvf` 7, `cadastre` 5, `permis` 2 | **`dvf` 7, `cadastre` 5, `permis` 2** |
+| Détail OSM par couche | `dvf` 47, `cadastre` 36, `permis` 10 | **`dvf` 47, `cadastre` 37, `permis` 11** |
+
+Le blocage suisse de Vaud est levé : le territoire résolu par Wikidata/bbox corrigée (Lausanne) contient des objets OSM réels, d'où un résultat réel au lieu d'un blocage. En revanche, **aucune source officielle de permis n'a été trouvée pour Vaud** : le jeu cantonal n'est exposé que par un WMS `viageo.ch` (GetFeatureInfo plafonné, pas de comptage exact) et un service ArcGIS REST qui répond 403 depuis l'IP de la VM ; il n'est pas découvrable par les fournisseurs ouverts interrogés. Ce déblocage ajoute donc **2 occurrences OSM** (`cadastre` +1, `permis` +1) ; hors Vaud, les occurrences OSM restent à **93**. Les 14 occurrences officielles sont stables : les 2 cas Santa Monica sont de nouveau comptés, comme les 2 jeux irlandais de permis.
+
+**Blocages restants (5 cas, 5 occurrences)** : tous des `source_bloquee` chiffrés (`objetsLus=0`) sur `zone-flux:permis` — Australie 2 (Nouvelle-Galles du Sud, Wimmera), Canada 2 (Ontario, Colombie-Britannique), États-Unis 1 (Texas). Pour chacun, la raison nomme les portails testés et le résultat : `data.gov.au`, `Data.NSW`, `Canada Open Data portal`, `Ontario Open government portal`, `Open Data Ontario`, portail `B.C. Government Open data portal`, `data.gov`, `Texas Open Data`, `data.europa.eu` ; 0 objet OSM dans la bbox et dans la bbox élargie, aucune source officielle ne fournit de comptage spatial dans la zone. Les sources trouvées sont non spatiales (XLS/PDF), nationales, ou à l'échelle d'une ville hors bbox ; aucun chiffre n'est inventé.
+
+### Sources officielles retenues dans l'échantillon
+
+**9 jeux officiels** fournissent **14 comptages réels** rattachés à la bbox ou au filtre régional officiel :
+
+| Source | URL | Licence | Producteur / origine | Portée | Cas |
+| --- | --- | --- | --- | --- | ---: |
+| ArcGIS Hub — Mean Residential Property Sales (RPPI), First Time Buyers, 2022, Ireland | https://www.arcgis.com/home/item.html?id=69e273cbf7984599aefd9fa28aaed887 | `custom` (conditions du service, telles que publiées) | Esri Ireland Data (contenu CSO RPPI), `services6.arcgis.com` | bbox du territoire résolu | 3 (`dvf`) |
+| Portail officiel data.gov.ie (CKAN) — Annual New Property Prices | https://opendata.housing.gov.ie/dataset/bf577a62-ac29-4d02-b7f2-b450f7b6cb60 | Creative Commons Attribution Share-Alike 4.0 | Department of Housing, Local Government and Heritage, sur data.gov.ie | jeu de données régional ciblant Cork | 3 (`dvf`) |
+| ArcGIS Hub — Santa Monica parcels | https://www.arcgis.com/home/item.html?id=b5d71d19fd4b43fbb88abf07773ec0c7 | `custom` (telle que publiée) | ArcGIS DevLabs via ArcGIS Hub (`services3.arcgis.com`) | bbox du territoire résolu | 2 (`cadastre`) |
+| ArcGIS Hub — British Columbia Parcels | https://www.arcgis.com/home/item.html?id=e1d0bda25723462c92b110e9c33e7395 | `custom` (telle que publiée) | Service public `maps.gov.bc.ca` (ParcelMap BC), item ArcGIS Hub | bbox du territoire résolu | 1 (`cadastre`) |
+| ArcGIS Hub — Victoria Property And Parcel | https://www.arcgis.com/home/item.html?id=32c4c32ea097463e9200b91f3e72caef | Licence non précisée (non fournie sur l'item) | Service public `corp-gis.mapshare.vic.gov.au` (Victoria), item ArcGIS Hub | bbox du territoire résolu | 1 (`cadastre`) |
+| ArcGIS Hub — Wallonia - Plan parcellaire cadastral - situation au 01/01/2016 | https://www.arcgis.com/home/item.html?id=fa0bdeb9e1474208a8bf3b70cd6bcec3 | `custom` (conditions du service, telles que publiées) | Esri BeLux Online Public Data / `geoservices.wallonie.be`, via ArcGIS Hub | bbox du territoire résolu | 1 (`cadastre`) |
+| Portail officiel data.gov.ie (CKAN) — DLR Planning Applications | https://data.smartdublin.ie/dataset/dun-laoghaire-rathdown-county-council-planning-applications | Creative Commons Attribution 4.0 | Dún Laoghaire-Rathdown County Council, sur data.gov.ie | jeu de données régional ciblant Dún Laoghaire-Rathdown | 1 (`permis`) |
+| Portail officiel data.gov.ie (CKAN) — Planning Application Points | https://data-housinggovie.opendata.arcgis.com/datasets/8f69dffe26324ba3acc653cf6cb5cf8b_0 | Creative Commons Attribution 4.0 | Department of Housing, Local Government and Heritage, sur data.gov.ie | bbox du territoire résolu | 1 (`permis`) |
+| Portail officiel data.gov.ie (CKAN) — PSRA - Dublin Residential Property Price Register | https://data.smartdublin.ie/dataset/dublin-residential-property-price-register | Creative Commons Attribution 4.0 | Property Services Regulatory Authority, sur data.gov.ie | filtre officiel `County=Dublin` (territoire résolu) | 1 (`dvf`) |
+
+**Contrôle France (non-régression)** : sur la base de l'étape 25 (`cfe3fa03`), l'échantillon `--sample=100 --seed=20261217 --scope=metropole` = **34 cas** ; **12 réels (35,3 %), 22 bloqués (64,7 %), 0 erreur, 0 substitution**. Après rebase sur `origin/main` avec l'étape 23 conservée (`33fa665b`), le même échantillon donne **34/34 réels (100 %), 0 bloqué, 0 erreur, 0 substitution** : les blocages France sont levés par l'étape 23, sans régression liée à l'étape 26.
+
+**Tests et vérifications exécutés** :
+
+- `node --test tests/atlas-etape20-etranger.test.mjs tests/atlas-etape22-etranger-restes.test.mjs tests/atlas-etape24-sources-officielles.test.mjs tests/atlas-etape25-sources-officielles.test.mjs tests/atlas-etape26-etranger-permis.test.mjs` : **38/38 verts** (6 nouveaux tests étape 26 : territoire Wikidata + rejet lieu-dit, portails régionaux P8402 + CKAN sous-national, blocage chiffré nommant les portails, cache régional isolé, rejet du registre d'autorités d'urbanisme, synonymes multilingues sans faux comptage) ;
+- `npm run lint`, `npm run lint:atlas`, `npm run check:boundaries`, `npm run cases:verify`, `npm run build` : verts ;
+- MCP `node --test mcp/sextant-3d/*.test.mjs` : 46/46 verts ; `node mcp/sextant-3d/apprentissages-index.mjs --check` : index à jour.
+
+**Limites** : aucune source officielle de permis spatiale n'a été trouvée pour les 5 cas bloqués ni pour Vaud ; les portails testés sont nommés dans chaque blocage. OSM reste le repli majoritaire (95 occurrences, dont 2 nouvelles pour Vaud débloqué ; 93 hors Vaud) et les licences `custom`/non précisées sont reportées telles que publiées, sans être inventées.
+
 ## Lancers un cas dans ATLAS
 
 

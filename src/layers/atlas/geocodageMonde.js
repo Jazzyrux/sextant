@@ -17,12 +17,15 @@ export const NOMINATIM_ENDPOINT = 'https://nominatim.openstreetmap.org/search';
 export const PHOTON_ENDPOINT = 'https://photon.komoot.io/api/';
 export const OPEN_METEO_GEOCODING_ENDPOINT = 'https://geocoding-api.open-meteo.com/v1/search';
 export const NATURAL_EARTH_PATH = '/data/natural-earth/countries-10m.json';
+export const WIKIDATA_API_ENDPOINT = 'https://www.wikidata.org/w/api.php';
 export const USER_AGENT_GEOCODAGE = 'Sextant-ATLAS/1.0 (https://github.com/Jazzyrux/sextant)';
 export const RAYON_ETUDE_ETRANGER_DEG = 0.02;
 export const NOMINATIM_INTERVALLE_MS = 1100;
 
 const CACHE_LIEUX = new Map();
 const CACHE_PAYS = new Map();
+const CACHE_WIKIDATA_TERRITOIRE = new Map();
+const CACHE_WIKIDATA_PAYS = new Map();
 const CACHE_MAX = 512;
 const CACHE_TTL_MS = 30 * 60 * 1000;
 const NATURAL_EARTH_CACHE = new WeakMap();
@@ -33,6 +36,8 @@ let nominatimDernierAppel = 0;
 export function resetGeocodageMondeCaches() {
   CACHE_LIEUX.clear();
   CACHE_PAYS.clear();
+  CACHE_WIKIDATA_TERRITOIRE.clear();
+  CACHE_WIKIDATA_PAYS.clear();
   nominatimDernierAppel = 0;
   nominatimChaine = Promise.resolve();
 }
@@ -441,6 +446,7 @@ const FOURNISSEURS = Object.freeze({
   nominatim: { label: 'OpenStreetMap / Nominatim', license: 'ODbL 1.0 (OpenStreetMap)', endpoint: NOMINATIM_ENDPOINT },
   photon: { label: 'Photon / OpenStreetMap', license: 'ODbL 1.0 (OpenStreetMap)', endpoint: PHOTON_ENDPOINT },
   'open-meteo': { label: 'Open-Meteo Geocoding', license: 'CC BY 4.0 (Open-Meteo)', endpoint: OPEN_METEO_GEOCODING_ENDPOINT },
+  wikidata: { label: 'Wikidata — entité territoriale', license: 'CC0 1.0 (Wikidata)', endpoint: WIKIDATA_API_ENDPOINT },
   'natural-earth': { label: 'Natural Earth 1:10m admin-0', license: 'Domaine public (Natural Earth)', endpoint: NATURAL_EARTH_PATH },
 });
 
@@ -618,24 +624,187 @@ export async function resoudrePaysMonde(paysLabel, options = {}) {
   };
 }
 
+async function codesPaysWikidata(id, options = {}) {
+  const cle = String(id || '');
+  if (!cle) return [];
+  if (CACHE_WIKIDATA_PAYS.has(cle)) return CACHE_WIKIDATA_PAYS.get(cle);
+  const url = `${WIKIDATA_API_ENDPOINT}?action=wbgetentities&ids=${encodeURIComponent(cle)}&props=claims&format=json`;
+  const res = await fetchJson(url, {
+    fetchImpl: options.fetchImpl || ((...args) => fetch(...args)),
+    timeoutMs: options.officielTimeoutMs || 6000,
+  });
+  const claims = res.ok ? res.data?.entities?.[cle]?.claims || {} : {};
+  const codes = [];
+  for (const prop of ['P297', 'P298']) {
+    for (const claim of Array.isArray(claims[prop]) ? claims[prop] : []) {
+      const valeur = claim?.mainsnak?.datavalue?.value;
+      if (valeur != null && String(valeur).trim()) codes.push(String(valeur).trim().toUpperCase());
+    }
+  }
+  if (codes.length) CACHE_WIKIDATA_PAYS.set(cle, codes);
+  return codes;
+}
+
+/**
+ * Résout une entité territoriale (région, province, État, canton) par son nom
+ * via l'API Wikidata : coordonnée P625, pays P17 et portails open data P8402.
+ * Aucune table pays/région : la recherche est générique et filtrée par le code
+ * pays déjà résolu.
+ */
+export async function resoudreTerritoireWikidata({ region, paysLabel = null, paysCode = null, iso3 = null } = {}, options = {}) {
+  const label = String(region || '').trim();
+  if (!label) return { ok: false, reason: 'Nom de territoire vide' };
+  const cacheActif = options.fetchImpl === undefined && options.cache !== false;
+  const cleCache = `wikidata:territoire:${normaliserNomLieu(label)}:${String(paysCode || iso3 || '').toUpperCase()}`;
+  if (cacheActif) {
+    const cached = CACHE_WIKIDATA_TERRITOIRE.get(cleCache);
+    if (cached && cached.expires > maintenant(options)) return cached.value;
+  }
+  const fetchImpl = options.fetchImpl || ((...args) => fetch(...args));
+  const timeoutMs = options.officielTimeoutMs || 6000;
+  let recherche = [];
+  for (const langue of ['fr', 'en']) {
+    const url = `${WIKIDATA_API_ENDPOINT}?action=wbsearchentities&search=${encodeURIComponent(label)}&language=${langue}&uselang=${langue}&format=json&limit=6&type=item`;
+    const res = await fetchJson(url, { fetchImpl, timeoutMs });
+    if (res.ok && Array.isArray(res.data?.search) && res.data.search.length) {
+      recherche = res.data.search;
+      break;
+    }
+  }
+  if (!recherche.length) return { ok: false, reason: 'Entité territoriale introuvable sur Wikidata' };
+  const ids = [...new Set(recherche.map((row) => row?.id).filter(Boolean))].slice(0, 6);
+  if (!ids.length) return { ok: false, reason: 'Entité territoriale sans identifiant Wikidata' };
+  const urlEntites = `${WIKIDATA_API_ENDPOINT}?action=wbgetentities&ids=${ids.join('|')}&props=claims|labels|descriptions&languages=fr|en&format=json`;
+  const resEntites = await fetchJson(urlEntites, { fetchImpl, timeoutMs });
+  if (!resEntites.ok || !resEntites.data?.entities) return { ok: false, reason: 'Entités Wikidata illisibles' };
+  const codeAttendu = String(paysCode || iso3 || '').trim().toUpperCase();
+  const candidats = [];
+  for (const id of ids) {
+    const entite = resEntites.data.entities[id];
+    if (!entite) continue;
+    const coord = entite.claims?.P625?.[0]?.mainsnak?.datavalue?.value;
+    const lat = Number(coord?.latitude);
+    const lon = Number(coord?.longitude);
+    if (!latLonValides(lat, lon)) continue;
+    const paysIds = (entite.claims?.P17 || [])
+      .map((claim) => claim?.mainsnak?.datavalue?.value?.id).filter(Boolean);
+    if (codeAttendu) {
+      let paysOk = false;
+      for (const paysId of paysIds) {
+        const codes = await codesPaysWikidata(paysId, options);
+        if (codes.includes(codeAttendu)) { paysOk = true; break; }
+      }
+      if (!paysOk) continue;
+    }
+    const portailIds = (entite.claims?.P8402 || [])
+      .map((claim) => claim?.mainsnak?.datavalue?.value?.id).filter(Boolean);
+    const portails = [];
+    if (portailIds.length) {
+      const urlPortails = `${WIKIDATA_API_ENDPOINT}?action=wbgetentities&ids=${portailIds.join('|')}&props=claims|labels&languages=fr|en&format=json`;
+      const resPortails = await fetchJson(urlPortails, { fetchImpl, timeoutMs });
+      for (const portailId of portailIds) {
+        const portail = resPortails.data?.entities?.[portailId];
+        if (!portail) continue;
+        const urls = (portail.claims?.P856 || [])
+          .map((claim) => claim?.mainsnak?.datavalue?.value)
+          .filter((url) => typeof url === 'string' && /^https?:\/\//i.test(url));
+        for (const url of urls) {
+          let host = '';
+          try { host = new URL(url).host.toLowerCase(); } catch { continue; }
+          portails.push({
+            nom: portail.labels?.fr?.value || portail.labels?.en?.value || host,
+            url,
+            host,
+          });
+        }
+      }
+    }
+    const infoRecherche = recherche.find((row) => row?.id === id) || {};
+    candidats.push({
+      id,
+      label: entite.labels?.fr?.value || entite.labels?.en?.value || infoRecherche.label || label,
+      description: entite.descriptions?.fr?.value || entite.descriptions?.en?.value || infoRecherche.description || '',
+      lat,
+      lon,
+      portails,
+    });
+  }
+  if (!candidats.length) return { ok: false, reason: 'Aucune entité territoriale avec coordonnée pour ce pays' };
+  const candidat = candidats.find((entry) => entry.portails.length) || candidats[0];
+  const resultat = {
+    ok: true,
+    ...candidat,
+    source: 'Wikidata — entité territoriale (P625)',
+    license: 'CC0 1.0 (Wikidata)',
+    endpoint: WIKIDATA_API_ENDPOINT,
+  };
+  if (cacheActif) {
+    if (CACHE_WIKIDATA_TERRITOIRE.size >= CACHE_MAX) CACHE_WIKIDATA_TERRITOIRE.delete(CACHE_WIKIDATA_TERRITOIRE.keys().next().value);
+    CACHE_WIKIDATA_TERRITOIRE.set(cleCache, { value: resultat, expires: maintenant(options) + CACHE_TTL_MS });
+  }
+  return resultat;
+}
+
 async function rechercherRegion(region, paysLabel, paysInfo, options = {}) {
   const attempts = [];
   const iso2 = paysInfo?.iso2 || null;
   const queries = [
     { type: 'nominatim', query: `${region}, ${paysLabel}`, fn: (q) => nominatimRechercher(q, options) },
     { type: 'photon', query: `${region}, ${paysLabel}`, fn: (q) => photonRechercher(q, options) },
-    { type: 'open-meteo', query: region, fn: (q) => openMeteoRechercher(q, options) },
   ];
-  // L'ordre demandé pour un lieu : Nominatim (richesse), Photon, Open-Meteo.
+  // L'ordre demandé pour un lieu : Nominatim (richesse), Photon, puis Wikidata
+  // (entité administrative + coordonnée P625 + portail P8402), Open-Meteo.
   for (const fournisseur of queries) {
     const resultat = await fournisseur.fn(fournisseur.query);
     attempts.push(tentativeDepuis(resultat));
     if (!resultat.ok) continue;
     let candidat = choisirCandidat(resultat.candidats, { iso2, cible: region });
     if (!candidat && iso2) {
-      // Open-Meteo expose l'admin1 : on accepte un résultat dont le pays et la
-      // région administrative correspondent sans exiger le libellé exact.
       candidat = resultat.candidats.find((row) => row.paysCode === iso2
+        && normaliserNomLieu(row.libelle).includes(normaliserNomLieu(region))) || null;
+    }
+    // Un lieu-dit, une parcelle ou un bâtiment homonyme ne représente pas la
+    // région demandée : on préfère alors l'entité administrative Wikidata.
+    if (candidat && /^(farm|plot|building|yes|house|apartments|commercial|industrial|retail|school|hospital|park|wood|forest|water|road|street|path|track|bridge|tunnel)$/i.test(String(candidat.type || ''))) {
+      candidat = null;
+    }
+    if (candidat) return { ok: true, candidat, attempts };
+  }
+  const wikidata = await resoudreTerritoireWikidata({
+    region, paysLabel, paysCode: paysInfo?.iso2 || null, iso3: paysInfo?.iso3 || null,
+  }, options).catch(() => ({ ok: false }));
+  attempts.push({
+    fournisseur: 'wikidata', ok: Boolean(wikidata.ok), httpStatus: wikidata.ok ? 200 : null,
+    candidats: wikidata.ok ? 1 : 0, raison: wikidata.reason || null, bytes: 0, latencyMs: 0,
+  });
+  if (wikidata.ok) {
+    return {
+      ok: true,
+      candidat: {
+        fournisseur: 'wikidata',
+        nom: wikidata.label,
+        libelle: `${wikidata.label}, ${paysLabel}`,
+        lat: wikidata.lat,
+        lon: wikidata.lon,
+        paysCode: paysInfo?.iso2 || null,
+        type: 'territoire',
+        categorie: 'boundary',
+        population: null,
+        nuts: null,
+        boundingbox: null,
+        url: wikidata.endpoint,
+        wikidataId: wikidata.id,
+        wikidataPortails: wikidata.portails || [],
+      },
+      attempts,
+    };
+  }
+  const openMeteo = await openMeteoRechercher(region, options);
+  attempts.push(tentativeDepuis(openMeteo));
+  if (openMeteo.ok) {
+    let candidat = choisirCandidat(openMeteo.candidats, { iso2, cible: region });
+    if (!candidat && iso2) {
+      candidat = openMeteo.candidats.find((row) => row.paysCode === iso2
         && normaliserNomLieu(row.libelle).includes(normaliserNomLieu(region))) || null;
     }
     if (candidat) return { ok: true, candidat, attempts };
@@ -662,6 +831,7 @@ function origineDepuisCandidat({ candidat, paysLabel, regionLabel, paysInfo, att
     forme,
     population: candidat.population ?? null,
     nuts: candidat.nuts ?? null,
+    ...(candidat.wikidataId ? { wikidataId: candidat.wikidataId, wikidataPortails: candidat.wikidataPortails || [] } : {}),
     tentatives: attempts,
   };
 }
@@ -817,6 +987,50 @@ async function resoudreTerritoireMondeBrut(label, options = {}) {
         attempts: attempts.slice(),
         forme: 'point de la ville ou de la région',
       }),
+      bbox,
+      paysInfo: paysInfo || null,
+      attempts: attempts.slice(),
+    };
+  }
+  const wikidata = await resoudreTerritoireWikidata({
+    region: parsed.region,
+    paysLabel: parsed.pays,
+    paysCode: paysInfo?.iso2 || null,
+    iso3: paysInfo?.iso3 || null,
+  }, options).catch(() => ({ ok: false }));
+  attempts.push({
+    fournisseur: 'wikidata',
+    ok: Boolean(wikidata.ok),
+    httpStatus: wikidata.ok ? 200 : null,
+    candidats: wikidata.ok ? 1 : 0,
+    raison: wikidata.reason || null,
+    bytes: 0,
+    latencyMs: 0,
+  });
+  if (wikidata.ok) {
+    const bbox = bboxAutourPoint(wikidata.lat, wikidata.lon);
+    return {
+      ok: true,
+      origine: {
+        lat: wikidata.lat,
+        lon: wikidata.lon,
+        label: `${parsed.pays} — ${parsed.region}`,
+        source: wikidata.source,
+        endpoint: wikidata.endpoint,
+        license: wikidata.license,
+        fournisseur: 'wikidata',
+        pays: parsed.pays,
+        paysCode: paysInfo?.iso2 || null,
+        iso3: paysInfo?.iso3 || null,
+        region: parsed.region,
+        type: 'territoire',
+        forme: 'point du territoire résolu (Wikidata)',
+        population: null,
+        nuts: null,
+        wikidataId: wikidata.id,
+        wikidataPortails: wikidata.portails || [],
+        tentatives: attempts.slice(),
+      },
       bbox,
       paysInfo: paysInfo || null,
       attempts: attempts.slice(),

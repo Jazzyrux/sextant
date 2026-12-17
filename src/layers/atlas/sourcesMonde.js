@@ -27,6 +27,7 @@ import {
   fournisseurInfos,
   paysNaturalEarthContenant,
   requeteJsonMonde as requeteJsonMondeGeocodage,
+  resoudreTerritoireWikidata,
 } from './geocodageMonde.js';
 
 export const EUROSTAT_POPULATION_ENDPOINT = 'https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/demo_r_pjanaggr3';
@@ -1140,23 +1141,29 @@ const MOTS_CLES_OFFICIELS = Object.freeze({
     'ewidencja gruntow', 'cadastral map', 'property boundaries',
   ]),
   permis: Object.freeze([
-    'building permits', 'building approvals', 'development applications', 'permis de construire',
-    'baugenehmigung', 'licencias de obra', 'bouwvergunning', 'bygglov', 'permesso di costruire',
-    'alvara de construcao', 'construction permits', 'planning applications', 'building permit',
-    'planning permits', 'development permits', 'autorisations urbanisme', 'permisos de construccion',
-    'licencias de edificacion', 'concessioni edilizie', 'omgevingsvergunning', 'bauantrag',
+    'building permits', 'permis de construire', 'baugenehmigung', 'baubewilligung',
+    'baugesuch', 'planning applications', 'building approvals', 'licencias de obra',
+    'permisos de construccion', 'development applications', 'construction permits', 'building permit',
+    'permisos de edificacion', 'licencias de edificacion', 'autorisation de construire',
+    'autorisations de construire', 'demande de permis de construire', 'demandes de permis de construire',
+    'permis d urbanisme', 'autorisation d urbanisme', 'autorisations urbanisme', 'baugesuche',
+    'bauvorhaben', 'bauantrag', 'bouwvergunning', 'omgevingsvergunning', 'bygglov',
+    'permesso di costruire', 'concessioni edilizie', 'concessione edilizia', 'licenza edilizia',
+    'alvara de construcao', 'licenca de construcao', 'planning permits', 'development permits',
+    'building approval', 'construction certificate', 'complying development certificate',
     'byggetillatelse', 'byggetilladelse', 'pozwolenie na budowe', 'bouwtoelating',
+    'licencia de construccion', 'construction permit', 'development permit',
   ]),
 });
 const TITRES_OFFICIELS = Object.freeze({
   dvf: /(property\s+(price|prices|sales?|register|transaction)|house\s+prices?|residential\s+propert|real\s+estate\s+(price|sales?|transaction)|land\s+(sales|registry|transaction)|sales\s+register|immobili|inmueble|imobili|woning|vastgoed|fastighet|eiendom|bolig|grundstueck|kaufpreis|notar|mutat|mutac|transakc|transacc|transacci|compravend|compraventa|venta|venda|vente|prix|precio|prezz|preis|prijs|pris|pre[çc]o|sprzeda|kupn|prodaj)/i,
   cadastre: /(cadastr|catastr|katastr|kadastr|kataster|parcel|parcell|parcela|perceel|percelen|groundstueck|grundst|flurst|fastighetskarta|matrikkel|matrikel|pozem|ewidencja|land registry|registre foncier|property boundaries|parcelario)/i,
-  permis: /(building|construction|planning|development|permis|permess|autorizz|licen[cs]|baugenehm|bauantrag|bouwverg|omgevingsverg|bygglov|byggetill|pozwol|alvar|edificaci|concessi|urbanisme)/i,
+  permis: /(building|construction|planning|development|permis|permess|autorizz|licen[cs]|baugenehm|baubewill|baugesuch|bauvorhaben|bauantrag|bouwverg|omgevingsverg|bygglov|byggetill|pozwol|alvar|edificaci|concessi|urbanisme|autorisation|demande.*permis|complying development|construction certificate)/i,
 });
 const FILTRES_OFFICIELS = Object.freeze({
   dvf: /^(?![\s\S]*(?:charging|borne|bornes|electric vehicle|owner type|type de propriétaire|propriétaire|eigentümertyp))(?=[\s\S]*(?:(?:property|house|home|residential|real[- ]estate|land|immobilier|immobili[eè]re?|foncier|notarial|notaire|inmueble|vivienda|imobili|imóvel|woning|huis|bolig|fastighet|ejendom)[\s\S]{0,100}(?:price|prices|sales?|transactions?|ventes?|mutations?|register|registre|index|prix|prix?|precio|precios|preço|preços|prezzo|prezzi|preis|prijs|pris|compra|venda|vente)|(?:price|prices|prix|prix?|precio|precios|preço|preços|prezzo|prezzi|preis|prijs|pris|sales?|transactions?|ventes?|mutations?|compraventa)[\s\S]{0,100}(?:property|house|home|residential|real[- ]estate|immobilier|immobili[eè]re?|foncier|land|inmueble|vivienda|imobili|imóvel|woning|huis|bolig|fastighet|ejendom)|notarial|notaire|compraventa|kaufpreis))/i,
   cadastre: /(cadastr|parcels?|parcelles?|land registry|registre foncier|catastro|cadastro|foncier|grundst[uü]ck|flurst[uü]ck|kadaster|kadastr|kataster|parcela|parcelle|percelen|matrikkel|fastighetskarta|ewidencja|property boundaries|parcel map|cadastral map)/i,
-  permis: /(building permits?|construction permits?|planning permits?|development permits?|building approvals?|development applications?|planning applications?|permis de construire|autorisations? d'urbanisme|permisos? de construcci[oó]n|licen[cs]as? de (?:obra|construcci[oó]n|edificaci[oó]n)|licen[cs]es? de construire|edificaci[oó]n|baugenehmigung|bauantrag|bouwvergunning|omgevingsvergunning|permesso di costruire|concessione edilizia|concessioni edilizie|bygglov|byggetillatelse|byggetilladelse|pozwolenie na budow[eę]|alvar[aá] de constru[cç][aã]o|bouwtoelating)/i,
+  permis: /^(?![\s\S]*(?:approval authority|planning boards?|municipalities and planning|zoning by-?law|official plan|planning scheme|planning policy|planning strategy|planning framework|planning committee|planning commission|planning department|planning guide|planning report))(?=[\s\S]*(?:building permits?|construction permits?|planning permits?|development permits?|building approvals?|development applications?|planning applications?|construction certificates?|complying development|permis de construire|permis d'urbanisme|autorisations? de construire|autorisations? d'urbanisme|demandes? de permis|permisos? de construcci[oó]n|licen[cs]as? de (?:obra|construcci[oó]n|edificaci[oó]n)|licen[cs]es? de construire|edificaci[oó]n|baugenehmigung|baubewilligung|baugesuch|baugesuche|bauvorhaben|bauantrag|bouwvergunning|omgevingsvergunning|permesso di costruire|concessione edilizia|concessioni edilizie|bygglov|byggetillatelse|byggetilladelse|pozwolenie na budow[eę]|alvar[aá] de constru[cç][aã]o|bouwtoelating))/i,
 });
 
 function bboxValide(bbox) {
@@ -1190,7 +1197,7 @@ function texteLocalise(value) {
 export async function decouvrirPortailsOfficiels(origine, options = {}) {
   const code = String(origine?.paysCode || origine?.iso3 || '').trim().toUpperCase();
   if (!/^[A-Z0-9]{2,3}$/.test(code)) return { ok: false, portails: [], reason: 'code pays absent ou invalide' };
-  const key = `off:portails:${code}`;
+  const key = `off:portails:${code}:${normaliserTexte(origine?.region || '')}`;
   const cached = cacheLire(key, options);
   if (cached) return cached;
   const prop = code.length === 2 ? 'P297' : 'P298';
@@ -1213,6 +1220,31 @@ export async function decouvrirPortailsOfficiels(origine, options = {}) {
         host,
         type: 'portail',
         origine: 'Wikidata P8402 (open data portal), site officiel P856',
+      });
+    }
+  }
+  if (origine?.region) {
+    const portailsRegion = Array.isArray(origine.wikidataPortails) && origine.wikidataPortails.length
+      ? origine.wikidataPortails
+      : (await resoudreTerritoireWikidata({
+        region: origine.region,
+        paysLabel: origine.pays,
+        paysCode: origine.paysCode,
+        iso3: origine.iso3,
+      }, options).catch(() => null))?.portails || [];
+    for (const portailRegion of portailsRegion) {
+      const url = String(portailRegion?.url || '').trim();
+      if (!/^https?:\/\//i.test(url)) continue;
+      let host = '';
+      try { host = new URL(url).host.toLowerCase(); } catch { continue; }
+      if (!host || vus.has(host)) continue;
+      vus.add(host);
+      portails.push({
+        nom: String(portailRegion?.nom || host),
+        url,
+        host,
+        type: 'portail',
+        origine: 'Wikidata P8402 (portail régional), site officiel P856',
       });
     }
   }
@@ -1621,8 +1653,8 @@ async function chercherCkanOfficiel(layer, portail, ckanBase, contexte, bbox, op
       ...alias.slice(0, 2).map((a) => `${mots[0]} ${a}`.trim()),
       `${mots[1] || mots[0]} ${alias[1] || region}`.trim(),
       `${mots[0]} ${pays}`.trim(),
-      mots[0], mots[1], mots[2],
-    ].filter(Boolean))].slice(0, 6);
+      ...mots.slice(0, 8),
+    ].filter(Boolean))].slice(0, 12);
     const reponses = await Promise.all(requetes.map((q) =>
       requeteJson(`${ckanBase}/package_search?q=${encodeURIComponent(q)}&rows=25`, options, { timeoutMs: 5000 })));
     const parCle = new Map();
@@ -1884,7 +1916,9 @@ async function chercherArcGisHubOfficiel(layer, contexte, bbox, options = {}) {
     const a1 = alias[1] || a0;
     const requetesRegion = [...new Set([
       `${mots[0]} ${a0}`.trim(), `${mots[0]} ${a1}`.trim(),
-    ].filter((q) => q.length > 3))].slice(0, 2);
+      `${mots[2] || mots[0]} ${a0}`.trim(),
+      `${mots[3] || mots[0]} ${a1}`.trim(),
+    ].filter((q) => q.length > 3))].slice(0, 4);
     let rowsGen = cacheLire(cacheGenerique, options);
     const requetesGen = rowsGen ? [] : [...new Set(mots.slice(0, 5).filter((q) => q && q.length > 3))];
     const [repRegion, repGen] = await Promise.all([
@@ -1985,10 +2019,11 @@ async function chercherSocrataOfficiel(layer, contexte, bbox, options = {}) {
     const a0 = alias[0] || region;
     const a1 = alias[1] || a0;
     const requetesRegion = [...new Set([
-      `${mots[0]} ${a0}`.trim(), `${mots[0]} ${a1}`.trim(),
-    ].filter((q) => q.length > 3))].slice(0, 2);
+      `${mots[0]} ${a0}`.trim(), `${mots[1] || mots[0]} ${a1}`.trim(),
+      `${mots[5] || mots[0]} ${a0}`.trim(), `${mots[0]} ${a1}`.trim(),
+    ].filter((q) => q.length > 3))].slice(0, 4);
     let rowsGen = cacheLire(cacheGenerique, options);
-    const requetesGen = rowsGen ? [] : [...new Set(mots.slice(0, 4).filter((q) => q && q.length > 3))];
+    const requetesGen = rowsGen ? [] : [...new Set(mots.slice(0, 8).filter((q) => q && q.length > 3))];
     const [repRegion, repGen] = await Promise.all([
       Promise.all(requetesRegion.map((q) => requeteJson(`${SOCRATA_DISCOVERY_ENDPOINT}?q=${encodeURIComponent(q)}&only=dataset&limit=12`, options, { timeoutMs: 4500 }))),
       Promise.all(requetesGen.map((q) => requeteJson(`${SOCRATA_DISCOVERY_ENDPOINT}?q=${encodeURIComponent(q)}&only=dataset&limit=12`, options, { timeoutMs: 4500 }))),
@@ -2233,7 +2268,7 @@ export async function bboxTerritoireResolu(origine, bbox, options = {}) {
     const bb = Array.isArray(row?.boundingbox) ? row.boundingbox.map(Number) : null;
     const type = String(row?.type || row?.addresstype || '').toLowerCase();
     if (!bb || bb.length !== 4 || bb.some((n) => !Number.isFinite(n))) continue;
-    if (/^(country|country_code|continent|ocean|sea)$/.test(type)) continue;
+    if (/^(country|country_code|continent|ocean|sea|farm|plot|building|yes|house|apartments|commercial|industrial|retail|school|hospital|park|wood|forest|water|road|street|path|track|bridge|tunnel)$/.test(type)) continue;
     const [s, n, w, e] = bb;
     if (!(w < e && s < n)) continue;
     candidat = { row, type, bb: [w, s, e, n] };
@@ -2263,14 +2298,29 @@ export async function bboxTerritoireResolu(origine, bbox, options = {}) {
       licence: 'ODbL 1.0 (OpenStreetMap)',
     };
   } else {
+    const wd = await resoudreTerritoireWikidata({
+      region: origine?.region,
+      paysLabel: origine?.pays,
+      paysCode: origine?.paysCode,
+      iso3: origine?.iso3,
+    }, options).catch(() => null);
+    const latCentre = wd?.ok ? Number(wd.lat) : Number(origine?.lat);
+    const lonCentre = wd?.ok ? Number(wd.lon) : Number(origine?.lon);
+    const centreValide = Number.isFinite(latCentre) && Number.isFinite(lonCentre)
+      && Math.abs(latCentre) <= 90 && Math.abs(lonCentre) <= 180;
+    const base = centreValide
+      ? [lonCentre - 0.001, latCentre - 0.001, lonCentre + 0.001, latCentre + 0.001]
+      : bbox;
     resultat = {
       ok: true,
-      bbox: bboxEtendue(bbox, 0.25),
-      label: query,
-      type: 'zone élargie',
-      source: 'bbox élargie de 0,25° autour du centre résolu (aucun bbox administratif retourné)',
-      endpoint,
-      licence: 'ODbL 1.0 (OpenStreetMap)',
+      bbox: bboxEtendue(base, 0.25),
+      label: wd?.ok ? [wd.label, origine?.pays].filter(Boolean).join(', ') : query,
+      type: wd?.ok ? 'territoire' : 'zone élargie',
+      source: wd?.ok
+        ? 'Wikidata — centre du territoire résolu (P625), bbox élargie de 0,25°'
+        : 'bbox élargie de 0,25° autour du centre résolu (aucun bbox administratif retourné)',
+      endpoint: wd?.ok ? wd.endpoint : endpoint,
+      licence: wd?.ok ? wd.license : 'ODbL 1.0 (OpenStreetMap)',
     };
   }
   cacheEcrire(key, resultat, options, CACHE_OFFICIEL_TTL_MS);
