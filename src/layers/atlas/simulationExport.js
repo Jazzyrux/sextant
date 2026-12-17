@@ -18,7 +18,8 @@ export function simulationFilename(result, format = 'csv', date = new Date()) {
   const iso = (date instanceof Date && Number.isFinite(date.getTime()) ? date : new Date()).toISOString();
   const stamp = `${iso.slice(0, 10).replace(/-/g, '')}-${iso.slice(11, 16).replace(':', '')}`;
   const id = result?.cas?.id || result?.type || 'simulation';
-  return `atlas-simulation-${String(id).toLowerCase()}-${stamp}.${format === 'texte' ? 'txt' : 'csv'}`;
+  const extension = { texte: 'txt', geojson: 'geojson', pdf: 'pdf' }[format] || 'csv';
+  return `atlas-simulation-${String(id).toLowerCase()}-${stamp}.${extension}`;
 }
 
 /** Ligne CSV d'une simulation : blocages d'abord, puis tableau classé. */

@@ -133,7 +133,7 @@ function createApp({ storage = null, chat = null, zone = zonePayload, server = n
         totaux: { objetsLus: 1, maillesOccupees: 1 },
         sources: [{ couche: 'dvf', objetsLus: 1, source: 'Repli local existant (fr-dvf-sales)' }],
         blocages: [],
-        exports: { csv: '/api/atlas/simulation?cas=ATL-00051&format=csv', texte: '/api/atlas/simulation?cas=ATL-00051&format=texte' },
+        exports: { csv: '/api/atlas/simulation?cas=ATL-00051&format=csv', texte: '/api/atlas/simulation?cas=ATL-00051&format=texte', geojson: '/api/atlas/simulation?cas=ATL-00051&format=geojson', pdf: '/api/atlas/simulation?cas=ATL-00051&format=pdf' },
       };
       return new Response(JSON.stringify(payload), { status: 200, headers: { 'Content-Type': 'application/json' } });
     }
@@ -420,7 +420,11 @@ test('chat IA simulation : préremplit le cas ATL, exécute la route réelle et 
   assert.match(messages.innerHTML, /data-card-action="simulation"/);
   assert.match(messages.innerHTML, /Ouvrir la simulation/);
   assert.match(messages.innerHTML, /Télécharger CSV/);
+  assert.match(messages.innerHTML, /Télécharger GeoJSON/);
+  assert.match(messages.innerHTML, /Télécharger PDF/);
   assert.match(messages.innerHTML, /\/api\/atlas\/simulation\?cas=ATL-00051&amp;format=csv/);
+  assert.match(messages.innerHTML, /\/api\/atlas\/simulation\?cas=ATL-00051&amp;format=geojson/);
+  assert.match(messages.innerHTML, /\/api\/atlas\/simulation\?cas=ATL-00051&amp;format=pdf/);
   assert.ok(calls.fetch.some((url) => url === '/api/atlas/simulation?cas=ATL-00051'));
   const action = window.document.querySelector('[data-card-action="simulation"]');
   assert.ok(action);
@@ -432,7 +436,7 @@ test('chat IA simulation : préremplit le cas ATL, exécute la route réelle et 
 test('chat IA outil atlas_simulation : carte structurée avec score, blocages et exports', async () => {
   const chat = () => sseResponse([
     ['meta', { provider: 'test', label: 'Test', model: 'm', keyless: true }],
-    ['tool', { name: 'atlas_simulation', args: { cas: 'ATL-00051' }, result: { ok: true, status: 200, cas: 'ATL-00051', type: 'dynamique_prix', statut: 'resultat', rendu: 'tableau_classe', score: { global: 100 }, tableau: { total: 1, lignes: [] }, blocages: [], exports: { csv: '/api/atlas/simulation?cas=ATL-00051&format=csv', texte: '/api/atlas/simulation?cas=ATL-00051&format=texte' } } }],
+    ['tool', { name: 'atlas_simulation', args: { cas: 'ATL-00051' }, result: { ok: true, status: 200, cas: 'ATL-00051', type: 'dynamique_prix', statut: 'resultat', rendu: 'tableau_classe', score: { global: 100 }, tableau: { total: 1, lignes: [] }, blocages: [], exports: { csv: '/api/atlas/simulation?cas=ATL-00051&format=csv', texte: '/api/atlas/simulation?cas=ATL-00051&format=texte', geojson: '/api/atlas/simulation?cas=ATL-00051&format=geojson', pdf: '/api/atlas/simulation?cas=ATL-00051&format=pdf' } } }],
     ['delta', { text: 'Simulation exécutée pour ATL-00051.' }],
     ['done', { ok: true, mode: 'keyless' }],
   ]);
@@ -449,6 +453,8 @@ test('chat IA outil atlas_simulation : carte structurée avec score, blocages et
   assert.match(messages.textContent, /Score 100\/100/);
   assert.match(messages.innerHTML, /Ouvrir la simulation/);
   assert.match(messages.innerHTML, /Télécharger CSV/);
+  assert.match(messages.innerHTML, /Télécharger GeoJSON/);
+  assert.match(messages.innerHTML, /Télécharger PDF/);
   assert.match(messages.innerHTML, /Télécharger le résultat/);
   window.document.querySelector('[data-card-action="simulation"]').click();
   await wait(20);

@@ -15,6 +15,8 @@ import {
 } from '../src/layers/atlas/simulationPrimitives.js';
 import { EXTRACTEURS, SIMULATION_TYPES, runSimulationEngine } from '../src/layers/atlas/simulationEngine.js';
 import { simulationFilename, toSimulationCsv, toSimulationText } from '../src/layers/atlas/simulationExport.js';
+import { toSimulationGeoJson } from '../src/layers/atlas/simulationGeoJson.js';
+import { buildSimulationPdf } from '../src/layers/atlas/simulationPdf.js';
 
 const COUCHES = ['ban', 'cadastre', 'dvf', 'georisques', 'entreprises', 'population', 'permis'];
 const BBOX = [2.3, 48.83, 2.42, 48.92];
@@ -46,7 +48,20 @@ function mockLayers() {
   const couches = {};
   for (const layer of COUCHES) couches[layer] = { ok: true, features, meta: { ok: true } };
   const wfs = { roads: { ok: true, features, meta: { ok: true } } };
-  return { couches, wfs };
+  const zones = {
+    'marches-publics-boamp': {
+      ok: true,
+      meta: {
+        ok: true, layer: 'marches-publics-boamp', fallback: 'layer-dynamic', provider: 'boamp',
+        pages: 1, pointsTotal: 491, pointsInBounds: 40, nbvalTotal: 40,
+        zones: [
+          { w: 2.37, s: 48.86, e: 2.38, n: 48.87, nbval: 12, cells: 2 },
+          { w: 2.35, s: 48.85, e: 2.36, n: 48.86, nbval: 28, cells: 3 },
+        ],
+      },
+    },
+  };
+  return { couches, wfs, zones };
 }
 
 function mockTravel(points) {
@@ -158,8 +173,8 @@ test('primitives : distance réelle, maille, score, classement, seuils, isochron
   assert.equal(tournee.duree_min, 7);
 });
 
-test('42 types couverts : une seule logique, 7 modes de rendu, source non branchée bloquée', async () => {
-  const { couches, wfs } = mockLayers();
+test('42/42 types couverts : une seule logique, 7 modes de rendu, veille_marches branchée sur la couche publiée', async () => {
+  const { couches, wfs, zones } = mockLayers();
   const ids = Object.keys(SIMULATION_TYPES);
   assert.equal(ids.length, 42);
   const modesVus = new Set();
@@ -169,7 +184,7 @@ test('42 types couverts : une seule logique, 7 modes de rendu, source non branch
     const recipe = SIMULATION_TYPES[id];
     assert.ok(RENDER_MODES.includes(recipe.renduDefaut), `${id} rendu par défaut valide`);
     assert.ok(Array.isArray(recipe.primitives) && recipe.primitives.length > 0, `${id} a des primitives`);
-    assert.ok(id === 'veille_marches' || (Array.isArray(recipe.criteres) && recipe.criteres.length > 0), `${id} a des critères`);
+    assert.ok(Array.isArray(recipe.criteres) && recipe.criteres.length > 0, `${id} a des critères`);
     const result = await runSimulationEngine({
       type: id,
       bbox: BBOX,
@@ -178,6 +193,7 @@ test('42 types couverts : une seule logique, 7 modes de rendu, source non branch
       rendu: recipe.renduDefaut,
       couches,
       wfs,
+      zones,
       chargerVoyage: async (points) => mockTravel(points),
     });
     if (result.statut === 'resultat') {
@@ -186,7 +202,7 @@ test('42 types couverts : une seule logique, 7 modes de rendu, source non branch
       assert.equal(result.rendu.mode, recipe.renduDefaut, id);
       assert.ok(result.score && Number.isFinite(result.score.global), id);
       assert.ok(result.tableau.lignes.length > 0, id);
-      assert.ok(result.sources.length >= recipe.couches.length, id);
+      assert.ok(result.sources.length >= recipe.couches.length + (recipe.zones?.length || 0), id);
       modesVus.add(result.rendu.mode);
     } else {
       bloques.push(id);
@@ -196,14 +212,25 @@ test('42 types couverts : une seule logique, 7 modes de rendu, source non branch
       assert.equal(result.blocages[0].rang, 1, id);
     }
   }
-  assert.equal(resultats, 41, '41 types calculent un résultat réel sur données branchées');
-  assert.deepEqual(bloques, ['veille_marches']);
+  assert.equal(resultats, 42, '42 types calculent un résultat réel sur données branchées');
+  assert.deepEqual(bloques, []);
   assert.equal(modesVus.size, 7, 'les 7 modes de rendu sont couverts par les recettes');
-  const veille = await runSimulationEngine({ type: 'veille_marches', bbox: BBOX });
-  assert.equal(veille.statut, 'bloque');
-  assert.equal(veille.blocages[0].code, 'source_non_branchee');
-  assert.equal(veille.blocages[0].source, 'Marchés publics');
-  assert.equal(veille.blocages[0].chiffres.sourcesManquantes, 1);
+
+  const veille = await runSimulationEngine({ type: 'veille_marches', bbox: BBOX, zones });
+  assert.equal(veille.statut, 'resultat');
+  assert.equal(veille.sources.find((row) => row.couche === 'marches-publics-boamp').type, 'zones');
+  assert.equal(veille.totaux.metriques.marches.total, 40);
+  assert.equal(veille.totaux.metriques.marches.max, 28);
+
+  const sansCouche = await runSimulationEngine({ type: 'veille_marches', bbox: BBOX });
+  assert.equal(sansCouche.statut, 'bloque');
+  assert.equal(sansCouche.blocages[0].code, 'source_indisponible');
+  assert.equal(sansCouche.blocages[0].source, 'zones:marches-publics-boamp');
+  assert.equal(sansCouche.blocages[0].chiffres.sourcesManquantes, 1);
+  const vide = await runSimulationEngine({ type: 'veille_marches', bbox: BBOX, zones: { 'marches-publics-boamp': { ok: true, meta: { ok: true, zones: [] } } } });
+  assert.equal(vide.statut, 'bloque');
+  assert.equal(vide.blocages[0].code, 'source_indisponible');
+  assert.equal(vide.blocages[0].source, 'zones:marches-publics-boamp');
 });
 
 test('cas réel sur zone de test : DVF de Paris, chiffres attendus sans invention', async () => {
@@ -316,7 +343,7 @@ test('seuils non mesurés déclarés, source manquante bloquée avec chiffres nu
   assert.equal(unknown.blocages[0].chiffres.typesAttendus, 42);
 });
 
-test('exports : CSV normalisé, livrable texte et nom de fichier daté', async () => {
+test('exports : CSV normalisé, livrable texte, GeoJSON, PDF et noms de fichiers datés', async () => {
   const { couches, wfs } = mockLayers();
   const result = await runSimulationEngine({
     type: 'implantation_point',
@@ -330,6 +357,8 @@ test('exports : CSV normalisé, livrable texte et nom de fichier daté', async (
   const date = new Date('2026-12-17T09:05:00Z');
   assert.equal(simulationFilename(result, 'csv', date), 'atlas-simulation-implantation_point-20261217-0905.csv');
   assert.equal(simulationFilename({ cas: { id: 'ATL-00051' } }, 'texte', date), 'atlas-simulation-atl-00051-20261217-0905.txt');
+  assert.equal(simulationFilename({ cas: { id: 'ATL-00051' } }, 'geojson', date), 'atlas-simulation-atl-00051-20261217-0905.geojson');
+  assert.equal(simulationFilename({ cas: { id: 'ATL-00051' } }, 'pdf', date), 'atlas-simulation-atl-00051-20261217-0905.pdf');
   const csv = toSimulationCsv(result);
   assert.ok(csv.startsWith('\uFEFF'));
   const lines = csv.slice(1).trimEnd().split('\r\n');
@@ -340,4 +369,20 @@ test('exports : CSV normalisé, livrable texte et nom de fichier daté', async (
   assert.ok(text.includes('ATLAS — LIVRABLE DE SIMULATION'));
   assert.ok(text.includes('Aucun chiffre inventé'));
   assert.ok(text.includes('Classement des mailles'));
+
+  const geojson = toSimulationGeoJson(result, { date });
+  assert.equal(geojson.type, 'FeatureCollection');
+  assert.equal(geojson.features.length, result.rendu.cellules.length);
+  assert.ok(geojson.features.every((feature) => feature.type === 'Feature' && feature.geometry && feature.properties));
+  assert.ok(geojson.features.some((feature) => feature.geometry.type === 'Polygon'));
+  assert.equal(geojson.atlas.cas, null);
+  assert.equal(geojson.atlas.statut, 'resultat');
+
+  const pdf = buildSimulationPdf(result, { date });
+  assert.ok(pdf instanceof Uint8Array);
+  const pdfText = new TextDecoder('latin1').decode(pdf);
+  assert.ok(pdfText.startsWith('%PDF-1.4'));
+  assert.ok(pdfText.includes('Score global'));
+  assert.ok(pdfText.includes('implantation_point'));
+  assert.ok(pdfText.trimEnd().endsWith('%%EOF'));
 });

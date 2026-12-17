@@ -91,7 +91,7 @@ export const BUILTIN_SKILLS = Object.freeze([
       'Appelle atlas_simulation avec cas (par exemple ATL-00001) ou avec type et zone/bbox.',
       'Cite le score, le nombre de mailles, le rendu et les sources réellement renvoyées.',
       'Si la réponse est bloquée, recopie chaque blocage numéroté avec sa source et ses chiffres ; ne fabrique aucun résultat.',
-      'Donne les liens exports.csv et exports.texte pour télécharger le résultat.',
+      'Donne les liens exports.csv, exports.texte, exports.geojson et exports.pdf pour télécharger le résultat.',
     ].join(' '),
   }),
 ]);

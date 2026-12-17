@@ -18,6 +18,7 @@ import {
   zoneTravelRoute,
 } from './atlas-zone-flux.mjs';
 import { WFS_ZONE_ROUTE, wfsZoneRoute } from './atlas-wfs-zone.mjs';
+import { zonesRoute } from './atlas-zones.mjs';
 import { parseBbox } from '../src/layers/franceIgn/wfsFlux.js';
 import {
   RENDER_MODES,
@@ -26,8 +27,11 @@ import {
   runSimulationEngine,
 } from '../src/layers/atlas/simulationEngine.js';
 import { simulationFilename, toSimulationCsv, toSimulationText } from '../src/layers/atlas/simulationExport.js';
+import { toSimulationGeoJson } from '../src/layers/atlas/simulationGeoJson.js';
+import { buildSimulationPdf } from '../src/layers/atlas/simulationPdf.js';
 
 export const SIMULATION_ROUTE = '/api/atlas/simulation';
+const ZONES_ROUTE = '/api/atlas/zones';
 
 const RAYONS_NIVEAU = Object.freeze({
   commune: 0.03,
@@ -77,7 +81,113 @@ async function callAtlasRoute(routeFn, path, params, env, options) {
   }
 }
 
+const GEO_API = 'https://geo.api.gouv.fr';
+const GEO_API_CACHE = new Map();
+
+async function fetchGeoApiJson(url, options) {
+  const fetchImpl = typeof options?.fetchImpl === 'function' ? options.fetchImpl : (...args) => fetch(...args);
+  const signal = typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+    ? AbortSignal.timeout(8000)
+    : undefined;
+  const response = await fetchImpl(url, { headers: { Accept: 'application/json' }, signal });
+  if (!response?.ok) throw new Error(`geo.api.gouv.fr HTTP ${response?.status ?? 0}`);
+  return response.json();
+}
+
+/**
+ * Résout un libellé de territoire français officiel (département, commune,
+ * EPCI) auprès de geo.api.gouv.fr : code INSEE exact plutôt qu'une recherche
+ * d'adresse ambiguë sur « Département de la Drôme (26) » ou « Commune de X
+ * (13001) ». Retourne null pour l'étranger ou si l'API ne répond pas (le
+ * géocodage existant sert alors de repli).
+ */
+async function resoudreZoneFrance(zoneLabel, options) {
+  const key = String(zoneLabel || '').trim();
+  if (!key || key.includes(' — ')) return null;
+  if (GEO_API_CACHE.has(key)) return GEO_API_CACHE.get(key);
+  const resolved = await resoudreZoneFranceBrut(key, options);
+  if (resolved) {
+    if (GEO_API_CACHE.size >= 512) GEO_API_CACHE.delete(GEO_API_CACHE.keys().next().value);
+    GEO_API_CACHE.set(key, resolved);
+  }
+  return resolved;
+}
+
+async function resoudreZoneFranceBrut(zoneLabel, options) {
+  const label = String(zoneLabel || '').trim();
+  if (!label || label.includes(' — ')) return null;
+  const withCode = /^(?:Département|Commune|Ville)\s+(?:de\s+l['’]|de\s+la\s+|de\s+la\s+|de\s+|du\s+|des\s+|d['’])?(.+?)\s+\(([0-9]{2,3}[AB]?|[0-9]{5})\)$/i.exec(label);
+  try {
+    if (withCode) {
+      const [, name, code] = withCode;
+      if (/^\d{5}$/.test(code)) {
+        const commune = await fetchGeoApiJson(`${GEO_API}/communes/${encodeURIComponent(code)}?fields=nom,code,centre`, options);
+        const coords = commune?.centre?.coordinates;
+        if (Array.isArray(coords) && Number.isFinite(Number(coords[0])) && Number.isFinite(Number(coords[1]))) {
+          return { lat: Number(coords[1]), lon: Number(coords[0]), label: commune.nom || name, source: 'geo.api.gouv.fr/communes', code, type: 'commune' };
+        }
+      } else {
+        const departement = await fetchGeoApiJson(`${GEO_API}/departements/${encodeURIComponent(code)}?fields=nom,code,chefLieu`, options);
+        if (departement?.chefLieu) {
+          const commune = await fetchGeoApiJson(`${GEO_API}/communes/${encodeURIComponent(String(departement.chefLieu))}?fields=nom,code,centre`, options);
+          const coords = commune?.centre?.coordinates;
+          if (Array.isArray(coords) && Number.isFinite(Number(coords[0])) && Number.isFinite(Number(coords[1]))) {
+            return { lat: Number(coords[1]), lon: Number(coords[0]), label: departement.nom || name, source: 'geo.api.gouv.fr/departements', code, type: 'departement', centre: commune.nom || null };
+          }
+        }
+      }
+    }
+    if (!withCode) {
+      const rows = await fetchGeoApiJson(`${GEO_API}/epcis?nom=${encodeURIComponent(label)}&fields=nom,code,centre&limit=1`, options);
+      const first = Array.isArray(rows) ? rows[0] : null;
+      const coords = first?.centre?.coordinates;
+      if (Array.isArray(coords) && Number.isFinite(Number(coords[0])) && Number.isFinite(Number(coords[1]))) {
+        return { lat: Number(coords[1]), lon: Number(coords[0]), label: first.nom || label, source: 'geo.api.gouv.fr/epcis', code: first.code || null, type: 'epci' };
+      }
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 async function resoudreBbox({ zoneLabel, niveau, env, options }) {
+  const label = String(zoneLabel || '').trim();
+  if (label.includes(' — ')) {
+    const [pays, region] = label.split(' — ').map((part) => part.trim());
+    return {
+      ok: false,
+      status: 503,
+      blocked: {
+        reason: `Territoire étranger « ${pays}${region ? ` — ${region}` : ''} » : le géocodage et les couches France ne s'appliquent pas (${pays}).`,
+        request: null,
+        responseStatus: null,
+        response: null,
+        objectsRead: 0,
+        matched: null,
+        pages: 0,
+        bytes: 0,
+        latencyMs: 0,
+      },
+    };
+  }
+  const officiel = await resoudreZoneFrance(zoneLabel, options);
+  if (officiel) {
+    const lat = officiel.lat;
+    const lon = officiel.lon;
+    const rayon = RAYONS_NIVEAU[String(niveau || '').toLowerCase()] ?? 0.25;
+    const dLon = rayon / Math.max(0.2, Math.cos((lat * Math.PI) / 180));
+    return {
+      ok: true,
+      bbox: [
+        Math.max(-180, Number((lon - dLon).toFixed(5))),
+        Math.max(-85, Number((lat - rayon).toFixed(5))),
+        Math.min(180, Number((lon + dLon).toFixed(5))),
+        Math.min(85, Number((lat + rayon).toFixed(5))),
+      ],
+      origine: { lat, lon, label: officiel.label, source: officiel.source, code: officiel.code, centre: officiel.centre || null },
+    };
+  }
   const res = await callAtlasRoute(zoneTravelRoute, ZONE_TRAVEL_ROUTE, { q: zoneLabel }, env, options);
   if (res.status >= 400 || !res.body?.ok || !Number.isFinite(Number(res.body.lat)) || !Number.isFinite(Number(res.body.lon))) {
     return {
@@ -104,12 +214,68 @@ async function resoudreBbox({ zoneLabel, niveau, env, options }) {
 }
 
 function jetonsActivite(value) {
-  return String(value || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
+  return normTexte(value)
     .split(/[^a-z0-9]+/)
     .filter((token) => token.length >= 4);
+}
+
+// Mots-clés métier supplémentaires (aucun code NAF inventé) : ils orientent la
+// recherche lexicale vers les libellés officiels du référentiel INSEE pour
+// les activités courantes dont le mot exact n'apparaît pas dans le libellé.
+const NAF_EXTRA_TOKENS = Object.freeze({
+  photovoltaique: ['electricite'],
+  methanisation: ['combustibles'],
+  viticulture: ['vigne'],
+  maraichage: ['legumes'],
+  hotellerie: ['hotels'],
+  camping: ['camping'],
+  assainissement: ['usees'],
+  comptabilite: ['comptab'],
+  expertise: ['comptab'],
+  videoprotection: ['securite'],
+  surete: ['securite'],
+  protection: ['ordre', 'public'],
+  infrastructures: ['ordre', 'public'],
+  critiques: ['ordre', 'public'],
+});
+
+const normTexte = (value) => String(value || '')
+  .normalize('NFD')
+  .replace(/[\u0300-\u036f]/g, '')
+  .toLowerCase();
+
+function jetonsRechercheNaf(activite) {
+  const tokens = jetonsActivite(activite);
+  const extra = [];
+  const label = normTexte(activite);
+  if (label.includes('stationnement')) {
+    extra.push('terrestres');
+  } else if (label.includes('mobilite')) {
+    extra.push('location', 'vehicules');
+  }
+  if (label.includes('plein air')) extra.push('camping');
+  for (const token of tokens) {
+    if (NAF_EXTRA_TOKENS[token]) extra.push(...NAF_EXTRA_TOKENS[token]);
+  }
+  return [...new Set([...tokens, ...extra])];
+}
+
+function scoreCategorieNaf(label, tokens) {
+  if (!tokens.length) return 0;
+  const texte = normTexte(label);
+  const mots = texte.split(/[^a-z0-9]+/).filter(Boolean);
+  let score = 0;
+  for (const token of tokens) {
+    const direct = texte.includes(token);
+    const prefixe = !direct && token.length >= 8 && mots.some((mot) => {
+      if (mot.length < 6) return false;
+      let commun = 0;
+      while (commun < token.length && commun < mot.length && token[commun] === mot[commun]) commun += 1;
+      return commun >= 6;
+    });
+    if (direct || prefixe) score += 1;
+  }
+  return score;
 }
 
 async function resoudreNaf(activite, env, options) {
@@ -133,16 +299,18 @@ async function resoudreNaf(activite, env, options) {
       },
     };
   }
-  const tokens = jetonsActivite(activite);
-  const match = tokens.length
-    ? categories.find((category) => {
-      const label = String(category?.label || '')
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .toLowerCase();
-      return tokens.some((token) => label.includes(token));
-    })
-    : null;
+  const tokens = jetonsRechercheNaf(activite);
+  let match = null;
+  let best = 0;
+  if (tokens.length) {
+    for (const category of categories) {
+      const score = scoreCategorieNaf(category?.label, tokens);
+      if (score > best) {
+        best = score;
+        match = category;
+      }
+    }
+  }
   if (!match) {
     return {
       code: null,
@@ -163,7 +331,7 @@ function exportUrls(url) {
     params.set('format', format);
     return `${url.pathname}?${params.toString()}`;
   };
-  return { json: build('json'), csv: build('csv'), texte: build('texte') };
+  return { json: build('json'), csv: build('csv'), texte: build('texte'), geojson: build('geojson'), pdf: build('pdf') };
 }
 
 function reponseBloqueeZone({ cas, type, recipe, rendu, parms, bbox, blocked, status, source }) {
@@ -214,8 +382,8 @@ export async function simulationRoute(request, env, options = {}) {
     return json(405, { ok: false, error: 'Méthode non autorisée', allow: ['GET', 'HEAD'] });
   }
   const format = String(url.searchParams.get('format') || 'json').toLowerCase();
-  if (!['json', 'csv', 'texte'].includes(format)) {
-    return json(400, { ok: false, error: 'format attendu : json, csv ou texte' });
+  if (!['json', 'csv', 'texte', 'geojson', 'pdf'].includes(format)) {
+    return json(400, { ok: false, error: 'format attendu : json, csv, texte, geojson ou pdf' });
   }
   const casId = String(url.searchParams.get('cas') || url.searchParams.get('case') || '').trim().toUpperCase();
   const typeParam = String(url.searchParams.get('type') || '').trim();
@@ -362,46 +530,56 @@ export async function simulationRoute(request, env, options = {}) {
 
   const couches = {};
   const wfs = {};
+  const zones = {};
   let nafInfo = null;
-  for (const layer of recipe.couches) {
-    let result;
-    if (layer === 'entreprises' && filtres.activite) {
-      if (nafInfo == null) nafInfo = await resoudreNaf(filtres.activite, env, options);
-      result = await callAtlasRoute(zoneFluxRoute, ZONE_FLUX_ROUTE, {
+  if (recipe.couches.includes('entreprises') && filtres.activite) {
+    nafInfo = await resoudreNaf(filtres.activite, env, options);
+  }
+  // Les sources d'un même cas sont indépendantes : on les interroge en
+  // parallèle (au lieu de cumuler leurs délais amont) sans changer le calcul.
+  await Promise.all([
+    ...recipe.couches.map(async (layer) => {
+      const result = await callAtlasRoute(zoneFluxRoute, ZONE_FLUX_ROUTE, {
         layer,
         bbox: bbox ? bbox.join(',') : '',
         zoom: 500,
-        naf: nafInfo.code || undefined,
+        naf: layer === 'entreprises' && nafInfo?.code ? nafInfo.code : undefined,
       }, env, options);
-    } else {
-      result = await callAtlasRoute(zoneFluxRoute, ZONE_FLUX_ROUTE, {
+      if (result.status >= 400 || !result.body || result.body.ok === false) {
+        couches[layer] = { ok: false, features: [], meta: null, blocked: blockedDetails(result.body, `Couche ${layer} indisponible`) };
+      } else {
+        couches[layer] = {
+          ok: true,
+          features: Array.isArray(result.body.features) ? result.body.features : [],
+          meta: result.body,
+        };
+      }
+    }),
+    ...(recipe.wfs || []).map(async (layer) => {
+      const result = await callAtlasRoute(wfsZoneRoute, WFS_ZONE_ROUTE, {
         layer,
         bbox: bbox ? bbox.join(',') : '',
         zoom: 500,
       }, env, options);
-    }
-    if (result.status >= 400 || !result.body || result.body.ok === false) {
-      couches[layer] = { ok: false, features: [], meta: null, blocked: blockedDetails(result.body, `Couche ${layer} indisponible`) };
-    } else {
-      couches[layer] = {
-        ok: true,
-        features: Array.isArray(result.body.features) ? result.body.features : [],
-        meta: result.body,
-      };
-    }
-  }
-  for (const layer of recipe.wfs || []) {
-    const result = await callAtlasRoute(wfsZoneRoute, WFS_ZONE_ROUTE, {
-      layer,
-      bbox: bbox ? bbox.join(',') : '',
-      zoom: 500,
-    }, env, options);
-    if (result.status >= 400 || !result.body || result.body.ok === false) {
-      wfs[layer] = { ok: false, features: [], meta: null, blocked: blockedDetails(result.body, `Couche WFS ${layer} indisponible`) };
-    } else {
-      wfs[layer] = { ok: true, features: Array.isArray(result.body.features) ? result.body.features : [], meta: result.body };
-    }
-  }
+      if (result.status >= 400 || !result.body || result.body.ok === false) {
+        wfs[layer] = { ok: false, features: [], meta: null, blocked: blockedDetails(result.body, `Couche WFS ${layer} indisponible`) };
+      } else {
+        wfs[layer] = { ok: true, features: Array.isArray(result.body.features) ? result.body.features : [], meta: result.body };
+      }
+    }),
+    ...(recipe.zones || []).map(async (layer) => {
+      const result = await callAtlasRoute(zonesRoute, ZONES_ROUTE, {
+        layer,
+        bbox: bbox ? bbox.join(',') : '',
+        zoom: 8,
+      }, env, options);
+      if (result.status >= 400 || !result.body || result.body.ok === false) {
+        zones[layer] = { ok: false, meta: null, blocked: blockedDetails(result.body, `Couche publiée ${layer} indisponible`) };
+      } else {
+        zones[layer] = { ok: true, meta: result.body };
+      }
+    }),
+  ]);
 
   const chargerVoyage = async (points) => {
     const pointsParam = points.map((point) => `${point.lon},${point.lat}`).join(';');
@@ -427,6 +605,7 @@ export async function simulationRoute(request, env, options = {}) {
     bbox,
     couches,
     wfs,
+    zones,
     chargerVoyage,
   });
   result.cas = cas;
@@ -439,13 +618,28 @@ export async function simulationRoute(request, env, options = {}) {
   }
   result.parametres = { ...result.parametres, sources: sourcesCas };
 
-  if (format === 'csv' || format === 'texte') {
-    const body = format === 'csv' ? toSimulationCsv(result) : toSimulationText(result);
-    const filename = simulationFilename(result, format);
+  if (format !== 'json') {
+    const now = typeof options.clock === 'function' ? new Date(options.clock()) : new Date();
+    let body;
+    let mime;
+    if (format === 'csv') {
+      body = toSimulationCsv(result);
+      mime = 'text/csv; charset=utf-8';
+    } else if (format === 'texte') {
+      body = toSimulationText(result);
+      mime = 'text/plain; charset=utf-8';
+    } else if (format === 'geojson') {
+      body = JSON.stringify(toSimulationGeoJson(result, { date: now }));
+      mime = 'application/geo+json; charset=utf-8';
+    } else {
+      body = buildSimulationPdf(result, { date: now });
+      mime = 'application/pdf';
+    }
+    const filename = simulationFilename(result, format, now);
     return new Response(request.method === 'HEAD' ? null : body, {
       status: 200,
       headers: {
-        'Content-Type': format === 'csv' ? 'text/csv; charset=utf-8' : 'text/plain; charset=utf-8',
+        'Content-Type': mime,
         'Content-Disposition': `attachment; filename="${filename}"`,
         'Cache-Control': 'no-store',
         'X-Atlas-Simulation-Status': result.statut,

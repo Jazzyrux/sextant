@@ -252,6 +252,8 @@
       <div class="sim-actions">
         ${!isBlocked ? '<button type="button" data-sim-action="globe">Envoyer sur le globe</button>' : ''}
         <button type="button" data-sim-action="csv">Exporter CSV</button>
+        <button type="button" data-sim-action="geojson">Exporter GeoJSON</button>
+        <button type="button" data-sim-action="pdf">Exporter PDF</button>
         <button type="button" data-sim-action="texte">Exporter le livrable (texte)</button>
         <button type="button" data-sim-action="close">Fermer</button>
       </div>
@@ -293,6 +295,8 @@
         const action = button.dataset.simAction;
         if (action === 'globe') showOnGlobe();
         else if (action === 'csv') exportResult('csv');
+        else if (action === 'geojson') exportResult('geojson');
+        else if (action === 'pdf') exportResult('pdf');
         else if (action === 'texte') exportResult('texte');
         else if (action === 'close') close();
         else if (action === 'retry' && state.lastUrl) runUrl(state.lastUrl);
@@ -571,18 +575,28 @@
 
   async function exportResult(format) {
     if (!state.lastUrl) return null;
+    const formatKey = ['csv', 'texte', 'geojson', 'pdf'].includes(format) ? format : 'csv';
+    const mimes = {
+      csv: 'text/csv;charset=utf-8',
+      texte: 'text/plain;charset=utf-8',
+      geojson: 'application/geo+json;charset=utf-8',
+      pdf: 'application/pdf',
+    };
+    const extensions = { csv: 'csv', texte: 'txt', geojson: 'geojson', pdf: 'pdf' };
+    const labels = { csv: 'CSV', texte: 'texte', geojson: 'GeoJSON', pdf: 'PDF' };
     const url = new URL(state.lastUrl, 'https://atlas.local');
-    url.searchParams.set('format', format === 'texte' ? 'texte' : 'csv');
+    url.searchParams.set('format', formatKey);
     const doc = window.document || (typeof document !== 'undefined' ? document : null);
     try {
       const fetcher = typeof window.fetch === 'function' ? window.fetch.bind(window) : fetch;
       const response = await fetcher(url.pathname + url.search, { headers: { Accept: '*/*' }, cache: 'no-store' });
-      const text = await response.text();
+      const isBinary = formatKey === 'pdf';
+      const payload = isBinary ? await response.arrayBuffer() : await response.text();
       const disposition = response.headers?.get?.('content-disposition') || '';
       const match = /filename="([^"]+)"/.exec(disposition);
-      const fallback = `atlas-simulation-${state.result?.cas?.id || state.result?.type || 'resultat'}.${format === 'texte' ? 'txt' : 'csv'}`;
+      const fallback = `atlas-simulation-${state.result?.cas?.id || state.result?.type || 'resultat'}.${extensions[formatKey]}`;
       const filename = match?.[1] || fallback;
-      const blob = new window.Blob([text], { type: format === 'texte' ? 'text/plain;charset=utf-8' : 'text/csv;charset=utf-8' });
+      const blob = new window.Blob([payload], { type: mimes[formatKey] });
       const href = window.URL?.createObjectURL ? window.URL.createObjectURL(blob) : '';
       if (doc?.createElement) {
         const anchor = doc.createElement('a');
@@ -591,8 +605,8 @@
         anchor.click?.();
         anchor.remove?.();
       }
-      window.toast?.(`Export ${format === 'texte' ? 'texte' : 'CSV'} : ${filename}`);
-      return { filename, text };
+      window.toast?.(`Export ${labels[formatKey]} : ${filename}`);
+      return isBinary ? { filename, bytes: payload.byteLength } : { filename, text: payload };
     } catch (error) {
       window.toast?.(`Export impossible : ${String(error?.message || error)}`);
       return null;
@@ -601,6 +615,8 @@
 
   function exportCsv() { return exportResult('csv'); }
   function exportText() { return exportResult('texte'); }
+  function exportGeoJson() { return exportResult('geojson'); }
+  function exportPdf() { return exportResult('pdf'); }
 
   window.ATLAS_SIMULATION = {
     PANEL_KEY,
@@ -620,6 +636,8 @@
     clearGlobe,
     exportCsv,
     exportText,
+    exportGeoJson,
+    exportPdf,
     exportResult,
     legendHtml,
     tableHtml,

@@ -43,6 +43,7 @@ export const METRIQUES = Object.freeze({
   adresses: Object.freeze({ label: 'Adresses', unite: 'adresses' }),
   routes: Object.freeze({ label: 'Routes', unite: 'tronçons' }),
   densite_pour_10000: Object.freeze({ label: 'Densité pour 10 000 hab.', unite: 'pour 10 000 hab.' }),
+  marches: Object.freeze({ label: 'Avis de marchés publics', unite: 'avis' }),
 });
 
 /** Extracteurs de métriques réelles, par couche ATLAS déjà branchée. */
@@ -80,6 +81,10 @@ export const EXTRACTEURS = Object.freeze({
   georisques: () => ({ metriques: { risques: 1 } }),
   ban: () => ({ metriques: { adresses: 1 } }),
   routes: () => ({ metriques: { routes: 1 } }),
+  'marches-publics-boamp': (feature) => {
+    const value = nombreDe(feature, 'nbval', 'count', 'marches');
+    return { metriques: { marches: value != null && value >= 0 ? value : 1 } };
+  },
 });
 
 const nombreDe = (feature, ...keys) => {
@@ -411,12 +416,12 @@ export const SIMULATION_TYPES = Object.freeze({
   },
   veille_marches: {
     libelle: 'Veille marchés publics et actualités',
-    primitives: ['seuils', 'classement'],
+    primitives: ['maille', 'score', 'classement', 'seuils'],
     couches: [],
-    criteres: [],
-    metriqueCarte: null,
+    zones: ['marches-publics-boamp'],
+    criteres: [critere('marches', 1)],
+    metriqueCarte: 'marches',
     renduDefaut: 'tableau_classe',
-    sourceNonBranchee: { source: 'Marchés publics', bloquant: true, raison: 'Source « Marchés publics » non branchée dans le moteur de simulation (couche publiée pas encore consommée par la recette de veille) : aucun résultat de veille ne peut être calculé sans elle.' },
   },
   tourisme_flux: {
     libelle: 'Flux touristiques et saisonnalité',
@@ -483,7 +488,46 @@ function blocage(code, source, raison, chiffres = {}) {
   return { code, source, raison, chiffres: { ...chiffres } };
 }
 
-function sourcesResume(couches, wfs) {
+function featuresDeZones(layer, entry) {
+  const payload = entry?.meta || entry?.payload || {};
+  if (Array.isArray(entry?.features)) return entry.features;
+  if (Array.isArray(payload.features)) return payload.features;
+  if (Array.isArray(payload.points)) {
+    return payload.points.map((row, index) => {
+      if (Array.isArray(row)) {
+        const lat = Number(row[0]);
+        const lon = Number(row[1]);
+        const count = Number(row[2] ?? row[3] ?? 1);
+        return { id: `${layer}:p${index}`, lat, lon, properties: { nbval: Number.isFinite(count) ? count : 1 } };
+      }
+      const lat = Number(row?.lat);
+      const lon = Number(row?.lon);
+      const count = Number(row?.nbval ?? row?.count ?? 1);
+      return { id: `${layer}:p${index}`, ...row, lat, lon, properties: { ...(row?.properties || {}), nbval: Number.isFinite(count) ? count : 1 } };
+    }).filter((row) => Number.isFinite(row.lat) && Number.isFinite(row.lon));
+  }
+  if (Array.isArray(payload.zones)) {
+    return payload.zones.map((zone, index) => {
+      const w = Number(zone?.w ?? zone?.bbox?.[0]);
+      const s = Number(zone?.s ?? zone?.bbox?.[1]);
+      const e = Number(zone?.e ?? zone?.bbox?.[2]);
+      const n = Number(zone?.n ?? zone?.bbox?.[3]);
+      if (![w, s, e, n].every(Number.isFinite)) return null;
+      const nbval = Number(zone?.nbval ?? zone?.count ?? 0);
+      return {
+        id: `${layer}:z${index}`,
+        libelle: `Zone ${index + 1}`,
+        lat: (s + n) / 2,
+        lon: (w + e) / 2,
+        bounds: [w, s, e, n],
+        properties: { nbval: Number.isFinite(nbval) ? nbval : 0, cellules: Number(zone?.cells ?? 0) },
+      };
+    }).filter(Boolean);
+  }
+  return [];
+}
+
+function sourcesResume(couches, wfs, zones) {
   const rows = [];
   for (const [layer, entry] of Object.entries(couches || {})) {
     rows.push({
@@ -513,6 +557,23 @@ function sourcesResume(couches, wfs) {
       source: entry?.meta?.source?.name || null,
       endpoint: entry?.meta?.source?.endpoint || null,
       license: entry?.meta?.source?.license || null,
+    });
+  }
+  for (const [layer, entry] of Object.entries(zones || {})) {
+    const meta = entry?.meta || {};
+    rows.push({
+      couche: layer,
+      type: 'zones',
+      ok: entry?.ok !== false,
+      objets: Number(meta.nbvalTotal ?? 0),
+      objetsLus: Number(meta.pointsTotal ?? meta.pointsInBounds ?? meta.nbvalTotal ?? 0),
+      pointsDansBbox: Number(meta.pointsInBounds ?? meta.pointsTotal ?? 0),
+      pages: Number(meta.shards ?? 0),
+      bytes: 0,
+      fallback: Boolean(meta.fallback),
+      source: meta.provider || meta.label || meta.source?.name || layer,
+      endpoint: meta.endpoint || `/api/atlas/zones?layer=${layer}`,
+      license: meta.license || meta.attribution || null,
     });
   }
   return rows;
@@ -705,7 +766,9 @@ export async function runSimulationEngine(input = {}) {
   const filtres = input.filtres && typeof input.filtres === 'object' ? input.filtres : {};
   const couches = input.couches && typeof input.couches === 'object' ? input.couches : {};
   const wfs = input.wfs && typeof input.wfs === 'object' ? input.wfs : {};
+  const zones = input.zones && typeof input.zones === 'object' ? input.zones : {};
   const bbox = Array.isArray(input.bbox) ? input.bbox.map(Number) : [];
+  const totalRequired = recipe.couches.length + (recipe.wfs?.length || 0) + (recipe.zones?.length || 0);
   const blocages = [];
   const parametres = {
     zone: input.zone || null,
@@ -725,7 +788,7 @@ export async function runSimulationEngine(input = {}) {
     primitives: recipe.primitives.slice(),
     criteres: recipe.criteres.map((c) => ({ ...c })),
     parametres,
-    sources: sourcesResume(couches, wfs),
+    sources: sourcesResume(couches, wfs, zones),
     bbox: bbox.length === 4 && bbox.every(Number.isFinite) ? bbox : null,
   };
   const blocked = (items) => ({ ...base, blocages: items.map((entry, index) => ({ rang: index + 1, ...entry })) });
@@ -747,9 +810,9 @@ export async function runSimulationEngine(input = {}) {
   }
   if (bbox.length !== 4 || !bbox.every(Number.isFinite) || bbox[0] >= bbox[2] || bbox[1] >= bbox[3]) {
     return blocked([blocage('zone_non_resolue', 'zone', 'Zone sans bbox valide : fournissez bbox=w,s,e,n ou une zone géocodable.', {
-      sourcesDemandees: recipe.couches.length,
+      sourcesDemandees: totalRequired,
       sourcesDisponibles: 0,
-      sourcesManquantes: recipe.couches.length,
+      sourcesManquantes: totalRequired,
       objetsLus: 0,
       objetsRetenus: 0,
     })]);
@@ -765,8 +828,8 @@ export async function runSimulationEngine(input = {}) {
         `zone-flux:${layer}`,
         details.reason || details.erreur || `Couche réelle « ${layer} » indisponible pour cette zone.`,
         {
-          sourcesDemandees: recipe.couches.length + (recipe.wfs?.length || 0),
-          sourcesDisponibles: recipe.couches.length - failedRequired,
+          sourcesDemandees: totalRequired,
+          sourcesDisponibles: totalRequired - failedRequired,
           sourcesManquantes: failedRequired,
           objetsLus: Number(details.objectsRead ?? 0),
           matched: details.matched != null ? Number(details.matched) : null,
@@ -788,12 +851,40 @@ export async function runSimulationEngine(input = {}) {
         `wfs-zone:${layer}`,
         details.reason || details.erreur || `Couche WFS réelle « ${layer} » indisponible pour cette zone.`,
         {
-          sourcesDemandees: recipe.couches.length + (recipe.wfs?.length || 0),
-          sourcesDisponibles: recipe.couches.length + (recipe.wfs?.length || 0) - failedRequired,
+          sourcesDemandees: totalRequired,
+          sourcesDisponibles: totalRequired - failedRequired,
           sourcesManquantes: failedRequired,
           objetsLus: Number(details.objectsRead ?? 0),
           matched: details.matched != null ? Number(details.matched) : null,
           pages: Number(details.pages ?? 0),
+          bytes: Number(details.bytes ?? 0),
+          latencyMs: Number(details.latencyMs ?? 0),
+          responseStatus: details.responseStatus ?? null,
+        },
+      ));
+    }
+  }
+  for (const layer of recipe.zones || []) {
+    const entry = zones[layer];
+    const features = entry && entry.ok !== false && !entry.blocked ? featuresDeZones(layer, entry) : [];
+    const meta = entry?.meta || {};
+    if (!entry || entry.ok === false || entry.blocked || !features.length) {
+      failedRequired += 1;
+      const details = entry?.blocked || {};
+      const empty = entry && entry.ok !== false && !entry.blocked && !features.length;
+      blocages.push(blocage(
+        entry?.blocked ? 'source_bloquee' : 'source_indisponible',
+        `zones:${layer}`,
+        details.reason || details.erreur || (empty
+          ? `Aucun objet réel de la couche publiée « ${layer} » dans la bbox demandée (${Number(meta.pointsTotal ?? 0)} objets dans la couche).`
+          : `Couche publiée « ${layer} » indisponible pour cette zone.`),
+        {
+          sourcesDemandees: totalRequired,
+          sourcesDisponibles: totalRequired - failedRequired,
+          sourcesManquantes: failedRequired,
+          objetsLus: Number(meta.pointsInBounds ?? meta.pointsTotal ?? 0),
+          matched: details.matched != null ? Number(details.matched) : Number(meta.pointsInBounds ?? 0),
+          pages: Number(meta.shards ?? details.pages ?? 0),
           bytes: Number(details.bytes ?? 0),
           latencyMs: Number(details.latencyMs ?? 0),
           responseStatus: details.responseStatus ?? null,
@@ -806,6 +897,7 @@ export async function runSimulationEngine(input = {}) {
   const featuresParCouche = {};
   for (const layer of recipe.couches) featuresParCouche[layer] = Array.isArray(couches[layer]?.features) ? couches[layer].features : [];
   for (const layer of recipe.wfs || []) featuresParCouche[layer] = Array.isArray(wfs[layer]?.features) ? wfs[layer].features : [];
+  for (const layer of recipe.zones || []) featuresParCouche[layer] = featuresDeZones(layer, zones[layer]);
 
   const maille = String(filtres.maille || '').toLowerCase();
   const colonnes = /iris|quartier/.test(maille) ? 8 : /commune/.test(maille) ? 6 : 5;
@@ -816,8 +908,8 @@ export async function runSimulationEngine(input = {}) {
   });
   if (!grid.ok) {
     return blocked([blocage('maille_invalide', 'simulation', `Agrégation par maille impossible : ${grid.raison}`, {
-      sourcesDemandees: recipe.couches.length,
-      sourcesDisponibles: recipe.couches.length,
+      sourcesDemandees: totalRequired,
+      sourcesDisponibles: totalRequired,
       sourcesManquantes: 0,
       objetsLus: 0,
       objetsRetenus: 0,
@@ -827,8 +919,8 @@ export async function runSimulationEngine(input = {}) {
   const occupied = grid.cellules.filter((cell) => cell.total > 0);
   if (!occupied.length) {
     return blocked([blocage('zone_vide', 'zone-flux', 'Aucun objet réel dans la bbox : la simulation ne produit pas de résultat inventé.', {
-      sourcesDemandees: recipe.couches.length,
-      sourcesDisponibles: recipe.couches.length,
+      sourcesDemandees: totalRequired,
+      sourcesDisponibles: totalRequired,
       sourcesManquantes: 0,
       objetsLus: grid.totalFeatures,
       objetsRetenus: 0,
@@ -1063,7 +1155,7 @@ export async function runSimulationEngine(input = {}) {
     isochrones: iso,
     tournee,
     voyage,
-    sources: sourcesResume(couches, wfs).concat(voyage ? [{
+    sources: sourcesResume(couches, wfs, zones).concat(voyage ? [{
       couche: 'zone-travel',
       type: 'zone-travel',
       ok: true,

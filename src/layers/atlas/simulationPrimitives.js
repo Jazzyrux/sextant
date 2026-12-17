@@ -179,6 +179,9 @@ export const SEUIL_METRIQUES = Object.freeze({
   risques: 'risques',
   adresses: 'adresses',
   routes: 'routes',
+  marches: 'marches',
+  marches_publics: 'marches',
+  avis: 'marches',
 });
 
 export function directionSeuil(cle) {

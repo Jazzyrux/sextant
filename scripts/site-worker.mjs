@@ -1,5 +1,6 @@
 import { caseCatalogueRoute, CASE_CATALOGUE_ROUTE } from './atlas-case-catalogue.mjs';
 import { simulationRoute, SIMULATION_ROUTE } from './atlas-simulation.mjs';
+import { simulationQualiteRoute, QUALITE_ROUTE } from './atlas-simulation-qualite.mjs';
 import { zonesRoute } from './atlas-zones.mjs';
 import { taxisRoute } from './atlas-taxis.mjs';
 import { wfsZoneRoute, WFS_ZONE_ROUTE } from './atlas-wfs-zone.mjs';
@@ -867,6 +868,7 @@ export default {
     }
     if (url.pathname === CASE_CATALOGUE_ROUTE) return caseCatalogueRoute(request, env);
     if (url.pathname === SIMULATION_ROUTE) return simulationRoute(request, env);
+    if (url.pathname === QUALITE_ROUTE) return simulationQualiteRoute(request, env);
     if (url.pathname === '/api/atlas/zones') return zonesRoute(request, env);
     if (url.pathname === ROUTE_TAXIS) {
       if (request.method !== 'GET' && request.method !== 'HEAD')
@@ -1879,7 +1881,7 @@ function aiTrimPayload(value, depth = 0) {
 }
 
 const AI_ROUTE_WHITELIST = Object.freeze([
-  '/api/atlas/inventory', '/api/atlas/zones', '/api/atlas/catalogue-cas', '/api/atlas/simulation', '/api/atlas/wfs', '/api/atlas/news',
+  '/api/atlas/inventory', '/api/atlas/zones', '/api/atlas/catalogue-cas', '/api/atlas/simulation', '/api/atlas/simulation-qualite', '/api/atlas/wfs', '/api/atlas/news',
   '/api/atlas/air', '/api/atlas/roads', '/api/atlas/taxis', '/api/atlas/gtfs',
   '/api/firms', '/api/firms/status', '/api/starnet', '/api/starnet/map',
   '/api/starnet/offices', '/api/starnet/api/intel/summary', '/api/starnet/api/platform/summary',
@@ -1899,6 +1901,7 @@ async function aiAtlasRead(path, params, env) {
   else if (cleanPath === '/api/atlas/zones') response = await zonesRoute(request, env);
   else if (cleanPath === CASE_CATALOGUE_ROUTE) response = await caseCatalogueRoute(request, env);
   else if (cleanPath === SIMULATION_ROUTE) response = await simulationRoute(request, env);
+  else if (cleanPath === QUALITE_ROUTE) response = await simulationQualiteRoute(request, env);
   else if (cleanPath === '/api/atlas/wfs') response = await relaisDonnees(request, url);
   else if (cleanPath === '/api/atlas/news') response = await newsSearch(env, url);
   else if (cleanPath === '/api/atlas/air') response = await relaisAir(url, env);
@@ -2411,7 +2414,7 @@ function aiChatToolDefinitions({ enabledTools, connectors, mcpServers = [] }) {
     },
     {
       name: 'atlas_simulation',
-      description: 'Exécute une simulation ATLAS réelle par cas du catalogue (cas: ATL-00001) ou paramètres libres (type parmi les 42, zone ou bbox, seuils, filtres, rendu parmi les 7). Retourne score, tableau classé, rendu, blocages chiffrés et liens d’export CSV/texte.',
+      description: 'Exécute une simulation ATLAS réelle par cas du catalogue (cas: ATL-00001) ou paramètres libres (type parmi les 42, zone ou bbox, seuils, filtres, rendu parmi les 7). Retourne score, tableau classé, rendu, blocages chiffrés et liens d’export CSV, texte, GeoJSON et PDF.',
       parameters: { type: 'object', properties: {
         cas: { type: 'string', description: 'Identifiant du cas du catalogue, par exemple ATL-00001.' },
         type: { type: 'string', description: 'Type de simulation parmi les 42 du catalogue.' },

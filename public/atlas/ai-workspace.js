@@ -1151,6 +1151,8 @@
         ${card.layer ? `<button type="button" data-card-action="layer" data-card-index="${index}">Afficher la couche</button>` : ''}
         ${card.simulation ? `<button type="button" data-card-action="simulation" data-card-index="${index}">Ouvrir la simulation</button>` : ''}
         ${card.simulation?.exports?.csv ? `<a href="${escapeHTML(card.simulation.exports.csv)}" download>Télécharger CSV</a>` : ''}
+        ${card.simulation?.exports?.geojson ? `<a href="${escapeHTML(card.simulation.exports.geojson)}" download>Télécharger GeoJSON</a>` : ''}
+        ${card.simulation?.exports?.pdf ? `<a href="${escapeHTML(card.simulation.exports.pdf)}" download>Télécharger PDF</a>` : ''}
         ${card.simulation?.exports?.texte ? `<a href="${escapeHTML(card.simulation.exports.texte)}" download>Télécharger le résultat</a>` : ''}
       </div>
     </article>`;
@@ -1661,7 +1663,7 @@
         `Score global : **${fmt(score, 1)}/100** · ${fmt(payload.score?.mailles)} maille(s) · ${fmt(payload.score?.conformes)} conforme(s) aux seuils · rendu \`${payload.rendu?.mode || '—'}\`.`,
         ...lignes.slice(0, 3).map((row) => `- #${row.rang} ${row.libelle || row.id} · score ${fmt(row.score, 1)}${row.conforme === false ? ' (non conforme)' : ''}`),
         payload.totaux ? `Objets lus : ${fmt(payload.totaux.objetsLus)} · sources : ${(payload.sources || []).map((entry) => entry.couche).join(', ')}.` : '',
-        exports ? `Exports : [CSV](${exports.csv}) · [livrable texte](${exports.texte}).` : '',
+        exports ? `Exports : [CSV](${exports.csv}) · [livrable texte](${exports.texte}) · [GeoJSON](${exports.geojson}) · [PDF](${exports.pdf}).` : '',
       ].filter(Boolean);
       cards.push({
         kind: 'simulation',

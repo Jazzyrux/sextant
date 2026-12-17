@@ -19,7 +19,7 @@ function mockEnv() {
       fetch: async (request) => {
         let url;
         try { url = new URL(request.url); } catch { return new Response('bad', { status: 400 }); }
-        if (url.pathname.startsWith('/atlas/catalogue-cas/') || url.pathname.startsWith('/data/layers/')) {
+        if (url.pathname.startsWith('/atlas/catalogue-cas/') || url.pathname.startsWith('/data/layers/') || url.pathname.startsWith('/data/atlas-zones/')) {
           try {
             const text = await readFile(new URL(`.${url.pathname}`, publicDir), 'utf8');
             return new Response(text, { headers: { 'Content-Type': 'application/json' } });
@@ -65,6 +65,8 @@ test('route HTTP simulation : cas réel ATL-00051 sur zone DVF, chiffres attendu
   assert.ok(body.totaux.seuils.non_applicables.some((entry) => entry.cle === 'evolution_max_pct'));
   assert.equal(body.exports.csv, '/api/atlas/simulation?cas=ATL-00051&bbox=2.32%2C48.871%2C2.33%2C48.879&seuils=prix_m2_min%3A0%2Cmutations_min%3A0&format=csv');
   assert.match(body.exports.texte, /format=texte$/);
+  assert.match(body.exports.geojson, /format=geojson$/);
+  assert.match(body.exports.pdf, /format=pdf$/);
 
   const csvResponse = await route('/api/atlas/simulation?cas=ATL-00051&bbox=2.32,48.871,2.33,48.879&seuils=prix_m2_min:0,mutations_min:0&format=csv', env);
   assert.equal(csvResponse.status, 200);
@@ -87,6 +89,31 @@ test('route HTTP simulation : cas réel ATL-00051 sur zone DVF, chiffres attendu
   assert.ok(text.includes('Classement des mailles'));
   assert.ok(text.includes('123 102') || text.includes('123102'));
   assert.ok(text.includes('Aucun chiffre inventé'));
+
+  const geoResponse = await route('/api/atlas/simulation?cas=ATL-00051&bbox=2.32,48.871,2.33,48.879&seuils=prix_m2_min:0,mutations_min:0&format=geojson', env);
+  assert.equal(geoResponse.status, 200);
+  assert.match(geoResponse.headers.get('Content-Type'), /^application\/geo\+json; charset=utf-8$/);
+  assert.match(geoResponse.headers.get('Content-Disposition'), /^attachment; filename="atlas-simulation-atl-00051-\d{8}-\d{4}\.geojson"$/);
+  const geojson = await geoResponse.json();
+  assert.equal(geojson.type, 'FeatureCollection');
+  assert.equal(geojson.features.length, 1);
+  assert.equal(geojson.features[0].geometry.type, 'Point');
+  assert.equal(geojson.features[0].properties.metriques.ventes, 123102);
+  assert.equal(geojson.atlas.cas, 'ATL-00051');
+  assert.equal(geojson.atlas.statut, 'resultat');
+
+  const pdfResponse = await route('/api/atlas/simulation?cas=ATL-00051&bbox=2.32,48.871,2.33,48.879&seuils=prix_m2_min:0,mutations_min:0&format=pdf', env);
+  assert.equal(pdfResponse.status, 200);
+  assert.match(pdfResponse.headers.get('Content-Type'), /^application\/pdf$/);
+  assert.match(pdfResponse.headers.get('Content-Disposition'), /^attachment; filename="atlas-simulation-atl-00051-\d{8}-\d{4}\.pdf"$/);
+  const pdfBytes = new Uint8Array(await pdfResponse.arrayBuffer());
+  const pdfText = new TextDecoder('latin1').decode(pdfBytes);
+  assert.ok(pdfText.startsWith('%PDF-1.4'));
+  assert.ok(pdfText.includes('ATL-00051'));
+  assert.ok(pdfText.includes('Score global'));
+  assert.ok(pdfText.includes('123102') || pdfText.includes('123 102'));
+  assert.ok(pdfText.includes('Sources'));
+  assert.ok(pdfText.trimEnd().endsWith('%%EOF'));
 
   const head = await route('/api/atlas/simulation?cas=ATL-00051&bbox=2.32,48.871,2.33,48.879', env, { method: 'HEAD' });
   assert.equal(head.status, 200);
@@ -116,29 +143,62 @@ test('route HTTP simulation : blocage numéroté 503, CSV/texte bloqués et para
   assert.ok(blocked.exports.csv.includes('format=csv'));
   assert.ok(!('tableau' in blocked) || !blocked.tableau, 'aucun tableau inventé quand la source manque');
 
-  const veille = await route('/api/atlas/simulation?type=veille_marches&bbox=2.32,48.871,2.33,48.879', env);
-  assert.equal(veille.status, 503);
-  const veilleBody = await veille.json();
-  assert.equal(veilleBody.blocages[0].rang, 1);
-  assert.equal(veilleBody.blocages[0].code, 'source_non_branchee');
-  assert.equal(veilleBody.blocages[0].source, 'Marchés publics');
-  assert.equal(veilleBody.blocages[0].chiffres.sourcesManquantes, 1);
+  // Sans index ni couche publiés, la veille est bloquée avec un motif nommé et chiffré.
+  // (Premier appel de la route zones dans ce test : le cache d'assets est encore vide.)
+  const envSansCouche = { ASSETS: { fetch: async () => new Response('missing', { status: 404 }) } };
+  const veilleBloquee = await route('/api/atlas/simulation?type=veille_marches&bbox=2.2,48.8,2.5,48.95', envSansCouche);
+  assert.equal(veilleBloquee.status, 503);
+  const veilleBloqueeBody = await veilleBloquee.json();
+  assert.equal(veilleBloqueeBody.blocages[0].rang, 1);
+  assert.equal(veilleBloqueeBody.blocages[0].code, 'source_bloquee');
+  assert.equal(veilleBloqueeBody.blocages[0].source, 'zones:marches-publics-boamp');
+  assert.equal(veilleBloqueeBody.blocages[0].chiffres.sourcesManquantes, 1);
 
-  const blockedCsv = await route('/api/atlas/simulation?type=veille_marches&bbox=2.32,48.871,2.33,48.879&format=csv', env);
+  const blockedCsv = await route('/api/atlas/simulation?type=veille_marches&bbox=2.2,48.8,2.5,48.95&format=csv', envSansCouche);
   assert.equal(blockedCsv.status, 200);
   assert.equal(blockedCsv.headers.get('X-Atlas-Simulation-Status'), 'bloque');
   const csvBytes = new Uint8Array(await blockedCsv.arrayBuffer());
   assert.deepEqual([...csvBytes.slice(0, 3)], [0xef, 0xbb, 0xbf], 'BOM UTF-8');
   const csvText = new TextDecoder('utf-8', { ignoreBOM: true }).decode(csvBytes);
   assert.ok(csvText.startsWith('\uFEFFsection,cas,type,rendu,'));
-  assert.ok(csvText.includes('blocage,,veille_marches,tableau_classe,,source_non_branchee,Marchés publics,'));
+  assert.ok(csvText.includes('blocage,,veille_marches,tableau_classe,,source_bloquee,zones:marches-publics-boamp,'));
 
-  const blockedTxt = await route('/api/atlas/simulation?type=veille_marches&bbox=2.32,48.871,2.33,48.879&format=texte', env);
+  const blockedTxt = await route('/api/atlas/simulation?type=veille_marches&bbox=2.2,48.8,2.5,48.95&format=texte', envSansCouche);
   assert.equal(blockedTxt.status, 200);
   assert.equal(blockedTxt.headers.get('X-Atlas-Simulation-Status'), 'bloque');
   const txt = await blockedTxt.text();
   assert.ok(txt.includes('Blocages chiffrés et nommés'));
-  assert.ok(txt.includes('1. [source_non_branchee] Marchés publics'));
+  assert.ok(txt.includes('1. [source_bloquee] zones:marches-publics-boamp'));
+
+  const blockedGeo = await route('/api/atlas/simulation?type=veille_marches&bbox=2.2,48.8,2.5,48.95&format=geojson', envSansCouche);
+  assert.equal(blockedGeo.status, 200);
+  const blockedGeoJson = await blockedGeo.json();
+  assert.equal(blockedGeoJson.type, 'FeatureCollection');
+  assert.deepEqual(blockedGeoJson.features, []);
+  assert.equal(blockedGeoJson.atlas.statut, 'bloque');
+  assert.ok(blockedGeoJson.atlas.blocages.length >= 1);
+
+  const blockedPdf = await route('/api/atlas/simulation?type=veille_marches&bbox=2.2,48.8,2.5,48.95&format=pdf', envSansCouche);
+  assert.equal(blockedPdf.status, 200);
+  assert.match(blockedPdf.headers.get('Content-Type'), /^application\/pdf$/);
+  const blockedPdfText = new TextDecoder('latin1').decode(new Uint8Array(await blockedPdf.arrayBuffer()));
+  assert.ok(blockedPdfText.includes('source_bloquee'));
+  assert.ok(blockedPdfText.includes('zones:marches-publics-boamp'));
+  assert.ok(blockedPdfText.trimEnd().endsWith('%%EOF'));
+
+  // veille_marches : vrai résultat sur la couche publiée marches-publics-boamp.
+  const veille = await route('/api/atlas/simulation?type=veille_marches&bbox=2.2,48.8,2.5,48.95', env);
+  assert.equal(veille.status, 200);
+  const veilleBody = await veille.json();
+  assert.equal(veilleBody.ok, true);
+  assert.equal(veilleBody.statut, 'resultat');
+  assert.equal(veilleBody.rendu.mode, 'tableau_classe');
+  assert.equal(veilleBody.totaux.metriques.marches.total, 40);
+  assert.equal(veilleBody.sources.length, 1);
+  assert.equal(veilleBody.sources[0].type, 'zones');
+  assert.equal(veilleBody.sources[0].couche, 'marches-publics-boamp');
+  assert.ok(veilleBody.tableau.lignes.length >= 1);
+  assert.ok(veilleBody.blocages.length === 0);
 
   const unknownCase = await route('/api/atlas/simulation?cas=ATL-99999&bbox=2.32,48.871,2.33,48.879', env);
   assert.equal(unknownCase.status, 404);
@@ -166,16 +226,20 @@ test('route HTTP simulation : blocage numéroté 503, CSV/texte bloqués et para
 });
 
 test('Worker, middleware HTTP et catalogue IA : route simulation branchée et outil/skill déclarés', async () => {
-  const response = await worker.fetch(new Request('https://sextant.test/api/atlas/simulation?type=veille_marches&bbox=2.32,48.871,2.33,48.879'), mockEnv());
-  assert.equal(response.status, 503);
+  const response = await worker.fetch(new Request('https://sextant.test/api/atlas/simulation?type=veille_marches&bbox=2.2,48.8,2.5,48.95'), mockEnv());
+  assert.equal(response.status, 200);
   const body = await response.json();
-  assert.equal(body.blocages[0].source, 'Marchés publics');
+  assert.equal(body.statut, 'resultat');
+  assert.equal(body.sources[0].couche, 'marches-publics-boamp');
 
   const httpSource = await readFile(new URL('../scripts/atlas-http.mjs', import.meta.url), 'utf8');
   assert.ok(httpSource.includes("'/api/atlas/simulation'"));
   assert.ok((httpSource.match(/\/api\/atlas\/simulation/g) || []).length >= 2);
+  assert.ok(httpSource.includes("'/api/atlas/simulation-qualite'"));
   const workerSource = await readFile(new URL('../scripts/site-worker.mjs', import.meta.url), 'utf8');
   assert.ok(workerSource.includes('SIMULATION_ROUTE'));
+  assert.ok(workerSource.includes('QUALITE_ROUTE'));
+  assert.ok(workerSource.includes('simulationQualiteRoute'));
   assert.ok(workerSource.includes("name: 'atlas_simulation'"));
   assert.ok(workerSource.includes("id: 'atlas_simulation'"));
   assert.ok(workerSource.includes("'atlas:simulation'"));
@@ -236,7 +300,7 @@ function fixtureResult(overrides = {}) {
     totaux: { objetsLus: 1, maillesOccupees: 1, maillesRetenues: 1, seuils: { testes: 2, appliques: 2, conformes: 1, jauge: 1, non_applicables: [] } },
     sources: [{ couche: 'dvf', type: 'zone-flux', ok: true, objets: 1, objetsLus: 1, source: 'Repli local existant (fr-dvf-sales)', fallback: true }],
     blocages: [],
-    exports: { csv: '/api/atlas/simulation?cas=ATL-00051&format=csv', texte: '/api/atlas/simulation?cas=ATL-00051&format=texte' },
+    exports: { csv: '/api/atlas/simulation?cas=ATL-00051&format=csv', texte: '/api/atlas/simulation?cas=ATL-00051&format=texte', geojson: '/api/atlas/simulation?cas=ATL-00051&format=geojson', pdf: '/api/atlas/simulation?cas=ATL-00051&format=pdf' },
     ...overrides,
   };
 }
@@ -284,8 +348,22 @@ test('panneau VM simulation : résultat réel, score, tableau, export CSV et blo
   const exportsFetched = [];
   const fetchStub = async (url, init) => {
     calls.push(String(url));
-    if (String(url).includes('format=csv')) {
+    if (String(url).includes('format=csv') || String(url).includes('format=geojson') || String(url).includes('format=pdf')) {
       exportsFetched.push(String(url));
+      if (String(url).includes('format=geojson')) {
+        return {
+          ok: true, status: 200,
+          headers: { get: () => 'attachment; filename="atlas-simulation-atl-00051-20261217-0905.geojson"' },
+          text: async () => '{"type":"FeatureCollection","features":[]}',
+        };
+      }
+      if (String(url).includes('format=pdf')) {
+        return {
+          ok: true, status: 200,
+          headers: { get: () => 'attachment; filename="atlas-simulation-atl-00051-20261217-0905.pdf"' },
+          arrayBuffer: async () => new TextEncoder().encode('%PDF-1.4\n').buffer,
+        };
+      }
       return {
         ok: true, status: 200,
         headers: { get: () => 'attachment; filename="atlas-simulation-atl-00051-20261217-0905.csv"' },
@@ -334,6 +412,8 @@ test('panneau VM simulation : résultat réel, score, tableau, export CSV et blo
   assert.ok(html.includes('dvf'));
   assert.ok(html.includes('Envoyer sur le globe'));
   assert.ok(html.includes('Exporter CSV'));
+  assert.ok(html.includes('Exporter GeoJSON'));
+  assert.ok(html.includes('Exporter PDF'));
   assert.ok(html.includes('Exporter le livrable (texte)'));
   assert.equal(api.state.globeActive, true);
   assert.equal(focusCalls.length, 1);
@@ -348,6 +428,20 @@ test('panneau VM simulation : résultat réel, score, tableau, export CSV et blo
   assert.equal(app.anchors[0].download, 'atlas-simulation-atl-00051-20261217-0905.csv');
   assert.equal(app.anchors[0].clicked, true);
   assert.ok(app.toasts.some((message) => message.includes('Export CSV')));
+
+  const exportedGeo = await api.exportGeoJson();
+  assert.equal(exportedGeo.filename, 'atlas-simulation-atl-00051-20261217-0905.geojson');
+  assert.ok(exportedGeo.text.includes('FeatureCollection'));
+  assert.ok(exportsFetched.some((url) => url.includes('format=geojson')));
+  assert.equal(app.anchors[1].download, 'atlas-simulation-atl-00051-20261217-0905.geojson');
+  assert.ok(app.toasts.some((message) => message.includes('Export GeoJSON')));
+
+  const exportedPdf = await api.exportPdf();
+  assert.equal(exportedPdf.filename, 'atlas-simulation-atl-00051-20261217-0905.pdf');
+  assert.equal(exportedPdf.bytes, 9);
+  assert.ok(exportsFetched.some((url) => url.includes('format=pdf')));
+  assert.equal(app.anchors[2].download, 'atlas-simulation-atl-00051-20261217-0905.pdf');
+  assert.ok(app.toasts.some((message) => message.includes('Export PDF')));
 
   mode = 'blocked';
   const blocked = await api.runCase('ATL-00001');

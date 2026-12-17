@@ -19,6 +19,7 @@ import {
   CASE_CATALOGUE_LIMIT,
   caseKey,
   normalizeText,
+  territoireScope,
 } from '../src/layers/atlas/caseCatalogue.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -311,20 +312,16 @@ export function verifyCatalogue(cases, index) {
 function territoryInfoFor(item, sourceMeta, itemSources) {
   const errors = [];
   const level = item.simulation?.parametres?.niveau || '';
-  let scope = 'inconnu';
-  let pays = null;
-  if (level === 'departement' || level === 'commune' || level === 'epci') {
-    if (String(item.territoire_code || '').startsWith('FR-DOM-')) scope = 'dom';
-    else if (String(item.territoire_code || '').startsWith('FR-')) scope = 'metropole';
-  } else if (level === 'region') {
-    scope = 'etranger';
-    pays = String(item.territoire || '').split(' — ')[0].trim();
-  }
+  const { scope, pays } = territoireScope(item);
   if (scope === 'inconnu') {
     errors.push(`périmètre territorial non reconnu (niveau ${level || '—'}, code ${item.territoire_code || '—'})`);
   }
-  if (scope === 'dom' && !String(item.territoire_code || '').startsWith('FR-DOM-')) {
-    errors.push('territoire DOM sans code FR-DOM-*');
+  if (scope === 'dom') {
+    const code = String(item.territoire_code || '');
+    const communeDom = /^FR-COM-97[1-6]\d{2}$/.test(code);
+    if (!code.startsWith('FR-DOM-') && !communeDom) {
+      errors.push('territoire DOM sans code FR-DOM-* ou commune FR-COM-97xxx');
+    }
   }
   if (scope === 'etranger') {
     if (!/^INT-[A-Z0-9-]+$/.test(String(item.territoire_code || ''))) {

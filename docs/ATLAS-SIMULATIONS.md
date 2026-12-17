@@ -1,6 +1,6 @@
-# ATLAS — simulations paramétrables (10 000 cas B2B, pièce 2)
+# ATLAS — simulations paramétrables (10 000 cas B2B, pièces 2 et 3)
 
-Le catalogue de 10 000 cas (`docs/ATLAS-CAS-10000.md`, pièce 1) porte pour chaque cas un bloc `simulation` : un type parmi **42**, des paramètres (zone, niveau, seuils, filtres, critère de score), un rendu parmi **7 modes**. Cette pièce ajoute **un seul moteur partagé** qui exécute n'importe quel cas, ou des paramètres libres, sur les **données réelles** des routes ATLAS existantes. Aucun chiffre n'est inventé : quand une source manque, la réponse est un **blocage numéroté, nommé et chiffré**.
+Le catalogue de 10 000 cas (`docs/ATLAS-CAS-10000.md`, pièce 1) porte pour chaque cas un bloc `simulation` : un type parmi **42**, des paramètres (zone, niveau, seuils, filtres, critère de score), un rendu parmi **7 modes**. **Les 42 types produisent un résultat réel** depuis que `veille_marches` est reliée à la couche publiée `marches-publics-boamp` (étape 17). Cette pièce ajoute **un seul moteur partagé**, les exports **GeoJSON** et **PDF**, et les **contrôles qualité** sur un échantillon aléatoire de 1 000 cas. Aucun chiffre n'est inventé : quand une source manque, la réponse est un **blocage numéroté, nommé et chiffré**.
 
 ## Ce qui a été ajouté
 
@@ -8,14 +8,17 @@ Le catalogue de 10 000 cas (`docs/ATLAS-CAS-10000.md`, pièce 1) porte pour chaq
 | --- | --- |
 | `src/layers/atlas/simulationPrimitives.js` | 7 primitives pures : `maille`, `score`, `classement`, `seuils`, `isochrone`, `reseau`, `tournee`, plus `haversineKm`, `RENDER_MODES`, `SEUIL_METRIQUES`. |
 | `src/layers/atlas/simulationEngine.js` | Recettes des 42 types (`SIMULATION_TYPES`), extracteurs réels (`EXTRACTEURS`), pipeline unique (`runSimulationEngine`), légende choroplèthe réutilisée de `choropleth.js`, modèle de rendu des 7 modes. |
-| `src/layers/atlas/simulationExport.js` | Exports purs : CSV normalisé (BOM, CRLF, blocages puis classement) et livrable texte lisible ; nom de fichier daté. |
-| `scripts/atlas-simulation.mjs` | Route Worker `GET|HEAD /api/atlas/simulation` (`cas` ou `type`, `zone`/`bbox`, `niveau`, `rendu`, `seuils`, `filtres`, `critere_score`, `sources`, `format=json|csv|texte`). |
-| `public/atlas/simulation.js` + `.css` | Panneau `#panel-simulation`, aperçu SVG, légende, tableau classé, export CSV/texte, rendu des 7 modes sur le globe (desktop et mobile). |
+| `src/layers/atlas/simulationExport.js` | Exports purs : CSV normalisé (BOM, CRLF, blocages puis classement) et livrable texte lisible ; nom de fichier daté (`.csv`, `.txt`, `.geojson`, `.pdf`). |
+| `src/layers/atlas/simulationGeoJson.js` | Export GeoJSON RFC 7946 pur par mode de rendu : mailles en `Polygon`, points classés, cercles, anneaux d'isochrones, nœuds/arcs de réseau, tournée `LineString` + arrêts ; métadonnées `atlas` (cas, score, sources, blocages). |
+| `src/layers/atlas/simulationPdf.js` | Livrable PDF 1.4 pur sans dépendance : en-tête du cas, score et seuils, blocages chiffrés, aperçu vectoriel du rendu, légende, tableau classé, sources réelles, pagination. |
+| `scripts/atlas-simulation.mjs` | Route Worker `GET|HEAD /api/atlas/simulation` (`cas` ou `type`, `zone`/`bbox`, `niveau`, `rendu`, `seuils`, `filtres`, `critere_score`, `sources`, `format=json|csv|texte|geojson|pdf`). Résolution des territoires français par code INSEE exact (`geo.api.gouv.fr`), sources interrogées en parallèle. |
+| `src/layers/atlas/simulationQualite.js` + `scripts/atlas-simulation-qualite.mjs` + `scripts/run-atlas-simulation-qualite.mjs` | Tirage aléatoire reproductible (graine), agrégation des résultats réels et blocages par source, code, type et famille de territoire ; route Worker `GET|HEAD /api/atlas/simulation-qualite` (`sample`, `parType`, `types`, `seed`) et script CLI. |
+| `public/atlas/simulation.js` + `.css` | Panneau `#panel-simulation`, aperçu SVG, légende, tableau classé, exports CSV, texte, GeoJSON et PDF, rendu des 7 modes sur le globe (desktop et mobile). |
 | `scripts/site-worker.mjs`, `scripts/atlas-http.mjs`, `scripts/atlas-ai-catalog.mjs` | Branchement Worker et middleware, outil IA `atlas_simulation`, skill `atlas:simulation`, route ajoutée au catalogue d'outils. |
 | `public/atlas/catalogue-cas.js/.css` | Bouton **« Lancer la simulation »** sur chaque carte de cas ; il appelle `ATLAS_SIMULATION.runCase(id, cas)`. |
 | `public/atlas/ai-workspace.js` | Intention locale « Lance la simulation ATL-00051 » / « simulation &lt;type&gt; » : exécute la route, rend une carte avec score, blocages et liens d'export, bouton « Ouvrir la simulation ». Carte structurée aussi pour l'outil IA `atlas_simulation`. |
 | `index.html`, `public/atlas/app.js` | Chargement du script/style et appel `window.ATLAS_SIMULATION?.draw(ctx)` dans la boucle de rendu du globe. |
-| `tests/atlas-simulations-engine.test.mjs`, `tests/atlas-simulations.test.mjs`, `tests/atlas-ai-workspace.test.mjs` | Tests moteurs/primitives, cas réel DVF chiffré, 42 types, 7 rendus VM desktop/mobile, route HTTP, Worker, panneau, bouton catalogue, chat IA. |
+| `tests/atlas-simulations-engine.test.mjs`, `tests/atlas-simulations.test.mjs`, `tests/atlas-ai-workspace.test.mjs`, `tests/atlas-etape19-qualite.test.mjs` | Tests moteurs/primitives, cas réel DVF chiffré, 42/42 types, 7 rendus VM desktop/mobile, route HTTP avec GeoJSON/PDF réels, Worker, panneau, bouton catalogue, chat IA, échantillon qualité et agrégation. |
 
 ## Une seule logique partagée
 
@@ -25,9 +28,9 @@ cas du catalogue (ou paramètres libres)
         ▼
 scripts/atlas-simulation.mjs
   ├─ chargement du cas via loadCaseCatalogue(env) (route catalogue existante)
-  ├─ bbox : paramètre bbox, sinon géocodage réel zone-travel?q=
-  ├─ collecte des couches requises : zoneFluxRoute (layer=...), wfsZoneRoute, zoneTravelRoute?points= (matrice), zoneReferentialsRoute?name=naf
-  └─ runSimulationEngine({type, bbox, seuils, filtres, rendu, couches, wfs, chargerVoyage})
+  ├─ bbox : paramètre bbox, sinon résolution officielle geo.api.gouv.fr (département, commune, EPCI par code INSEE), sinon géocodage réel zone-travel?q= ; un territoire étranger est bloqué explicitement (pas de géocodage France erroné)
+  ├─ collecte des couches requises en parallèle : zoneFluxRoute (layer=...), wfsZoneRoute, zonesRoute (layer=marches-publics-boamp), zoneTravelRoute?points= (matrice), zoneReferentialsRoute?name=naf
+  └─ runSimulationEngine({type, bbox, seuils, filtres, rendu, couches, wfs, zones, chargerVoyage})
         ├─ contrôle des sources requises → blocages numérotés si manquante
         ├─ primitiveMaille (grille réelle sur la bbox, extracteurs par couche)
         ├─ primitiveScore (normalisation min-max pondérée et orientée)
@@ -40,7 +43,7 @@ scripts/atlas-simulation.mjs
 résultat : {ok, statut, score, tableau, rendu, sources, blocages, exports...}
 ```
 
-- **Zéro doublon** : le front n'applique aucun filtre ni calcul métier ; il affiche le JSON de la route, dessine `rendu` et télécharge `?format=csv|texte`. Le CSV réutilise `csvEscape` du catalogue. La légende réutilise `choropleth.js`.
+- **Zéro doublon** : le front n'applique aucun filtre ni calcul métier ; il affiche le JSON de la route, dessine `rendu` et télécharge `?format=csv|texte|geojson|pdf`. Les exports GeoJSON et PDF traduisent le même `result` sans recalcul métier. Le CSV réutilise `csvEscape` du catalogue. La légende réutilise `choropleth.js`.
 - **Zéro hardcode de chiffres** : les seules constantes sont les recettes (critères, poids, couches requises, rendu par défaut) et des règles de calcul explicites (grille, bornes de seuils).
 
 ## Les 7 primitives
@@ -113,19 +116,124 @@ Colonnes : type du catalogue, libellé, primitives utilisées, couches réelles 
 | `ciblage_renovation` | Ciblage rénovation énergétique | maille, score, classement, seuils | cadastre, dvf, population | `carte_choroplethe` |
 | `stress_hydrique` | Stress hydrique et eau | maille, score, classement, seuils | georisques, population | `heatmap` |
 | `dernier_km` | Logistique du dernier kilomètre | maille, score, classement, isochrone, reseau, seuils | entreprises, ban | `isochrones` |
-| `veille_marches` | Veille marchés publics et actualités | seuils, classement | — | `tableau_classe` |
+| `veille_marches` | Veille marchés publics et actualités | maille, score, classement, seuils | `marches-publics-boamp` (route zones) | `tableau_classe` |
 | `tourisme_flux` | Flux touristiques et saisonnalité | maille, score, classement, seuils | population, entreprises, dvf | `heatmap` |
 | `controle_urbanisme` | Contrôle réglementaire et urbanisme | maille, score, classement, seuils | permis, cadastre | `carte_choroplethe` |
 | `reseau_partenaires` | Réseau de partenaires et fournisseurs | maille, score, classement, reseau, seuils | entreprises, ban | `reseau` |
 
-**Chiffres clés** : **42 types couverts** (recettes valides, 7 rendus par défaut couverts), **7 primitives**, **7 modes de rendu**, **10 000 cas lançables** via `?cas=ATL-xxxxx`. Sur les couches actuellement branchées, **41 types sur 42** produisent un résultat réel ; `veille_marches` est **bloqué explicitement** (`source_non_branchee`, rang 1) car sa source « Marchés publics » n'est pas encore consommée par la recette (l'étape 17 en parallèle publie déjà la couche `marches-publics-boamp` via `/api/atlas/zones`).
+**Chiffres clés** : **42 types couverts**, **42/42 types produisent un résultat réel** sur données branchées (7 rendus par défaut couverts), **7 primitives**, **7 modes de rendu**, **10 000 cas lançables** via `?cas=ATL-xxxxx`. `veille_marches` lit la couche publiée `marches-publics-boamp` (491 objets réels dans le dépôt) via `/api/atlas/zones?layer=marches-publics-boamp&bbox=...` ; sans couche ou sans objet dans la bbox, elle renvoie un blocage `zones:marches-publics-boamp` chiffré. Les contrôles qualité de l'étape 19 mesurent les résultats réels et les sources encore bloquées (section suivante).
+
+## Contrôles qualité des 10 000 cas (étape 19)
+
+La route `GET|HEAD /api/atlas/simulation-qualite` et le script `scripts/run-atlas-simulation-qualite.mjs` exécutent chacun des cas tirés par la **même route réelle** `/api/atlas/simulation` (aucune logique dupliquée, aucun résultat simulé) et agrègent les résultats par territoire, par type, par source et par code de blocage.
+
+- **Échantillon** : `1000` cas sur `10000`, tirage aléatoire reproductible (`seed=20261217`), stratifié par famille de territoire avec au moins 100 cas par famille (`France métropolitaine` 704, DOM 114, étranger 182).
+- **Mode par type** : `?parType=100` (ou `--parType=100`) tire 100 cas par type, soit 4 200 cas pour les 42 types ; `types=...` cible un ou plusieurs types (tests, rapport réduit).
+- **Exécution** : 2026-12-17 04:36:01 UTC ; les cas d’un même territoire sont exécutés groupés pour partager les caches, sans changer le tirage ni les calculs.
+
+### Résultats réels et blocages
+
+| Indicateur | Cas | Part |
+| --- | ---: | ---: |
+| Résultats réels (`statut=resultat`) | 169 | 16,9 % |
+| Blocages nommés et chiffrés (`statut=bloque`) | 831 | 83,1 % |
+| Erreurs techniques (HTTP/exception) | 0 | 0 % |
+| **Total échantillon** | **1000** | **100 %** |
+
+| Territoire | Cas | Réels | Bloqués | Erreurs | Taux réels |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| France métropolitaine | 704 | 118 | 586 | 0 | 16,8 % |
+| DOM | 114 | 51 | 63 | 0 | 44,7 % |
+| Étranger | 182 | 0 | 182 | 0 | 0 % |
+
+### Blocages par source
+
+| Source | Cas touchés | Occurrences | Codes |
+| --- | ---: | ---: | --- |
+| `zone-flux:entreprises` | 347 | 347 | `source_bloquee` (347) |
+| `zone-flux:population` | 296 | 296 | `source_bloquee` (296) |
+| `zone-travel:geocode` | 182 | 182 | `geocodage_zone_bloque` (182) |
+| `zone-flux:cadastre` | 173 | 173 | `source_bloquee` (173) |
+| `zone-flux:ban` | 142 | 142 | `source_bloquee` (142) |
+| `zone-flux:permis` | 81 | 81 | `source_bloquee` (81) |
+| `wfs-zone:roads` | 3 | 3 | `source_bloquee` (3) |
+| `zone-flux` | 3 | 3 | `zone_vide` (3) |
+| `zones:marches-publics-boamp` | 1 | 1 | `source_indisponible` (1) |
+
+### Blocages par code
+
+| Code | Cas touchés | Occurrences |
+| --- | ---: | ---: |
+| `source_bloquee` | 645 | 1042 |
+| `geocodage_zone_bloque` | 182 | 182 |
+| `zone_vide` | 3 | 3 |
+| `source_indisponible` | 1 | 1 |
+
+### Résultats par type de simulation
+
+| Type | Cas | Réels | Bloqués | Taux réels |
+| --- | ---: | ---: | ---: | ---: |
+| `dynamique_prix` | 15 | 15 | 0 | 100 % |
+| `veille_marches` | 25 | 20 | 5 | 80 % |
+| `franchise_maillage` | 18 | 9 | 9 | 50 % |
+| `densite_concurrentielle` | 26 | 9 | 17 | 34,6 % |
+| `risque_site` | 34 | 11 | 23 | 32,4 % |
+| `mixite_locative` | 22 | 7 | 15 | 31,8 % |
+| `implantation_point` | 20 | 6 | 14 | 30 % |
+| `tarification_zoned` | 21 | 6 | 15 | 28,6 % |
+| `scoring_risque` | 25 | 7 | 18 | 28 % |
+| `stress_hydrique` | 29 | 7 | 22 | 24,1 % |
+| `prospection_entreprises` | 21 | 5 | 16 | 23,8 % |
+| `isochrones_acces` | 26 | 6 | 20 | 23,1 % |
+| `acces_sante` | 30 | 6 | 24 | 20 % |
+| `charge_voirie` | 15 | 3 | 12 | 20 % |
+| `resilience_approvisionnement` | 25 | 5 | 20 | 20 % |
+| `reseau_logistique` | 27 | 5 | 22 | 18,5 % |
+| `calibrage_rh` | 28 | 5 | 23 | 17,9 % |
+| `couverture_equipements` | 28 | 5 | 23 | 17,9 % |
+| `allocation_budget` | 17 | 3 | 14 | 17,6 % |
+| `benchmark_territoires` | 23 | 4 | 19 | 17,4 % |
+| `chalandise_captive` | 29 | 5 | 24 | 17,2 % |
+| `maintenance_parc` | 21 | 3 | 18 | 14,3 % |
+| `accessibilite_pmr` | 27 | 3 | 24 | 11,1 % |
+| `flux_frequentation` | 19 | 2 | 17 | 10,5 % |
+| `simulation_choc` | 19 | 2 | 17 | 10,5 % |
+| `mobilite_employes` | 30 | 3 | 27 | 10 % |
+| `tournee_terrain` | 24 | 2 | 22 | 8,3 % |
+| `tourisme_flux` | 16 | 1 | 15 | 6,3 % |
+| `veille_concurrentielle` | 20 | 1 | 19 | 5 % |
+| `batiments_vacants` | 22 | 1 | 21 | 4,5 % |
+| `reconversion_friche` | 22 | 1 | 21 | 4,5 % |
+| `foncier_agricole` | 23 | 1 | 22 | 4,3 % |
+| `ciblage_renovation` | 25 | 0 | 25 | 0 % |
+| `contraintes_patrimoine` | 26 | 0 | 26 | 0 % |
+| `controle_urbanisme` | 23 | 0 | 23 | 0 % |
+| `dernier_km` | 30 | 0 | 30 | 0 % |
+| `permis_pipeline` | 26 | 0 | 26 | 0 % |
+| `potentiel_solaire_toiture` | 13 | 0 | 13 | 0 % |
+| `reseau_partenaires` | 38 | 0 | 38 | 0 % |
+| `stress_foncier` | 24 | 0 | 24 | 0 % |
+| `vacance_logement` | 22 | 0 | 22 | 0 % |
+| `zap_artificialisation` | 26 | 0 | 26 | 0 % |
+
+**Lecture** : les 169 résultats réels viennent de routes ATLAS réelles ; les 831 blocages sont tous expliqués par une source nommée et des compteurs mesurés, jamais par un chiffre inventé. Les 182 blocages `geocodage_zone_bloque` sont les 182 cas étrangers (le géocodage et les couches France ne s’appliquent pas). Les sources amont encore en échec dans cet échantillon (`zone-flux:entreprises`, `population`, `cadastre`, `ban`, `permis`, `wfs-zone:roads`) relèvent des couches France de l’étape 18, non modifiées ici.
+
+### Causes corrigées côté moteur (étape 19)
+
+- `veille_marches` était bloquée `source_non_branchee` (41/42) ; elle lit désormais la couche publiée `marches-publics-boamp` via `/api/atlas/zones` et passe à **42/42** (40 marchés réels sur la bbox de test Paris `2.2,48.8,2.5,48.95` ; 17/18 métropole et 3/3 DOM dans l’échantillon, les 4 cas étrangers et 1 zone sans marché restant bloqués).
+- `territoireScope` classait les communes DOM (`FR-COM-97xxx`) en métropole : corrigé en DOM par code INSEE 971–976 (catalogue : 6 634 métropole, 488 DOM, 2 878 étranger ; échantillon 704 / 114 / 182).
+- Géocodage des zones françaises : résolution par code INSEE exact auprès de `geo.api.gouv.fr` (départements via chef-lieu, communes, EPCI) au lieu d’une recherche d’adresse ambiguë qui échouait sur « Département de la Drôme (26) » ; repli `zone-travel` conservé.
+- Territoires étrangers : blocage explicite `geocodage_zone_bloque` au lieu de géocoder « Allemagne — Bade-Wurtemberg » vers une rue homonyme en Moselle (faux résultats supprimés).
+- Filtre NAF : correspondance lexicale par score et mots-clés métier vers les libellés officiels du référentiel INSEE (aucun code inventé), suppression des `referentiel_naf_sans_correspondance` observés sur la sonde antérieure (photovoltaïque, viticulture, hôtellerie, etc.).
+- Collecte des couches d’un cas en parallèle et cache partagé du géocodage officiel ; exécution qualité groupée par territoire. Aucun calcul métier n’a changé.
 
 ## Lancers un cas dans ATLAS
 
+
 1. Ouvrir ATLAS, panneau **Catalogue des cas B2B** (hub ou `ATLAS_CASE_CATALOGUE.open()`), filtrer ou chercher un cas.
 2. Cliquer **« Lancer la simulation »** sur une carte de cas : le panneau **Simulation ATLAS** s'ouvre, exécute `GET /api/atlas/simulation?cas=ATL-xxxxx`, affiche score, blocages éventuels, légende, aperçu SVG et tableau classé, puis cadre le globe et dessine le rendu du mode du cas.
-3. Boutons du panneau : **Envoyer sur le globe** (recadre et redessine), **Exporter CSV**, **Exporter le livrable (texte)**, **Fermer**.
-4. Depuis le chat IA : demander par exemple `Lance la simulation ATL-00051` (ou `simulation dynamique_prix` avec la bbox du globe). Le mode local exécute la route réelle, affiche la carte, propose `Ouvrir la simulation` et les liens `Télécharger CSV` / `Télécharger le résultat`.
+3. Boutons du panneau : **Envoyer sur le globe** (recadre et redessine), **Exporter CSV**, **Exporter GeoJSON**, **Exporter PDF**, **Exporter le livrable (texte)**, **Fermer**.
+4. Depuis le chat IA : demander par exemple `Lance la simulation ATL-00051` (ou `simulation dynamique_prix` avec la bbox du globe). Le mode local exécute la route réelle, affiche la carte, propose `Ouvrir la simulation` et les liens `Télécharger CSV`, `Télécharger GeoJSON`, `Télécharger PDF` / `Télécharger le résultat`.
 5. Avec une clé IA, l'outil `atlas_simulation` (skill `atlas:simulation`) accepte `cas`, `type`, `zone`, `bbox`, `niveau`, `rendu`, `seuils`, `filtres`, `critere_score`.
 
 ### Route HTTP
@@ -133,12 +241,17 @@ Colonnes : type du catalogue, libellé, primitives utilisées, couches réelles 
 ```http
 GET /api/atlas/simulation?cas=ATL-00051&bbox=2.32,48.871,2.33,48.879&seuils=prix_m2_min:0,mutations_min:0
 GET /api/atlas/simulation?type=dynamique_prix&bbox=2.32,48.871,2.33,48.879&rendu=tableau_classe&format=csv
+GET /api/atlas/simulation?type=veille_marches&bbox=2.2,48.8,2.5,48.95&format=geojson
+GET /api/atlas/simulation?cas=ATL-00051&bbox=2.32,48.871,2.33,48.879&format=pdf
 GET /api/atlas/simulation?type=isochrones_acces&zone=Lyon&niveau=commune&seuils=isochrone_min:20&format=texte
+GET /api/atlas/simulation-qualite?sample=1000&seed=20261217
+GET /api/atlas/simulation-qualite?parType=100&seed=20261217
 HEAD /api/atlas/simulation?cas=ATL-00051&bbox=...
 ```
 
 - `format=json` (défaut) : `200` si `ok:true`, `503` si la simulation est bloquée (corps JSON complet avec `blocages` numérotés).
-- `format=csv|texte` : `200` avec `Content-Disposition` daté et en-tête `X-Atlas-Simulation-Status` (`resultat` ou `bloque`) ; le blocage est exporté tel quel.
+- `format=csv|texte|geojson|pdf` : `200` avec `Content-Disposition` daté et en-tête `X-Atlas-Simulation-Status` (`resultat` ou `bloque`) ; le blocage est exporté tel quel (`FeatureCollection` vide + `atlas.blocages`, PDF avec section blocages).
+- `geojson` : `application/geo+json; charset=utf-8`, `FeatureCollection` RFC 7946 (métadonnées dans `atlas`). `pdf` : `application/pdf`, PDF 1.4 auto-suffisant (aucune dépendance).
 - `400` : `cas`/`type` manquant, type inconnu, rendu inconnu, `bbox` invalide, format inconnu. `404` : cas inconnu. `405` : méthode autre que GET/HEAD.
 - Paramètres surchargeables sur un cas : `bbox`, `zone`, `niveau`, `rendu`, `seuils` (`cle:valeur,cle2:valeur2`), `filtres`, `critere_score`, `sources`, `profile` (trajet).
 
@@ -146,14 +259,15 @@ HEAD /api/atlas/simulation?cas=ATL-00051&bbox=...
 
 - Une source requise absente ou en échec produit un blocage `{rang, code, source, raison, chiffres}` ; les rangs sont consécutifs à partir de 1.
 - `chiffres` contient uniquement des compteurs mesurés (`sourcesDemandees`, `sourcesDisponibles`, `sourcesManquantes`, `objetsLus`, `pages`, `bytes`, `latencyMs`, `responseStatus`, `seeded...`).
-- Codes principaux : `source_non_branchee` (ex. Marchés publics), `source_bloquee`, `source_indisponible`, `referentiel_naf_indisponible`, `zone_non_resolue`, `zone_vide`, `aucune_maille_conforme` (avertissement non bloquant), `matrice_trajet_indisponible`, `matrice_trajet_bloquee`, `plafond_tournee` (avertissement non bloquant).
+- Codes principaux : `source_bloquee`, `source_indisponible` (dont `zones:marches-publics-boamp`), `geocodage_zone_bloque` (dont territoires étrangers hors géocodage France), `referentiel_naf_indisponible`, `referentiel_naf_sans_correspondance`, `zone_vide`, `aucune_maille_conforme` (avertissement non bloquant), `matrice_trajet_indisponible`, `matrice_trajet_bloquee`, `plafond_tournee` (avertissement non bloquant).
 - Quand une source manque, `ok:false`, `statut:'bloque'`, `score:null`, aucun tableau n'est produit.
 - Les seuils dont la métrique n'est pas mesurée sont listés dans `totaux.seuils.non_applicables` et dans le livrable texte (`seuil non mesuré : ...`), sans être comptés conformes.
 
 ## Tests et vérifications
 
 ```bash
-node --test tests/atlas-simulations-engine.test.mjs tests/atlas-simulations.test.mjs tests/atlas-ai-workspace.test.mjs
+node --test tests/atlas-simulations-engine.test.mjs tests/atlas-simulations.test.mjs tests/atlas-etape19-qualite.test.mjs tests/atlas-ai-workspace.test.mjs
+node scripts/run-atlas-simulation-qualite.mjs --sample=1000 --seed=20261217 --out=.qualite-1000.json
 npm run lint:atlas
 npm run check:boundaries
 node --test mcp/sextant-3d/*.test.mjs
@@ -163,18 +277,19 @@ npm run build
 
 Couverture ajoutée :
 
-- **Moteur/primitives** : distance réelle, maille, score pondéré, classement, seuils mesurés/non mesurés, isochrone et tournée sur matrice, réseau ; 42 recettes valides, 41 résultats + `veille_marches` bloqué, 7 modes couverts.
+- **Moteur/primitives** : distance réelle, maille, score pondéré, classement, seuils mesurés/non mesurés, isochrone et tournée sur matrice, réseau ; 42 recettes valides, **42/42 résultats réels**, 7 modes couverts ; `veille_marches` sur couche `marches-publics-boamp` (total 40 marchés sur la bbox de test) et blocages `zones:marches-publics-boamp` sans couche ou sans objet.
 - **Cas réel sur zone de test** : point DVF local Paris (`count=123102`, `prixM2=78327.77`) → score 100, 1 maille, métriques exactes dans le tableau, le CSV et le texte.
-- **Route HTTP/Worker** : cas `ATL-00051` réel via repli local DVF, blocage numéroté `ATL-00001` (503), `veille_marches`, CSV/texte/HEAD, 400/404/405, branchement Worker et middleware.
-- **Rendu VM** : les 7 modes dessinent sur canvas pour desktop `1440×900` et mobile `390×844`, avec rayons isochrones cohérents ; aperçu SVG, légende, tableau et blocages dans le panneau ; export CSV téléchargé.
+- **Route HTTP/Worker** : cas `ATL-00051` réel via repli local DVF, **GeoJSON réel** (`application/geo+json`, `FeatureCollection`, Point, `metriques.ventes=123102`, métadonnées `atlas`) et **PDF réel** (`application/pdf`, `%PDF-1.4`, `ATL-00051`, `Score global`, `%%EOF`) ; blocage numéroté `ATL-00001` (503), `veille_marches` réelle puis bloquée sans couche, CSV/texte/GeoJSON/PDF bloqués, HEAD, 400/404/405, branchement Worker et middleware.
+- **Qualité** : `territoireScope` distingue métropole, DOM (codes 971–976) et étranger ; échantillon reproductible de 1 000 cas avec au moins 100 cas par famille de territoire (ou `parType` N cas par type) ; agrégation réels/bloqués/erreurs par source, code, type et territoire ; route `simulation-qualite` et validations 400/405.
+- **Rendu VM** : les 7 modes dessinent sur canvas pour desktop `1440×900` et mobile `390×844`, avec rayons isochrones cohérents ; aperçu SVG, légende, tableau et blocages dans le panneau ; **exports CSV, GeoJSON et PDF téléchargés** (brouillon binaire PDF).
 - **Panneau** : bouton « Lancer la simulation » du catalogue déclenche `runCase(id, cas)`.
-- **Chat IA** : intention locale « Lance la simulation ATL-00051 », carte outil `atlas_simulation`, action « Ouvrir la simulation », liens d'export.
-- **Non-régression** : scripts/styles présents dans `index.html`, hook `ATLAS_SIMULATION.draw` dans `app.js`, route dans `atlas-http.mjs`, outil et skill déclarés.
+- **Chat IA** : intention locale « Lance la simulation ATL-00051 », carte outil `atlas_simulation`, action « Ouvrir la simulation », liens d'export CSV/GeoJSON/PDF/texte.
+- **Non-régression** : scripts/styles présents dans `index.html`, hook `ATLAS_SIMULATION.draw` dans `app.js`, routes dans `atlas-http.mjs`, outil et skill déclarés.
 
 ## Ce qui reste pour les étapes suivantes
 
-- **Relier la recette `veille_marches` à la couche publiée `marches-publics-boamp`** (étape 17, lisible via `/api/atlas/zones?layer=marches-publics-boamp&bbox=...`) pour la débloquer ; aujourd'hui elle répond `source_non_branchee` avec chiffres.
-- **Compléter les replis locaux** : `fr-ban-adresses`, `fr-cadastre-parcels`, `fr-dvf-sales`, `fr-georisques-risks` existent ; `fr-entreprises`, `fr-population-communes`, `fr-permis-construire` sont absents en local et nécessitent les routes amont en ligne (ou un asset à ajouter) pour les démonstrations hors ligne.
+- **Territoires étrangers** : le géocodage et les couches France ne s'appliquent pas ; le moteur les bloque explicitement (`geocodage_zone_bloque`) au lieu de géocoder une adresse française homonyme. Un branchement par pays via `zone-sources`/couches européennes reste à faire si un rendu réel étranger est requis.
+- **Sources amont France** : les contrôles qualité montrent que `zone-flux:entreprises`, `zone-flux:cadastre`, `zone-flux:population`, `zone-flux:ban` et `zone-flux:permis` échouent encore sur une partie des zones (délais/plafonds ou sources amont) ; ces couches relèvent de l'étape 18 (blocages France), non modifiées ici.
 - **Seuils métier supplémentaires** : ajouter les correspondances dans `SEUIL_METRIQUES` et les extracteurs dans `EXTRACTEURS` si de nouvelles métriques sont mesurées (sinon elles restent déclarées non applicables, jamais inventées).
 - **Maillage plus fin** : la grille actuelle est une grille bbox (6×6, 8×8 pour IRIS/quartier) ; un découpage communal/IRIS officiel pourra réutiliser les mêmes primitives sans changer les recettes.
-- **Rendu globe enrichi** : étiquettes détaillées, clustering des mailles à faible zoom, export GeoJSON/PDF si demandé (le CSV et le texte sont déjà là).
+- **Rendu globe enrichi** : étiquettes détaillées, clustering des mailles à faible zoom.

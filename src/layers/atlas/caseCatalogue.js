@@ -229,6 +229,23 @@ export function toCatalogueCsv(cases, index = null) {
   return `\uFEFF${[header, ...body].join('\r\n')}\r\n`;
 }
 
+/** Périmètre territorial d'un cas : France métropolitaine, DOM ou étranger. */
+export function territoireScope(item) {
+  const level = item?.simulation?.parametres?.niveau || '';
+  let scope = 'inconnu';
+  let pays = null;
+  if (level === 'departement' || level === 'commune' || level === 'epci') {
+    const code = String(item?.territoire_code || '');
+    const insee = (/^FR-(?:DOM|[A-Z]+)-([0-9A-Z]+)/.exec(code)?.[1] || '').toUpperCase();
+    if (code.startsWith('FR-DOM-') || /^97[1-6]/.test(insee)) scope = 'dom';
+    else if (code.startsWith('FR-')) scope = 'metropole';
+  } else if (level === 'region') {
+    scope = 'etranger';
+    pays = String(item?.territoire || '').split(' — ')[0].trim();
+  }
+  return { scope, niveau: level || 'inconnu', pays };
+}
+
 /** Construit la facet list à partir de l'index (sans recalcul côté route). */
 export function catalogueFacets(index) {
   return {
