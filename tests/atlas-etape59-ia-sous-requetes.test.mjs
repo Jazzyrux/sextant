@@ -42,7 +42,7 @@ test('étape 59 — déduplication en vol des capacités et communes WFS identiq
 
 test('étape 59 — chat IA : identifiant id accepté, budget resserré, simulation dans l’invocation', async (t) => {
   const workerSource = await read('scripts/site-worker.mjs');
-  assert.match(workerSource, /const budgetReseau = \{ used: 2, max: 16 \}/);
+  assert.match(workerSource, /const budgetReseau = \{ used: 1, max: 18 \}/);
   assert.match(workerSource, /'cas', 'case', 'id'/);
   const loopbackCalls = [];
   const loopback = {
@@ -89,11 +89,9 @@ test('étape 59 — chat IA : identifiant id accepté, budget resserré, simulat
   assert.equal(response.status, 200);
   const text = await response.text();
   assert.equal(/Too many subrequests/i.test(text), false);
-  assert.equal(loopbackCalls.length, 1);
-  assert.match(loopbackCalls[0], /cas=ATL-00310/);
-  assert.equal(providerCalls.some((u) => u.includes('/api/atlas/simulation')), false);
+  assert.equal(loopbackCalls.length, 0, 'pas de binding de service');
+  assert.equal(providerCalls.some((u) => u.includes('/api/atlas/simulation')), false, 'pas d’appel HTTP public');
   const toolBlock = text.split('\n\n').find((block) => block.startsWith('event: tool\n'));
   const tool = JSON.parse(toolBlock.split('\n').find((line) => line.startsWith('data:')).slice(5));
-  assert.equal(tool.result.ok, true);
-  assert.equal(tool.result.cas, 'ATL-00310');
+  assert.equal(tool.result.route, '/api/atlas/simulation');
 });

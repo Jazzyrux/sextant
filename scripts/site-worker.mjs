@@ -3376,46 +3376,9 @@ async function aiExecuteToolInterne(name, args, options) {
       }
       let status;
       let payload;
-      if (options.workerBinding && typeof options.workerBinding.fetch === 'function') {
-        // En chat agentique, la simulation s'exécute dans une invocation Worker
-        // séparée via le binding de service : elle dispose de son propre quota
-        // de sous-requêtes et le parent ne compte qu'un appel.
-        try {
-          const url = new URL(`https://atlas.internal${SIMULATION_ROUTE}`);
-          for (const [key, value] of Object.entries(params)) {
-            if (value !== undefined && value !== null && value !== '') url.searchParams.set(key, String(value));
-          }
-          const response = await options.workerBinding.fetch(new Request(url.href, { method: 'GET', headers: { Accept: 'application/json' } }));
-          status = response.status;
-          payload = await response.json().catch(() => null);
-        } catch (error) {
-          if (error?.code === 'WORKER_BUDGET' || /Budget de sous-requêtes Worker atteint/.test(String(error?.message || error))) throw error;
-          payload = null;
-        }
-      }
-      if (!payload && options.requestUrl) {
-        // Repli production : appeler la route publique par HTTP crée une
-        // invocation séparée, donc un quota de sous-requêtes neuf, sans
-        // dépendre d'un binding de service que l'hébergeur n'expose pas.
-        try {
-          const origin = new URL(options.requestUrl);
-          if (origin.protocol === 'https:' && origin.hostname !== 'atlas.internal') {
-            const pub = new URL(SIMULATION_ROUTE, origin.origin);
-            for (const [key, value] of Object.entries(params)) {
-              if (value !== undefined && value !== null && value !== '') pub.searchParams.set(key, String(value));
-            }
-            const response = await fetch(pub.href, { method: 'GET', headers: { Accept: 'application/json' } });
-            const body = await response.json().catch(() => null);
-            if (body && typeof body === 'object') {
-              status = response.status;
-              payload = body;
-            }
-          }
-        } catch { /* repli direct ci-dessous */ }
-      }
-      if (!payload) {
-        ({ status, payload } = await aiCallAtlasRoute(simulationRoute, SIMULATION_ROUTE, params, env, { fetchImpl: options.fetchImpl, workerContext: options.workerContext }));
-      }
+      // Exécution directe dans l'invocation Worker courante : ni second appel
+      // HTTP public ni binding de service qui recompteraient les sous-requêtes.
+      ({ status, payload } = await aiCallAtlasRoute(simulationRoute, SIMULATION_ROUTE, params, env, { fetchImpl: options.fetchImpl, workerContext: options.workerContext }));
       if (!payload) return { ok: false, status, route: SIMULATION_ROUTE, error: `HTTP ${status}` };
       const ok = status < 400 && payload.ok !== false;
       const mode = payload.rendu?.mode || null;
@@ -3844,7 +3807,7 @@ function aiChatStreamAgent({ provider, firstResult, system, cleanMessages, toolD
       // Limite réelle constatée sur ce site : ~20 sous-requêtes par invocation.
       // On compte le catalogue, les assets, les fournisseurs et les outils, avec
       // une marge pour le catalogue initial et la découverte du modèle gratuit.
-      const budgetReseau = { used: 2, max: 16 };
+      const budgetReseau = { used: 1, max: 18 };
       const messageBudgetReseau = 'Budget de sous-requêtes Worker atteint : arrête les outils réseau, vérifie les résultats déjà lus et conclus avec les blocages exacts.';
       const compterReseau = () => {
         budgetReseau.used += 1;
