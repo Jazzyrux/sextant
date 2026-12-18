@@ -613,3 +613,100 @@ test('étape 42 — tool_call seul puis erreur : étape d’outil visible et ét
   assert.match(messages.textContent, /Erreur AI_TIMEOUT/);
   assert.match(messages.textContent, /Délai de réponse IA dépassé\./);
 });
+
+test('étape 50 — plan, passes, révision et vérification affichés dans le chat', async () => {
+  const chat = () => sseResponse([
+    ['meta', { provider: 'token-harbor', label: 'Token Harbor', model: 'deepseek-v4.1-flash:free', mode: 'key', keyless: false, toolsRequested: true, toolsSupported: true, maxPasses: 12, maxMs: 90000, agent: { mode: 'agent', maxPasses: 12, maxMs: 90000, toolTimeoutMs: 20000, plan: true, verification: true, multiPass: true } }],
+    ['pass', { pass: 1, maxPasses: 12, maxMs: 90000, phase: 'analyse', remainingMs: 88000 }],
+    ['tool_call', { callId: 'p1', name: 'atlas_plan', args: { steps: ['Identifier les couches utiles', 'Charger les entreprises'] }, step: 1, pass: 1 }],
+    ['tool', { callId: 'p1', name: 'atlas_plan', args: { steps: ['Identifier les couches utiles', 'Charger les entreprises'] }, step: 1, pass: 1, result: { ok: true, type: 'plan', objectif: 'Prospection des entreprises de l’Oise', steps: ['Identifier les couches utiles', 'Charger les entreprises'], revision: 1 } }],
+    ['plan', { revision: 1, objectif: 'Prospection des entreprises de l’Oise', steps: ['Identifier les couches utiles', 'Charger les entreprises'], reason: null, pass: 1 }],
+    ['verification', { callId: 'p1', name: 'atlas_plan', pass: 1, ok: true, checks: ['outil ok'], blockers: [], counters: {} }],
+    ['pass', { pass: 2, maxPasses: 12, maxMs: 90000, phase: 'observation', observed: 1, remainingMs: 80000 }],
+    ['tool_call', { callId: 't1', name: 'atlas_list_layers', args: {}, step: 2, pass: 2 }],
+    ['tool', { callId: 't1', name: 'atlas_list_layers', args: {}, step: 2, pass: 2, result: { ok: true, zone: [], wfs: [] } }],
+    ['verification', { callId: 't1', name: 'atlas_list_layers', pass: 2, ok: true, checks: ['outil ok', 'compteurs: objects=4'], blockers: [], counters: { objects: 4 } }],
+    ['tool_call', { callId: 'p2', name: 'atlas_plan', args: { steps: ['Identifier les couches utiles', 'Charger les entreprises', 'Lister les limites'] }, step: 2, pass: 2 }],
+    ['tool', { callId: 'p2', name: 'atlas_plan', args: { steps: ['Identifier les couches utiles', 'Charger les entreprises', 'Lister les limites'] }, step: 2, pass: 2, result: { ok: true, type: 'plan', objectif: 'Prospection des entreprises de l’Oise', steps: ['Identifier les couches utiles', 'Charger les entreprises', 'Lister les limites'], raison: 'Ajout d’une étape de vérification', revision: 2 } }],
+    ['plan', { revision: 2, objectif: 'Prospection des entreprises de l’Oise', steps: ['Identifier les couches utiles', 'Charger les entreprises', 'Lister les limites'], reason: 'Ajout d’une étape de vérification', pass: 2 }],
+    ['verification', { callId: 'p2', name: 'atlas_plan', pass: 2, ok: true, checks: ['outil ok'], blockers: [], counters: {} }],
+    ['pass', { pass: 3, maxPasses: 12, maxMs: 90000, phase: 'observation', observed: 2, remainingMs: 70000 }],
+    ['delta', { text: 'Conclusion chiffrée de la mission.' }],
+    ['done', { ok: true, mode: 'key', passes: 3, maxPasses: 12, maxMs: 90000 }],
+  ]);
+  const app = createApp({ chat });
+  await wait();
+  const { window } = app;
+  window.document.getElementById('aiModeToggle').click();
+  window.document.getElementById('aiw-input').value = 'Prépare une mission de prospection des entreprises de l’Oise';
+  window.document.getElementById('aiw-form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+  await wait(220);
+  const messages = window.document.getElementById('aiw-messages');
+  const plan = messages.querySelector('.aiw-plan');
+  assert.ok(plan, 'plan affiché');
+  assert.equal(plan.getAttribute('data-plan-revision'), '2');
+  assert.match(plan.textContent, /révisé/);
+  assert.match(plan.textContent, /Identifier les couches utiles/);
+  assert.match(plan.textContent, /Lister les limites/);
+  assert.match(plan.textContent, /Ajout d’une étape de vérification/);
+  assert.equal(plan.querySelectorAll('li').length, 3);
+  const pass = messages.querySelector('.aiw-pass');
+  assert.ok(pass, 'passe affichée');
+  assert.equal(pass.getAttribute('data-pass'), '3');
+  assert.match(pass.textContent, /Passe 3\/12/);
+  assert.match(pass.textContent, /terminée/);
+  const verified = messages.querySelector('[data-tool-call="t1"] .aiw-tool-verify');
+  assert.ok(verified, 'vérification visible sur l’étape');
+  assert.match(verified.textContent, /Vérifié/);
+  assert.match(verified.textContent, /compteurs: objects=4/);
+  assert.match(messages.textContent, /Conclusion chiffrée de la mission/);
+  const saved = JSON.parse(window.localStorage.getItem('atlas.ai.workspace.v1'));
+  const assistant = saved.sessions[0].messages[1];
+  assert.equal(assistant.plan.revision, 2);
+  assert.equal(assistant.planHistory.length, 2);
+  assert.equal(assistant.passes.length, 3);
+  assert.equal(assistant.passesCount, 3);
+  assert.equal(assistant.agent.maxPasses, 12);
+});
+
+test('étape 50 — mobile 390 px : styles plan et passe sans débordement, cibles 44 px conservées', async () => {
+  assert.match(css, /\.aiw-plan\{[^}]*max-width:100%[^}]*overflow-wrap:anywhere/);
+  assert.match(css, /\.aiw-plan li\{[^}]*min-width:0[^}]*overflow-wrap:anywhere/);
+  assert.match(css, /\.aiw-pass\{[^}]*flex-wrap:wrap[^}]*min-width:0[^}]*overflow-wrap:anywhere/);
+  assert.match(css, /@media\(max-width:420px\)\{[\s\S]*\.aiw-pass-state\{margin-left:0;width:100%;text-align:left\}/);
+  assert.match(css, /@media\(pointer:coarse\)\{[\s\S]*\.aiw button,\.aiw input,\.aiw select,\.aiw textarea\{min-height:44px\}/);
+  const app = createApp({
+    chat: () => sseResponse([
+      ['meta', { provider: 'token-harbor', label: 'Token Harbor', model: 'm', mode: 'key', keyless: false, agent: { maxPasses: 12, maxMs: 90000 } }],
+      ['pass', { pass: 2, maxPasses: 12, phase: 'observation', remainingMs: 60000 }],
+      ['delta', { text: 'En cours.' }],
+      ['done', { ok: true, mode: 'key', passes: 2, maxPasses: 12 }],
+    ]),
+  });
+  await wait();
+  app.window.document.getElementById('aiModeToggle').click();
+  app.window.document.getElementById('aiw-input').value = 'Mission';
+  app.window.document.getElementById('aiw-form').dispatchEvent(new app.window.Event('submit', { bubbles: true, cancelable: true }));
+  await wait(160);
+  assert.match(app.window.document.querySelector('.aiw-pass').textContent, /Passe 2\/12/);
+});
+
+test('étape 50 — migration stockage v2 : atlas_plan ajouté aux outils existants non vides', async () => {
+  const app = createApp({
+    storage: JSON.stringify({ version: 2, workspaceId: 'ws-migration01', enabledTools: ['atlas_list_layers'], sessions: [] }),
+    chat: () => sseResponse([
+      ['meta', { provider: 'token-harbor', label: 'Token Harbor', model: 'm', mode: 'key', keyless: false }],
+      ['delta', { text: 'Plan prêt.' }],
+      ['done', { ok: true, mode: 'key', passes: 1, maxPasses: 12 }],
+    ]),
+  });
+  await wait();
+  const { window } = app;
+  window.document.getElementById('aiModeToggle').click();
+  window.document.getElementById('aiw-input').value = 'Bonjour';
+  window.document.getElementById('aiw-form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+  await wait(120);
+  const saved = JSON.parse(window.localStorage.getItem('atlas.ai.workspace.v1'));
+  assert.equal(saved.version, 3);
+  assert.deepEqual(saved.enabledTools, ['atlas_list_layers', 'atlas_plan']);
+});

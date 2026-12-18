@@ -33,9 +33,14 @@ OpenAI-compatibles, puis émet des actions carte que le front applique.
 - Dès que le fournisseur répond, un `ReadableStream` SSE est renvoyé ; chaque
   appel d’outil, exécution, action et delta de texte est émis **pendant** la
   boucle, pas après.
-- Limites : `AI_CHAT_MAX_STEPS = 6` tours de modèle (dont le premier), délai
-  total 30 s, délai par outil 20 s (borné par le délai restant), corps 96 Ko,
-  32 messages max, résultat d’outil tronqué à 12 000 caractères pour le modèle.
+- Limites (étape 50, mode agent) : `AI_AGENT_MAX_PASSES = 12` passes de
+modèle (dont la première), délai total 90 s, délai par outil 20 s (borné par
+le délai restant), battement SSE `progress` toutes les 8 s (aucun silence
+pendant l’attente), corps 96 Ko, 32 messages max, résultat d’outil tronqué à
+12 000 caractères pour le modèle. Un budget épuisé s’arrête proprement
+(`TOOL_LOOP_LIMIT` pour les passes, `AI_TIMEOUT` pour le temps) sans boucle
+infinie. L’ancienne limite de 6 tours est remplacée ; le modèle peut
+enchaîner jusqu’à 12 passes pour atteindre un objectif multi-étapes.
 - Arguments validés : un `arguments` non JSON ou non objet rend un résultat
   `{ok:false, code:'INVALID_ARGS'}` renvoyé au modèle, sans casser la boucle.
 - Un outil en erreur (`ok:false`) est renvoyé au modèle comme résultat ; le
@@ -102,13 +107,17 @@ avec `ok: false`.
 
 | Événement | Données | Usage front |
 | --- | --- | --- |
-| `meta` | `provider, providerId, label, mode, keyless, free, model, toolsRequested, toolsSupported?, toolsRefused?` | Badge fournisseur/modèle ; si `toolsSupported === false`, afficher l’avertissement chiffré (`toolsRefused.status`, `toolsRefused.error`) |
+| `meta` | `provider, providerId, label, mode, keyless, free, model, toolsRequested, toolsSupported?, toolsRefused?, maxPasses, maxMs, agent {mode, multiPass, plan, verification, maxPasses, maxMs, toolTimeoutMs, keepaliveMs}` | Badge fournisseur/modèle et budget agent ; si `toolsSupported === false`, afficher l’avertissement chiffré (`toolsRefused.status`, `toolsRefused.error`) |
 | `tool_call` (nouveau) | `callId, name, args, step, argsError?` | Afficher l’outil en cours (état « appel ») ; `argsError` signale des arguments invalides |
 | `tool` | `name, args, result, callId, step, source, path` | Afficher le résultat et la provenance ; `result.ok === false` = échec clair ; `result.action` duplique l’action |
 | `action` | `type, ... , tool, callId` | Appliquer l’action carte (voir §5) |
 | `delta` | `{text}` | Ajouter le texte Markdown au message assistant |
 | `error` (nouveau) | `code, error, status?, retryAfterSeconds?, steps?, maxSteps?` | Afficher l’erreur structurée ; codes : `INVALID_OUTPUT`, `TOOL_LOOP_LIMIT`, `AI_TIMEOUT`, `RATE_LIMITED`, `PROVIDER_ERROR`, `PROVIDER_UNREACHABLE`, `AI_STREAM_FAILED` |
-| `done` | `ok, ms, provider, providerId, label, mode, keyless, free, model, toolsRequested, toolsSupported?, toolsRefused?, code?, error?` | Fin de flux ; si `ok === false`, afficher `error` et ne pas laisser l’indicateur « en cours » |
+| `pass` (étape 50) | `pass, maxPasses, maxMs, phase, elapsedMs, remainingMs, observed?` | Passe en cours (`analyse`, `observation`) et budget visible ; émis avant chaque passe |
+| `plan` (étape 50) | `revision, objectif, steps[] (2 à 5), reason?, pass, elapsedMs` | Plan court visible ; une seconde émission (révision 2+) signale une révision avec sa raison |
+| `verification` (étape 50) | `callId, name, pass, ok, checks[], blockers[], counters{}, action?` | Vérification serveur du résultat d’outil (compteurs, statut, blocage) affichée sous l’étape |
+| `progress` (étape 50) | `pass, maxPasses, maxMs, waiting, elapsedMs, remainingMs` | Battement de progression pendant une attente longue ; événement additif ignorable par un ancien front |
+| `done` | `ok, ms, passes?, maxPasses?, plan?, planRevisions?, provider, providerId, label, mode, keyless, free, model, toolsRequested, toolsSupported?, toolsRefused?, code?, error?` | Fin de flux ; si `ok === false`, afficher `error` et ne pas laisser l’indicateur « en cours » |
 
 Avant le flux, les erreurs HTTP restent JSON : `400` corps/messages invalides,
 `403` origine étrangère, `405` méthode, `413` corps trop grand, `429`
@@ -165,7 +174,11 @@ afficher la clé.
   actions carte `showLayer`/`frameZone`/`loadDataset` + action héritée `focus`,
   erreur d’outil / arguments invalides / outil inconnu renvoyés au modèle,
   fournisseur sans `tools` (422 → repli sans outils, `toolsSupported:false`),
-  limite de 6 tours (`TOOL_LOOP_LIMIT`, arrêt propre).
+  budget de 12 passes (`TOOL_LOOP_LIMIT`, `maxPasses:12`, arrêt propre).
+- `tests/atlas-etape50-chat-agentique.test.mjs` (4 tests) : plan + `meta.agent`
+  + observation vérifiée, mission de 9 passes au-delà de l’ancienne limite de
+  6 tours, révision de plan + vérification d’un blocage + impasse nommée,
+  plan invalide refusé sans casser la boucle.
 - Tests IA existants : `tests/atlas-ai-chat.test.mjs`,
   `tests/atlas-etape29-tokenharbor.test.mjs`, `tests/atlas-etape17.test.mjs`,
   `tests/atlas-ai-workspace.test.mjs` (dont 4 tests étape 42 : rendu SSE des
@@ -207,7 +220,55 @@ afficher la clé.
   `scripts/atlas-ai-outils.mjs`, sans quoi le Worker publié peut rester sur un
   ancien bundle.
 
-## 9. Reste et limites connues
+## 9. Étape 50 — vrai mode agent : plan, passes, vérification, mission
+
+- **Outil `atlas_plan`** : toujours listé dans le catalogue (`/api/ai/catalog`)
+  et donc activé par défaut ; il prend `{objectif?, steps[2..5], raison?}` et
+  émet l’événement SSE `plan` (révision 1, puis 2+ avec `reason`). Les étapes
+  sont normalisées, bornées à 5 et refusées en `INVALID_ARGS` si moins de 2.
+  Le front ajoute automatiquement le nouvel outil aux listes locales
+  existantes (version de stockage 3).
+- **Boucle multi-passes** : `AI_AGENT_MAX_PASSES = 12`, délai total 90 s,
+  délai par outil 20 s, `AI_CHAT_HEARTBEAT_MS = 8000` ; `meta.agent` et `done`
+  exposent le budget et le nombre de passes. Chaque résultat d’outil reçoit
+  un événement `verification` calculé par le serveur (`ok`, `checks`,
+  `blockers`, `counters`, `action`) et le modèle reçoit après chaque passe un
+  message système « Observation outil vérifiée (passe N) » avant de décider.
+  Une impasse nommée par le modèle dans sa conclusion termine proprement
+  (`done.ok:true`), tandis que les budgets épuisés renvoient
+  `TOOL_LOOP_LIMIT` (`maxPasses`) ou `AI_TIMEOUT` (`budget:'temps'`).
+- **Prompt** : autorise explicitement la réflexion brève et le mode agentique
+  (planifier, plusieurs passes outil → observation → décision, vérifier,
+  nommer une impasse) ; impose `atlas_plan` seulement pour les demandes
+  multi-étapes/missions et impose la réponse directe pour les salutations et
+  questions simples ; liste les familles d’outils et rappelle de ne pas
+  répéter un outil avec les mêmes arguments ni de prétendre qu’une couche est
+  dessinée si l’outil a renvoyé un blocage.
+- **Front (`public/atlas/ai-workspace.js`)** : affiche le plan (objectif,
+  étapes numérotées, badge « révisé » et raison), la ligne de passe
+  (`Passe 2/12 · observation · en cours`, temps restant) et la vérification
+  sous chaque étape d’outil (`Vérifié · …` ou `Blocage vérifié · …`).
+  L’état est persisté dans la session (plan, historique, passes,
+  vérifications) et reste lisible sur mobile 390 px (retour à la ligne,
+  `min-width:0`, `overflow-wrap:anywhere`, cibles 44 px conservées).
+  Les anciens événements SSE restent valides : `plan`, `pass`, `progress`,
+  `verification` et les champs ajoutés à `meta`/`done`/`error` sont additifs.
+- **Tests** : `tests/atlas-etape50-chat-agentique.test.mjs` (5 tests : budget
+  et plan, mission de 9 passes au-delà de l’ancienne limite, révision +
+  vérification d’un blocage + impasse, plan invalide) ; `tests/atlas-ai-workspace.test.mjs`
+  (2 tests front : plan/passes/révision/vérification et styles mobile) ;
+  `tests/atlas-etape39-chat-agent-outils.test.mjs` mis à jour pour le budget
+  de 12 passes.
+- **Limites connues** : le fournisseur Token Harbor `deepseek-v4.1-flash:free`
+  reste interrogé sans paramètre de raisonnement natif ; la réflexion passe
+  par les passes d’observation et le plan visible. Chaque invocation Worker
+  garde la limite de sous-requêtes (50) : le prompt demande d’économiser les
+  appels, mais une mission très large peut encore atteindre cette limite
+  avant les 12 passes ; les lectures lourdes restent chargées par le front
+  via les curseurs zone/WFS (orchestration existante). Les tests réels
+  Token Harbor de l’étape 50 sont mesurés sur le Worker publié.
+
+## 10. Reste et limites connues (étape 39 et antérieures)
 
 - Le test réel direct Token Harbor avec `TOKENHARBOR_API_KEY` locale n’a pas
   tourné (clé absente de cette VM) ; la preuve passe par le Worker publié.

@@ -60,7 +60,7 @@
 
   function defaultData(workspaceId = null) {
     return {
-      version: 2,
+      version: 3,
       workspaceId: validWorkspaceId(workspaceId) || newWorkspaceId(),
       projects: [],
       activeProjectId: null,
@@ -87,14 +87,19 @@
       }
       if (!parsed || typeof parsed !== 'object') return defaultData(linked);
       const base = defaultData(parsed.workspaceId || linked);
+      const previousVersion = Number(parsed.version) || 1;
+      const tools = Array.isArray(parsed.enabledTools) ? parsed.enabledTools.filter((id) => typeof id === 'string') : null;
+      const migratedTools = previousVersion < 3 && tools && tools.length && !tools.includes('atlas_plan')
+        ? [...tools, 'atlas_plan']
+        : tools;
       return {
         ...base,
         ...parsed,
-        version: Number(parsed.version) >= 2 ? 2 : 1,
+        version: 3,
         workspaceId: validWorkspaceId(parsed.workspaceId || linked) || base.workspaceId,
         projects: Array.isArray(parsed.projects) ? parsed.projects.filter((p) => p && p.id).slice(0, 40) : [],
         sessions: Array.isArray(parsed.sessions) ? parsed.sessions.filter((s) => s && s.id && Array.isArray(s.messages)).slice(0, 80) : [],
-        enabledTools: Array.isArray(parsed.enabledTools) ? parsed.enabledTools.filter((id) => typeof id === 'string') : null,
+        enabledTools: migratedTools,
         ui: parsed.ui && typeof parsed.ui === 'object' ? parsed.ui : base.ui,
       };
     } catch {
@@ -516,10 +521,10 @@
       const toolIds = (payload.tools || []).map((tool) => tool.id);
       if (!Array.isArray(state.data.enabledTools)) {
         state.data.enabledTools = toolIds;
-      } else if (Number(state.data.version) < 2) {
+      } else if (Number(state.data.version) < 3) {
         state.data.enabledTools = [...new Set([...state.data.enabledTools, ...toolIds])];
       }
-      state.data.version = 2;
+      state.data.version = 3;
       writeLocal();
     } catch (error) {
       state.catalogError = String(error?.message || error);
@@ -1129,6 +1134,38 @@
     scrollMessages();
   }
 
+  function renderAgentPlan(message) {
+    const plan = message?.plan;
+    if (!plan || !Array.isArray(plan.steps) || !plan.steps.length) return '';
+    const history = Array.isArray(message.planHistory) ? message.planHistory : [];
+    const revisions = Math.max(Number(plan.revision) || 1, history.length);
+    const objectif = plan.objectif ? `<p class="aiw-plan-objective">${escapeHTML(String(plan.objectif).slice(0, 240))}</p>` : '';
+    const raison = plan.reason ? `<small class="aiw-plan-reason">Révision${plan.pass ? ` (passe ${escapeHTML(String(plan.pass))})` : ''} : ${escapeHTML(String(plan.reason).slice(0, 240))}</small>` : '';
+    return `<section class="aiw-plan" aria-label="Plan de la mission" data-plan-revision="${escapeHTML(String(plan.revision || 1))}">
+      <header><strong>Plan${revisions > 1 ? ' · révisé' : ''}</strong><span>${revisions > 1 ? `${escapeHTML(String(revisions))} versions` : 'mission'}</span></header>
+      ${objectif}
+      <ol>${plan.steps.slice(0, 5).map((step, index) => `<li data-plan-step="${index + 1}">${escapeHTML(String(step).slice(0, 180))}</li>`).join('')}</ol>
+      ${raison}
+    </section>`;
+  }
+
+  function renderAgentPass(message) {
+    const passes = Array.isArray(message?.passes) ? message.passes : [];
+    const current = message?.pass || passes[passes.length - 1] || null;
+    if (!current || !current.pass) return '';
+    const maxPasses = current.maxPasses || message?.agent?.maxPasses || message?.maxPasses || null;
+    const phases = { analyse: 'analyse', observation: 'observation', verification: 'vérification', conclusion: 'conclusion' };
+    const phase = phases[current.phase] || current.phase || 'analyse';
+    const state = message.done === true ? (message.error ? 'arrêtée' : 'terminée') : 'en cours';
+    const remaining = Number.isFinite(Number(current.remainingMs)) ? Math.max(0, Math.round(Number(current.remainingMs) / 1000)) : null;
+    return `<div class="aiw-pass" role="status" data-pass="${escapeHTML(String(current.pass))}" data-phase="${escapeHTML(current.phase || 'analyse')}">
+      <span class="aiw-pass-dot" aria-hidden="true"></span>
+      <strong>Passe ${escapeHTML(String(current.pass))}/${escapeHTML(String(maxPasses || '?'))}</strong>
+      <span>${escapeHTML(phase)}</span>
+      <span class="aiw-pass-state">${escapeHTML(state)}${remaining !== null && message.done !== true ? ` · ${remaining} s restantes` : ''}</span>
+    </div>`;
+  }
+
   function renderMessage(message) {
     if (message.role === 'user') {
       return `<article class="aiw-msg aiw-msg-user"><div class="aiw-bubble">${escapeHTML(message.content)}</div></article>`;
@@ -1136,6 +1173,8 @@
     const modeLabel = message.mode === 'key' ? 'IA · clé' : message.mode === 'keyless' ? 'IA · sans clé' : message.mode === 'local' ? 'Mode local' : message.mode === 'error' ? 'Erreur' : 'Réflexion…';
     const cards = Array.isArray(message.cards) ? message.cards : [];
     const fallback = message.fallback ? `<div class="aiw-fallback"><strong>Repli clair</strong><span>${escapeHTML(message.fallback.reason || 'IA indisponible')}</span>${message.fallback.missing?.length ? `<code>clés absentes : ${escapeHTML(message.fallback.missing.join(', '))}</code>` : ''}${message.fallback.attempts?.length ? `<small>${escapeHTML(message.fallback.attempts.map((attempt) => `${attempt.provider}: ${attempt.error || attempt.code}`).join(' · '))}</small>` : ''}</div>` : '';
+    const plan = renderAgentPlan(message);
+    const pass = renderAgentPass(message);
     const steps = renderToolSteps(message);
     const notice = renderToolsNotice(message);
     const error = renderMessageError(message);
@@ -1146,6 +1185,8 @@
         <div class="aiw-msg-meta"><span class="aiw-mode ${escapeHTML(message.mode || 'pending')}">${escapeHTML(modeLabel)}</span>${message.provider ? `<span>${escapeHTML(message.provider)}</span>` : ''}${message.model ? `<span>${escapeHTML(message.model)}</span>` : ''}</div>
         ${notice}
         ${fallback}
+        ${plan}
+        ${pass}
         ${steps}
         <div class="aiw-md">${message.content ? renderMarkdown(message.content) : waiting ? '<p class="aiw-typing"><span></span><span></span><span></span></p>' : ''}</div>
         ${error}
@@ -1206,13 +1247,19 @@
     const error = failed ? String(toolStepError(step)).slice(0, 220) : '';
     const source = toolSourceText(step.source ?? step.result?.source);
     const path = typeof step.path === 'string' ? step.path : (typeof step.result?.path === 'string' ? step.result.path : '');
-    return `<li class="aiw-tool-step ${stateClass}" data-tool-name="${escapeHTML(raw)}" data-tool-state="${stateClass}"${step.callId ? ` data-tool-call="${escapeHTML(step.callId)}"` : ''}>
+    const verification = step.verification && typeof step.verification === 'object' ? step.verification : null;
+    const verifyOk = verification ? verification.ok !== false : false;
+    const verifyText = verification
+      ? (verifyOk ? `Vérifié · ${(verification.checks || []).slice(0, 3).join(' · ')}` : `Blocage vérifié · ${(verification.blockers || []).join(' · ') || (verification.checks || []).slice(0, 2).join(' · ')}`)
+      : '';
+    return `<li class="aiw-tool-step ${stateClass}" data-tool-name="${escapeHTML(raw)}" data-tool-state="${stateClass}"${step.callId ? ` data-tool-call="${escapeHTML(step.callId)}"` : ''}${verification ? ` data-verified="${verifyOk ? 'ok' : 'blocage'}"` : ''}>
       <span class="aiw-tool-mark" aria-hidden="true">${mark}</span>
       <div class="aiw-tool-body">
         <div class="aiw-tool-head"><strong class="aiw-tool-name" title="${escapeHTML(raw)} · ${escapeHTML(human)}">${escapeHTML(label)}</strong><span class="aiw-tool-state">${stateLabel}</span></div>
         <div class="aiw-tool-meta"><code class="aiw-tool-id" title="${escapeHTML(raw)}">${escapeHTML(key)}</code>${summary ? `<span class="aiw-tool-args" title="${escapeHTML(summary)}">${escapeHTML(summary)}</span>` : ''}</div>
         ${error ? `<div class="aiw-tool-error">${escapeHTML(error)}</div>` : ''}
         ${(source || path) ? `<div class="aiw-tool-origin">${source ? `<span class="aiw-tool-source">source · ${escapeHTML(source)}</span>` : ''}${path ? `<code class="aiw-tool-path">${escapeHTML(path)}</code>` : ''}</div>` : ''}
+        ${verifyText ? `<div class="aiw-tool-verify ${verifyOk ? 'ok' : 'warn'}">${escapeHTML(verifyText.slice(0, 260))}</div>` : ''}
       </div>
     </li>`;
   }
@@ -1520,6 +1567,7 @@
     session.updatedAt = nowIso();
     const assistant = {
       id: uid('msg'), role: 'assistant', content: '', mode: 'pending', tools: [], toolSteps: [], cards: [], actions: [], appliedActions: [],
+      plan: null, planHistory: [], pass: null, passes: [], verifications: [], agent: null,
       createdAt: nowIso(),
     };
     session.messages.push(assistant);
@@ -1579,6 +1627,11 @@
       assistant.toolSteps = [];
       assistant.actions = [];
       assistant.appliedActions = [];
+      assistant.plan = null;
+      assistant.planHistory = [];
+      assistant.pass = null;
+      assistant.passes = [];
+      assistant.verifications = [];
       for (const tool of assistant.tools) noteToolState(tool?.name, tool?.result);
       for (const action of local.actions || []) await applyAssistantAction(assistant, action, { background: true });
     }
@@ -1610,7 +1663,37 @@
         assistant.model = data.model || '';
         if (typeof data.toolsSupported === 'boolean') assistant.toolsSupported = data.toolsSupported;
         if (data.toolsRefused) assistant.toolsRefused = data.toolsRefused;
+        if (data.agent && typeof data.agent === 'object') assistant.agent = data.agent;
+        else if (data.maxPasses || data.maxMs) assistant.agent = { maxPasses: data.maxPasses ?? null, maxMs: data.maxMs ?? null };
         updateBadge();
+        scheduleRender();
+      } else if (eventName === 'pass') {
+        assistant.pass = data && typeof data === 'object' ? data : null;
+        assistant.passes = Array.isArray(assistant.passes) ? assistant.passes : [];
+        const index = data?.pass ? assistant.passes.findIndex((entry) => entry.pass === data.pass) : -1;
+        if (index >= 0) assistant.passes[index] = data;
+        else if (data?.pass) assistant.passes.push(data);
+        scheduleRender();
+      } else if (eventName === 'progress') {
+        assistant.progress = data && typeof data === 'object' ? data : null;
+        scheduleRender();
+      } else if (eventName === 'plan') {
+        if (Array.isArray(data?.steps) && data.steps.length) {
+          assistant.plan = {
+            revision: data.revision || 1, objectif: data.objectif || '', steps: data.steps.slice(0, 5),
+            reason: data.reason || null, pass: data.pass ?? assistant.pass?.pass ?? null, updatedAt: nowIso(),
+          };
+          assistant.planHistory = Array.isArray(assistant.planHistory) ? assistant.planHistory : [];
+          assistant.planHistory = [...assistant.planHistory.filter((entry) => entry.revision !== assistant.plan.revision), assistant.plan].slice(-8);
+        }
+        scheduleRender();
+      } else if (eventName === 'verification') {
+        assistant.verifications = Array.isArray(assistant.verifications) ? assistant.verifications : [];
+        assistant.verifications = [...assistant.verifications, data].slice(-24);
+        assistant.toolSteps = Array.isArray(assistant.toolSteps) ? assistant.toolSteps : [];
+        const callId = data?.callId || '';
+        const step = callId ? assistant.toolSteps.find((entry) => entry.callId === callId) : assistant.toolSteps.find((entry) => entry.name === data?.name);
+        if (step) step.verification = data;
         scheduleRender();
       } else if (eventName === 'tool_call') {
         assistant.toolSteps = Array.isArray(assistant.toolSteps) ? assistant.toolSteps : [];
@@ -1642,6 +1725,8 @@
         step.result = data.result || {};
         step.source = data.source ?? data.result?.source ?? null;
         step.path = data.path ?? data.result?.path ?? null;
+        const linkedVerification = (Array.isArray(assistant.verifications) ? assistant.verifications : []).find((entry) => data.callId && entry.callId === data.callId);
+        if (linkedVerification) step.verification = linkedVerification;
         const failed = step.result.ok === false || Boolean(step.result.error);
         step.status = failed ? 'error' : 'ok';
         if (failed) step.error = step.result.error || step.result.code || 'Échec de l’outil';
@@ -1664,6 +1749,7 @@
           ...(data.retryAfterSeconds !== undefined && data.retryAfterSeconds !== null ? { retryAfterSeconds: data.retryAfterSeconds } : {}),
           ...(data.steps !== undefined && data.steps !== null ? { steps: data.steps } : {}),
           ...(data.maxSteps !== undefined && data.maxSteps !== null ? { maxSteps: data.maxSteps } : {}),
+          ...(data.maxPasses !== undefined && data.maxPasses !== null ? { maxPasses: data.maxPasses } : {}),
         };
         if (assistant.mode === 'pending') assistant.mode = 'error';
         scheduleRender();
@@ -1672,12 +1758,21 @@
         assistant.done = true;
         if (typeof data.toolsSupported === 'boolean') assistant.toolsSupported = data.toolsSupported;
         if (data.toolsRefused) assistant.toolsRefused = data.toolsRefused;
+        if (data.passes !== undefined && data.passes !== null) assistant.passesCount = data.passes;
+        if (data.maxPasses !== undefined && data.maxPasses !== null) {
+          assistant.agent = { ...(assistant.agent || {}), maxPasses: data.maxPasses, ...(data.maxMs !== undefined && data.maxMs !== null ? { maxMs: data.maxMs } : {}) };
+        }
+        if (data.plan && Array.isArray(data.plan.steps) && !assistant.plan) {
+          assistant.plan = { ...data.plan, updatedAt: nowIso() };
+          assistant.planHistory = [assistant.plan];
+        }
         if (data.ok === false) {
           const previous = assistant.error && typeof assistant.error === 'object' ? assistant.error : {};
           const status = previous.status ?? data.status;
           const retryAfterSeconds = previous.retryAfterSeconds ?? data.retryAfterSeconds;
           const steps = previous.steps ?? data.steps;
           const maxSteps = previous.maxSteps ?? data.maxSteps;
+          const maxPasses = previous.maxPasses ?? data.maxPasses;
           assistant.error = {
             code: previous.code || data.code || 'AI_ERROR',
             error: previous.error || data.error || 'La réponse de l’agent s’est terminée en erreur.',
@@ -1685,6 +1780,7 @@
             ...(retryAfterSeconds !== undefined && retryAfterSeconds !== null ? { retryAfterSeconds } : {}),
             ...(steps !== undefined && steps !== null ? { steps } : {}),
             ...(maxSteps !== undefined && maxSteps !== null ? { maxSteps } : {}),
+            ...(maxPasses !== undefined && maxPasses !== null ? { maxPasses } : {}),
           };
           if (assistant.mode === 'pending' || assistant.mode === 'error' || !assistant.mode) assistant.mode = 'error';
         }

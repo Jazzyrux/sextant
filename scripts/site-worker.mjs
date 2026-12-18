@@ -1569,9 +1569,17 @@ async function aiCallProvider(provider, prompt, contextRaw, fallbackSource, sign
 
 /* ---------- Chat IA ATLAS : outils réels, streaming SSE, catalogue, sessions ---------- */
 
-const AI_CHAT_MAX_STEPS = 6;
-const AI_CHAT_TIMEOUT_MS = 45000;
+const AI_AGENT_MAX_PASSES = 12;
+const AI_CHAT_TIMEOUT_MS = 90000;
 const AI_TOOL_TIMEOUT_MS = 20000;
+const AI_CHAT_HEARTBEAT_MS = 8000;
+function aiChatAgentBudget() {
+  return {
+    mode: 'agent', multiPass: true, plan: true, verification: true,
+    maxPasses: AI_AGENT_MAX_PASSES, maxMs: AI_CHAT_TIMEOUT_MS,
+    toolTimeoutMs: AI_TOOL_TIMEOUT_MS, keepaliveMs: AI_CHAT_HEARTBEAT_MS,
+  };
+}
 const AI_CHAT_MAX_BODY = 96 * 1024;
 const AI_CHAT_MAX_MESSAGES = 32;
 const AI_SESSIONS_MAX_BODY = 512 * 1024;
@@ -1592,6 +1600,7 @@ function aiWfsLayers() {
 
 function aiToolCatalog() {
   return [
+    { id: 'atlas_plan', label: 'Planifier la mission', description: 'Déclare ou révise le plan court (2 à 5 étapes en langage naturel) visible dans le chat pour une demande multi-étapes.', route: null, params: ['objectif', 'steps', 'raison'] },
     { id: 'atlas_zone_flux', label: 'Flux par zone', description: 'Lit une tranche bornée agrégée de /api/atlas/zone-flux (layer + place ou bbox) et émet une action carte frameZone pour charger la couche complète.', route: ZONE_FLUX_ROUTE, params: ['layer', 'place', 'bbox', 'zoom', 'naf', 'effectif', 'label'] },
     { id: 'atlas_zone_sources', label: 'Sources d’une zone', description: 'Interroge /api/atlas/zone-sources pour découvrir les services interrogeables.', route: ZONE_SOURCES_ROUTE, params: ['country', 'bbox'] },
     { id: 'atlas_zone_travel', label: 'Trajet réel', description: 'Interroge /api/atlas/zone-travel pour un itinéraire ou un géocodage.', route: ZONE_TRAVEL_ROUTE, params: ['from', 'to', 'q', 'profile'] },
@@ -2839,6 +2848,7 @@ function aiProvenanceParDefaut(name, result) {
     atlas_modele_personnel: ['/data/atlas-policy/policy-model.json', 'Modèle personnel ATLAS (politique d’outils)'],
     atlas_globe_focus: ['sse:action', 'Action carte émise en SSE'],
     atlas_select_layer: ['sse:action', 'Action carte émise en SSE'],
+    atlas_plan: ['sse:plan', 'Agent ATLAS — plan de mission'],
   };
   const [path, sourceName] = defaults[name] || [result.route || null, `Outil ${name}`];
   if (result.path === undefined || result.path === null) result.path = result.route || path;
@@ -2904,6 +2914,24 @@ async function aiModelePersonnelExecuter(env, requestUrl, args = {}) {
   };
 }
 
+function aiPlanNormaliser(args = {}) {
+  const objectif = aiTexteArg(args.objectif ?? args.but ?? '', 240) || null;
+  const raison = aiTexteArg(args.raison ?? args.reason ?? '', 240) || null;
+  const bruts = Array.isArray(args.steps) ? args.steps : [];
+  const steps = bruts
+    .map((step) => (typeof step === 'string' ? step : step && typeof step === 'object' ? (step.etape ?? step.label ?? step.text ?? '') : ''))
+    .map((step) => String(step).replace(/\s+/g, ' ').trim().slice(0, 180))
+    .filter(Boolean)
+    .slice(0, 5);
+  if (steps.length < 2) {
+    return { ok: false, code: 'INVALID_ARGS', error: 'steps doit contenir 2 à 5 étapes courtes en langage naturel.', path: 'sse:plan', source: null };
+  }
+  return {
+    ok: true, type: 'plan', objectif, steps, raison,
+    source: { name: 'Agent ATLAS — plan de mission', path: 'sse:plan' }, path: 'sse:plan',
+  };
+}
+
 async function aiExecuteToolInterne(name, args, options) {
   const { env, context = {}, requestUrl, connectors = [], mcpServers = [] } = options;
   const a = args && typeof args === 'object' && !Array.isArray(args) ? args : {};
@@ -2911,6 +2939,9 @@ async function aiExecuteToolInterne(name, args, options) {
   const zoom = Number(a.zoom ?? context.zoom ?? context.camera?.zoom ?? 500);
   const safeZoom = Number.isFinite(zoom) && zoom > 0 ? zoom : 500;
   try {
+    if (name === 'atlas_plan') {
+      return aiPlanNormaliser(a);
+    }
     if (name === 'atlas_search_layers') {
       return await aiChercherCouches(env, requestUrl, a);
     }
@@ -3160,6 +3191,15 @@ function aiChatToolDefinitions({ enabledTools, connectors, mcpServers = [] }) {
   const connectorIds = connectors.map((entry) => entry.id);
   const mcpIds = mcpServers.map((entry) => entry.id);
   const tools = [
+    {
+      name: 'atlas_plan',
+      description: 'Déclare ou révise le plan court et lisible (2 à 5 étapes en langage naturel, sans jargon interne) affiché dans le chat. À appeler au début d’une demande qui demande plusieurs étapes (mission, prospection, analyse multi-couches) avant les outils de données. Rappelle-le avec raison pour réviser le plan si un outil échoue ou révèle autre chose. Ne l’appelle pas pour une demande simple ou une salutation.',
+      parameters: { type: 'object', properties: {
+        objectif: { type: 'string', description: 'Résultat visé en une phrase.' },
+        steps: { type: 'array', minItems: 2, maxItems: 5, items: { type: 'string' }, description: '2 à 5 étapes courtes et lisibles en français.' },
+        raison: { type: 'string', description: 'Raison de la création ou de la révision du plan.' },
+      }, required: ['steps'] },
+    },
     {
       name: 'atlas_modele_personnel',
       description: 'Interroge le modèle personnel ATLAS entraîné sur les catalogues réels. Il propose l’outil, la couche et les paramètres à partir de la demande, avec une confiance par tête et des alternatives. Si le modèle est indisponible ou si la confiance est sous le seuil, la réponse porte repli:true et un conseil : poursuis alors avec les outils ordinaires (atlas_search_layers, atlas_read_layer, atlas_wfs_zone, atlas_zone_flux, atlas_simulation) sans bloquer.',
@@ -3411,16 +3451,65 @@ async function aiChatCompletion(provider, messages, tools, timeoutMs) {
 }
 
 function aiChatProviderMeta(provider, model, result = {}) {
+  const budget = aiChatAgentBudget();
   return {
     provider: provider.id, providerId: provider.id, label: provider.label,
     mode: provider.keyless ? 'keyless' : 'key', keyless: Boolean(provider.keyless),
     free: Boolean(provider.free || provider.keyless), model,
+    maxPasses: budget.maxPasses, maxMs: budget.maxMs, agent: budget,
     toolsRequested: Boolean(result.toolsRequested),
     ...(result.toolsRequested ? {
       toolsSupported: result.toolsSupported !== false,
       ...(result.toolsRefused ? { toolsRefused: result.toolsRefused } : {}),
     } : {}),
   };
+}
+
+function aiChatVerificationResultat(result) {
+  const r = result && typeof result === 'object' ? result : {};
+  const blockers = [];
+  if (r.ok === false) blockers.push(String(r.error || r.code || 'outil en échec').slice(0, 180));
+  if (r.blocked) {
+    const b = typeof r.blocked === 'string' ? r.blocked : (r.blocked.reason || r.blocked.error || '');
+    const texte = String(b || '').trim();
+    if (texte && !blockers.some((entry) => entry.includes(texte.slice(0, 60)))) blockers.push(texte.slice(0, 180));
+  }
+  if (Array.isArray(r.blockages)) {
+    for (const blocage of r.blockages.slice(0, 2)) {
+      const texte = typeof blocage === 'string' ? blocage : (blocage?.raison || blocage?.code || '');
+      if (texte && !blockers.some((entry) => entry.includes(String(texte).slice(0, 60)))) blockers.push(String(texte).slice(0, 140));
+    }
+  }
+  const counters = {};
+  for (const key of ['objects', 'objectsRead', 'expected', 'matched', 'placed', 'pages', 'total', 'filtered', 'count', 'records', 'bytes', 'latencyMs', 'matches', 'returned', 'points', 'lines']) {
+    if (typeof r[key] === 'number' && Number.isFinite(r[key])) counters[key] = r[key];
+  }
+  if (r.totals && typeof r.totals === 'object') {
+    for (const key of ['couches', 'inventaire', 'index', 'connecteurs', 'mcp', 'zoneFlux', 'wfs', 'liveCount', 'sources']) {
+      if (typeof r.totals[key] === 'number' && Number.isFinite(r.totals[key])) counters[`totals.${key}`] = r.totals[key];
+    }
+  }
+  if (typeof r.score?.global === 'number') counters.score = r.score.global;
+  const checks = [r.ok === false ? 'outil en échec' : 'outil ok'];
+  const paires = Object.entries(counters).slice(0, 6).map(([key, value]) => `${key}=${value}`);
+  if (paires.length) checks.push(`compteurs: ${paires.join(', ')}`);
+  const couche = r.layerId || r.layer || r.proposition?.couche || r.proposition?.layer || null;
+  if (couche) checks.push(`couche: ${String(couche).slice(0, 80)}`);
+  if (r.action) checks.push(`action: ${r.action.action || r.action.type || 'carte'}${r.action.layerId ? ` ${r.action.layerId}` : ''}`);
+  if (r.repli === true) checks.push('repli du modèle');
+  if (blockers.length) checks.push(`blocage: ${blockers[0]}`);
+  return {
+    ok: blockers.length === 0, checks, blockers, counters,
+    action: r.action ? { type: r.action.type || null, action: r.action.action || null, layerId: r.action.layerId || null, bbox: r.action.bbox || null } : null,
+  };
+}
+
+function aiChatObservationTexte(pass, verifications) {
+  const lignes = verifications.map((entry) => {
+    const compteurs = Object.entries(entry.counters || {}).slice(0, 6).map(([key, value]) => `${key}=${value}`).join(', ');
+    return `${entry.name} (${entry.ok ? 'ok' : 'blocage'})${entry.layerId ? ` ${entry.layerId}` : ''}${compteurs ? ` [${compteurs}]` : ''}${entry.blockers?.length ? ` · ${entry.blockers.join(' ; ')}` : ''}`;
+  }).join(' | ');
+  return `Observation outil vérifiée (passe ${pass}) : ${lignes}. Vérifie ces compteurs, statuts, erreurs et blocages avant de décider. Si l’objectif est atteint et vérifié, conclus avec les chiffres réels. S’il reste des étapes au plan, poursuis avec les outils adaptés sans répéter les mêmes appels. En cas d’échec ou d’impasse, nomme le blocage exact et propose la suite.`;
 }
 
 function aiSignatureAction(action) {
@@ -3441,20 +3530,29 @@ function aiChatStreamAgent({ provider, firstResult, system, cleanMessages, toolD
   const encoder = new TextEncoder();
   const sse = (event, data) => encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
   let cancelled = false;
+  let stopProgress = null;
   let toolsRefused = firstResult.toolsRefused || null;
   const stream = new ReadableStream({
     async start(controller) {
+      const clearHeartbeat = () => { if (stopProgress) { clearInterval(stopProgress); stopProgress = null; } };
       const emit = (event, data) => {
         if (cancelled) return;
         try { controller.enqueue(sse(event, data)); } catch { cancelled = true; }
       };
       const close = (done) => {
+        clearHeartbeat();
         if (cancelled) return;
         emit('done', done);
         try { controller.close(); } catch { /* flux déjà fermé */ }
       };
       const emittedActionSignatures = new Set();
       const emittedFrameLayers = new Set();
+      const budget = aiChatAgentBudget();
+      const planHistory = [];
+      let plan = null;
+      let planRevision = 0;
+      let pass = 1;
+      let attente = 'fournisseur';
       try {
         let currentProvider = firstResult.provider || provider;
         let currentModel = firstResult.model || currentProvider?.model || provider.model;
@@ -3465,38 +3563,48 @@ function aiChatStreamAgent({ provider, firstResult, system, cleanMessages, toolD
           ...(toolsRefused ? { toolsRefused } : {}),
         });
         emit('meta', meta);
+        emit('pass', {
+          pass, maxPasses: budget.maxPasses, maxMs: budget.maxMs, phase: 'analyse',
+          elapsedMs: Date.now() - started, remainingMs: Math.max(0, options.deadline - Date.now()),
+        });
+        stopProgress = setInterval(() => {
+          emit('progress', {
+            pass, maxPasses: budget.maxPasses, maxMs: budget.maxMs, waiting: attente,
+            elapsedMs: Date.now() - started, remainingMs: Math.max(0, options.deadline - Date.now()),
+          });
+        }, AI_CHAT_HEARTBEAT_MS);
         const wire = [
           { role: 'system', content: system },
           ...cleanMessages.map((message) => ({ role: message.role, content: message.content })),
         ];
         let message = firstResult.message;
-        let steps = 1;
         while (!cancelled) {
           const calls = Array.isArray(message.tool_calls) ? message.tool_calls : [];
           if (!calls.length) {
             const content = String(message.content || '').trim();
             if (!content) {
               const error = 'Réponse vide du fournisseur.';
-              emit('error', { code: 'INVALID_OUTPUT', error });
+              emit('error', { code: 'INVALID_OUTPUT', error, passes: pass, maxPasses: budget.maxPasses });
               emit('delta', { text: `\n\n**Erreur (INVALID_OUTPUT)** : ${error}` });
-              close({ ok: false, code: 'INVALID_OUTPUT', error, ms: Date.now() - started, ...meta });
+              close({ ok: false, code: 'INVALID_OUTPUT', error, passes: pass, maxPasses: budget.maxPasses, plan, planRevisions: planRevision, ms: Date.now() - started, ...meta });
               return;
             }
             for (let index = 0; index < content.length; index += 28) {
               if (cancelled) return;
               emit('delta', { text: content.slice(index, index + 28) });
             }
-            close({ ok: true, ms: Date.now() - started, ...meta });
+            close({ ok: true, passes: pass, maxPasses: budget.maxPasses, plan, planRevisions: planRevision, ms: Date.now() - started, ...meta });
             return;
           }
-          if (steps >= AI_CHAT_MAX_STEPS) {
-            const error = `Limite de ${AI_CHAT_MAX_STEPS} tours d’outils atteinte sans réponse finale. Précisez la demande ou activez moins d’outils.`;
-            emit('error', { code: 'TOOL_LOOP_LIMIT', error, steps, maxSteps: AI_CHAT_MAX_STEPS });
+          if (pass >= budget.maxPasses) {
+            const error = `Budget de ${budget.maxPasses} passes atteint sans conclusion vérifiée. Précisez la demande ou réduisez le périmètre de la mission.`;
+            emit('error', { code: 'TOOL_LOOP_LIMIT', error, steps: pass, maxSteps: budget.maxPasses, maxPasses: budget.maxPasses, passes: pass, budget: 'passes' });
             emit('delta', { text: `\n\n**Erreur (TOOL_LOOP_LIMIT)** : ${error}` });
-            close({ ok: false, code: 'TOOL_LOOP_LIMIT', error, steps, maxSteps: AI_CHAT_MAX_STEPS, ms: Date.now() - started, ...meta });
+            close({ ok: false, code: 'TOOL_LOOP_LIMIT', error, steps: pass, maxSteps: budget.maxPasses, maxPasses: budget.maxPasses, passes: pass, plan, planRevisions: planRevision, ms: Date.now() - started, ...meta });
             return;
           }
           wire.push({ role: 'assistant', content: message.content ?? null, tool_calls: calls });
+          const passVerifications = [];
           for (const call of calls) {
             if (cancelled) return;
             const name = String(call?.function?.name || '').trim().slice(0, 80);
@@ -3514,9 +3622,10 @@ function aiChatStreamAgent({ provider, firstResult, system, cleanMessages, toolD
             } else if (rawArgs !== undefined && rawArgs !== null && typeof rawArgs !== 'object') {
               argsError = 'JSON invalide';
             }
-            const callId = String(call?.id || `call-${steps}-${name || 'outil'}`).slice(0, 120);
-            emit('tool_call', { callId, name, args: argsError ? null : args, step: steps, ...(argsError ? { argsError } : {}) });
+            const callId = String(call?.id || `call-${pass}-${name || 'outil'}`).slice(0, 120);
+            emit('tool_call', { callId, name, args: argsError ? null : args, step: pass, pass, ...(argsError ? { argsError } : {}) });
             let toolResult;
+            attente = `outil:${name || 'inconnu'}`;
             if (argsError) {
               toolResult = { ok: false, code: 'INVALID_ARGS', error: `Arguments invalides pour ${name} : ${argsError}.`, path: null, source: null };
             } else if (options.deadline - Date.now() < 500) {
@@ -3545,10 +3654,19 @@ function aiChatStreamAgent({ provider, firstResult, system, cleanMessages, toolD
               }
             }
             if (cancelled) return;
+            if (name === 'atlas_plan' && toolResult?.ok === true && Array.isArray(toolResult.steps)) {
+              planRevision += 1;
+              toolResult = { ...toolResult, revision: planRevision };
+              plan = { revision: planRevision, objectif: toolResult.objectif || null, steps: toolResult.steps, reason: toolResult.raison || null, pass };
+            }
             emit('tool', {
               name, args: argsError ? null : args, result: toolResult,
-              callId, step: steps, source: toolResult?.source ?? null, path: toolResult?.path ?? null,
+              callId, step: pass, pass, source: toolResult?.source ?? null, path: toolResult?.path ?? null,
             });
+            if (name === 'atlas_plan' && plan) {
+              planHistory.push(plan);
+              emit('plan', { ...plan, maxPasses: budget.maxPasses, elapsedMs: Date.now() - started });
+            }
             if (toolResult?.action) {
               const action = toolResult.action;
               const signature = aiSignatureAction(action);
@@ -3565,26 +3683,39 @@ function aiChatStreamAgent({ provider, firstResult, system, cleanMessages, toolD
               }
               if (focusAvecCouche) emittedFrameLayers.add(layerId);
             }
+            const verification = {
+              callId, name, pass, step: pass, layerId: toolResult?.layerId || toolResult?.layer || null,
+              ...aiChatVerificationResultat(toolResult),
+            };
+            emit('verification', verification);
+            passVerifications.push(verification);
             wire.push({ role: 'tool', tool_call_id: call?.id || callId, content: JSON.stringify(toolResult).slice(0, 12000) });
           }
+          if (passVerifications.length) wire.push({ role: 'system', content: aiChatObservationTexte(pass, passVerifications) });
           const remaining = options.deadline - Date.now();
           if (remaining < 500) {
-            const error = 'Délai de réponse IA dépassé.';
-            emit('error', { code: 'AI_TIMEOUT', error });
+            const error = `Budget de ${Math.round(budget.maxMs / 1000)} s atteint sans conclusion vérifiée.`;
+            emit('error', { code: 'AI_TIMEOUT', error, passes: pass, maxPasses: budget.maxPasses, budget: 'temps' });
             emit('delta', { text: `\n\n**Erreur (AI_TIMEOUT)** : ${error}` });
-            close({ ok: false, code: 'AI_TIMEOUT', error, ms: Date.now() - started, ...meta });
+            close({ ok: false, code: 'AI_TIMEOUT', error, passes: pass, maxPasses: budget.maxPasses, plan, planRevisions: planRevision, ms: Date.now() - started, ...meta });
             return;
           }
+          pass += 1;
+          emit('pass', {
+            pass, maxPasses: budget.maxPasses, maxMs: budget.maxMs, phase: 'observation', observed: passVerifications.length,
+            elapsedMs: Date.now() - started, remainingMs: Math.max(0, options.deadline - Date.now()),
+          });
+          attente = 'fournisseur';
           const next = await aiChatCompletion(currentProvider, wire, activeToolDefs, remaining);
           if (!next.ok) {
             const code = next.code || 'PROVIDER_ERROR';
             const error = next.error || 'échec du fournisseur';
             emit('error', {
-              code, error, status: next.status ?? null,
+              code, error, status: next.status ?? null, passes: pass, maxPasses: budget.maxPasses,
               ...(next.retryAfterSeconds != null ? { retryAfterSeconds: next.retryAfterSeconds } : {}),
             });
             emit('delta', { text: `\n\n**Erreur (${code})** : ${error}` });
-            close({ ok: false, code, error, status: next.status ?? null, ms: Date.now() - started, ...meta });
+            close({ ok: false, code, error, status: next.status ?? null, passes: pass, maxPasses: budget.maxPasses, plan, planRevisions: planRevision, ms: Date.now() - started, ...meta });
             return;
           }
           if (next.provider) currentProvider = next.provider;
@@ -3597,9 +3728,9 @@ function aiChatStreamAgent({ provider, firstResult, system, cleanMessages, toolD
             });
           }
           message = next.message;
-          steps += 1;
         }
       } catch (error) {
+        clearHeartbeat();
         if (cancelled) return;
         const errorText = aiSafeError(error, null);
         emit('error', { code: 'AI_STREAM_FAILED', error: errorText });
@@ -3607,7 +3738,7 @@ function aiChatStreamAgent({ provider, firstResult, system, cleanMessages, toolD
         close({ ok: false, code: 'AI_STREAM_FAILED', error: errorText, ms: Date.now() - started });
       }
     },
-    cancel() { cancelled = true; },
+    cancel() { cancelled = true; if (stopProgress) { clearInterval(stopProgress); stopProgress = null; } },
   });
   return new Response(stream, {
     status: 200,
@@ -3652,9 +3783,15 @@ async function aiChatRoute(request, env) {
   const connector = connectorId ? [...asset.connectors, ...asset.mcp].find((entry) => entry.id === connectorId) : null;
   const system = [
     'Tu es ATLAS IA, l’assistant géographique de la plateforme ATLAS.',
+    'Tu fonctionnes en mode agent : tu peux réfléchir brièvement avant d’agir, planifier, enchaîner plusieurs passes outil → observation → décision, vérifier ce que les outils ont rendu, puis conclure.',
     'Réponds en français, en Markdown clair et concis.',
     'N’invente jamais de chiffre, de source, de coordonnée ni d’identifiant.',
     'Pour toute donnée de zone, de source, de trajet, de référentiel ou de WFS, appelle les outils ATLAS fournis. Si un outil échoue, recopie le blocage chiffré exact.',
+    'Demande simple (salutation, question générale, ou question sur une couche déjà connue qui ne demande aucune lecture) : réponds directement, sans atlas_plan ni outil inutile, pour rester rapide.',
+    'Demande qui demande plusieurs étapes ou au moins une lecture ou une action carte (mission, prospection, analyse multi-couches, « prépare une mission… », « trouve les couches utiles, charge-les et dis-moi… », « affiche les routes du département des Landes », « montre les entreprises de l’Oise ») : commence par appeler atlas_plan avec 2 à 5 étapes courtes et lisibles en français (sans jargon interne), puis exécute le plan par plusieurs passes. Ne t’arrête pas après le premier outil si l’objectif n’est pas atteint : observe chaque résultat, décide de la suite et enchaîne. Tu peux réviser le plan en rappelant atlas_plan avec une raison si un outil échoue ou révèle autre chose. Le plan et les étapes sont visibles par l’utilisateur.',
+    'Avant de conclure : vérifie les compteurs, le statut, les erreurs et les blocages des résultats d’outils (chaque passe reçoit aussi une observation vérifiée). Tu ne prétends jamais qu’une couche est dessinée ou chargée si l’outil a renvoyé un blocage ou ok:false : nomme le blocage exact et propose la suite. Si l’objectif est atteint et vérifié, conclus avec les chiffres réels. Si aucune voie ne fonctionne, nomme l’impasse clairement et propose une suite.',
+    'Le plan et la conclusion restent lisibles et concis ; pas de raisonnement interne verbeux. Économise les appels : ne relance pas le même outil avec les mêmes arguments et respecte le budget exposé dans meta (12 passes, 90 s maximum, 20 s par outil).',
+    'Quand utiliser les familles d’outils : atlas_plan pour planifier ou réviser ; atlas_modele_personnel pour une proposition initiale ; atlas_search_layers et atlas_search_sources pour découvrir les couches et sources réelles ; atlas_read_layer, atlas_zone_flux, atlas_wfs_zone, atlas_place, atlas_geocode, atlas_zone_sources et atlas_zone_referentials pour lire une zone ou un lieu ; atlas_map, atlas_globe_focus et atlas_select_layer pour les actions carte ; atlas_simulation et atlas_cases pour simuler et trouver des cas ; atlas_route, atlas_compute, atlas_connector, atlas_mcp et atlas_skill pour les lectures et services spécialisés.',
     'Quand tu cites un résultat d’outil, indique la source et la licence quand elles existent.',
     'Chaque résultat d’outil porte source et path : cite-les pour dire par quel chemin et avec quelle source la donnée est lue.',
     'Pour afficher une couche sur une zone (demandes comme « affiche les routes du département des Landes », « montre les routes de l’Oise » ou « affiche les entreprises des Landes ») : identifie d’abord la couche réelle avec atlas_search_layers, puis appelle directement atlas_wfs_zone (routes WFS) ou atlas_zone_flux (entreprises, BAN, etc.) avec layer et place (ou bbox). Ces outils lisent une tranche bornée agrégée et renvoient déjà une action carte frameZone avec le layerId réel : le front cadre la zone et charge la couche complète par curseur. N’appelle pas atlas_map pour répéter la même action.',
@@ -3667,7 +3804,7 @@ async function aiChatRoute(request, env) {
     `Contexte JSON : ${JSON.stringify(context).slice(0, 6000)}`,
     skill ? `Skill active « ${skill.name} » : ${String(skill.procedure || skill.description || '').slice(0, 1200)}` : '',
     connector ? `Connecteur actif « ${connector.label} » (${connector.kind}, ${connector.transport || 'natif'}) : ${connector.endpoint || connector.source || ''}` : '',
-    'Outils étendus : atlas_route pour les lectures ATLAS, atlas_cases pour les 10 000 cas d’usage B2B, atlas_simulation pour exécuter un cas ou des paramètres libres (score, rendu, exports), atlas_compute pour les calculs, atlas_mcp pour les serveurs MCP publics réels, atlas_skill pour exécuter un skill.',
+    'Outils étendus : atlas_plan pour le plan et ses révisions, atlas_route pour les lectures ATLAS, atlas_cases pour les 10 000 cas d’usage B2B, atlas_simulation pour exécuter un cas ou des paramètres libres (score, rendu, exports), atlas_compute pour les calculs, atlas_mcp pour les serveurs MCP publics réels, atlas_skill pour exécuter un skill.',
   ].filter(Boolean).join('\n');
   const toolDefs = aiChatToolDefinitions({ enabledTools, connectors: asset.connectors, mcpServers: asset.mcp });
   const providers = await aiProviderList(env);

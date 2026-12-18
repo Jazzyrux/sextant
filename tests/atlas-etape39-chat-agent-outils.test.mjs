@@ -380,7 +380,7 @@ test('étape 39 — fournisseur sans support de tools : refus chiffré, repli sa
   assert.equal(done.data.toolsSupported, false);
 });
 
-test('étape 39 — limite d’itérations : arrêt propre après 6 tours d’outils sans boucle infinie', async (t) => {
+test('étape 39 — limite d’itérations : arrêt propre après 12 passes d’outils sans boucle infinie', async (t) => {
   let n = 0;
   const chat = chatHandler(() => {
     n += 1;
@@ -397,15 +397,17 @@ test('étape 39 — limite d’itérations : arrêt propre après 6 tours d’ou
   }), { DEEPSEEK_API_KEY: 'test-key' });
   assert.equal(response.status, 200);
   const events = parseSse(await response.text());
-  assert.equal(chat.calls.length, 6);
-  assert.equal(events.filter((entry) => entry.event === 'tool_call').length, 5);
-  assert.equal(events.filter((entry) => entry.event === 'tool').length, 5);
+  assert.equal(chat.calls.length, 12);
+  assert.equal(events.filter((entry) => entry.event === 'tool_call').length, 11);
+  assert.equal(events.filter((entry) => entry.event === 'tool').length, 11);
   const error = events.find((entry) => entry.event === 'error');
   assert.ok(error);
   assert.equal(error.data.code, 'TOOL_LOOP_LIMIT');
-  assert.match(error.data.error, /Limite de 6 tours d’outils atteinte/);
+  assert.match(error.data.error, /Budget de 12 passes atteint/);
+  assert.equal(error.data.maxPasses, 12);
   const done = events[events.length - 1];
   assert.equal(done.event, 'done');
   assert.equal(done.data.ok, false);
   assert.equal(done.data.code, 'TOOL_LOOP_LIMIT');
+  assert.equal(done.data.maxPasses, 12);
 });

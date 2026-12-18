@@ -139,6 +139,19 @@ body.ai-mode-chat .aiw-shell{opacity:1;transform:none}
 .aiw-notice{display:flex;flex-direction:column;gap:3px;border:1px solid #315a54;background:#10272e;border-radius:10px;padding:8px 10px;margin-bottom:10px;font-size:11.5px;color:#b9d6cc;overflow-wrap:anywhere}
 .aiw-notice strong{font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:#a9d6c4}
 .aiw-notice small{font-size:10.5px;color:#9bb8b8;overflow-wrap:anywhere}
+.aiw-plan{min-width:0;max-width:100%;border:1px solid #3b5d63;background:linear-gradient(160deg,#0f2a31,#0a1e26);border-radius:12px;padding:9px 11px;margin-bottom:8px;overflow-wrap:anywhere;word-break:break-word}
+.aiw-plan header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 10px;margin-bottom:5px;font-size:10px;letter-spacing:.05em;text-transform:uppercase;color:#86a6a2}
+.aiw-plan header strong{color:#d8f3e3;font-weight:700}
+.aiw-plan header span{font-size:10px;color:#8fb9a8;white-space:normal}
+.aiw-plan-objective{font-size:12px;line-height:1.45;color:#cfe6dc;margin:0 0 7px;overflow-wrap:anywhere}
+.aiw-plan ol{list-style:none;counter-reset:aiw-plan-step;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
+.aiw-plan li{counter-increment:aiw-plan-step;display:flex;gap:7px;align-items:flex-start;min-width:0;font-size:12px;line-height:1.45;color:#dcebe6;overflow-wrap:anywhere;word-break:break-word}
+.aiw-plan li::before{content:counter(aiw-plan-step);flex:none;display:grid;place-items:center;width:19px;height:19px;margin-top:1px;border-radius:999px;border:1px solid #42666b;background:#12313a;color:#9ef0c8;font:700 10px ui-monospace,SFMono-Regular,Menlo,monospace}
+.aiw-plan-reason{display:block;margin-top:7px;padding-top:6px;border-top:1px solid #24464a;font-size:10.5px;line-height:1.45;color:#f2d39b;overflow-wrap:anywhere}
+.aiw-pass{display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px;min-width:0;max-width:100%;margin:0 0 8px;padding:5px 10px;border:1px solid #2f5550;border-radius:999px;background:#0b2028d9;font-size:11px;color:#b9d6cc;overflow-wrap:anywhere}
+.aiw-pass strong{font-size:11px;color:#e8f7ec;font-weight:650}
+.aiw-pass-dot{width:7px;height:7px;border-radius:50%;background:var(--aiw-mint);box-shadow:0 0 8px #81e6bf80;flex:none;animation:aiw-blink 1.6s infinite ease-in-out}
+.aiw-pass-state{margin-left:auto;color:#8fb9a8;font-size:10.5px;white-space:normal;text-align:right}
 .aiw-tool-steps{min-width:0;border:1px solid #24464a;background:#0a1e26b8;border-radius:12px;padding:8px 9px;margin-bottom:10px}
 .aiw-tool-steps header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;font-size:10px;letter-spacing:.05em;text-transform:uppercase;color:#86a6a2}
 .aiw-tool-steps header strong{color:#a9d6c4;font-weight:700}
@@ -163,6 +176,9 @@ body.ai-mode-chat .aiw-shell{opacity:1;transform:none}
 .aiw-tool-origin{display:flex;flex-wrap:wrap;gap:3px 7px;align-items:baseline;min-width:0;font-size:10px;color:#8fb0ad}
 .aiw-tool-source{min-width:0;overflow-wrap:anywhere}
 .aiw-tool-path{font:10px ui-monospace,SFMono-Regular,Menlo,monospace;color:#9bb8b8;min-width:0;overflow-wrap:anywhere;word-break:break-word}
+.aiw-tool-verify{font-size:10.5px;line-height:1.4;color:#9bb8b8;overflow-wrap:anywhere;word-break:break-word}
+.aiw-tool-verify.ok{color:#9ef0c8}
+.aiw-tool-verify.warn{color:#ffc1b5}
 .aiw-error{display:flex;flex-direction:column;gap:3px;border:1px solid #a75a4c;background:#2b1816;border-radius:10px;padding:9px 10px;margin-top:10px;font-size:11.5px;color:#ffd0c8;overflow-wrap:anywhere}
 .aiw-error strong{font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:#ffc1b5}
 .aiw-error small{font-size:10.5px;color:#e0b0a7;line-height:1.45;overflow-wrap:anywhere}
@@ -260,6 +276,10 @@ body.ai-mode-chat .aiw-shell{opacity:1;transform:none}
 @media(max-width:420px){
   .aiw-topbar{gap:7px;padding:8px 10px}
   .aiw-tool-origin{flex-direction:column;align-items:flex-start}
+  .aiw-plan{padding:8px 9px}
+  .aiw-plan li{font-size:11.5px}
+  .aiw-pass{border-radius:12px;padding:6px 9px}
+  .aiw-pass-state{margin-left:0;width:100%;text-align:left}
   .aiw-globe-btn{padding:8px 10px}
   .aiw-messages{padding:12px 10px 6px}
   .aiw-avatar{width:26px;height:26px;border-radius:9px;font-size:12px}
@@ -287,7 +307,7 @@ body.ai-mode-chat .aiw-shell{opacity:1;transform:none}
   .aiw-shell,.aiw-sidebar,.aiw-msg-assistant .aiw-bubble,.aiw-card,.aiw-composer,.aiw-chip,.aiw-session-row,.aiw-project-row,.aiw-connector-row,.aiw-skill-row{border:1px solid CanvasText;forced-color-adjust:auto}
 }
 @media(prefers-reduced-motion:reduce){
-  #scene,.aiw,.aiw-shell,.aiw-sidebar,.aiw-msg,.aiw-typing span,.aiw-tabs button,.aiw-new,.aiw-welcome-grid button,.aiw-send,.aiw-stop{animation:none!important;transition:none!important;transform:none!important}
+  #scene,.aiw,.aiw-shell,.aiw-sidebar,.aiw-msg,.aiw-typing span,.aiw-pass-dot,.aiw-tabs button,.aiw-new,.aiw-welcome-grid button,.aiw-send,.aiw-stop{animation:none!important;transition:none!important;transform:none!important}
   .aiw-messages{scroll-behavior:auto}
   body.ai-mode-chat #scene{transform:none;filter:none;opacity:.2}
 }
