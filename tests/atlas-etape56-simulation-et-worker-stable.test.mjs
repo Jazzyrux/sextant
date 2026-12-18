@@ -44,7 +44,7 @@ test('étape 56 — cas par identifiant : 2 assets lus au froid, jamais les 10 s
   assert.equal(compteur.n, 3, 'seul le nouveau shard est lu');
 });
 
-test('étape 56 — simulation : les couches zone-flux passent par le binding de service, pas par fetch direct', async () => {
+test('étape 56 — simulation : les couches zone-flux restent dans l’invocation parente, sans sous-appel binding', async () => {
   resetCaseCatalogueCache();
   const compteur = { n: 0 };
   const env = mockEnv(compteur);
@@ -53,19 +53,7 @@ test('étape 56 — simulation : les couches zone-flux passent par le binding de
     fetch: async (request) => {
       const url = new URL(request.url);
       appels.push(`${url.pathname}?${url.searchParams.toString()}`);
-      return Response.json({
-        ok: true,
-        layer: url.searchParams.get('layer'),
-        features: [],
-        objects: 0,
-        objectsRead: 0,
-        matched: 0,
-        pages: 1,
-        bytes: 0,
-        latencyMs: 0,
-        source: { name: 'test' },
-        bbox: [4.18837, 49.4302, 5.27243, 50.1302],
-      });
+      return Response.json({ ok: false, error: 'binding ne doit pas être appelé' });
     },
   };
   const response = await simulationRoute(
@@ -73,16 +61,12 @@ test('étape 56 — simulation : les couches zone-flux passent par le binding de
     env,
     {
       workerContext: { exports: { AtlasSiteLoopback: binding } },
-      fetchImpl: async () => { throw new Error('fetch direct interdit'); },
+      fetchImpl: async () => new Response('source indisponible', { status: 503 }),
     },
   );
   const body = await response.json();
-  assert.equal(appels.length, 2, 'une invocation liée par couche');
-  assert.match(appels[0], /\/api\/atlas\/zone-flux\?layer=/);
-  assert.ok(appels.some((entry) => /layer=dvf/.test(entry)));
-  assert.ok(appels.some((entry) => /layer=population/.test(entry)));
-  assert.ok(!String(body.error || '').includes('fetch direct interdit'));
-  assert.equal(body.blocages?.[0]?.source, 'zone-flux', 'le moteur voit les couches liées et conclut sans invention');
+  assert.equal(appels.length, 0, 'aucun sous-appel de binding pour zone-flux');
+  assert.match(String(body.blocages?.[0]?.source || ''), /^zone-flux:/, 'le moteur voit le blocage réel de la source sans invention');
 });
 
 test('étape 56 — erreurs internes : JSON 503 au lieu d’un 502 nu', async () => {

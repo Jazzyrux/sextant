@@ -1614,11 +1614,10 @@ async function simulationRouteInterne(request, env, options = {}) {
   }
 
   const bindingSoi = !monde && !estAssemblage ? resoudreBindingSoi(env, options) : null;
-  const appelInterne = (routeFn, path, params) => (
-    bindingSoi
-      ? fetchViaBinding(bindingSoi, path, params)
-      : callAtlasRoute(routeFn, path, params, env, options)
-  );
+  // Les lectures zone-flux restent dans l’invocation parente : sur ce site, les
+  // sous-appels de binding comptent dans le même quota de sous-requêtes et
+  // ajouteraient deux appels au lieu d’en économiser.
+  const appelInterne = (routeFn, path, params) => callAtlasRoute(routeFn, path, params, env, options);
 
   if (estPlan) {
     const zonesPublies = Array.isArray(recipe.zones) ? recipe.zones.filter(Boolean) : [];
@@ -1647,7 +1646,7 @@ async function simulationRouteInterne(request, env, options = {}) {
     }
     let nafPlan = null;
     if (recipe.couches.includes('entreprises') && filtres.activite) {
-      nafPlan = await resoudreNaf(filtres.activite, env, options, bindingSoi);
+      nafPlan = await resoudreNaf(filtres.activite, env, options, null);
       if (!nafPlan?.code) {
         return json(200, {
           ok: true,
@@ -2154,7 +2153,7 @@ async function simulationRouteInterne(request, env, options = {}) {
     Object.assign(zones, collecteMonde.zones || {});
   } else {
     if (recipe.couches.includes('entreprises') && filtres.activite) {
-      nafInfo = await resoudreNaf(filtres.activite, env, options, bindingSoi);
+      nafInfo = await resoudreNaf(filtres.activite, env, options, null);
     }
     // Les sources d'un même cas sont indépendantes : on les interroge en
     // parallèle (au lieu de cumuler leurs délais amont) sans changer le calcul.

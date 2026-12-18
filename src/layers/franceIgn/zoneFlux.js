@@ -45,6 +45,9 @@ const GEORISQUES_ENDPOINT = 'https://www.georisques.gouv.fr/services';
 const CADASTRE_BASE_DEFAULT = 'https://cadastre.data.gouv.fr/bundler/cadastre-etalab';
 const CADASTRE_DATASERVICE_URL = 'https://www.data.gouv.fr/api/1/dataservices/?q=cadastre&page_size=20';
 const DVF_BASE = 'https://files.data.gouv.fr/geo-dvf/latest/csv/';
+// Origine finale découverte après la redirection officielle de files.data.gouv.fr :
+// les fichiers suivants évitent un sous-requête de redirection dans le Worker.
+let DVF_DIRECT_BASE = null;
 const DVF_OFFICIAL_DATASET = 'https://www.data.gouv.fr/fr/datasets/demandes-de-valeurs-foncieres/';
 const DVF_ABSENCE_NOTE = 'source officielle DVF (DGFiP via data.gouv.fr) : l’Alsace, la Moselle et Mayotte ne sont pas publiées (Livre foncier ou régime local)';
 const DVF_ABSENCE_SOURCES = Object.freeze([
@@ -2173,22 +2176,37 @@ async function fetchDvfYear({ year, commune, department, bbox, fetchImpl, clock,
 }
 
 async function fetchDvfDepartmentYear({ year, department, bbox, fetchImpl, clock, layer, provider, bytesBefore, maxBytes }) {
-  const url = `${DVF_BASE}${year}/departements/${department}.csv.gz`;
+  const suffixe = `${year}/departements/${department}.csv.gz`;
+  const urlCanonique = `${DVF_BASE}${suffixe}`;
+  let url = DVF_DIRECT_BASE ? `${DVF_DIRECT_BASE}${suffixe}` : urlCanonique;
   const started = nowMs(clock);
   let response;
   let raw;
   let latencyMs = 0;
   try {
-    response = await fetchImpl(url, {
+    const optionsFetch = {
       headers: {
         Accept: 'application/gzip, text/csv, */*',
         'User-Agent': 'Sextant-ATLAS/1.0 (flux par zone)',
       },
       signal: plusSignal(30000),
-    });
+    };
+    try {
+      response = await fetchImpl(url, optionsFetch);
+    } catch (error) {
+      if (url !== urlCanonique) {
+        DVF_DIRECT_BASE = null;
+        url = urlCanonique;
+        response = await fetchImpl(url, optionsFetch);
+      } else throw error;
+    }
     const buffer = await response.arrayBuffer();
     raw = new Uint8Array(buffer);
     latencyMs = Math.max(0, Math.round(nowMs(clock) - started));
+    if (response?.ok && typeof response.url === 'string' && response.url && response.url !== url && response.url.endsWith(suffixe)) {
+      const base = response.url.slice(0, response.url.length - suffixe.length);
+      if (/^https:\/\//.test(base) && base.endsWith('/')) DVF_DIRECT_BASE = base;
+    }
   } catch (error) {
     throw new ZoneFluxError('Fichier départemental DVF en échec', blockage('Fichier départemental DVF en échec', {
       request: url,
@@ -2233,37 +2251,61 @@ async function fetchDvfDepartmentYear({ year, department, bbox, fetchImpl, clock
       provider,
     }));
   }
-  let text = '';
-  try {
-    const stream = new Response(raw).body.pipeThrough(new DecompressionStream('gzip'));
-    text = await new Response(stream).text();
-  } catch {
-    text = new TextDecoder().decode(raw);
-  }
-  const parsed = parseCsv(text);
-  const index = new Map(parsed.headers.map((h, i) => [h, i]));
-  const valueAt = (row, name) => {
-    const i = index.get(name);
-    return i == null ? '' : String(row[i] ?? '').trim();
+  const readerLigne = (line, delim) => {
+    const out = [];
+    let field = '';
+    let quoted = false;
+    for (let i = 0; i < line.length; i += 1) {
+      const ch = line[i];
+      if (quoted) {
+        if (ch === '"') {
+          if (line[i + 1] === '"') { field += '"'; i += 1; } else quoted = false;
+        } else field += ch;
+      } else if (ch === '"') quoted = true;
+      else if (ch === delim) { out.push(field); field = ''; }
+      else field += ch;
+    }
+    out.push(field);
+    return out;
   };
-  const lonIdx = index.get('longitude');
-  const latIdx = index.get('latitude');
   const [west, south, east, north] = bbox;
   const records = [];
   let unplaced = 0;
-  for (let r = 0; r < parsed.rows.length; r += 1) {
-    const row = parsed.rows[r];
+  let rows = 0;
+  let headers = null;
+  let index = null;
+  let lonIdx = null;
+  let latIdx = null;
+  let delimiter = ';';
+  const traiterLigne = (brute) => {
+    const line = brute.endsWith('\r') ? brute.slice(0, -1) : brute;
+    if (!line.trim()) return;
+    if (!headers) {
+      delimiter = line.includes(';') && !line.includes(',') ? ';' : ',';
+      headers = readerLigne(line, delimiter).map((h) => String(h || '').trim().toLowerCase());
+      index = new Map(headers.map((h, i) => [h, i]));
+      lonIdx = index.get('longitude');
+      latIdx = index.get('latitude');
+      return;
+    }
+    const r = rows;
+    rows += 1;
+    const row = readerLigne(line, delimiter);
     const lon = lonIdx == null ? null : dvfNumber(row[lonIdx]);
     const lat = latIdx == null ? null : dvfNumber(row[latIdx]);
     if (lon == null || lat == null || !Number.isFinite(lon) || !Number.isFinite(lat)
       || Math.abs(lon) > 180 || Math.abs(lat) > 90 || (lon === 0 && lat === 0)) {
       unplaced += 1;
-      continue;
+      return;
     }
-    if (lon < west || lon > east || lat < south || lat > north) continue;
+    if (lon < west || lon > east || lat < south || lat > north) return;
+    const valueAt = (name) => {
+      const i = index.get(name);
+      return i == null ? '' : String(row[i] ?? '').trim();
+    };
     const props = {};
-    for (let c = 0; c < parsed.headers.length; c += 1) {
-      const key = parsed.headers[c];
+    for (let c = 0; c < headers.length; c += 1) {
+      const key = headers[c];
       const rawValue = String(row[c] ?? '').trim();
       if (rawValue === '') continue;
       if (['valeur_fonciere', 'surface_reelle_bati', 'surface_terrain', 'nombre_pieces_principales', 'nombre_lots', 'longitude', 'latitude'].includes(key)) {
@@ -2276,9 +2318,9 @@ async function fetchDvfDepartmentYear({ year, department, bbox, fetchImpl, clock
     const prixM2 = Number.isFinite(valeur) && Number.isFinite(surface) && valeur > 0 && surface > 0
       ? Math.round((valeur / surface) * 100) / 100
       : null;
-    const mutation = valueAt(row, 'id_mutation') || 'ligne';
-    const parcelle = valueAt(row, 'id_parcelle');
-    const communeCode = valueAt(row, 'code_commune') || department;
+    const mutation = valueAt('id_mutation') || 'ligne';
+    const parcelle = valueAt('id_parcelle');
+    const communeCode = valueAt('code_commune') || department;
     const id = `${year}:${mutation}:${parcelle}:${r}`;
     const record = {
       id,
@@ -2294,7 +2336,7 @@ async function fetchDvfDepartmentYear({ year, department, bbox, fetchImpl, clock
       lengthKm: 0,
       bounds: [round6(lon), round6(lat), round6(lon), round6(lat)],
       prixM2,
-      date: valueAt(row, 'date_mutation') || String(year),
+      date: valueAt('date_mutation') || String(year),
       annee: year,
       properties: {
         ...props,
@@ -2306,6 +2348,41 @@ async function fetchDvfDepartmentYear({ year, department, bbox, fetchImpl, clock
     };
     record.title = dvfTitle(record.properties, id);
     records.push(record);
+  };
+  let flux = null;
+  try {
+    flux = new Response(raw).body.pipeThrough(new DecompressionStream('gzip'));
+  } catch {
+    flux = null;
+  }
+  if (flux) {
+    try {
+      const reader = flux.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        let start = 0;
+        let idx = buffer.indexOf('\n', start);
+        while (idx >= 0) {
+          traiterLigne(buffer.slice(start, idx));
+          start = idx + 1;
+          idx = buffer.indexOf('\n', start);
+        }
+        if (start > 0) buffer = buffer.slice(start);
+      }
+      buffer += decoder.decode();
+      if (buffer) traiterLigne(buffer);
+    } catch {
+      flux = null;
+    }
+  }
+  if (!flux) {
+    headers = null; index = null; lonIdx = null; latIdx = null; rows = 0; unplaced = 0; records.length = 0;
+    const text = new TextDecoder().decode(raw);
+    for (const line of text.split(/\r?\n/)) traiterLigne(line);
   }
   return {
     missing: false,
@@ -2315,7 +2392,7 @@ async function fetchDvfDepartmentYear({ year, department, bbox, fetchImpl, clock
     status,
     bytes: rawBytes,
     latencyMs,
-    rows: parsed.rows.length,
+    rows,
     records,
     unplaced,
   };
