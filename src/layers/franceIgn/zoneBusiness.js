@@ -35,7 +35,7 @@ const TRAVEL_CACHE_TTL_MS = 5 * 60 * 1000;
 // et la matrice gardent le cache court de 5 min.
 const GEOCODE_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const PERMIS_PAGE_SIZE = 100;
-const DEFAULT_MAX_GEOCODE = 20000;
+const DEFAULT_MAX_GEOCODE = Number.MAX_SAFE_INTEGER;
 const GEOCODE_BATCH_SIZE = 8;
 let GEOCODE_ACTIVE = 0;
 let GEOCODE_LAST = 0;
@@ -63,16 +63,16 @@ function withDidoSlot(fn) {
 }
 
 const DEFAULT_MAX_MATRIX_POINTS = 50;
-const BAN_INDEX_MAX_OBJECTS = 10000;
-const BAN_INDEX_MAX_PAGES = 8;
-const BAN_INDEX_MAX_BYTES = 16 * 1024 * 1024;
 // NAF rév. 2 : 732 classes officielles. Un référentiel plus court est incomplet.
 const NAF_MIN_CATEGORIES = 732;
 const NAF_SEARCH_QUERIES = Object.freeze([
   Object.freeze({ query: 'codes NAF INSEE', pageSize: 12 }),
   Object.freeze({ query: 'naf', pageSize: 50 }),
 ]);
-// Limite Melodi documentée : ~30 requêtes/minute, soit une toutes les 2 s.
+// Limite fournisseur Melodi documentée : 30 interrogations/minute en anonyme,
+// soit une toutes les 2 s (INSEE, https://www.insee.fr/fr/information/1302169).
+// Ce n'est pas un plafond interne : `melodiMinIntervalMs` la surcharge (0 pour
+// ne pas espacer).
 const MELODI_MAX_REQUESTS_PER_MINUTE = 30;
 const MELODI_MIN_INTERVAL_MS = Math.ceil(60000 / MELODI_MAX_REQUESTS_PER_MINUTE);
 // OSRM public : une requête par seconde maximum (politique FOSSGIS/OSRM).
@@ -1043,9 +1043,9 @@ function exclusionBlockage(reason, base, count, extra = {}) {
 
 async function queryEntreprises({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBytes, maxCommunes, resolveCommunes, naf, effectif, forceRefresh = false, startPage = 1, slicePages = null }) {
   const spec = ZONE_FLUX_LAYERS.entreprises;
-  const objectLimit = Math.max(1, Number(maxObjects) || 200000);
-  const pageLimit = Math.max(1, Number(maxPages) || 2000);
-  const byteLimit = Math.max(1, Number(maxBytes) || 256 * 1024 * 1024);
+  const objectLimit = Math.max(1, Number(maxObjects) || Number.MAX_SAFE_INTEGER);
+  const pageLimit = Math.max(1, Number(maxPages) || Number.MAX_SAFE_INTEGER);
+  const byteLimit = Math.max(1, Number(maxBytes) || Number.MAX_SAFE_INTEGER);
   const [reference, service] = await Promise.all([
     loadNafReferential({ fetchImpl, clock, forceRefresh }),
     discoverEntreprisesService({ fetchImpl, clock, forceRefresh }),
@@ -1089,9 +1089,9 @@ async function queryEntreprises({ bbox, fetchImpl, clock, maxObjects, maxPages, 
         bbox,
         fetchImpl,
         clock,
-        maxCommunes: Math.max(Number(maxCommunes) || 32, 1500),
-        maxPages: 12,
-        maxBytes: 64 * 1024 * 1024,
+        maxCommunes: Number.isFinite(Number(maxCommunes)) && Number(maxCommunes) > 0 ? Number(maxCommunes) : Number.MAX_SAFE_INTEGER,
+        maxPages: Number.MAX_SAFE_INTEGER,
+        maxBytes: Number.MAX_SAFE_INTEGER,
       });
       const counts = new Map();
       for (const commune of resolved?.communes || []) {
@@ -1891,7 +1891,7 @@ async function queryPopulationGeo({ bbox, resolved, spec, fetchImpl, clock }) {
 
 async function queryPopulation({ bbox, fetchImpl, clock, maxCommunes, maxBytes, sleep, melodiMinIntervalMs, forceRefresh = false }) {
   const spec = ZONE_FLUX_LAYERS.population;
-  const byteLimit = Math.max(1, Number(maxBytes) || 32 * 1024 * 1024);
+  const byteLimit = Math.max(1, Number(maxBytes) || Number.MAX_SAFE_INTEGER);
   const melodiIntervalMs = Number.isFinite(Number(melodiMinIntervalMs))
     ? Math.max(0, Number(melodiMinIntervalMs))
     : MELODI_MIN_INTERVAL_MS;
@@ -1900,9 +1900,9 @@ async function queryPopulation({ bbox, fetchImpl, clock, maxCommunes, maxBytes, 
   try {
     resolved = await resolveCommunes({
       bbox, fetchImpl, clock,
-      maxCommunes: Math.max(Number(maxCommunes) || 32, 1500),
-      maxPages: 12,
-      maxBytes: 64 * 1024 * 1024,
+      maxCommunes: Number.isFinite(Number(maxCommunes)) && Number(maxCommunes) > 0 ? Number(maxCommunes) : Number.MAX_SAFE_INTEGER,
+      maxPages: Number.MAX_SAFE_INTEGER,
+      maxBytes: Number.MAX_SAFE_INTEGER,
     });
   } catch (error) {
     if (error instanceof ZoneFluxError && /Trop de communes dans la zone/i.test(error.message)) {
@@ -2155,7 +2155,8 @@ async function queryPopulation({ bbox, fetchImpl, clock, maxCommunes, maxBytes, 
     geoMode,
     melodi: {
       minIntervalMs: melodiIntervalMs,
-      maxRequestsPerMinute: MELODI_MAX_REQUESTS_PER_MINUTE,
+      maxRequestsPerMinute: melodiIntervalMs > 0 ? Math.floor(60000 / melodiIntervalMs) : null,
+      providerLimit: { maxRequestsPerMinute: MELODI_MAX_REQUESTS_PER_MINUTE, source: 'https://www.insee.fr/fr/information/1302169' },
       requests: requests.length,
     },
     communes: resolved.communes.map((c) => ({ code: c.code, name: c.name, department: c.department })),
@@ -3041,15 +3042,17 @@ function banAddressParts(props) {
   return { number, street, lieuDit, locality, postcode, insee };
 }
 
-async function loadBanIndexForZone(bbox, { fetchImpl, clock, forceRefresh }) {
+async function loadBanIndexForZone(bbox, { fetchImpl, clock, forceRefresh, startIndex = 0, slicePages = null, maxObjects, maxPages, maxBytes }) {
   try {
     const result = await queryBanIndex({
       bbox,
       fetchImpl,
       clock,
-      maxObjects: BAN_INDEX_MAX_OBJECTS,
-      maxPages: BAN_INDEX_MAX_PAGES,
-      maxBytes: BAN_INDEX_MAX_BYTES,
+      maxObjects,
+      maxPages,
+      maxBytes,
+      startIndex,
+      slicePages,
     });
     const index = new Map();
     let records = 0;
@@ -3083,6 +3086,10 @@ async function loadBanIndexForZone(bbox, { fetchImpl, clock, forceRefresh }) {
       source: result.source?.name || null,
       error: null,
       limit: null,
+      chunked: Boolean(result.chunked),
+      startIndex: result.startIndex ?? 0,
+      nextStartIndex: result.nextStartIndex ?? null,
+      done: result.done ?? true,
     };
   } catch (error) {
     const details = error?.details || {};
@@ -3217,16 +3224,16 @@ function lieuDitKeys(value) {
 
 async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBytes, maxCommunes, maxGeocode, forceRefresh = false }) {
   const spec = ZONE_FLUX_LAYERS.permis;
-  const objectLimit = Math.max(1, Number(maxObjects) || 500000);
-  const pageLimit = Math.max(1, Number(maxPages) || 1000);
-  const byteLimit = Math.max(1, Number(maxBytes) || 512 * 1024 * 1024);
+  const objectLimit = Math.max(1, Number(maxObjects) || Number.MAX_SAFE_INTEGER);
+  const pageLimit = Math.max(1, Number(maxPages) || Number.MAX_SAFE_INTEGER);
+  const byteLimit = Math.max(1, Number(maxBytes) || Number.MAX_SAFE_INTEGER);
   const geocodeLimit = Math.max(1, Number(maxGeocode) || DEFAULT_MAX_GEOCODE);
   const resourcesInfo = await discoverPermisResources({ fetchImpl, clock, forceRefresh });
   const resolved = await resolveCommunes({
     bbox, fetchImpl, clock,
-    maxCommunes: Math.max(Number(maxCommunes) || 32, 1500),
-    maxPages: 12,
-    maxBytes: 64 * 1024 * 1024,
+    maxCommunes: Number.isFinite(Number(maxCommunes)) && Number(maxCommunes) > 0 ? Number(maxCommunes) : Number.MAX_SAFE_INTEGER,
+    maxPages: Number.MAX_SAFE_INTEGER,
+    maxBytes: Number.MAX_SAFE_INTEGER,
   });
   const [west, south, east, north] = bbox;
   let pages = 0;
@@ -3247,7 +3254,7 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
     const deptMode = resolved.communes.length > 12 && Boolean(depColumn);
     if (deptMode) deptModeUsed = true;
     const departments = deptMode
-      ? [...new Set(resolved.communes.map((c) => c.department).filter(Boolean))].slice(0, 4).map((dept) => ({ __dept: dept, code: null }))
+      ? [...new Set(resolved.communes.map((c) => c.department).filter(Boolean))].map((dept) => ({ __dept: dept, code: null }))
       : [];
     const targets = deptMode ? departments : resolved.communes;
     for (const commune of targets) {

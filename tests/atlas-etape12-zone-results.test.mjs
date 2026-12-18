@@ -276,7 +276,7 @@ test('étape 12 — permis : plus de 100 autorisations géocodées par lots (dé
   assert.equal(result.pages, 2, 'deux pages DiDo de 100 et 5 lignes');
   assert.equal(result.geocoding.uniqueAddresses, 11, 'déduplication des adresses identiques');
   assert.equal(result.geocoding.requests, 11);
-  assert.equal(result.geocoding.limit, 20000, 'plafond par défaut DEFAULT_MAX_GEOCODE porté à 20 000 (étapes 23/28)');
+  assert.equal(result.geocoding.limit, Number.MAX_SAFE_INTEGER, 'aucun plafond de géocodage par défaut (étape 53)');
   assert.equal(result.geocoding.concurrency, 8);
   assert.equal(mock.geocodeCalls, 11, 'une requête par adresse unique, pas par autorisation');
   const didoRows = mock.requests.filter((u) => u.includes('/datafiles/rid1/rows'));

@@ -20,11 +20,14 @@ import {
 
 export const ZONE_FLUX_CACHE_TTL_MS = 5 * 60 * 1000;
 export const ZONE_FLUX_DISCOVERY_TTL_MS = 10 * 60 * 1000;
-export const ZONE_FLUX_MAX_OBJECTS = 20_000;
-export const ZONE_FLUX_MAX_PAGES = 20;
-export const ZONE_FLUX_MAX_BYTES = 32 * 1024 * 1024;
+// Aucun plafond interne de lecture par défaut : les constantes restent des
+// bornes explicites surchargeables (tests, appels ciblés). Une lecture
+// complète se découpe par curseur (`startIndex`/`slicePages`) si besoin.
+export const ZONE_FLUX_MAX_OBJECTS = Number.MAX_SAFE_INTEGER;
+export const ZONE_FLUX_MAX_PAGES = Number.MAX_SAFE_INTEGER;
+export const ZONE_FLUX_MAX_BYTES = Number.MAX_SAFE_INTEGER;
 export const ZONE_FLUX_MAX_CACHE_ENTRIES = 24;
-export const ZONE_FLUX_MAX_COMMUNES = 32;
+export const ZONE_FLUX_MAX_COMMUNES = Number.MAX_SAFE_INTEGER;
 
 /** Statuts amont qui peuvent réussir plus tard sans changer la requête. */
 export const STATUTS_HTTP_TRANSITOIRES = Object.freeze([408, 425, 500, 502, 503, 504, 520, 522, 523, 524, 529]);
@@ -1301,8 +1304,10 @@ export async function queryBanIndex({
   maxObjects,
   maxPages,
   maxBytes,
+  startIndex = 0,
+  slicePages = null,
 } = {}) {
-  return queryBan({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBytes });
+  return queryBan({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBytes, startIndex, slicePages });
 }
 
 export async function resolveCommunes({ bbox, fetchImpl, clock, maxCommunes, maxPages, maxBytes }) {
@@ -1324,9 +1329,9 @@ export async function resolveCommunes({ bbox, fetchImpl, clock, maxCommunes, max
       bbox,
       fetchImpl,
       clock,
-      maxObjects: maxCommunes,
-      maxPages: Number(maxPages) || 4,
-      maxBytes: Number(maxBytes) || 8 * 1024 * 1024,
+      maxObjects: maxCommunes ?? ZONE_FLUX_MAX_COMMUNES,
+      maxPages: Number.isFinite(Number(maxPages)) ? Number(maxPages) : ZONE_FLUX_MAX_PAGES,
+      maxBytes: Number.isFinite(Number(maxBytes)) ? Number(maxBytes) : ZONE_FLUX_MAX_BYTES,
       paramStyle: 'lower',
       bboxOrder: 'lonlat',
       titleFn: null,
@@ -2317,7 +2322,7 @@ async function queryDvf({ bbox, fetchImpl, clock, maxCommunes, maxBytes, maxObje
   const years = yearsInfo.years;
   const resolved = await resolveCommunes({
     bbox, fetchImpl, clock,
-    maxCommunes: Math.max(Number(maxCommunes) || 32, 900),
+    maxCommunes: Number.isFinite(Number(maxCommunes)) && Number(maxCommunes) > 0 ? Number(maxCommunes) : ZONE_FLUX_MAX_COMMUNES,
     maxPages: 10,
     maxBytes: 64 * 1024 * 1024,
   });
@@ -3092,21 +3097,13 @@ export async function queryZoneFlux({
       };
     }
   }
-  const layerDefaults = spec.key === 'entreprises'
-    ? { maxObjects: 200000, maxPages: 2000, maxBytes: 256 * 1024 * 1024 }
-    : spec.key === 'permis'
-      ? { maxObjects: 500000, maxPages: 1000, maxBytes: 512 * 1024 * 1024 }
-      : null;
-  const effectiveMaxObjects = layerDefaults && Number(maxObjects) === ZONE_FLUX_MAX_OBJECTS ? layerDefaults.maxObjects : maxObjects;
-  const effectiveMaxPages = layerDefaults && Number(maxPages) === ZONE_FLUX_MAX_PAGES ? layerDefaults.maxPages : maxPages;
-  const effectiveMaxBytes = layerDefaults && Number(maxBytes) === ZONE_FLUX_MAX_BYTES ? layerDefaults.maxBytes : maxBytes;
   const options = {
     bbox: zone,
     fetchImpl,
     clock,
-    maxObjects: effectiveMaxObjects,
-    maxPages: effectiveMaxPages,
-    maxBytes: effectiveMaxBytes,
+    maxObjects,
+    maxPages,
+    maxBytes,
     maxCommunes,
     maxGeocode,
     sleep,

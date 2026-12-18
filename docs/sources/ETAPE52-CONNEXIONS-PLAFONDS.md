@@ -73,3 +73,64 @@ Versions d’assets mises à jour pour forcer le rechargement : `terrain-dem.js`
 - Sources lentes > 15 s : non accélérées.
 - AISStream et Token Harbor n’ont pas pu être testés authentifiés (aucune clé locale).
 - `tests/atlas-etape29-tokenharbor.test.mjs` conserve les attentes du Worker tant que le correctif Worker n’est pas appliqué.
+
+---
+
+# Étape 53 — Plafonds internes levés et dernières sources mortes (suite)
+
+Date des mesures : **18 décembre 2026** (UTC). Cette section remplace les faiblesses encore listées au §4 de l’étape 52 ; aucun site n’a été publié, `scripts/site-worker.mjs`, `public/atlas/ai-workspace.js` et `site-deploy.json` n’ont pas été modifiés.
+
+## 1. Plafonds internes de `src/layers/franceIgn/` — AVANT → APRÈS
+
+| Élément | AVANT | APRÈS | Preuve réelle datée / test |
+|---|---|---|---|
+| `zoneBusiness.js` — index BAN (`BAN_INDEX_MAX_OBJECTS`, `BAN_INDEX_MAX_PAGES`, `BAN_INDEX_MAX_BYTES`) | 10 000 objets, 8 pages, 16 Mo appliqués dans `loadBanIndexForZone` | Constantes supprimées ; `queryBanIndex` et `loadBanIndexForZone` relaient `maxObjects/maxPages/maxBytes` et le curseur `startIndex/slicePages` ; aucun plafond par défaut | BAN Paris (`bbox=2.25,48.81,2.42,48.90`) : AVANT la correction, l’appel par défaut s’arrêtait à `maxObjects: 20000` avec `matched: 195423`, `objectsRead: 5000`, 1 page, 3 395 271 o. APRÈS : `queryZoneFlux({layerId:'ban', bbox:[2.32,48.84,2.36,48.88]})` rend **26 656 / 26 656** objets, **6 pages**, **18 102 702 o**, `complete:true`, latence 5 271 ms (6 686 ms au total) ; au-delà des anciens 20 000 et 10 000. Curseur réel sur `[2.335,48.85,2.365,48.87]` : 12 828 objets en **3 tranches** (`startIndex` 0 → 5000 → 10000, `done:true`), 3 443 ms, 8 709 315 o. Tests `atlas-etape10` (curseur BAN 12 objets en 2 tranches) et `atlas-etape32` |
+| `zoneBusiness.js` — Melodi | 30 requêtes/minute (1 toutes les 2 s) codées en dur et non surchargeables par la route | Limite **fournisseur** conservée : **30 interrogations/minute en anonyme**, source INSEE `https://www.insee.fr/fr/information/1302169` (et `https://www.data.gouv.fr/dataservices/api-melodi`) ; surchargée par `melodiMinIntervalMs` (route `/api/atlas/zone-flux?melodiMinIntervalMs=0`, défaut 2000 ms), métadonnées `melodi.providerLimit` exposées | Appel réel Paris : `queryZoneFlux({layerId:'population', bbox:[2.33,48.85,2.36,48.87], melodiMinIntervalMs:0})` → 1 commune, 1 page, 854 o, `complete:true`, latence 193 ms (4 719 ms avec découverte), `minIntervalMs:0`, `maxRequestsPerMinute:null`, `providerLimit:30`. Test par défaut : 3 communes espacées de ≥ 2 000 ms, `maxRequestsPerMinute:30` ; test étape 53 : surcharge 0 sans attente |
+| `wfsFlux.js` — `WFS_STREAM_MAX_PAGES` | 18 pages borné par `Math.min(18, …)` | `Number.MAX_SAFE_INTEGER`, plus de `Math.min` ; lecture en flux adaptative jusqu’à épuisement ; curseur `startIndex/slicePages` des couches linéaires servi par `queryZoneRaw` via la route `wfs-zone` | Fichier nettoyé (`rg 'Math.min\(WFS_STREAM_MAX_PAGES|WFS_STREAM_MAX_PAGES = 18'` vide) ; tests `atlas-etape21` (flux adaptatif), `atlas-etape9` (flux réel 100/100), `atlas-etape32` (curseur brut et générique) |
+| `wfsFlux.js` — `FLUX_MAX_OBJECTS/PAGES/BYTES` | 100 000 objets, 100 pages, 64 Mo | `Number.MAX_SAFE_INTEGER` (défauts), surchargeables ; `queryZone` accepte `startIndex/slicePages` et renvoie `chunked/nextStartIndex/done` ; route `wfs-zone` transmet le curseur | Test étape 53 : `queryZone` sur 5 003 entités en 2 tranches (5 000 + 3), `complete:true`, `matched:5003` ; test étape 30 : relais brut multi-pages ; constantes vérifiées |
+| `zoneFlux.js` — défauts `ZONE_FLUX_MAX_*` | 20 000 objets, 20 pages, 32 Mo, 32 communes ; `layerDefaults` entreprises/permis | `Number.MAX_SAFE_INTEGER` par défaut ; `layerDefaults` retiré ; curseur `queryBanIndex` exposé ; `resolveCommunes` sans plafond interne | Test étape 10 : curseur BAN ; test étape 12 : `queryZoneFlux({layerId:'permis'})` 105 autorisations, `geocoding.limit = Number.MAX_SAFE_INTEGER` |
+| `zoneBusiness.js` — autres défauts | `DEFAULT_MAX_GEOCODE=20 000` ; entreprises 200 000 / 2 000 / 256 Mo ; permis 500 000 / 1 000 / 512 Mo ; `.slice(0, 4)` départements ; `resolveCommunes` 32 / 12 pages / 64 Mo | Tous les défauts passent à `Number.MAX_SAFE_INTEGER` (ou suppression du plafond) ; valeurs explicites de test toujours respectées ; découpage département sans limite à 4 | Tests ciblés et suite concernée : **158 / 158** (voir §5) |
+
+## 2. GeoIDE PPRN — paramètre réellement valide
+
+- **AVANT** : la sonde de l’étape 52 envoyait une URL dont `OUTPUTFORMAT`/`SRSNAME` et `map` étaient concaténés sans encodage complet, d’où **HTTP 500** sur 6/6 appels testés.
+- **PARAMÈTRE VALIDE** : utiliser `map=<chemin .map>` encodé (`encodeURIComponent`) et construire `GetFeature` avec `URLSearchParams` (qui encode `OUTPUTFORMAT=application/gml+xml; version=3.2` en `application%2Fgml%2Bxml%3B+version%3D3.2` et `SRSNAME=EPSG:4326`). C’est déjà ce que fait `wfsUrl` dans `public/atlas/open-bases-v4.js`.
+- **PREUVE APRÈS (18/12/2026)** :
+  - Sonde des **502** entrées GeoIDE du plan PPRN avec l’URL exacte de `wfsUrl` : **381** réponses **200 avec `<wfs:member>`**, 120 réponses 200 sans membre (couche vide), 1 délai réseau ; aucune réponse 500.
+  - Couche Normandie `ms:drealnorm_pprn_zone_reglementaire_s_r28` : `GET https://ogc.geo-ide.developpement-durable.gouv.fr/wxs?map=%2Fopt%2Fdata%2Fstack%2Fmapfiles%2F1.4%2Forg_4930752%2Fe4892a0e-0774-4878-8bf8-730f3c3fdf18.internet.map&SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=ms%3Adrealnorm_pprn_zone_reglementaire_s_r28&COUNT=10&STARTINDEX=0&OUTPUTFORMAT=application%2Fgml%2Bxml%3B+version%3D3.2&SRSNAME=EPSG%3A4326` → **200**, **45 834 o**, **855 ms**, **10 entités** parsées par `parseGmlFeatures`, polygones WGS 84 réels (premier anneau `[0.031604, 49.341899]`, `[0.032625, 49.34259]`), propriétés `id`, `id_gaspar`, `libelle`, `risque`, `codezone`. Aucun candidat de remplacement n’a été câblé ; le repli repères existant reste conservé.
+
+## 3. Sources mortes ou bloquées — preuves
+
+| Source | AVANT | APRÈS / état réel | Preuve datée |
+|---|---|---|---|
+| **Anglet data.gouv** | HTTP 404 ressource, non rétabli | **Blocage nommé conservé** : le jeu existe encore sur data.gouv mais ses 4 ressources pointent vers un domaine ODS supprimé | API data.gouv `https://www.data.gouv.fr/api/1/datasets/62a7d05f8c1669d39e364d92/` → **200** (15 948 o) ; page `https://www.data.gouv.fr/datasets/stations-de-taxis-sur-la-commune-danglet` → **200** HTML (130 801 o) ; les 4 ressources `anglet-opendatapaysbasque.opendatasoft.com/api/explore/v2.1/.../{csv,json,geojson,shp}` → **404** HTML 188 436 o « This domain could not be found - Huwise » ; `public/atlas/taxis/sources.json` porte `errors[0] = {name:"Stations de taxis sur la commune d'Anglet", reason:"HTTP 404", attempts:3}`. Aucune URL courante exploitable chez l’éditeur ; aucun point inventé |
+| **Planespotters** | HTTP 403 sans `User-Agent` / `Referer` | **Rétabli** : en-têtes navigateur conformes et `User-Agent` applicatif dans `src/sources/live/standalone.js` ; l’API répond **200** avec `Access-Control-Allow-Origin: *` | Sans en-tête → **403** `A User-Agent header identifying your application is required` ; avec `User-Agent: Sextant-ATLAS/1.0 (https://github.com/Jazzyrux/sextant)` → **200** (95 ms, 1 photo, `access-control-allow-origin: *`) ; `User-Agent` navigateur + `Origin/Referer: https://sextant-atlas.pages.dev` → **200** (le navigateur ajoute automatiquement ces en-têtes) ; test `contract.test.mjs` et `flights.test.mjs` verts |
+| **AISStream** | non testé, aucune clé locale | **Non testé, aucune clé locale** | `keys.env` joint et `.gev/step53/keys.env` ne contiennent que `TOKENHARBOR_API_KEY` ; aucune variable d’environnement `AIS*` présente |
+| **Token Harbor** | testé sans clé à l’étape 52 | **Rétabli** avec la clé locale fournie (`TOKENHARBOR_API_KEY`, jamais affichée) | 18/12/2026 09:40:20 UTC : `GET https://tokenharbor.ai/v1/models` → **200**, 52 154 o, **100 modèles**, **4 `:free`** (`mimo-v2.5:free`, `deepseek-v4-flash:free`, `deepseek-v4.1-flash:free`, `mimo-v2.6-flash:free`) ; `POST /v1/chat/completions` modèle `deepseek-v4.1-flash:free` → **200**, réponse **« OK »**, 1 957 ms, aucun `Retry-After` |
+
+## 4. Sources lentes — temps réels mesurés (18/12/2026)
+
+| Source | URL testée | HTTP | En-têtes | Temps total | Octets | Décision |
+|---|---|---|---|---|---|---|
+| `franceseisme` (RÉNaSS) | `https://api.franceseisme.fr/fdsnws/event/1/query?format=json&limit=20000&orderby=time` | 200 | 5 193 ms | **6 739 ms** | 11 166 887 | Sous 15 s ; cache `force-cache` déjà en place, documenté |
+| Éducation — annuaire | `https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/fr-en-annuaire-education/exports/json?select=nom_etablissement%2Ctype_etablissement%2Cstatut_public_prive%2Clatitude%2Clongitude` | 200 | 1 165 ms | **8 832 ms** | 13 305 164 | Sous 15 s ; cache `force-cache`, documenté |
+| ODS santé | `https://public.opendatasoft.com/api/explore/v2.1/catalog/datasets/osm-france-healthcare/exports/json?select=name%2Ctype%2Coperator%2Cmeta_name_dep%2Cmeta_geo_point` | 200 | 1 012 ms | **4 934 ms** | 8 802 472 | Sous 15 s ; cache `force-cache`, documenté |
+| Éducation — export RES | `https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/data-es-recensement-des-equipements-sportifs-et-lieux-de-pratique-complet/exports/csv` | 200 | 1 823 ms | **141 278 ms** | 354 417 084 | Lent fournisseur (>15 s) ; export CSV de 354 Mo lu en flux sans plafond, mesuré et documenté |
+| Oùra GTFS | `https://api.oura3.cityway.fr/dataflow/offre-tc/download?provider=OURA&dataFormat=GTFS&dataProfil=OPENDATA` | 200 | 972 ms | **64 021 ms** | 110 252 628 | Lent fournisseur (>15 s) ; l’application ne lit que `stops.txt` en flux dans l’archive (607 027 o compressés / 2 470 074 o décompressés, ~30 319 arrêts), sans stocker les 110 Mo ; mesuré et documenté |
+
+Aucun endpoint alternatif ni accélération artificielle n’a été inventé : les temps réels ci-dessus sont la référence ; les lectures applicatives restent en flux/cache quand elles existaient déjà.
+
+## 5. Contrôles exécutés (18/12/2026)
+
+- `npm run lint` : OK, 0 avertissement.
+- `npm run lint:atlas` : OK, « ATLAS root and 22 browser scripts checked ».
+- `npm run build` : OK (catalogue IA 239 skills / 6 connecteurs / 8 MCP / 27 couches, 57 couches / 1 305 flux, builds Vite et intégrité 244 sources).
+- MCP : `node --test mcp/sextant-3d/*.test.mjs` → **48 / 48**.
+- Tests ciblés + suite concernée (`etape9`, `10`, `11`, `12`, `13`, `18`, `21`, `30`, `32`, `33`, `44`, `atlas-taxis-live`, `contract`, `flights`) → **158 / 158**, 0 échec, 104 590 ms.
+
+## 6. Ce qui reste bloqué / hors périmètre
+
+- **Anglet data.gouv** : ressources distantes supprimées (404 Huwise) ; seul le blocage nommé et chiffré subsiste, aucune donnée inventée.
+- **AISStream** : non testé, aucune clé locale dans `keys.env` ni l’environnement.
+- **Oùra GTFS / export RES** : temps fournisseur > 15 s (64 s et 141 s) documentés, non accélérés côté serveur.
+- **`scripts/site-worker.mjs`**, **`public/atlas/ai-workspace.js`**, **`site-deploy.json`** : non modifiés ; le repli keyless sur 429 dans le Worker publié reste à faire par le chat de publication, comme prévu.

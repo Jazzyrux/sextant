@@ -3,7 +3,12 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { Script } from 'node:vm';
 
-import { resetWfsFluxCaches } from '../src/layers/franceIgn/wfsFlux.js';
+import {
+  FLUX_MAX_OBJECTS,
+  WFS_STREAM_MAX_PAGES,
+  queryZone,
+  resetWfsFluxCaches,
+} from '../src/layers/franceIgn/wfsFlux.js';
 import { wfsZoneRoute } from '../scripts/atlas-wfs-zone.mjs';
 
 const CAPS = `<?xml version="1.0" encoding="UTF-8"?>
@@ -209,4 +214,28 @@ test('étape 32 — front : enchaîne les tranches curseur, assemble 100 % et v�
       return true;
     },
   );
+});
+
+test('étape 53 — curseur WFS générique : tranches complètes, aucun plafond interne par défaut', async () => {
+  resetWfsFluxCaches();
+  assert.equal(FLUX_MAX_OBJECTS, Number.MAX_SAFE_INTEGER);
+  assert.equal(WFS_STREAM_MAX_PAGES, Number.MAX_SAFE_INTEGER);
+  const server = fakeWfs({ matched: 5003 });
+  const options = { layerId: 'roads', bbox: [2.3, 48.85, 2.4, 48.89], fetchImpl: server.fetchImpl, clock: () => 1000, startIndex: 0, slicePages: 1 };
+  const first = await queryZone(options);
+  assert.equal(first.chunked, true);
+  assert.equal(first.complete, false);
+  assert.equal(first.done, false);
+  assert.equal(first.objectsRead, 5000);
+  assert.equal(first.matched, 5003);
+  assert.equal(first.nextStartIndex, 5000);
+  assert.equal(first.pages, 1);
+  const second = await queryZone({ ...options, startIndex: first.nextStartIndex });
+  assert.equal(second.chunked, true);
+  assert.equal(second.complete, true);
+  assert.equal(second.done, true);
+  assert.equal(second.objectsRead, 3);
+  assert.equal(second.matched, 5003);
+  assert.equal(second.nextStartIndex, null);
+  assert.equal(first.objectsRead + second.objectsRead, 5003);
 });

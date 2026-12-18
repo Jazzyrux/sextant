@@ -35,6 +35,13 @@ async function planespottersPhoto(fetchImpl, hex, signal) {
     {
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
       credentials: 'omit',
+      // L'API exige un User-Agent identifiant l'application (hors navigateur)
+      // et, dans le navigateur, l'Origin/Referer de la page d'accueil est
+      // ajouté automatiquement par le navigateur (API Planespotters).
+      headers: {
+        Accept: 'application/json',
+        'User-Agent': 'Sextant-ATLAS/1.0 (https://github.com/Jazzyrux/sextant)',
+      },
     },
     'Planespotters',
   );

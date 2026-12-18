@@ -547,3 +547,25 @@ test('étape 13 — Melodi : requêtes espacées d’au moins 2 s (30/min), aucu
   assert.ok(mock.sleeps.length >= 2);
   assert.ok(mock.sleeps.every((ms) => ms > 0), 'aucune attente négative');
 });
+
+test('étape 53 — Melodi : la cadence fournisseur 30/min reste surchargeable par melodiMinIntervalMs', async () => {
+  resetZoneFluxCaches();
+  resetZoneBusinessCaches();
+  const mock = melodiPacingMock();
+  const result = await queryZoneFlux({
+    layerId: 'population',
+    bbox: [1, 1, 2, 2],
+    zoom: 500,
+    fetchImpl: mock.fetchImpl,
+    clock: mock.clock,
+    sleep: mock.sleep,
+    cache: new Map(),
+    melodiMinIntervalMs: 0,
+  });
+  assert.equal(result.objects, 3);
+  assert.equal(result.melodi.minIntervalMs, 0);
+  assert.equal(result.melodi.maxRequestsPerMinute, null);
+  assert.equal(result.melodi.providerLimit.maxRequestsPerMinute, 30);
+  assert.match(result.melodi.providerLimit.source, /insee\.fr/);
+  assert.equal(mock.sleeps.length, 0, 'aucune attente imposée quand la cadence est surchargée à 0');
+});

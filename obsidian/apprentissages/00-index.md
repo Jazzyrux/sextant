@@ -3,7 +3,7 @@
 > Fichier tenu à jour par une commande. Ne pas modifier à la main :
 > `node mcp/sextant-3d/apprentissages-index.mjs` le régénère, et `coffre_apprendre` l’appelle après chaque écriture.
 
-Entrées : 121. Types : decision (7), best_practice (27), piege (23), fait_verifie (61), fait_non_verifie (3).
+Entrées : 122. Types : decision (7), best_practice (27), piege (23), fait_verifie (62), fait_non_verifie (3).
 
 ## decision
 
@@ -83,6 +83,7 @@ Entrées : 121. Types : decision (7), best_practice (27), piege (23), fait_verif
 | --- | --- | --- | --- | --- | --- |
 | 2026-12-18 | fait_verifie | ADS-B mondial : CORS absent chez adsb.lol, adsb.fi et OpenSky, relais Worker obligatoire | 9e47b142c18031e83ab59478 | [[volumes/vol-01/00-index]] | [[apprentissages/2026-12-18-ads-b-mondial-cors-absent-chez-adsb-lol-adsb-fi-et-opensky-r]] |
 | 2026-12-18 | fait_verifie | ATLAS étape 2 : AIS monde, éclairs individuels et transports France par sources ouvertes CORS | 9e47b142c18031e83ab59478 | [[volumes/vol-01/00-index]] | [[apprentissages/2026-12-18-atlas-etape-2-ais-monde-eclairs-individuels-et-transports-fr]] |
+| 2026-12-18 | fait_verifie | ATLAS étape 53 : plafonds internes levés, GeoIDE PPRN valide, Token Harbor réel | freebuff/5220083374105c0ee33de59c | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-18-atlas-etape-53-plafonds-internes-leves-geoide-pprn-valide-to]] |
 | 2026-12-18 | fait_verifie | Modèle personnel ATLAS réentraîné sur le corpus métier v2 (3 200 cas français) | chat 5220083374105c0ee33de59c — réentraînement modèle personnel corpus v2 | [[docs/ATLAS-MODELE-PERSONNEL]] [[INDEX]] | [[apprentissages/2026-12-18-modele-personnel-atlas-reentraine-sur-le-corpus-metier-v2-3-]] |
 | 2026-12-18 | fait_verifie | Modèle personnel ATLAS v3 : têtes faibles consolidées sur le jeu enrichi | chat 5220083374105c0ee33de59c — consolidation têtes faibles modèle personnel | [[docs/ATLAS-MODELE-PERSONNEL]] [[INDEX]] | [[apprentissages/2026-12-18-modele-personnel-atlas-v3-tetes-faibles-consolidees-sur-le-j]] |
 | 2026-12-18 | fait_verifie | Modèle personnel ATLAS v4 : validation hors gabarits et correction des derniers cas faibles | chat 5220083374105c0ee33de59c — généralisation hors gabarits modèle personnel v4 | [[docs/ATLAS-MODELE-PERSONNEL]] [[INDEX]] | [[apprentissages/2026-12-18-modele-personnel-atlas-v4-validation-hors-gabarits-et-correc]] |

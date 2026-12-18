@@ -234,6 +234,10 @@ export async function zoneFluxRoute(request, env, options = {}) {
   if (slicePagesLu?.erreur) return json(400, { ok: false, error: slicePagesLu.erreur });
   const startPageLu = lireEntier('startPage', 1);
   if (startPageLu?.erreur) return json(400, { ok: false, error: startPageLu.erreur });
+  const melodiIntervalLu = url.searchParams.has('melodiMinIntervalMs')
+    ? lireEntier('melodiMinIntervalMs', 0)
+    : null;
+  if (melodiIntervalLu?.erreur) return json(400, { ok: false, error: melodiIntervalLu.erreur });
   try {
     const result = await queryZoneFlux({
       layerId: spec.key,
@@ -250,6 +254,7 @@ export async function zoneFluxRoute(request, env, options = {}) {
       maxBytes: maxBytesLu?.valeur ?? options.maxBytes ?? SANS_PLAFOND,
       maxCommunes: maxCommunesLu?.valeur ?? options.maxCommunes ?? SANS_PLAFOND,
       maxGeocode: maxGeocodeRaw ?? SANS_PLAFOND,
+      melodiMinIntervalMs: melodiIntervalLu?.valeur ?? options.melodiMinIntervalMs,
       aggregate: Boolean(options.aggregate || url.searchParams.get('aggregate') === '1'),
       forceRefresh: Boolean(options.forceRefresh || url.searchParams.get('refresh') === '1'),
       startIndex: startIndexLu?.valeur ?? options.startIndex ?? 0,

@@ -4,6 +4,7 @@ import test from 'node:test';
 import { Script } from 'node:vm';
 
 import {
+  queryBanIndex,
   queryZoneFlux,
   resetZoneFluxCaches,
   ZoneFluxError,
@@ -813,4 +814,44 @@ test('étape 10 — découverte générique réelle : sources WFS interrogeables
   }
   assert.ok(result.blocked.some((b) => /Plafond d’annuaire/.test(b.reason)), 'limite d’annuaire chiffrée');
   assert.ok(result.blocked.every((b) => 'bytes' in b && 'latencyMs' in b && 'pages' in b), 'blocages chiffrés');
+});
+
+test('étape 53 — BAN : curseur par tranches successives sans plafond interne d’objets', async () => {
+  resetZoneFluxCaches();
+  const total = 12;
+  const features = Array.from({ length: total }, (_, i) => ({
+    type: 'Feature',
+    id: `ban.${i}`,
+    geometry: { type: 'Point', coordinates: [2.3 + i / 1000, 48.85] },
+    properties: { id: `75056_${i}`, numero: String(i + 1), nom_voie: `Rue ${i + 1}`, code_postal: '75001', nom_commune: 'Paris' },
+  }));
+  const fetchImpl = async (url) => {
+    const parsed = new URL(String(url));
+    if (parsed.searchParams.get('request') === 'GetCapabilities') return xmlRes(bandCaps());
+    if (parsed.searchParams.get('request') === 'GetFeature') {
+      const start = Number(parsed.searchParams.get('startIndex') || 0);
+      const count = Number(parsed.searchParams.get('count') || 7);
+      const slice = features.slice(start, start + count);
+      return jsonRes({ type: 'FeatureCollection', numberMatched: total, numberReturned: slice.length, features: slice });
+    }
+    return new Response('not found', { status: 404 });
+  };
+  const bbox = [2.3, 48.84, 2.4, 48.9];
+  const first = await queryZoneFlux({ layerId: 'ban', bbox, zoom: 500, fetchImpl, clock: () => 1000, cache: new Map(), startIndex: 0, slicePages: 1 });
+  assert.equal(first.chunked, true);
+  assert.equal(first.complete, false);
+  assert.equal(first.done, false);
+  assert.equal(first.objectsRead, 7);
+  assert.equal(first.matched, 12);
+  assert.equal(first.nextStartIndex, 7);
+  const second = await queryZoneFlux({ layerId: 'ban', bbox, zoom: 500, fetchImpl, clock: () => 1000, cache: new Map(), startIndex: 7, slicePages: 1 });
+  assert.equal(second.complete, true);
+  assert.equal(second.done, true);
+  assert.equal(second.objectsRead, 5);
+  assert.equal(second.nextStartIndex, null);
+  const direct = await queryBanIndex({ bbox, fetchImpl, clock: () => 1000, startIndex: 7, slicePages: 1 });
+  assert.equal(direct.chunked, true);
+  assert.equal(direct.objectsRead, 5);
+  assert.equal(direct.done, true);
+  assert.deepEqual(first.features.concat(second.features).map((f) => f.id), features.map((f) => f.id));
 });

@@ -17,9 +17,11 @@ export const DEFAULT_WFS_ENDPOINT = 'https://data.geopf.fr/wfs/ows';
 
 export const FLUX_CACHE_TTL_MS = 5 * 60 * 1000;
 export const DISCOVERY_TTL_MS = 10 * 60 * 1000;
-export const FLUX_MAX_OBJECTS = 100_000;
-export const FLUX_MAX_PAGES = 100;
-export const FLUX_MAX_BYTES = 64 * 1024 * 1024;
+// Aucun plafond interne de lecture par défaut : ces bornes sont surchargeables
+// explicitement ; une lecture complète se découpe par curseur si nécessaire.
+export const FLUX_MAX_OBJECTS = Number.MAX_SAFE_INTEGER;
+export const FLUX_MAX_PAGES = Number.MAX_SAFE_INTEGER;
+export const FLUX_MAX_BYTES = Number.MAX_SAFE_INTEGER;
 export const FLUX_MAX_CACHE_ENTRIES = 24;
 
 /**
@@ -986,6 +988,8 @@ export async function queryZone({
   maxPages = FLUX_MAX_PAGES,
   maxBytes = FLUX_MAX_BYTES,
   forceRefresh = false,
+  startIndex = 0,
+  slicePages = null,
 } = {}) {
   const zone = parseBbox(bbox);
   if (!zone) {
@@ -999,7 +1003,12 @@ export async function queryZone({
   const service = await discoverLayer({ layerId, title, endpoint, fetchImpl, clock });
   service.sourceName = `IGN WFS — ${service.title || service.typeName}`;
   const cacheKey = zoneCacheKey(service.key, endpoint, zone, safeZoom);
-  if (!forceRefresh && cache) {
+  const sliceLimit = Number.isFinite(Number(slicePages)) && Number(slicePages) > 0
+    ? Math.trunc(Number(slicePages))
+    : null;
+  const chunked = sliceLimit != null;
+  const chunkStart = chunked ? Math.max(0, Math.trunc(Number(startIndex) || 0)) : 0;
+  if (!chunked && !forceRefresh && cache) {
     const cached = cacheGet(cache, cacheKey, clock);
     if (cached) {
       const hitLatency = typeof performance !== 'undefined' && typeof performance.now === 'function'
@@ -1024,14 +1033,17 @@ export async function queryZone({
   let pages = 0;
   let rowsRead = 0;
   let matched = null;
-  let startIndex = 0;
+  let pageCursor = chunkStart;
+  let chunkPages = 0;
   const records = [];
   const pageLimit = Math.max(1, Number(maxPages) || FLUX_MAX_PAGES);
   const objectLimit = Math.max(1, Number(maxObjects) || FLUX_MAX_OBJECTS);
   const byteLimit = Math.max(1, Number(maxBytes) || FLUX_MAX_BYTES);
 
   for (;;) {
+    if (chunked && chunkPages >= sliceLimit) break;
     pages += 1;
+    if (chunked) chunkPages += 1;
     if (pages > pageLimit) {
       throw new WfsFluxError('Plafond technique de pages WFS atteint', blockage('Plafond technique de pages WFS atteint', {
         request: lastRequest,
@@ -1047,7 +1059,7 @@ export async function queryZone({
         typeName: service.typeName,
       }));
     }
-    const request = buildFeatureUrl(service, { bbox: zone, startIndex });
+    const request = buildFeatureUrl(service, { bbox: zone, startIndex: pageCursor });
     if (!firstRequest) firstRequest = request;
     lastRequest = request;
     const started = nowMs(clock);
@@ -1167,7 +1179,7 @@ export async function queryZone({
     }
     for (let i = 0; i < rows.length; i += 1) {
       try {
-        records.push(featureToRecord(rows[i], service, { index: startIndex + i }));
+        records.push(featureToRecord(rows[i], service, { index: pageCursor + i }));
       } catch (error) {
         throw new WfsFluxError('Géométrie WFS invalide', blockage(String(error?.message || error), {
           request,
@@ -1185,7 +1197,7 @@ export async function queryZone({
     }
     rowsRead = nextRowsRead;
     if (rows.length === 0) {
-      if (matched !== null && rowsRead < matched) {
+      if (matched !== null && chunkStart + rowsRead < matched) {
         throw new WfsFluxError('Pagination WFS incomplète', blockage('Pagination WFS incomplète : page vide avant le nombre annoncé', {
           request,
           responseStatus: lastStatus,
@@ -1199,24 +1211,26 @@ export async function queryZone({
           typeName: service.typeName,
         }));
       }
-      if (matched === null) matched = rowsRead;
+      if (matched === null) matched = chunkStart + rowsRead;
       break;
     }
     if (matched !== null) {
-      if (rowsRead >= matched) break;
-      startIndex += rows.length;
+      if (chunkStart + rowsRead >= matched) break;
+      pageCursor += rows.length;
+      if (chunked && chunkPages >= sliceLimit) break;
       continue;
     }
     // Sans nombre annoncé, on s'arrête dès que le serveur rend moins que sa
     // page par défaut ; sinon on continue page par page, sans plafond caché.
     if (service.countDefault != null && rows.length >= service.countDefault) {
-      startIndex += rows.length;
+      pageCursor += rows.length;
+      if (chunked && chunkPages >= sliceLimit) break;
       continue;
     }
-    matched = rowsRead;
+    matched = chunkStart + rowsRead;
     break;
   }
-  if (matched !== null && rowsRead !== matched) {
+  if (!chunked && matched !== null && rowsRead !== matched) {
     throw new WfsFluxError('Pagination WFS incomplète', blockage('Pagination WFS incomplète', {
       request: lastRequest,
       responseStatus: lastStatus,
@@ -1255,11 +1269,18 @@ export async function queryZone({
     objectsRead: rowsRead,
     placed: records.length - unplaced,
     unplaced,
-    matched: matched ?? rowsRead,
-    pages,
+    matched: matched ?? (chunkStart + rowsRead),
+    pages: chunked ? chunkPages : pages,
     bytes: totalBytes,
     latencyMs: Math.round(totalLatency),
-    complete: true,
+    complete: chunked ? (matched !== null && chunkStart + rowsRead >= matched) : true,
+    ...(chunked ? {
+      chunked: true,
+      startIndex: chunkStart,
+      nextStartIndex: matched !== null && chunkStart + rowsRead >= matched ? null : chunkStart + rowsRead,
+      done: matched !== null && chunkStart + rowsRead >= matched,
+      pageSize: service.countDefault ?? null,
+    } : {}),
     cached: false,
     fetchedAtMs,
     fetchedAt: new Date(fetchedAtMs).toISOString(),
@@ -1279,18 +1300,18 @@ export async function queryZone({
     },
     features: records,
   };
-  if (cache) cacheSet(cache, cacheKey, result, cacheTtlMs, FLUX_MAX_CACHE_ENTRIES, clock);
+  if (cache && !chunked) cacheSet(cache, cacheKey, result, cacheTtlMs, FLUX_MAX_CACHE_ENTRIES, clock);
   return result;
 }
 
-// Aucun plafond global d’objets ou d’octets : les pages sont découpées pour
-// rester dans le budget de sous-requêtes du Worker (20) et adaptées au volume
-// annoncé par le service. Seuls les tests peuvent imposer une limite explicite.
+// Aucun plafond global d’objets, de pages ou d’octets : les pages sont
+// adaptées au volume annoncé par le service et lues en flux. Seuls les tests
+// ou appels explicites peuvent imposer une limite.
 export const WFS_STREAM_MAX_BYTES = Number.POSITIVE_INFINITY;
 // Pages de 32 Mio avec moyenne glissante : EPCI France entière en ~4 pages,
-// communes France entière en ~14 pages (découverte + pages <= 20 sous-requêtes).
+// communes France entière en ~14 pages.
 export const WFS_STREAM_TARGET_PAGE_BYTES = 512 * 1024 * 1024;
-export const WFS_STREAM_MAX_PAGES = 18;
+export const WFS_STREAM_MAX_PAGES = Number.MAX_SAFE_INTEGER;
 export const WFS_STREAM_MAX_OBJECTS = FLUX_MAX_OBJECTS;
 
 /**
@@ -1594,7 +1615,7 @@ export async function queryZoneStream({
   const service = await discoverLayer({ layerId, title, endpoint, fetchImpl, clock, includeHits: false });
   service.sourceName = `IGN WFS — ${service.title || service.typeName}`;
   const cacheKey = zoneCacheKey(service.key, endpoint, zone, safeZoom);
-  const pageLimit = Math.min(WFS_STREAM_MAX_PAGES, Math.max(1, Number(maxPages) || WFS_STREAM_MAX_PAGES));
+  const pageLimit = Math.max(1, Number(maxPages) || WFS_STREAM_MAX_PAGES);
   const objectLimit = Number.isFinite(Number(maxObjects)) ? Math.max(1, Number(maxObjects)) : FLUX_MAX_OBJECTS;
   const byteLimit = Number.isFinite(Number(maxBytes)) ? Math.max(1, Number(maxBytes)) : Number.POSITIVE_INFINITY;
   const pageTarget = Math.max(64 * 1024, Number(targetPageBytes) || WFS_STREAM_TARGET_PAGE_BYTES);
