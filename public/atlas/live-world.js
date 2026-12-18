@@ -804,7 +804,7 @@
         const hay = `${resource.title || ''} ${resource.format || ''} ${url}`.toLowerCase();
         if (!/vehicle|position|vehicule/.test(hay)) continue;
         if (!/gtfs|pb|protobuf|other/.test(hay)) continue;
-        if (!/proxy\.transport\.data\.gouv\.fr|data\.gouv\.fr\/api\/1\/datasets\/r\//.test(url)) continue;
+        if (!/proxy\.transport\.data\.gouv\.fr/.test(url)) continue;
         seen.add(url);
         out.push({ name: String(dataset.title || 'réseau').trim(), title: String(resource.title || '').trim(), url });
         if (out.length >= 12) return out;
