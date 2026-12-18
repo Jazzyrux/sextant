@@ -10,7 +10,9 @@
 
 const CATALOG_PATH = '/atlas/taxis/sources.json';
 const DEFAULT_RADIUS_KM = 30;
-const MAX_RADIUS_KM = 100;
+// Demi-circonférence terrestre : tout point du globe est atteignable sans
+// plafond applicatif arbitraire ; seule la validation géométrique borne.
+const MAX_RADIUS_KM = Math.ceil(Math.PI * 6371.0088);
 let catalogCache = null;
 
 const json = (status, body, head = false) => new Response(head ? null : JSON.stringify(body), {

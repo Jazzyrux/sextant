@@ -37,6 +37,8 @@ export const ZONE_SOURCES_ROUTE = '/api/atlas/zone-sources';
 export const ZONE_TRAVEL_ROUTE = '/api/atlas/zone-travel';
 export const ZONE_REFERENTIALS_ROUTE = '/api/atlas/zone-referentials';
 export const ZONE_REFERENTIAL_NAMES = Object.freeze(['naf', 'effectif']);
+/** Plus de plafond applicatif : la source et la plateforme bornent seules. */
+const SANS_PLAFOND = Number.MAX_SAFE_INTEGER;
 
 function json(status, body, extraHeaders = {}) {
   return new Response(JSON.stringify(body), {
@@ -218,6 +220,14 @@ export async function zoneFluxRoute(request, env, options = {}) {
     if (!Number.isFinite(value) || value < min) return { erreur: `${nom} invalide : minimum ${min}` };
     return { valeur: value };
   };
+  const maxObjectsLu = lireEntier('maxObjects', 1);
+  if (maxObjectsLu?.erreur) return json(400, { ok: false, error: maxObjectsLu.erreur });
+  const maxPagesLu = lireEntier('maxPages', 1);
+  if (maxPagesLu?.erreur) return json(400, { ok: false, error: maxPagesLu.erreur });
+  const maxBytesLu = lireEntier('maxBytes', 1);
+  if (maxBytesLu?.erreur) return json(400, { ok: false, error: maxBytesLu.erreur });
+  const maxCommunesLu = lireEntier('maxCommunes', 1);
+  if (maxCommunesLu?.erreur) return json(400, { ok: false, error: maxCommunesLu.erreur });
   const startIndexLu = lireEntier('startIndex', 0);
   if (startIndexLu?.erreur) return json(400, { ok: false, error: startIndexLu.erreur });
   const slicePagesLu = lireEntier('slicePages', 1);
@@ -235,11 +245,11 @@ export async function zoneFluxRoute(request, env, options = {}) {
       clock,
       cache: options.cache,
       cacheTtlMs: options.cacheTtlMs,
-      maxObjects: options.maxObjects,
-      maxPages: options.maxPages,
-      maxBytes: options.maxBytes,
-      maxCommunes: options.maxCommunes,
-      maxGeocode: maxGeocodeRaw,
+      maxObjects: maxObjectsLu?.valeur ?? options.maxObjects ?? SANS_PLAFOND,
+      maxPages: maxPagesLu?.valeur ?? options.maxPages ?? SANS_PLAFOND,
+      maxBytes: maxBytesLu?.valeur ?? options.maxBytes ?? SANS_PLAFOND,
+      maxCommunes: maxCommunesLu?.valeur ?? options.maxCommunes ?? SANS_PLAFOND,
+      maxGeocode: maxGeocodeRaw ?? SANS_PLAFOND,
       aggregate: Boolean(options.aggregate || url.searchParams.get('aggregate') === '1'),
       forceRefresh: Boolean(options.forceRefresh || url.searchParams.get('refresh') === '1'),
       startIndex: startIndexLu?.valeur ?? options.startIndex ?? 0,
@@ -483,7 +493,7 @@ export async function zoneTravelRoute(request, env, options = {}) {
       fetchImpl,
       clock,
       cache: options.travelCache || options.cache,
-      maxPoints: maxPointsRaw,
+      maxPoints: maxPointsRaw ?? SANS_PLAFOND,
       forceRefresh,
     });
     return json(200, request.method === 'HEAD' ? {} : result, {

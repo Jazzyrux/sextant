@@ -15,12 +15,24 @@ import {
 // AISStream live vessel cache state
 // ---------------------------------------------------------------------------
 const AISSTREAM_URL = 'wss://stream.aisstream.io/v0/stream';
-const AISSTREAM_DEFAULT_BBOXES = [
-  [
-    [-90, -180],
-    [90, 180],
-  ],
-];
+const DIGITRAFFIC_AIS_URL = 'https://meri.digitraffic.fi/api/ais/v1/locations';
+/**
+ * Limite fournisseur retenue (source tierce : 20° × 20° = 400 deg² par flux,
+ * 2 flux par clé, 50 messages/s). La documentation officielle AISStream montre
+ * aussi une boîte mondiale et 3 connexions par compte ; on reste borne ici
+ * pour ne jamais envoyer une souscription hors limite.
+ */
+export const AISSTREAM_LIMITE_FOURNISSEUR = Object.freeze({
+  surfaceMaxDeg2: 400,
+  fluxMax: 2,
+  messagesParSecondeMax: 50,
+});
+// Deux boîtes de 400 deg² au maximum (France métropolitaine et approches
+// atlantiques) : toute autre emprise passe par AISSTREAM_BOUNDING_BOXES.
+const AISSTREAM_DEFAULT_BBOXES = Object.freeze([
+  Object.freeze([[41, -6], [61, 14]]),
+  Object.freeze([[31, -20], [51, 0]]),
+]);
 const AISSTREAM_DEFAULT_MESSAGE_TYPES = [
   'PositionReport',
   'StandardClassBPositionReport',
@@ -61,6 +73,120 @@ let _aisStreamTickTimer = null;
 let _aisNeedsRearm = false;
 /** @type {Function|null|undefined} `ws` constructor; null = unavailable, undefined = not yet probed. */
 let _aisWebSocketImpl;
+/** Dernière souscription bornée réellement envoyée, exposée dans /api/vessels. */
+let _aisSouscriptionLimites = null;
+
+function surfaceBoiteAis(boite) {
+  if (!Array.isArray(boite) || boite.length < 2) return 0;
+  const [[sud, ouest], [nord, est]] = boite;
+  const s = Number(sud), w = Number(ouest), n = Number(nord), e = Number(est);
+  if (![s, w, n, e].every(Number.isFinite) || n <= s || e <= w) return 0;
+  if (Math.abs(s) > 90 || Math.abs(n) > 90 || Math.abs(w) > 180 || Math.abs(e) > 180) return 0;
+  return (n - s) * (e - w);
+}
+
+/** Découpe une boîte AIS en sous-boîtes d'au plus `surfaceMaxDeg2` deg². */
+export function decouperBoiteAis(boite, surfaceMaxDeg2 = AISSTREAM_LIMITE_FOURNISSEUR.surfaceMaxDeg2) {
+  if (surfaceBoiteAis(boite) <= 0) return [];
+  const [[sudBrut, ouestBrut], [nordBrut, estBrut]] = boite;
+  const sud = Number(sudBrut), ouest = Number(ouestBrut), nord = Number(nordBrut), est = Number(estBrut);
+  if (surfaceBoiteAis(boite) <= surfaceMaxDeg2) return [[[sud, ouest], [nord, est]]];
+  const pas = Math.sqrt(surfaceMaxDeg2);
+  const nLat = Math.max(1, Math.ceil((nord - sud) / pas));
+  const nLon = Math.max(1, Math.ceil((est - ouest) / pas));
+  const dLat = (nord - sud) / nLat;
+  const dLon = (est - ouest) / nLon;
+  const out = [];
+  for (let i = 0; i < nLat; i += 1) {
+    for (let j = 0; j < nLon; j += 1) {
+      out.push([
+        [sud + i * dLat, ouest + j * dLon],
+        [sud + (i + 1) * dLat, ouest + (j + 1) * dLon],
+      ]);
+    }
+  }
+  return out;
+}
+
+/**
+ * Borne une liste de boîtes à la limite fournisseur : découpe les boîtes trop
+ * grandes puis ne garde que `fluxMax` souscriptions ; le reste est chiffré et
+ * remonté dans le statut, jamais tronqué en silence.
+ */
+export function bornerBoitesAis(boites, {
+  surfaceMaxDeg2 = AISSTREAM_LIMITE_FOURNISSEUR.surfaceMaxDeg2,
+  fluxMax = AISSTREAM_LIMITE_FOURNISSEUR.fluxMax,
+} = {}) {
+  const demandees = Array.isArray(boites) ? boites : [];
+  let surfaceDemandee = 0;
+  const toutes = [];
+  for (const boite of demandees) {
+    surfaceDemandee += surfaceBoiteAis(boite);
+    for (const sous of decouperBoiteAis(boite, surfaceMaxDeg2)) toutes.push(sous);
+  }
+  const retenues = toutes.slice(0, Math.max(0, Math.trunc(Number(fluxMax) || 0)));
+  const surfaceSouscrite = retenues.reduce((total, boite) => total + surfaceBoiteAis(boite), 0);
+  return {
+    boites: retenues,
+    boitesDemandees: demandees.length,
+    boitesDecoupees: toutes.length,
+    boitesRetenues: retenues.length,
+    boitesIgnorees: Math.max(0, toutes.length - retenues.length),
+    surfaceDemandeeDeg2: Math.round(surfaceDemandee * 100) / 100,
+    surfaceSouscriteDeg2: Math.round(surfaceSouscrite * 100) / 100,
+    surfaceIgnoreeDeg2: Math.round(Math.max(0, surfaceDemandee - surfaceSouscrite) * 100) / 100,
+  };
+}
+
+/** Repli ouvert sans clé : positions AIS temps réel de Digitraffic (Finlande). */
+export async function fetchDigitrafficAis({ fetchImpl = (...args) => fetch(...args), timeoutMs = 8000 } = {}) {
+  const options = { headers: { Accept: 'application/json', 'User-Agent': 'SextantAtlas/1.0' } };
+  if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+    options.signal = AbortSignal.timeout(timeoutMs);
+  }
+  const res = await fetchImpl(DIGITRAFFIC_AIS_URL, options);
+  if (!res.ok) throw new Error(`HTTP ${res.status} sur Digitraffic AIS`);
+  const payload = await res.json();
+  const features = Array.isArray(payload?.features) ? payload.features : [];
+  const rows = [];
+  let newestMs = null;
+  for (const feature of features) {
+    const coords = feature?.geometry?.coordinates;
+    if (!Array.isArray(coords) || coords.length < 2) continue;
+    const lon = Number(coords[0]), lat = Number(coords[1]);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) continue;
+    const p = feature?.properties || {};
+    const mmsi = String(feature?.mmsi ?? p.mmsi ?? '').trim();
+    if (!/^\d{1,10}$/.test(mmsi)) continue;
+    const epochMs = Number(p.timestampExternal);
+    const ts = Number.isFinite(epochMs) && epochMs > 0 ? epochMs : null;
+    if (ts && (!newestMs || ts > newestMs)) newestMs = ts;
+    rows.push({
+      mmsi,
+      lat,
+      lon,
+      name: `MMSI ${mmsi}`,
+      type: '',
+      speed: Number.isFinite(Number(p.sog)) ? Number(p.sog) : null,
+      course: Number.isFinite(Number(p.cog)) ? Number(p.cog) : null,
+      heading: Number.isFinite(Number(p.heading)) ? Number(p.heading) : null,
+      navStat: Number.isFinite(Number(p.navStat)) ? Number(p.navStat) : null,
+      last_position_UTC: ts ? new Date(ts).toISOString() : null,
+      last_position_epoch: ts ? Math.round(ts / 1000) : null,
+    });
+  }
+  return {
+    rows,
+    source: 'Digitraffic AIS (Finlande) — repli sans clé',
+    newestPositionAt: newestMs ? new Date(newestMs).toISOString() : null,
+    lastMessageAt: newestMs || null,
+    couverture: {
+      kind: 'country',
+      label: 'Finlande',
+      limite: 'flux ouvert Digitraffic ; les eaux françaises ne sont pas couvertes par ce repli',
+    },
+  };
+}
 
 /**
  * Vite plugin: AISStream live vessel cache.
@@ -115,18 +241,45 @@ export function aisLiveProxy() {
           AISSTREAM_CACHE_MAX,
         );
         const rows = aisStreamRows(maxRows);
-
         const feed = aisStreamStatusSnapshot();
-
-        res.statusCode = process.env.AISSTREAM_API_KEY ? 200 : 503;
+        const sansCle = !process.env.AISSTREAM_API_KEY;
+        const fluxIndisponible = sansCle || ['missing-key', 'auth-failed', 'down', 'unsupported'].includes(feed.status);
+        let repli = null;
+        let repliErreur = null;
+        if (fluxIndisponible) {
+          try {
+            repli = await fetchDigitrafficAis();
+          } catch (error) {
+            repliErreur = String(error?.message || error).slice(0, 160);
+          }
+        }
+        const utiliseRepli = Boolean(repli);
+        res.statusCode = (process.env.AISSTREAM_API_KEY || utiliseRepli) ? 200 : 503;
         res.setHeader('Content-Type', 'application/json; charset=utf-8');
         res.setHeader('Cache-Control', 'no-store');
+        if (utiliseRepli) res.setHeader('X-Feed-Source', repli.source);
+        const limites = {
+          ...AISSTREAM_LIMITE_FOURNISSEUR,
+          note: 'limite tierce retenue (20°×20° / 2 flux / 50 msg/s) ; la documentation AISStream indique aussi 3 connexions par compte et un exemple mondial',
+        };
         res.end(
-          JSON.stringify({
+          JSON.stringify(utiliseRepli ? {
+            rows: repli.rows.slice(0, maxRows),
+            source: repli.source,
+            status: 'live',
+            error: null,
+            refreshing: false,
+            fallback: 'digitraffic-keyless',
+            newestPositionAt: repli.newestPositionAt,
+            lastMessageAt: repli.lastMessageAt,
+            couverture: repli.couverture,
+            limitesFournisseur: limites,
+            souscription: _aisSouscriptionLimites,
+          } : {
             rows,
             source: 'AISStream',
             status: feed.status,
-            error: feed.error,
+            error: feed.error || (repliErreur ? `repli Digitraffic indisponible : ${repliErreur}` : null),
             refreshing: feed.status !== 'live',
             newestPositionAt: newestAisPositionAt(rows),
             lastMessageAt: feed.lastMessageAt,
@@ -137,6 +290,8 @@ export function aisLiveProxy() {
             nextAttemptAt: feed.nextAttemptAt,
             staleAfterMs: feed.staleAfterMs,
             watchdog: feed.watchdog,
+            limitesFournisseur: limites,
+            souscription: _aisSouscriptionLimites,
           }),
         );
       } catch (error) {
@@ -368,12 +523,24 @@ function disposeAisStream() {
 }
 
 function aisStreamSubscription() {
+  const demandees = parseJsonEnv(
+    'AISSTREAM_BOUNDING_BOXES',
+    AISSTREAM_DEFAULT_BBOXES,
+  );
+  const borne = bornerBoitesAis(demandees);
+  _aisSouscriptionLimites = {
+    boitesDemandees: borne.boitesDemandees,
+    boitesDecoupees: borne.boitesDecoupees,
+    boitesRetenues: borne.boitesRetenues,
+    boitesIgnorees: borne.boitesIgnorees,
+    surfaceDemandeeDeg2: borne.surfaceDemandeeDeg2,
+    surfaceSouscriteDeg2: borne.surfaceSouscriteDeg2,
+    surfaceIgnoreeDeg2: borne.surfaceIgnoreeDeg2,
+    boites: borne.boites,
+  };
   return {
     APIKey: process.env.AISSTREAM_API_KEY,
-    BoundingBoxes: parseJsonEnv(
-      'AISSTREAM_BOUNDING_BOXES',
-      AISSTREAM_DEFAULT_BBOXES,
-    ),
+    BoundingBoxes: borne.boites,
     FilterMessageTypes: parseCsvOrJsonEnv(
       'AISSTREAM_MESSAGE_TYPES',
       AISSTREAM_DEFAULT_MESSAGE_TYPES,

@@ -139,7 +139,7 @@
     '/atlas/experience-workspaces.js?v=20261215b',
     '/atlas/experience-map-tools.js?v=20261215b',
     '/atlas/experience-integration.js?v=scene5',
-    '/atlas/terrain-dem.js?v=20261217a',
+    '/atlas/terrain-dem.js?v=20261218a',
     '/atlas/buildings3d.js?v=20261217a',
     '/atlas/infocards.js?v=20261216q',
     '/atlas/hub.js?v=r2',
@@ -190,7 +190,7 @@
     'mcp-openstreetmap.js?v=20261216b',
     'mcp-nws.js?v=20261216b',
     'open-bases-v2.js?v=20261216b',
-    'open-bases-v2-irve.js?v=20261216b',
+    'open-bases-v2-irve.js?v=20261218a',
     'open-bases-v2-covoiturage.js?v=20261216b',
     'open-bases-v2-icpe.js?v=20261216b',
     'open-bases-v2-bruit-tri.js?v=20261216b',
@@ -246,7 +246,7 @@
     'open-bases-v6-zaer-reperes.js?v=20261216b',
     'open-bases-v7.js?v=20261216b',
     'open-bases-v8-stream.js?v=20261216b',
-    'open-bases-v8.js?v=20261216b',
+    'open-bases-v8.js?v=20261218a',
   ];
 
   let openBasesPromise = null;

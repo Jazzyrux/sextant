@@ -84,7 +84,7 @@ test('étape 38 : le premier lot ne charge ni IA, ni fiche de lieu, ni modules o
   const { loadedScripts, loadedStyles } = runBoot();
   await wait(40);
   assert.ok(loadedScripts.includes('/atlas/app.js?v=20261217c'));
-  assert.ok(loadedScripts.includes('/atlas/terrain-dem.js?v=20261217a'));
+  assert.ok(loadedScripts.includes('/atlas/terrain-dem.js?v=20261218a'));
   assert.ok(loadedScripts.includes('/atlas/hub.js?v=r2'));
   assert.ok(loadedScripts.includes('/atlas/infocards.js?v=20261216q'));
   for (const lazy of ['ai-workspace.js', 'place-sheet.js', 'place-engine.js', 'reconstruction.js', 'model3d.js']) {
@@ -136,7 +136,7 @@ test('étape 38 : taxis, état PLU et sources bâtiments ne partent plus au boot
 test('étape 38 : le HTML précharge la police, versions à jour', () => {
   assert.ok(html.includes('rel="preload" href="/atlas/assets/fonts/SpaceGrotesk_400Regular.ttf"'));
   assert.equal(html.includes('rel="preload" href="/atlas/assets/globe-texture.jpg"'), false);
-  assert.ok(html.includes('/atlas/boot-deferred.js?v=20261217b'));
+  assert.ok(html.includes('/atlas/boot-deferred.js?v=20261218a'));
   assert.ok(html.includes('/atlas/app.js?v=20261217c'));
   assert.ok(html.includes('/atlas/live-layers.js?v=20261218a'));
   assert.ok(html.includes('/atlas/taxis-live.js?v=20261217b'));

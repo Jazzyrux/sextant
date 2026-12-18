@@ -10,6 +10,34 @@
 export const AI_TOKENHARBOR_BASE_URL = 'https://tokenharbor.ai/v1';
 export const AI_TOKENHARBOR_DEFAULT_MODEL = 'deepseek-v4.1-flash:free';
 export const AI_TOKENHARBOR_ENV_KEY = 'TOKENHARBOR_API_KEY';
+/**
+ * Limites officielles Token Harbor (docs API rate-limits) : compte gratuit
+ * 60 requêtes/minute et 1 800/heure ; un compte avec Pass ou recharge n'a pas
+ * de limite RPM/h. On garde ces chiffres pour documenter et armer le repli.
+ */
+export const AI_TOKENHARBOR_LIMITS = Object.freeze({
+  freeRequestsPerMinute: 60,
+  freeRequestsPerHour: 1800,
+  docsUrl: 'https://tokenharbor.ai/docs/api/rate-limits',
+  paidPassNote: 'compte avec Pass ou recharge : pas de limite RPM/h selon la documentation',
+});
+/** Repli sans clé, identique à celui du Worker publié. */
+export const AI_KEYLESS_PROVIDERS = Object.freeze([
+  Object.freeze({
+    id: 'kilo-gateway',
+    label: 'Kilo Gateway (sans clé)',
+    baseUrl: 'https://ai-gateway.kilo.ai/api/v1',
+    model: 'meta/muse-ember-1.1:free',
+    reasoningEffort: 'low',
+    maxTokens: 1200,
+  }),
+  Object.freeze({
+    id: 'apiaifree',
+    label: 'APIAIFree (sans clé)',
+    baseUrl: 'https://api.apiaifree.com/v1',
+    model: 'free-ai',
+  }),
+]);
 export const AI_DEEPSEEK_BASE_URL = 'https://api.deepseek.com/v1';
 export const AI_DEEPSEEK_MODELS = Object.freeze([
   'deepseek-chat',
@@ -348,10 +376,14 @@ export function messageErreurFournisseur(value, key = null) {
 
 function erreur429(provider, response, now) {
   const retry = lireRetryAfter(response, now);
+  const detail =
+    provider.id === 'tokenharbor'
+      ? ' (compte gratuit : 60 requêtes/minute et 1 800/heure ; Pass ou recharge : pas de limite RPM/h selon la documentation Token Harbor)'
+      : '';
   const message =
     retry.seconds != null
-      ? `Limite ${provider.label} atteinte (HTTP 429) : réessayez dans ${retry.seconds} s (compte gratuit : 60 requêtes/minute et 1 800/heure).`
-      : `Limite ${provider.label} atteinte (HTTP 429) : réessayez plus tard (compte gratuit : 60 requêtes/minute et 1 800/heure).`;
+      ? `Limite ${provider.label} atteinte (HTTP 429) : réessayez dans ${retry.seconds} s${detail}.`
+      : `Limite ${provider.label} atteinte (HTTP 429) : réessayez plus tard${detail}.`;
   return {
     ok: false,
     code: 'RATE_LIMITED',
@@ -360,6 +392,7 @@ function erreur429(provider, response, now) {
     retryAfter: retry.seconds,
     retryAfterSeconds: retry.seconds,
     retryAfterHeader: retry.header,
+    ...(provider.id === 'tokenharbor' ? { limitesFournisseur: AI_TOKENHARBOR_LIMITS } : {}),
   };
 }
 

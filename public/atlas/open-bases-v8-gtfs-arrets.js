@@ -334,6 +334,73 @@
     return extraireParRange(url, entryName);
   }
 
+  /* ---------- découverte dynamique de l'archive du jeu data.gouv ---------- */
+
+  const archivesParDataset = new Map();
+
+  function slugDataset(url) {
+    try {
+      const parsed = new URL(String(url || ''));
+      const match = parsed.pathname.match(/\/datasets\/([^/?#]+)/);
+      return match ? match[1] : null;
+    } catch {
+      return null;
+    }
+  }
+
+  async function urlsArchiveDepuisDataset(datasetUrl) {
+    const slug = slugDataset(datasetUrl);
+    if (!slug) return [];
+    if (archivesParDataset.has(slug)) return archivesParDataset.get(slug);
+    const promesse = (async () => {
+      const res = await fetch(`https://www.data.gouv.fr/api/1/datasets/${encodeURIComponent(slug)}/`, {
+        cache: 'no-cache',
+        headers: { accept: 'application/json' },
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status} sur le jeu data.gouv (${slug})`);
+      const dataset = await res.json();
+      return (Array.isArray(dataset?.resources) ? dataset.resources : [])
+        .filter((r) => /\.zip(?:$|\?)/i.test(String(r?.url || '')))
+        .filter((r) => !/netex/i.test(String(r?.title || '')))
+        .map((r) => ({
+          url: String(r.url),
+          gtfs: /gtfs|th[ée]orique/i.test(String(r?.title || '')),
+          modified: String(r?.last_modified || ''),
+        }))
+        .sort((a, b) => (Number(b.gtfs) - Number(a.gtfs)) || b.modified.localeCompare(a.modified))
+        .map((entry) => entry.url);
+    })().catch((error) => {
+      archivesParDataset.delete(slug);
+      throw error;
+    });
+    archivesParDataset.set(slug, promesse);
+    return promesse;
+  }
+
+  /** Lit stops.txt dans l'archive courante découverte sur data.gouv, sinon zipUrl. */
+  async function extraireStopsAvecRepli(config, entryName = 'stops.txt') {
+    const candidats = [];
+    try {
+      candidats.push(...(await urlsArchiveDepuisDataset(config.datasetUrl)));
+    } catch {
+      // API data.gouv indisponible : la dernière URL connue de la fiche reste tentée.
+    }
+    if (config.zipUrl) candidats.push(config.zipUrl);
+    const vus = new Set();
+    let derniereErreur = null;
+    for (const url of candidats) {
+      if (!url || vus.has(url)) continue;
+      vus.add(url);
+      try {
+        const extraction = await extraireStops(url, entryName);
+        return { ...extraction, url };
+      } catch (error) {
+        derniereErreur = error;
+      }
+    }
+    throw derniereErreur || new Error('Aucune archive GTFS lisible');
+  }
+
   /* ---------- lecture CSV en flux ---------- */
 
   async function lireFluxCsv(stream, onRow) {
@@ -385,7 +452,7 @@
   /* ---------- conversion d'un stops.txt en couche de points ---------- */
 
   async function lireRegion(config) {
-    const extraction = await extraireStops(config.zipUrl, 'stops.txt');
+    const extraction = await extraireStopsAvecRepli(config, 'stops.txt');
     const records = [];
     const seen = new Set();
     let head = null;
@@ -549,7 +616,7 @@
   const SOURCE_SYNTHESE =
     'transport.data.gouv.fr / data.gouv.fr — 8 agrégats régionaux GTFS : Oùra (Auvergne-Rhône-Alpes), Nouvelle-Aquitaine Mobilités, Fluo Grand Est, Destinéo / Aléop (Pays de la Loire), Korrigo (Bretagne), JVMALIN (Centre-Val de Loire), Atoumod (Normandie), Île-de-France Mobilités ; seule l’entrée stops.txt de chaque archive est lue';
   const TOTAL_ZIP_BYTES = 663662503;
-  const COUNT_SYNTHESE = 247953;
+  const COUNT_SYNTHESE = 247962;
 
   function registerSynthese() {
     v2.register({
@@ -563,7 +630,7 @@
       readAt: READ_AT,
       sourceUrl: 'https://transport.data.gouv.fr/',
       method:
-        'lecture des 8 stops.txt régionaux en flux, sans stop_times.txt ni shapes.txt ; 248 507 arrêts lus, 247 953 posés dans l’emprise de leur région, 57 coordonnées 0,0 et 497 arrêts hors emprise non posés ; aucun doublon de stop_id ; aucun point dérivé',
+        'lecture des 8 stops.txt régionaux en flux, sans stop_times.txt ni shapes.txt ; 248 516 arrêts lus, 247 962 posés dans l’emprise de leur région, 57 coordonnées 0,0 et 497 arrêts hors emprise non posés ; aucun doublon de stop_id ; aucun point dérivé',
       color: 'rgba(120,200,255,.95)',
       read: lireSynthese,
     });
@@ -574,6 +641,7 @@
     registerSynthese,
     lireRegion,
     lireSynthese,
+    urlsArchiveDepuisDataset,
     regions: () => regions.slice(),
   };
 })();

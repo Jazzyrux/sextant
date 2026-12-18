@@ -11,8 +11,10 @@ import {
   AI_FREEBUFF_BASE_URL,
   AI_FREEBUFF_DEFAULT_MODEL,
   AI_KEYED_PROVIDERS,
+  AI_KEYLESS_PROVIDERS,
   AI_TOKENHARBOR_BASE_URL,
   AI_TOKENHARBOR_DEFAULT_MODEL,
+  AI_TOKENHARBOR_LIMITS,
   configFournisseurCleSync,
   messageErreurFournisseur,
   posterChatCompletion,
@@ -20,6 +22,59 @@ import {
 } from '../../src/services/aiProviders.js';
 
 export { posterChatCompletion, messageErreurFournisseur };
+
+/**
+ * Repli automatique sans clé pour `/api/ai/insight` : essaie chaque fournisseur
+ * ouvert dans l'ordre (même liste que le Worker) et renvoie les tentatives
+ * chiffrées pour ne jamais exposer un 429 ou un 503 nu.
+ */
+export async function appelerInsightSansCle(messages, { fetchImpl, timeoutMs = 12_000 } = {}) {
+  const attempts = [];
+  for (const entry of AI_KEYLESS_PROVIDERS) {
+    const provider = {
+      ...entry,
+      key: null,
+      baseUrl: entry.baseUrl.replace(/\/$/, ''),
+      free: true,
+    };
+    const res = await posterChatCompletion(
+      provider,
+      {
+        temperature: 0.2,
+        max_tokens: provider.maxTokens || 700,
+        ...(provider.reasoningEffort
+          ? { reasoning: { effort: provider.reasoningEffort } }
+          : {}),
+        messages,
+      },
+      {
+        timeoutMs: Math.min(Number(timeoutMs) || 12_000, 15_000),
+        ...(fetchImpl ? { fetchImpl } : {}),
+      },
+    );
+    const text = res.ok ? res.data?.choices?.[0]?.message?.content || '' : '';
+    if (res.ok && text.trim()) {
+      attempts.push({ provider: provider.id, ok: true });
+      return { ok: true, provider, upstream: res, attempts };
+    }
+    attempts.push({
+      provider: provider.id,
+      ok: false,
+      ...(res.ok
+        ? { code: 'EMPTY_RESPONSE', error: 'réponse vide' }
+        : {
+            code: res.code || 'PROVIDER_ERROR',
+            ...(res.status ? { status: res.status } : {}),
+            error: res.error || 'échec du fournisseur sans clé',
+          }),
+    });
+  }
+  return {
+    ok: false,
+    attempts,
+    error: attempts.at(-1)?.error || 'aucun fournisseur sans clé disponible',
+  };
+}
 
 /**
  * `/api/ai/*` — the metered model endpoint.
@@ -454,7 +509,54 @@ export function aiProxy() {
                 quota,
               });
 
-            if (!config.configured)
+            const started = Date.now();
+            const messages = [
+              { role: 'system', content: SYSTEM_PROMPT },
+              {
+                role: 'user',
+                content: `Contexte JSON:\n${context}\n\nQuestion : ${prompt}`,
+              },
+            ];
+            const reponseSansCle = (repli, raison) => {
+              const payload = repli.upstream.data || {};
+              const text = payload.choices?.[0]?.message?.content || '';
+              if (!text.trim()) return false;
+              const usage = payload.usage || {};
+              const estimated = usage.prompt_tokens == null;
+              const promptTokens =
+                usage.prompt_tokens ??
+                Math.ceil((SYSTEM_PROMPT.length + context.length + prompt.length) / 4);
+              const completionTokens =
+                usage.completion_tokens ?? Math.ceil(text.length / 4);
+              const actualModel = repli.upstream.model || repli.provider.model;
+              billing.charge('aiCalls', 1, {
+                model: actualModel,
+                promptTokens,
+                completionTokens,
+              });
+              sendJson(response, 200, {
+                text,
+                model: actualModel,
+                provider: repli.provider.id,
+                providerLabel: repli.provider.label,
+                free: true,
+                fallback: 'keyless',
+                fallbackReason: raison,
+                originalProvider: config.providerId,
+                ms: Date.now() - started,
+                usage: { promptTokens, completionTokens, estimated },
+                attempts: repli.attempts,
+                plan: planId,
+                quota: billing.guard('aiCalls', 0),
+              });
+              return true;
+            };
+
+            if (!config.configured) {
+              const repli = await appelerInsightSansCle(messages, {
+                timeoutMs: Math.min(config.timeoutMs || 12_000, 12_000),
+              });
+              if (repli.ok && reponseSansCle(repli, 'aucune-cle')) return undefined;
               return sendJson(response, 409, {
                 error: config.note
                   ? `${config.note} (modèle attendu : ${config.model})`
@@ -462,7 +564,13 @@ export function aiProxy() {
                 code: 'NEEDS_CONFIG',
                 missing: config.missing || [],
                 note: config.note || null,
+                repliSansCle: {
+                  tente: true,
+                  tentatives: repli.attempts,
+                  erreur: repli.error,
+                },
               });
+            }
 
             const tokens = checkTokens({
               planId,
@@ -475,7 +583,6 @@ export function aiProxy() {
                 code: 'TOKEN_BUDGET',
               });
 
-            const started = Date.now();
             const providerPourAppel =
               config.providerId === 'tokenharbor'
                 ? config
@@ -485,34 +592,48 @@ export function aiProxy() {
               {
                 temperature: 0.2,
                 max_tokens: 700,
-                messages: [
-                  { role: 'system', content: SYSTEM_PROMPT },
-                  {
-                    role: 'user',
-                    content: `Contexte JSON:\n${context}\n\nQuestion : ${prompt}`,
-                  },
-                ],
+                messages,
               },
               { timeoutMs: config.timeoutMs },
             );
             if (!upstream.ok) {
-              if (upstream.code === 'RATE_LIMITED')
+              const repli = await appelerInsightSansCle(messages, {
+                timeoutMs: Math.min(config.timeoutMs || 12_000, 12_000),
+              });
+              if (repli.ok && reponseSansCle(repli, upstream.code || 'erreur-fournisseur')) {
+                return undefined;
+              }
+              const tentatives = Array.isArray(repli.attempts) ? repli.attempts : [];
+              if (upstream.code === 'RATE_LIMITED') {
+                const limites = upstream.limitesFournisseur ||
+                  (config.providerId === 'tokenharbor' ? AI_TOKENHARBOR_LIMITS : null);
                 return sendJson(
                   response,
                   429,
                   {
-                    error: upstream.error,
+                    error: `${upstream.error || 'Limite fournisseur atteinte (HTTP 429)'} Repli sans clé épuisé : ${tentatives.map((t) => `${t.provider} (${t.error || t.code || 'échec'})`).join(' ; ') || repli.error}.`,
                     code: 'RATE_LIMITED',
                     retryAfterSeconds: upstream.retryAfterSeconds,
+                    retryAfter: upstream.retryAfterSeconds,
                     provider: config.providerId,
+                    ...(limites ? { limitesFournisseur: limites } : {}),
+                    tentativesRepli: tentatives,
+                    fallback: {
+                      mode: 'keyless',
+                      attempted: tentatives.map((t) => t.provider),
+                      exhausted: true,
+                    },
                   },
                   upstream.retryAfterSeconds != null
                     ? { 'Retry-After': String(upstream.retryAfterSeconds) }
                     : {},
                 );
+              }
               return sendJson(response, 502, {
                 error: upstream.error || `Fournisseur HTTP ${upstream.status || '?'}`,
                 code: upstream.code || 'PROVIDER_ERROR',
+                provider: config.providerId,
+                tentativesRepli: tentatives,
                 ...(upstream.status ? { providerStatus: upstream.status } : {}),
               });
             }

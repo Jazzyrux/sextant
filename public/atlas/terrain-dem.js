@@ -16,14 +16,17 @@
   'use strict';
 
   // raw.githubusercontent sert la branche terrain-data en image/png avec CORS,
-  // sans la limite de 50 Mo du miroir jsDelivr.
+  // sans la limite de 50 Mo du miroir jsDelivr. Le SHA et la liste des tuiles
+  // réellement publiées sont découverts par l'API GitHub (branche terrain-data)
+  // et mis en cache ; ce SHA fixe reste le repli si l'API est indisponible.
   const BASE = 'https://raw.githubusercontent.com/Jazzyrux/sextant/cf3b49e6f86eefc30934c9d435e01701276c55a2';
-  // Manifeste local des tuiles réellement publiées : une tuile hors couverture
-  // (océan, bord de fenêtre) est ignorée sans requête réseau, donc sans 404.
-  let manifestePromesse = null;
-  function chargerManifeste() {
-    if (manifestePromesse) return manifestePromesse;
-    manifestePromesse = (async () => {
+  // Manifeste local des tuiles réellement publiées (étape 51) : une tuile hors
+  // couverture (océan, bord de fenêtre) est ignorée sans requête réseau, donc
+  // sans 404, même si l'API GitHub est indisponible.
+  let manifesteLocalPromesse = null;
+  function chargerManifesteLocal() {
+    if (manifesteLocalPromesse) return manifesteLocalPromesse;
+    manifesteLocalPromesse = (async () => {
       try {
         const res = await fetch('/atlas/terrain-tiles.json');
         if (!res || !res.ok || typeof res.text !== 'function') return null;
@@ -33,8 +36,13 @@
         return null;
       }
     })();
-    return manifestePromesse;
+    return manifesteLocalPromesse;
   }
+  const BRANCHE_TERRAIN = 'terrain-data';
+  const MANIFESTE_REF = `https://api.github.com/repos/Jazzyrux/sextant/git/ref/heads/${BRANCHE_TERRAIN}`;
+  const CLE_CACHE_MANIFESTE = 'atlas_terrain_manifest_v1';
+  const CACHE_MANIFESTE_MS = 60 * 60 * 1000;
+  const NIVEAUX_TERRAIN = [11, 9, 7];
   // Le CDN met une tuile en cache à la première demande : le premier appel
   // peut prendre plus de 3 s. Un abandon ne doit jamais rendre la tuile
   // définitivement nulle, sinon le relief reste vide jusqu'au rechargement.
@@ -69,7 +77,9 @@
     ready: false,
     error: null,
     source: 'tuiles terrain-data (Terrarium)',
-    debug: { demandees: 0, chargees: 0, manquantes: 0, min: null, max: null, niveau: null, repli: 0, repliDemandees: 0, ecartees: 0 },
+    base: BASE,
+    manifeste: null,
+    debug: { demandees: 0, chargees: 0, manquantes: 0, min: null, max: null, niveau: null, niveaux: [], repli: 0, repliDemandees: 0, ecartees: 0 },
     grille: grille(),
     pixels: null,
     overlay: null,
@@ -104,22 +114,104 @@
     return { lon: cam.lon, lonSpan, latMin, latMax: Math.max(latMin + 0.001, latMax) };
   }
 
-  /** Niveau le plus fin réellement publié pour cette fenêtre. */
-  function niveauPour(lonSpan) {
-    if (lonSpan > 0.6) return 9;  // France entière publiée au zoom 9
-    return 11;                     // massifs publiés au zoom 11
+  function lireCacheManifeste() {
+    try {
+      if (typeof localStorage === 'undefined') return null;
+      const raw = localStorage.getItem(CLE_CACHE_MANIFESTE);
+      if (!raw) return null;
+      const value = JSON.parse(raw);
+      return value && typeof value === 'object' ? value : null;
+    } catch {
+      return null;
+    }
   }
 
-  function niveauRepli(lonSpan) {
-    return lonSpan > 0.6 ? 7 : 9; // repli : 7 pour la France, 9 pour les massifs
+  function ecrireCacheManifeste(value) {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(CLE_CACHE_MANIFESTE, JSON.stringify(value));
+      }
+    } catch {
+      // Stockage plein ou interdit : le manifeste reste en mémoire de page.
+    }
+  }
+
+  async function fetchJsonCourt(url, timeoutMs) {
+    const options = { cache: 'no-cache', headers: { accept: 'application/json' } };
+    if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+      options.signal = AbortSignal.timeout(timeoutMs);
+    }
+    const res = await fetch(url, options);
+    if (!res || !res.ok) throw new Error(`HTTP ${res ? res.status : '?'}`);
+    return res.json();
+  }
+
+  function normaliserManifeste(value) {
+    const sets = new Map();
+    for (const [z, liste] of Object.entries(value?.niveaux || {})) {
+      if (Array.isArray(liste) && liste.length) sets.set(Number(z), new Set(liste));
+    }
+    return { base: value.base || BASE, sha: value.sha || null, sets };
+  }
+
+  let manifestePromise = null;
+
+  /** Découvre le SHA et les tuiles réellement publiées sur la branche terrain-data. */
+  function chargerDisponibilite() {
+    if (manifestePromise) return manifestePromise;
+    manifestePromise = (async () => {
+      const cache = lireCacheManifeste();
+      if (
+        cache && cache.base && cache.niveaux &&
+        Date.now() - Number(cache.at || 0) < CACHE_MANIFESTE_MS
+      ) {
+        return normaliserManifeste(cache);
+      }
+      try {
+        const ref = await fetchJsonCourt(MANIFESTE_REF, 6000);
+        const sha = ref?.object?.sha;
+        if (!sha) throw new Error('SHA de la branche absent');
+        if (cache && cache.sha === sha && cache.niveaux) {
+          const frais = { ...cache, at: Date.now() };
+          ecrireCacheManifeste(frais);
+          return normaliserManifeste(frais);
+        }
+        const arbre = await fetchJsonCourt(
+          `https://api.github.com/repos/Jazzyrux/sextant/git/trees/${encodeURIComponent(sha)}?recursive=1`,
+          9000,
+        );
+        const niveaux = {};
+        for (const item of Array.isArray(arbre?.tree) ? arbre.tree : []) {
+          const m = /^t(\d+)_(\d+)_(\d+)\.png$/i.exec(String(item?.path || ''));
+          if (!m) continue;
+          const z = Number(m[1]);
+          if (!niveaux[z]) niveaux[z] = [];
+          niveaux[z].push(`${Number(m[2])}/${Number(m[3])}`);
+        }
+        if (!Object.keys(niveaux).length) throw new Error('manifeste terrain vide');
+        const manifeste = {
+          at: Date.now(),
+          sha,
+          base: `https://raw.githubusercontent.com/Jazzyrux/sextant/${sha}`,
+          niveaux,
+        };
+        ecrireCacheManifeste(manifeste);
+        return normaliserManifeste(manifeste);
+      } catch (error) {
+        console.warn('ATLAS_TERRAIN manifeste indisponible, repli heuristique :', (error && error.message) || error);
+        if (cache && cache.base && cache.niveaux) return normaliserManifeste(cache);
+        return null;
+      }
+    })();
+    return manifestePromise;
   }
 
   /** Octets → image → pixels. */
-  async function chargerTuile(z, x, y) {
-    const url = `${BASE}/t${z}_${x}_${y}.png`;
+  async function chargerTuile(z, x, y, base = BASE) {
+    const url = `${base}/t${z}_${x}_${y}.png`;
     if (cache.has(url)) return cache.get(url);
     if (enCours.has(url)) return enCours.get(url);
-    const manifeste = await chargerManifeste();
+    const manifeste = await chargerManifesteLocal();
     if (manifeste && Array.isArray(manifeste[String(z)]) && !manifeste[String(z)].includes(`${x}_${y}`)) {
       cache.set(url, null);
       return null;
@@ -393,21 +485,57 @@
     state.loading = true;
     state.error = null;
     try {
-      const z = niveauPour(view.lonSpan);
-      const zr = niveauRepli(view.lonSpan);
-      const demandees = plafonner(tuilesDe(view, z));
-      const repliDemande = zr === z ? [] : plafonner(tuilesDe(view, zr));
-      const tout = [...demandees, ...repliDemande];
-      state.debug.repliDemandees = repliDemande.length;
-      state.debug.demandees = new Set(tout.map((t) => `${t.z}/${t.x}/${t.y}`)).size;
-      const images = await Promise.all(tout.map(async (t) => ({ ...t, data: await chargerTuile(t.z, t.x, t.y) })));
+      const dispo = await chargerDisponibilite();
       if (key !== state.key) return;
-      const fin = indexer(view, z, images.filter((t) => t.z === z));
-      const large = zr === z ? null : indexer(view, zr, images.filter((t) => t.z === zr));
-      const niveau = [fin, ...(large ? [large] : [])];
+      const base = dispo?.base || BASE;
+      state.base = base;
+      state.manifeste = dispo?.sha || null;
+      state.debug.ecartees = 0;
+      // Niveau fin z11 seulement pour une fenêtre locale ; z9 et z7 servent
+      // de repli pour les pixels hors massif. Avec manifeste, on ne demande
+      // jamais une tuile absente de la branche (zéro 404).
+      const ordre = view.lonSpan > 0.6 ? [9, 7] : NIVEAUX_TERRAIN;
+      const plan = [];
+      for (const z of ordre) {
+        const toutes = tuilesDe(view, z);
+        let retenues;
+        if (dispo) {
+          const publiees = dispo.sets.get(z);
+          if (!publiees) continue;
+          retenues = toutes.filter((t) => publiees.has(`${t.x}/${t.y}`));
+        } else {
+          if (z === 11 && view.lonSpan > 0.6) continue;
+          retenues = toutes;
+        }
+        if (!retenues.length) continue;
+        plan.push({ z, tuiles: plafonner(retenues) });
+      }
+      if (!plan.length) {
+        state.heights = null;
+        state.view = null;
+        state.ready = false;
+        state.error = 'aucune tuile publiée pour cette fenêtre';
+        state.debug.niveau = null;
+        state.debug.niveaux = [];
+        state.debug.demandees = 0;
+        state.debug.charges = 0;
+        state.debug.chargees = 0;
+        state.debug.manquantes = 0;
+        state.debug.repli = 0;
+        state.debug.repliDemandees = 0;
+        window.render?.();
+        return;
+      }
+      const tout = [];
+      for (const niveau of plan) for (const t of niveau.tuiles) tout.push({ ...t, base });
+      state.debug.repliDemandees = plan.slice(1).reduce((n, niveau) => n + niveau.tuiles.length, 0);
+      state.debug.demandees = new Set(tout.map((t) => `${t.z}/${t.x}/${t.y}`)).size;
+      const images = await Promise.all(tout.map(async (t) => ({ ...t, data: await chargerTuile(t.z, t.x, t.y, t.base) })));
+      if (key !== state.key) return;
+      const niveaux = plan.map((niveau) => indexer(view, niveau.z, images.filter((t) => t.z === niveau.z)));
       const cote = grille();
       state.grille = cote;
-      const mesure = echantillonner(view, niveau, cote);
+      const mesure = echantillonner(view, niveaux, cote);
       state.heights = mesure.heights;
       state.view = view;
       state.debug.charges = images.filter((t) => t.data).length;
@@ -416,7 +544,8 @@
       state.debug.repli = mesure.repli;
       state.debug.min = Number.isFinite(mesure.min) ? Math.round(mesure.min) : null;
       state.debug.max = Number.isFinite(mesure.max) ? Math.round(mesure.max) : null;
-      state.debug.niveau = z;
+      state.debug.niveau = plan[0].z;
+      state.debug.niveaux = plan.map((niveau) => niveau.z);
       if (!state.debug.charges) {
         state.ready = false;
         state.error = 'aucune tuile reçue';
@@ -490,6 +619,8 @@
       grille: state.grille,
       pas: pasOverlay(),
       overlay: { ...state.overlayStats },
+      base: state.base,
+      manifeste: state.manifeste,
       fenetre: state.view ? {
         lon: Number(state.view.lon.toFixed(3)),
         lonSpan: Number(state.view.lonSpan.toFixed(3)),

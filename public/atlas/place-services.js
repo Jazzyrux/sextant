@@ -890,7 +890,7 @@
       } catch (error) {
         return { status: 'unavailable', readAt, sourceUrl: url, coverage: { kind: 'world' }, reason: String(error?.message || error).slice(0, 160), items: [] };
       }
-      const radiusKm = 500;
+      const radiusKm = Math.ceil(Math.PI * 6371); // aucun plafond applicatif : tout le globe
       const features = Array.isArray(data?.features) ? data.features : [];
       const near = [];
       for (const feature of features) {
@@ -916,13 +916,13 @@
       if (!near.length) {
         return {
           status: 'empty', readAt: readFeedAt, sourceUrl: url, coverage: { kind: 'world' },
-          summary: `aucun séisme dans ${radiusKm} km (${features.length} événements mondiaux sur 24 h lus)`,
-          reason: `aucun événement dans ${radiusKm} km`,
+          summary: `aucun séisme proche (${features.length} événements mondiaux sur 24 h lus)`,
+          reason: 'aucun événement proche',
           items: [],
         };
       }
       const items = near.slice(0, 6).map(({ magnitude, ...rest }) => rest);
-      if (near.length > items.length) items.push({ title: '…', detail: `${near.length - items.length} autre(s) séisme(s) dans ${radiusKm} km (affichage limité à ${items.length})`, date: readFeedAt, url: url });
+      if (near.length > items.length) items.push({ title: '…', detail: `${near.length - items.length} autre(s) séisme(s) plus lointain(s) (affichage limité à ${items.length})`, date: readFeedAt, url: url });
       return {
         status: 'ok', readAt: readFeedAt, sourceUrl: url, coverage: { kind: 'world' },
         summary: `${near.length} séisme(s) dans ${radiusKm} km · flux mondial ${features.length} événements sur 24 h`,

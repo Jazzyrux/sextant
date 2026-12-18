@@ -12,7 +12,9 @@
   'use strict';
 
   const PANEL_KEY = 'zone-results';
-  const MAX_TOUR_POINTS = 50; // même plafond que DEFAULT_MAX_MATRIX_POINTS côté serveur
+  // Plus de plafond applicatif de tournée : le serveur lit toutes les paires
+  // (OSRM table si la source l'accepte, sinon paires Géoplateforme).
+  const MAX_TOUR_POINTS = Number.MAX_SAFE_INTEGER;
   const PAGE_ROWS = 80;
   const RAD = Math.PI / 180;
   const nf = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
@@ -400,7 +402,7 @@
       const ban = l.banIndex || {};
       extras.push(`localisation ${fmtInt(l.localized)}/${fmtInt(l.total)} (${l.rate != null ? `${(l.rate * 100).toFixed(1)} %` : '—'}) · source=${fmtInt(bm.source || 0)} · BAN=${fmtInt(bm.ban || 0)} · cadastre=${fmtInt(bm.cadastre || 0)} · géocodage=${fmtInt(bm.geocode || 0)} · non localisés=${fmtInt(l.nonLocalized || 0)} · hors bbox=${fmtInt(l.outsideBbox || 0)} · index BAN zone ${ban.available ? `${fmtInt(ban.records || 0)} adresse(s), ${fmtInt(ban.matched ?? ban.records ?? 0)} lue(s)` : 'indisponible'}`);
     }
-    if (meta.matrixMethod) extras.push(`matrice ${meta.matrixMethod === 'osrm-table' ? 'OSRM table (1 appel, régulée)' : 'Géoplateforme par paires (repli)'}${meta.limit?.maxPoints != null ? ` · plafond ${fmtInt(meta.limit.maxPoints)} points` : ''}`);
+    if (meta.matrixMethod) extras.push(`matrice ${meta.matrixMethod === 'osrm-table' ? 'OSRM table (1 appel, régulée)' : 'Géoplateforme par paires (repli)'}`);
     if (meta.melodi) extras.push(`Melodi régulée : ${fmtInt(meta.melodi.requests ?? 0)} requête(s), intervalle min ${fmtInt(meta.melodi.minIntervalMs ?? 0)} ms (max ${fmtInt(meta.melodi.maxRequestsPerMinute ?? 0)}/min)`);
     return `<div class="tile zr-proof" id="zrProof">
       <div class="zr-head"><strong id="zrTitle">${esc(label)}</strong><span class="chip" id="zrCount">${fmtInt(exact)} ${esc(unit)}</span></div>
@@ -556,10 +558,6 @@
   function tourHtml() {
     const selected = [...state.selected.values()];
     const pointRows = buildModel(context()).rows.filter((r) => r.hasPoint).length;
-    const over = selected.length > MAX_TOUR_POINTS;
-    const capWarning = over
-      ? `<div class="zr-warn" id="zrTourCap">Plafond dépassé : ${fmtInt(selected.length)} points sélectionnés pour ${MAX_TOUR_POINTS} maximum. Aucune tournée tronquée : retirez ${fmtInt(selected.length - MAX_TOUR_POINTS)} point(s) ou videz la sélection.</div>`
-      : '';
     const selectedHtml = selected.length ? selected.map((p, index) => `<div class="item zr-sel">
       <div class="t"><span>${index + 1}. ${esc(p.name)}</span><button data-zr-action="tour-remove" data-zr-id="${esc(p.id)}" type="button">Retirer</button></div>
       <small class="mono">${Number(p.lat).toFixed(5)}, ${Number(p.lon).toFixed(5)}${p.source === 'carte' ? ' · point carte' : ''}</small>
@@ -590,14 +588,13 @@
           <strong id="zrTourTotals">Distance totale : ${esc(formatDistanceMeters(summary.distanceMeters))} · Durée totale : ${esc(formatDurationSeconds(summary.durationSeconds))}</strong>
           <small>Ordre de passage : proximité géographique réelle (distance haversine) depuis le 1er point sélectionné, puis temps de trajet réels de la matrice API Géoplateforme par paires.</small>
           <ol>${list}</ol>
-          <small>Source : ${esc(source.name || 'API Géoplateforme — Calcul d’itinéraire')}${source.endpoint ? ` · <a href="${esc(source.endpoint)}" target="_blank" rel="noopener noreferrer">${esc(source.endpoint)}</a>` : ''}${tour.response.matrixMethod ? ` · ${tour.response.matrixMethod === 'osrm-table' ? 'OSRM table (1 appel, régulée)' : 'paires Géoplateforme (repli)'}` : ''}${tour.response.limit?.maxPoints != null ? ` · plafond ${fmtInt(tour.response.limit.maxPoints)} points` : ''} · ${fmtInt(tour.response.pairs)} paire(s) · ${fmtInt(tour.response.pages)} page(s) · ${fmtInt(tour.response.bytes)} o · ${fmtInt(tour.response.latencyMs)} ms${tour.cache ? ` · cache ${esc(tour.cache)}` : ''}</small>
+          <small>Source : ${esc(source.name || 'API Géoplateforme — Calcul d’itinéraire')}${source.endpoint ? ` · <a href="${esc(source.endpoint)}" target="_blank" rel="noopener noreferrer">${esc(source.endpoint)}</a>` : ''}${tour.response.matrixMethod ? ` · ${tour.response.matrixMethod === 'osrm-table' ? 'OSRM table (1 appel, régulée)' : 'paires Géoplateforme (repli)'}` : ''} · ${fmtInt(tour.response.pairs)} paire(s) · ${fmtInt(tour.response.pages)} page(s) · ${fmtInt(tour.response.bytes)} o · ${fmtInt(tour.response.latencyMs)} ms${tour.cache ? ` · cache ${esc(tour.cache)}` : ''}</small>
         </div>`;
       }
     }
     return `<div class="tile zr-tour" id="zrTour">
       <strong>Plan de tournée</strong>
-      <small>Sélection : ${fmtInt(selected.length)} point(s) · plafond ${MAX_TOUR_POINTS} points par tournée (matrice réelle OSRM table ou paires)${pointRows ? ` · ${fmtInt(pointRows)} point(s) dans la liste` : ''}.</small>
-      ${capWarning}
+      <small>Sélection : ${fmtInt(selected.length)} point(s) · tournée complète (matrice réelle OSRM table ou paires Géoplateforme, sans plafond applicatif)${pointRows ? ` · ${fmtInt(pointRows)} point(s) dans la liste` : ''}.</small>
       <div class="row">
         <button data-zr-action="tour-toggle-pick" type="button">${state.mapPick ? 'Terminer la sélection sur la carte' : 'Choisir des points sur la carte'}</button>
         <button data-zr-action="tour-compute" type="button">Calculer la tournée (${fmtInt(selected.length)} point${selected.length > 1 ? 's' : ''})</button>
@@ -819,18 +816,6 @@
     const points = [...state.selected.values()].filter(validPoint);
     if (points.length < 2) {
       state.tour = { ordered: points, error: { reason: 'Sélectionnez au moins 2 points pour calculer une tournée.', limit: { minPoints: 2 } } };
-      render();
-      return;
-    }
-    if (points.length > MAX_TOUR_POINTS) {
-      state.tour = {
-        ordered: points,
-        error: {
-          reason: `Plafond de tournée dépassé : ${fmtInt(points.length)} points sélectionnés pour ${MAX_TOUR_POINTS} maximum. La tournée n’est pas tronquée.`,
-          limit: { maxPoints: MAX_TOUR_POINTS },
-          selected: points.length,
-        },
-      };
       render();
       return;
     }

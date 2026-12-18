@@ -611,7 +611,15 @@ test('étape 12 — front VM : panneau résultats, preuve, filtres NAF/effectif 
     if (text.startsWith('/api/atlas/zone-referentials?name=effectif')) return jsonRes(effectifReferential());
     if (text.startsWith('/api/atlas/zone-travel?points=')) {
       const decoded = decodeURIComponent(text.split('points=')[1]);
-      assert.equal(decoded.split(';').length, 3);
+      const pairs = decoded.split(';');
+      assert.ok(pairs.length === 3 || pairs.length === 51, `taille de tournée inattendue : ${pairs.length}`);
+      const n = pairs.length;
+      const distances = n === 3
+        ? [[0, 200, 1300], [200, 0, 1100], [1300, 1100, 0]]
+        : Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => (i === j ? 0 : 200 + Math.abs(i - j) * 100)));
+      const durations = n === 3
+        ? [[0, 30, 150], [30, 0, 120], [150, 120, 0]]
+        : Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => (i === j ? 0 : 30 + Math.abs(i - j) * 10)));
       return {
         ok: true,
         status: 200,
@@ -619,16 +627,13 @@ test('étape 12 — front VM : panneau résultats, preuve, filtres NAF/effectif 
         json: async () => ({
           ok: true,
           mode: 'matrix',
-          points: decoded.split(';').map((pair) => {
+          points: pairs.map((pair) => {
             const [lon, lat] = pair.split(',').map(Number);
             return { lon, lat };
           }),
-          matrix: {
-            distances: [[0, 200, 1300], [200, 0, 1100], [1300, 1100, 0]],
-            durations: [[0, 30, 150], [30, 0, 120], [150, 120, 0]],
-          },
-          pairs: 6,
-          pages: 3,
+          matrix: { distances, durations },
+          pairs: n * (n - 1),
+          pages: pairs.length === 3 ? 3 : 51 * 50,
           bytes: 25200,
           latencyMs: 900,
           source: { name: 'API Géoplateforme — Calcul d’itinéraire (matrice par paires)', endpoint: 'https://nav.exemple.test/navigation/itineraire', license: 'Licence Ouverte 2.0' },
@@ -745,12 +750,14 @@ test('étape 12 — front VM : panneau résultats, preuve, filtres NAF/effectif 
   }
   await vm.settle();
   assert.ok(h().includes('Sélection : 51 point(s)'));
-  assert.ok(h().includes('zrTourCap') && h().includes('51 points sélectionnés pour 50 maximum'));
-  assert.ok(h().includes('Aucune tournée tronquée'));
+  assert.ok(!h().includes('zrTourCap'), 'plus de plafond de sélection côté front');
   const travelBeforeCap = fetchCalls.filter((c) => c.url.includes('/api/atlas/zone-travel')).length;
   await vm.click('tour-compute');
-  assert.equal(fetchCalls.filter((c) => c.url.includes('/api/atlas/zone-travel')).length, travelBeforeCap, 'aucun appel matrice au-delà du plafond');
-  assert.ok(h().includes('zrTourError') && h().includes('Plafond de tournée dépassé') && h().includes('maxPoints=50'));
+  await vm.settle();
+  const travelAfter = fetchCalls.filter((c) => c.url.includes('/api/atlas/zone-travel'));
+  assert.equal(travelAfter.length, travelBeforeCap + 1, 'la tournée de 51 points part sans plafond');
+  assert.equal(decodeURIComponent(travelAfter.at(-1).url.split('points=')[1]).split(';').length, 51);
+  assert.ok(h().includes('zrTourResult') && !h().includes('Plafond de tournée dépassé'));
 
   // Vider la sélection puis calibrage RH : population chargée à la demande, chiffres sources sans extrapolation.
   await vm.click('clear-selection');
@@ -932,7 +939,7 @@ test('étape 12 — front VM : fonctions pures CSV, ordre de proximité, totaux 
   assert.equal(api.formatDurationSeconds(45), '45 s');
   assert.equal(api.formatDurationSeconds(150), '2 min 30 s');
   assert.equal(api.formatDurationSeconds(3900), '1 h 05 min');
-  assert.equal(api.MAX_TOUR_POINTS, 50);
+  assert.equal(api.MAX_TOUR_POINTS, Number.MAX_SAFE_INTEGER);
   const blocked = api.blockedInline({ responseStatus: 503, objectsRead: 4, matched: 7, pages: 2, bytes: 512, latencyMs: 120, limit: { maxGeocode: 30 } });
   assert.equal(blocked, 'HTTP 503 · objets lus 4/7 · 2 page(s) · 512 o · 120 ms · plafond maxGeocode=30');
 });
@@ -949,7 +956,7 @@ test('étape 12 — intégration front : live-layers expose filtres/résultats, 
   const app = readFileSync('public/atlas/app.js', 'utf8');
   assert.ok(app.includes('window.ATLAS_ZONE_RESULTS?.onMapPick?.(hit)'), 'clic carte branché');
   const html = readFileSync('index.html', 'utf8');
-  assert.ok(html.includes('/atlas/zone-results.js?v=20261217a'));
+  assert.ok(html.includes('/atlas/zone-results.js?v=20261218a'));
   assert.ok(html.includes('/atlas/zone-results.css?v=20261216a'));
   assert.ok(html.includes('/atlas/zone-flux.js?v=20261218a'));
   assert.ok(html.includes('/atlas/live-layers.js?v=20261218a'));
