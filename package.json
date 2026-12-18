@@ -43,6 +43,8 @@
     "build": "node scripts/build-ai-catalog.mjs && vite build && vite build --config vite.nautique.config.js && node scripts/atlas-integrity.mjs",
     "build:panel": "node scripts/build-panel.mjs",
     "cases:build": "node scripts/atlas-cases-build.mjs",
+    "cases:invent": "node scripts/atlas-cases-grow.mjs",
+    "cases:invent:verify": "node scripts/atlas-cases-grow.mjs --verify",
     "cases:verify": "node scripts/verify-atlas-cases.mjs",
     "business:snapshot": "node scripts/export-business-snapshot.mjs",
     "census:ckan": "node scripts/ckan-census.mjs",
