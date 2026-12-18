@@ -1541,12 +1541,19 @@ export async function simulationRoute(request, env, options = {}) {
       });
     }
     const startIndex = Number(wfsStartRaw != null && wfsStartRaw !== '' ? wfsStartRaw : 0);
+    const wfsSliceRaw = Number(sp.get('slicePages'));
+    const wfsSlicePages = Number.isFinite(wfsSliceRaw) && wfsSliceRaw > 0
+      ? Math.min(Math.trunc(wfsSliceRaw), 6)
+      : 3;
+    const optionsTrancheWfs = estUniteWfs
+      ? { ...(options || {}), slicePages: wfsSlicePages }
+      : options;
     const result = await callAtlasRoute(wfsZoneRoute, WFS_ZONE_ROUTE, {
       layer: wfsLayer,
       bbox: bbox.join(','),
       zoom: 500,
       startIndex,
-    }, env, options);
+    }, env, optionsTrancheWfs);
     if (result.status >= 400 || !result.body || result.body.ok === false) {
       const blocked = blockedDetails(result.body, `Tranche WFS ${wfsLayer} indisponible`);
       return json(503, {
@@ -1717,9 +1724,9 @@ export async function simulationRoute(request, env, options = {}) {
           blocked: { code: 'slice_invalide', source: 'simulation:zone-flux', raison: 'slicePages entier positif attendu' },
         });
       }
-      slicePages = Number(sliceRaw);
+      slicePages = Math.min(Number(sliceRaw), couche === 'entreprises' ? 12 : 4);
     } else {
-      slicePages = couche === 'entreprises' ? 8 : 4;
+      slicePages = couche === 'entreprises' ? 8 : 2;
     }
     const nafCode = String(sp.get('nafCode') || '').trim();
     const paramsRoute = {

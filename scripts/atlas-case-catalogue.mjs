@@ -83,7 +83,13 @@ async function readJsonAsset(assets, path, state) {
   }
 }
 
-/** Charge index + shards une seule fois par objet `env.ASSETS`. */
+/**
+ * Charge index + shards une seule fois par objet `env.ASSETS` résolu.
+ *
+ * Seules les données résolues sont mémorisées : jamais une promesse créée
+ * par une requête, car le runtime Workers refuse qu'une requête suivante du
+ * même isolate attende une promesse née dans une requête terminée.
+ */
 export async function loadCaseCatalogue(env) {
   const assets = env?.ASSETS;
   if (!assets || typeof assets.fetch !== 'function') {
@@ -93,52 +99,45 @@ export async function loadCaseCatalogue(env) {
   }
   const cached = cache.get(assets);
   if (cached) return cached;
-  const pending = (async () => {
-    const state = { shardsRead: 0, shardsTotal: 0, bytes: 0 };
-    const index = await readJsonAsset(assets, INDEX_PATH, state);
-    if (!index || typeof index !== 'object' || !Array.isArray(index.shards) || !index.shards.length) {
-      throw blockedError('index_incomplet', { ...state, erreur: 'index.json sans liste de shards' });
-    }
-    state.shardsTotal = index.shards.length;
-    const cases = [];
-    for (const shard of index.shards) {
-      const file = String(shard?.file || '');
-      if (!/^[a-zA-Z0-9_.-]+\.json$/.test(file)) {
-        throw blockedError('shard_invalide', {
-          ...state,
-          chemin: SHARD_PATH + file,
-          erreur: `Nom de shard refusé : ${file || '(vide)'}`,
-        });
-      }
-      const rows = await readJsonAsset(assets, SHARD_PATH + file, state);
-      if (!Array.isArray(rows)) {
-        throw blockedError('shard_invalide', {
-          ...state,
-          chemin: SHARD_PATH + file,
-          erreur: `Le shard ${file} n'est pas une liste de cas`,
-        });
-      }
-      for (const row of rows) cases.push(row);
-      state.shardsRead += 1;
-    }
-    if (cases.length !== Number(index.total) || cases.length !== CASE_CATALOGUE_LIMIT) {
-      throw blockedError('catalogue_incomplet', {
+  const state = { shardsRead: 0, shardsTotal: 0, bytes: 0 };
+  const index = await readJsonAsset(assets, INDEX_PATH, state);
+  if (!index || typeof index !== 'object' || !Array.isArray(index.shards) || !index.shards.length) {
+    throw blockedError('index_incomplet', { ...state, erreur: 'index.json sans liste de shards' });
+  }
+  state.shardsTotal = index.shards.length;
+  const cases = [];
+  for (const shard of index.shards) {
+    const file = String(shard?.file || '');
+    if (!/^[a-zA-Z0-9_.-]+\.json$/.test(file)) {
+      throw blockedError('shard_invalide', {
         ...state,
-        casLus: cases.length,
-        totalAnnonce: Number(index.total) || 0,
-        attendu: CASE_CATALOGUE_LIMIT,
-        erreur: `Catalogue incomplet : ${cases.length} cas lus, ${Number(index.total) || 0} annoncés, ${CASE_CATALOGUE_LIMIT} attendus`,
+        chemin: SHARD_PATH + file,
+        erreur: `Nom de shard refusé : ${file || '(vide)'}`,
       });
     }
-    return { index, cases, bytes: state.bytes, shardsRead: state.shardsRead };
-  })();
-  cache.set(assets, pending);
-  try {
-    return await pending;
-  } catch (error) {
-    cache.delete(assets);
-    throw error;
+    const rows = await readJsonAsset(assets, SHARD_PATH + file, state);
+    if (!Array.isArray(rows)) {
+      throw blockedError('shard_invalide', {
+        ...state,
+        chemin: SHARD_PATH + file,
+        erreur: `Le shard ${file} n'est pas une liste de cas`,
+      });
+    }
+    for (const row of rows) cases.push(row);
+    state.shardsRead += 1;
   }
+  if (cases.length !== Number(index.total) || cases.length !== CASE_CATALOGUE_LIMIT) {
+    throw blockedError('catalogue_incomplet', {
+      ...state,
+      casLus: cases.length,
+      totalAnnonce: Number(index.total) || 0,
+      attendu: CASE_CATALOGUE_LIMIT,
+      erreur: `Catalogue incomplet : ${cases.length} cas lus, ${Number(index.total) || 0} annoncés, ${CASE_CATALOGUE_LIMIT} attendus`,
+    });
+  }
+  const catalogue = { index, cases, bytes: state.bytes, shardsRead: state.shardsRead };
+  cache.set(assets, catalogue);
+  return catalogue;
 }
 
 export async function caseCatalogueRoute(request, env) {

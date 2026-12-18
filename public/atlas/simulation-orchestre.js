@@ -16,14 +16,33 @@
   'use strict';
 
   const ROUTE = '/api/atlas/simulation';
-  const PARALLELISME_DEFAUT = 3;
-  const TENTATIVES_DEFAUT = 3;
+  // Les unités lourdes (WFS et tout zone-flux hors `entreprises`) sont
+  // sérialisées entre elles ; le parallélisme par défaut reste 1 pour ne pas
+  // concentrer la mémoire et le CPU de l'isolate Worker sur plusieurs tranches.
+  const PARALLELISME_DEFAUT = 1;
+  const TENTATIVES_DEFAUT = 6;
   const STATUTS_REESSAYABLES = new Set([429, 500, 502, 503, 504, 522]);
+  const DELAI_BASE_MS = 500;
+  const DELAI_MAX_MS = 8000;
 
   let dernierAssemblage = null;
 
   function pause(ms) {
     return new Promise((resolve) => setTimeout(resolve, Math.max(0, ms)));
+  }
+
+  function delaiReessai(essai, response) {
+    const base = Math.min(DELAI_MAX_MS, DELAI_BASE_MS * (2 ** Math.max(0, essai)));
+    const retryAfter = Number(response?.headers?.get?.('Retry-After'));
+    if (Number.isFinite(retryAfter) && retryAfter > 0) {
+      return Math.min(DELAI_MAX_MS, Math.max(base, retryAfter * 1000));
+    }
+    return base;
+  }
+
+  function attendre(ctx, ms) {
+    if (typeof ctx?.pause === 'function') return ctx.pause(ms);
+    return pause(ms);
   }
 
   function urlRelative(url) {
@@ -43,10 +62,10 @@
   }
 
   async function appelUnite(url, ctx) {
-    const tentatives = Math.max(1, Number(ctx.tentatives) || TENTATIVES_DEFAUT);
+    const tentatives = Math.max(1, Number(ctx?.tentatives) || TENTATIVES_DEFAUT);
     let dernier = null;
     for (let essai = 0; essai < tentatives; essai += 1) {
-      if (typeof ctx.estAnnule === 'function' && ctx.estAnnule()) {
+      if (typeof ctx?.estAnnule === 'function' && ctx.estAnnule()) {
         throw new Error('Simulation annulée');
       }
       try {
@@ -56,31 +75,30 @@
           cache: 'no-store',
         });
         const body = await lireJson(response);
-        dernier = { status: Number(response?.status) || 0, body, erreur: null };
+        const statut = Number(response?.status) || 0;
+        dernier = { status: statut, body, erreur: null };
         if (body && typeof body === 'object') {
           const bloque = body.ok === false;
-          if (!bloque && response.ok) return dernier;
+          if (!bloque && response?.ok) return dernier;
+          let reessayer;
           if (bloque && body.statut === 'bloque') {
             const amont = Number(body?.blocked?.responseStatus);
-            const reessayer = essai < tentatives - 1
-              && (STATUTS_REESSAYABLES.has(Number(response.status))
+            reessayer = essai < tentatives - 1
+              && (STATUTS_REESSAYABLES.has(statut)
                 || amont == null
                 || STATUTS_REESSAYABLES.has(amont));
-            if (reessayer) {
-              await pause(400 * (2 ** essai));
-              continue;
-            }
-            return dernier;
+          } else {
+            reessayer = essai < tentatives - 1 && STATUTS_REESSAYABLES.has(statut);
           }
-          if (essai < tentatives - 1 && STATUTS_REESSAYABLES.has(Number(response.status))) {
-            await pause(400 * (2 ** essai));
+          if (reessayer) {
+            await attendre(ctx, delaiReessai(essai, response));
             continue;
           }
           return dernier;
         }
-        dernier.erreur = `HTTP ${Number(response?.status) || 0} : réponse illisible`;
-        if (essai < tentatives - 1 && STATUTS_REESSAYABLES.has(Number(response?.status))) {
-          await pause(400 * (2 ** essai));
+        dernier.erreur = `HTTP ${statut} : réponse illisible`;
+        if (essai < tentatives - 1 && STATUTS_REESSAYABLES.has(statut)) {
+          await attendre(ctx, delaiReessai(essai, response));
           continue;
         }
         return dernier;
@@ -91,7 +109,7 @@
           erreur: String(error?.message || error || 'Erreur réseau'),
         };
         if (essai < tentatives - 1) {
-          await pause(400 * (2 ** essai));
+          await attendre(ctx, delaiReessai(essai, null));
           continue;
         }
       }
@@ -275,18 +293,44 @@
 
   async function lancerAvecLimite(taches, parallellisme, executer) {
     const resultats = new Array(taches.length);
-    let index = 0;
-    async function travailleur() {
-      for (;;) {
-        const courant = index;
-        index += 1;
-        if (courant >= taches.length) return;
-        resultats[courant] = await executer(taches[courant], courant);
-      }
-    }
+    if (!taches.length) return resultats;
     const nombre = Math.max(1, Math.min(Math.max(1, Number(parallellisme) || PARALLELISME_DEFAUT), taches.length));
-    await Promise.all(Array.from({ length: nombre }, () => travailleur()));
-    return resultats;
+    const lances = new Set();
+    let actifs = 0;
+    let lourdeActive = false;
+    return new Promise((resolve, reject) => {
+      const lancer = () => {
+        while (actifs < nombre) {
+          let courant = -1;
+          for (let index = 0; index < taches.length; index += 1) {
+            if (lances.has(index)) continue;
+            const tache = taches[index];
+            if (tache?.lourde && lourdeActive) continue;
+            courant = index;
+            break;
+          }
+          if (courant < 0) break;
+          lances.add(courant);
+          const tache = taches[courant];
+          const lourde = Boolean(tache?.lourde);
+          actifs += 1;
+          if (lourde) lourdeActive = true;
+          Promise.resolve()
+            .then(() => executer(tache, courant))
+            .then(
+              (resultat) => { resultats[courant] = resultat; },
+              (error) => { reject(error); },
+            )
+            .finally(() => {
+              actifs -= 1;
+              if (lourde) lourdeActive = false;
+              lancer();
+            });
+        }
+        if (lances.size === taches.length && actifs === 0) resolve(resultats);
+      };
+      lancer();
+    });
   }
 
   function doitOrchestrer(url) {
@@ -309,13 +353,14 @@
       fetcher,
       tentatives: Number(options.tentatives) || TENTATIVES_DEFAUT,
       parallellisme: Number(options.parallellisme) || PARALLELISME_DEFAUT,
+      pause: typeof options.pause === 'function' ? options.pause : null,
       estAnnule: options.estAnnule,
       onProgres: options.onProgres,
     };
     const urlPlan = new URL(urlRelative(urlOriginal), root.location?.href || 'https://atlas.local');
     urlPlan.searchParams.set('unite', 'plan');
     const ciblePlan = `${urlPlan.pathname}${urlPlan.search}`;
-    const planRes = await appelUnite(ciblePlan, { ...ctx, tentatives: Math.min(ctx.tentatives, 2) });
+    const planRes = await appelUnite(ciblePlan, { ...ctx, tentatives: Math.min(ctx.tentatives, 3) });
     const planBody = planRes?.body;
     if (!planBody || typeof planBody !== 'object') {
       return { fallbackDirect: true, erreur: planRes?.erreur || null };
@@ -338,6 +383,7 @@
       taches.push({
         genre: 'couches',
         couche: info.couche,
+        lourde: info.couche !== 'entreprises',
         executer: () => executerZoneFlux(plan, info, ctx),
       });
     }
@@ -345,6 +391,7 @@
       taches.push({
         genre: 'wfs',
         couche: info.couche,
+        lourde: true,
         executer: () => executerWfs(plan, info, ctx),
       });
     }
@@ -396,7 +443,8 @@
     let response = null;
     let body = null;
     let derniereErreur = null;
-    for (let essai = 0; essai < Math.min(ctx.tentatives, 2); essai += 1) {
+    const tentativesAssemblage = Math.max(2, Math.min(Number(ctx.tentatives) || TENTATIVES_DEFAUT, 4));
+    for (let essai = 0; essai < tentativesAssemblage; essai += 1) {
       try {
         response = await fetcher(`${ROUTE}?unite=assemblage&format=json`, {
           method: 'POST',
@@ -405,13 +453,31 @@
           cache: 'no-store',
         });
         body = await lireJson(response);
-        if (body && typeof body === 'object') break;
-        derniereErreur = `HTTP ${Number(response?.status) || 0} : réponse d’assemblage illisible`;
+        const statut = Number(response?.status) || 0;
+        if (body && typeof body === 'object') {
+          if (body.ok === false && body.statut === 'bloque') break;
+          if (body.ok !== false && response?.ok) break;
+          derniereErreur = body.error || body.blocked?.reason || `HTTP ${statut} : assemblage en échec`;
+          if (essai < tentativesAssemblage - 1 && (STATUTS_REESSAYABLES.has(statut) || !response?.ok)) {
+            await attendre(ctx, delaiReessai(essai, response));
+            continue;
+          }
+          break;
+        }
+        derniereErreur = `HTTP ${statut} : réponse d’assemblage illisible`;
+        if (essai < tentativesAssemblage - 1 && (STATUTS_REESSAYABLES.has(statut) || !response?.ok)) {
+          await attendre(ctx, delaiReessai(essai, response));
+          continue;
+        }
+        break;
       } catch (error) {
         derniereErreur = String(error?.message || error || 'Erreur réseau');
         body = null;
+        if (essai < tentativesAssemblage - 1) {
+          await attendre(ctx, delaiReessai(essai, null));
+          continue;
+        }
       }
-      if (essai === 0) await pause(400);
     }
     if (!body || typeof body !== 'object') {
       return {
@@ -448,12 +514,34 @@
     if (!dernierAssemblage) return null;
     const formatKey = ['csv', 'texte', 'geojson', 'pdf'].includes(String(format)) ? String(format) : 'csv';
     const fetcher = options.fetcher || (typeof root.fetch === 'function' ? root.fetch.bind(root) : fetch);
-    return fetcher(`${ROUTE}?unite=assemblage&format=${formatKey}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: '*/*' },
-      body: JSON.stringify(dernierAssemblage.corps),
-      cache: 'no-store',
-    });
+    const tentatives = Math.max(1, Number(options.tentatives) || TENTATIVES_DEFAUT);
+    const ctxAttente = { pause: typeof options.pause === 'function' ? options.pause : null };
+    let derniereReponse = null;
+    for (let essai = 0; essai < tentatives; essai += 1) {
+      try {
+        const response = await fetcher(`${ROUTE}?unite=assemblage&format=${formatKey}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: '*/*' },
+          body: JSON.stringify(dernierAssemblage.corps),
+          cache: 'no-store',
+        });
+        derniereReponse = response;
+        if (response?.ok) return response;
+        const statut = Number(response?.status) || 0;
+        if (essai < tentatives - 1 && STATUTS_REESSAYABLES.has(statut)) {
+          await attendre(ctxAttente, delaiReessai(essai, response));
+          continue;
+        }
+        return response;
+      } catch (error) {
+        if (essai < tentatives - 1) {
+          await attendre(ctxAttente, delaiReessai(essai, null));
+          continue;
+        }
+        throw error;
+      }
+    }
+    return derniereReponse;
   }
 
   root.ATLAS_SIMULATION_ORCHESTRE = {
