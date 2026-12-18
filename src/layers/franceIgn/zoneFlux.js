@@ -1331,10 +1331,17 @@ export async function queryBanIndex({
 
 async function resolveCommunesGeoApi({ bbox, fetchImpl, clock, maxCommunes }) {
   const [west, south, east, north] = bbox;
-  const points = [
-    [(west + east) / 2, (south + north) / 2],
-    [west, south], [east, south], [east, north], [west, north],
-  ];
+  // Grille 4×4 : un échantillon central de 5 points peut tomber à l'étranger
+  // ou hors du département et en oublier un (Moselle 57 sur la bbox 5.85–7.65).
+  const points = [];
+  for (let iy = 0; iy < 4; iy += 1) {
+    for (let ix = 0; ix < 4; ix += 1) {
+      points.push([
+        west + (east - west) * (ix / 3),
+        south + (north - south) * (iy / 3),
+      ]);
+    }
+  }
   let bytes = 0;
   let latencyMs = 0;
   let pages = 0;

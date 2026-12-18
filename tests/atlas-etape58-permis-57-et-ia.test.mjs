@@ -47,6 +47,8 @@ test('étape 58 — permis 57 : geo.api.gouv.fr prioritaire, aucun appel WFS dat
   assert.match(permisBlock, /resolveCommunes\(\{[\s\S]*?preferGeoApi,/);
   const flux = await read('src/layers/franceIgn/zoneFlux.js');
   assert.match(flux, /const departmentRows = await Promise\.all\(departments\.map/);
+  assert.match(flux, /for \(let iy = 0; iy < 4; iy \+= 1\)/);
+  assert.match(flux, /for \(let ix = 0; ix < 4; ix \+= 1\)/);
 });
 
 test('étape 58 — chat IA : simulation exécutée via le binding de service, sans épuiser les sous-requêtes du parent', async (t) => {
