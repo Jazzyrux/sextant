@@ -3252,12 +3252,13 @@ function shouldKeepPermisColumn(name, resource, depColumn, strict = false) {
 
 /** Lecture CSV ciblée : ne conserve que les colonnes utiles (mémoire Worker bornée). */
 function parsePermisCsvRows(text, resource, depColumn, strict = false) {
-  const clean = String(text || '').replace(/^\uFEFF/, '');
+  const brut = String(text || '');
+  const clean = brut.charCodeAt(0) === 0xFEFF ? brut.slice(1) : brut;
   if (!clean.trim()) return null;
   const firstEnd = clean.search(/\r?\n/);
   const firstLine = firstEnd < 0 ? clean : clean.slice(0, firstEnd);
   const delimiter = firstLine.includes(';') ? ';' : ',';
-  const headers = firstLine.split(delimiter).map((h) => h.trim().replace(/^"|"$/g, ''));
+  const headers = firstLine.split(delimiter).map((h) => h.trim().replace(/^\"|\"$/g, ''));
   if (!headers.length) return null;
   const wanted = new Map();
   headers.forEach((header, index) => {
@@ -3269,7 +3270,6 @@ function parsePermisCsvRows(text, resource, depColumn, strict = false) {
   if (clean[i] === '\r') i += 1;
   if (clean[i] === '\n') i += 1;
   if (delimiter === ';') {
-    const lines = clean.split(/\r?\n/);
     const fastRows = [];
     const stringPool = new Map();
     const intern = (value) => {
@@ -3279,9 +3279,13 @@ function parsePermisCsvRows(text, resource, depColumn, strict = false) {
       stringPool.set(value, value);
       return value;
     };
-    let fastOk = true;
-    for (let li = 1; li < lines.length; li += 1) {
-      const line = lines[li];
+    let pos = i;
+    while (pos < clean.length) {
+      let lineEnd = clean.indexOf('\n', pos);
+      if (lineEnd < 0) lineEnd = clean.length;
+      let line = clean.slice(pos, lineEnd);
+      pos = lineEnd + 1;
+      if (line.endsWith('\r')) line = line.slice(0, -1);
       if (!line) continue;
       let cells = line.split(';');
       if (cells.length !== headers.length) {
@@ -3313,7 +3317,7 @@ function parsePermisCsvRows(text, resource, depColumn, strict = false) {
       }
       if (fastHas) fastRows.push(fastObj);
     }
-    if (fastOk) return fastRows;
+    return fastRows;
   }
   const rows = [];
   let col = 0;
@@ -3526,9 +3530,13 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
             provider: spec.key,
           }));
         }
-        const csvText = String(csvRes.text || '').trim();
+        let csvText = String(csvRes.text || '').trim();
         if (csvRes.ok && csvText && !/^[<{]/.test(csvText)) {
           const dataParsed = parsePermisCsvRows(csvText, resource, depColumn, isDept);
+          // Libère le texte CSV dès qu’il est analysé : les trois départements
+          // sont lus en parallèle et le Worker ne garde que les lignes utiles.
+          csvText = '';
+          if (csvRes && 'text' in csvRes) csvRes.text = '';
           if (dataParsed) {
             pages += 1;
             let data = dataParsed;
@@ -3559,6 +3567,8 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
             return;
           }
         }
+        csvText = '';
+        if (csvRes && 'text' in csvRes) csvRes.text = '';
       }
       // 2) Repli sur les lignes paginées DiDo (mocks ou CSV indisponible).
       let page = 1;
