@@ -1904,12 +1904,12 @@ function aiSummarizeFeatures(payload, fallbackLayer) {
   };
 }
 
-async function aiCallAtlasRoute(routeFn, path, params, env) {
+async function aiCallAtlasRoute(routeFn, path, params, env, options = {}) {
   const url = new URL(`https://atlas.internal${path}`);
   for (const [key, value] of Object.entries(params || {})) {
     if (value !== undefined && value !== null && value !== '') url.searchParams.set(key, String(value));
   }
-  const response = await routeFn(new Request(url, { method: 'GET' }), env || {});
+  const response = await routeFn(new Request(url, { method: 'GET' }), env || {}, options || {});
   const payload = await response.json().catch(() => null);
   return { status: response.status, payload };
 }
@@ -2193,10 +2193,10 @@ function aiBboxAutour(lat, lon, span = AI_BBOX_SPAN_DEFAUT) {
   ].join(',');
 }
 
-async function aiGeocoderLieu(query, env) {
+async function aiGeocoderLieu(query, env, options = {}) {
   const q = aiTexteArg(query, 200);
   if (!q) return { ok: false, code: 'INVALID_ARGS', error: 'Nom de lieu requis.', path: ZONE_TRAVEL_ROUTE, source: null };
-  const { status, payload } = await aiCallAtlasRoute(zoneTravelRoute, ZONE_TRAVEL_ROUTE, { q }, env);
+  const { status, payload } = await aiCallAtlasRoute(zoneTravelRoute, ZONE_TRAVEL_ROUTE, { q }, env, { fetchImpl: options.fetchImpl });
   if (status >= 400 || !payload || payload.ok === false) {
     return {
       ok: false, status, route: ZONE_TRAVEL_ROUTE, path: ZONE_TRAVEL_ROUTE,
@@ -2277,7 +2277,7 @@ async function aiZoneCarteResolue(a, options = {}) {
   let zone = null;
   const place = aiTexteArg(a.place, 200);
   if (place) {
-    const resolved = await resoudreZoneAffichage(place);
+    const resolved = await resoudreZoneAffichage(place, options);
     if (!resolved.ok) {
       return {
         ok: false, code: 'ZONE_UNRESOLVED', error: resolved.error || `Zone « ${place} » introuvable.`,
@@ -2394,7 +2394,7 @@ async function aiWfsZoneChat(a, options) {
   const action = aiActionCadrageZone(row, zoneRes.zone);
   const zoomRaw = Number(a.zoom ?? context.zoom ?? context.camera?.zoom ?? 500);
   const zoom = Number.isFinite(zoomRaw) && zoomRaw > 0 ? zoomRaw : 500;
-  const tranche = await trancheWfsAgregee({ layer: spec.key, bbox: zoneRes.bbox, zoom, startIndex: 0, slicePages: 4, colonnes: 5 });
+  const tranche = await trancheWfsAgregee({ layer: spec.key, bbox: zoneRes.bbox, zoom, startIndex: 0, slicePages: 4, colonnes: 5, fetchImpl: options.fetchImpl });
   const fallbackSource = { name: row.source || 'WFS Géoplateforme', endpoint: WFS_ZONE_ROUTE, license: row.license || 'Licence Ouverte 2.0' };
   if (!tranche.ok) {
     const saturated = tranche.saturated === true || /satur/i.test(String(tranche.error || ''));
@@ -2449,6 +2449,7 @@ async function aiZoneFluxChat(a, options) {
   const tranche = await trancheZoneFluxAgregee({
     layer: spec.key, bbox: zoneRes.bbox, zoom, startPage: 1, slicePages: 1, colonnes: 5,
     naf: a.naf, effectif: a.effectif, env,
+    options: { fetchImpl: options.fetchImpl, assetFetch: options.assetFetch },
   });
   const fallbackSource = { name: row.source || 'Flux par zone ATLAS', endpoint: ZONE_FLUX_ROUTE, license: row.license || 'Licence Ouverte 2.0' };
   if (!tranche.ok) {
@@ -2528,7 +2529,7 @@ async function aiLireCoucheGenerique(a, options) {
   let geocode = null;
   let zoneResolue = null;
   if (!bbox && !focus && aiTexteArg(a.place, 200)) {
-    const resolvedZone = await resoudreZoneAffichage(a.place);
+    const resolvedZone = await resoudreZoneAffichage(a.place, options);
     if (!resolvedZone.ok) {
       return {
         ok: false, code: 'ZONE_UNRESOLVED', error: resolvedZone.error || `Zone « ${a.place} » introuvable.`,
@@ -2573,9 +2574,10 @@ async function aiLireCoucheGenerique(a, options) {
     paths: row.provenance, license: row.license || null, attribution: row.attribution || null,
   };
   if (row.routes?.zoneFlux) {
-    const tranche = await trancheZoneFluxAgregee({
+          const tranche = await trancheZoneFluxAgregee({
       layer: key, bbox: bboxForFlux, zoom, startPage: 1, slicePages: 4, colonnes: 5,
       naf: a.naf, effectif: a.effectif, env,
+      options: { fetchImpl: options.fetchImpl, assetFetch: options.assetFetch },
     });
     if (!tranche.ok) {
       return {
@@ -2955,7 +2957,8 @@ async function aiExecuteToolInterne(name, args, options) {
       return await aiChercherCouches(env, requestUrl, a);
     }
     if (name === 'atlas_search_sources') {
-      return await aiChercherSources(env, requestUrl, a);
+      const sourceArgs = a.parts === undefined ? { ...a, parts: 1 } : a;
+      return await aiChercherSources(env, requestUrl, sourceArgs);
     }
     if (name === 'atlas_read_layer') {
       return await aiLireCoucheGenerique(a, options);
@@ -2963,7 +2966,7 @@ async function aiExecuteToolInterne(name, args, options) {
     if (name === 'atlas_geocode') {
       const q = aiTexteArg(a.q ?? a.place ?? a.name, 200);
       if (!q) return { ok: false, code: 'INVALID_ARGS', error: 'q (nom de lieu) requis.', path: ZONE_TRAVEL_ROUTE, source: null };
-      return await aiGeocoderLieu(q, env);
+      return await aiGeocoderLieu(q, env, options);
     }
     if (name === 'atlas_place') {
       return await aiFicheLieu(a, options);
@@ -3075,7 +3078,7 @@ async function aiExecuteToolInterne(name, args, options) {
     if (name === 'atlas_zone_referentials') {
       const refName = String(a.name || 'naf').trim().toLowerCase();
       if (!['naf', 'effectif'].includes(refName)) return { ok: false, error: 'name=naf ou name=effectif attendu.' };
-      const { status, payload } = await aiCallAtlasRoute(zoneReferentialsRoute, ZONE_REFERENTIALS_ROUTE, { name: refName }, env);
+      const { status, payload } = await aiCallAtlasRoute(zoneReferentialsRoute, ZONE_REFERENTIALS_ROUTE, { name: refName }, env, { fetchImpl: options.fetchImpl });
       if (status >= 400 || !payload || payload.ok === false) {
         return { ok: false, status, error: payload?.error || `HTTP ${status}`, blocked: payload?.blocked || null };
       }
@@ -3523,7 +3526,7 @@ function aiChatObservationTexte(pass, verifications) {
     const compteurs = Object.entries(entry.counters || {}).slice(0, 6).map(([key, value]) => `${key}=${value}`).join(', ');
     return `${entry.name} (${entry.ok ? 'ok' : 'blocage'})${entry.layerId ? ` ${entry.layerId}` : ''}${compteurs ? ` [${compteurs}]` : ''}${entry.blockers?.length ? ` · ${entry.blockers.join(' ; ')}` : ''}`;
   }).join(' | ');
-  return `Observation outil vérifiée (passe ${pass}) : ${lignes}. Vérifie ces compteurs, statuts, erreurs et blocages avant de décider. Si l’objectif est atteint et vérifié, conclus avec les chiffres réels. S’il reste des étapes au plan, poursuis avec les outils adaptés sans répéter les mêmes appels. En cas d’échec ou d’impasse, nomme le blocage exact et propose la suite.`;
+  return `Observation outil vérifiée (passe ${pass}) : ${lignes}. Vérifie ces compteurs, statuts, erreurs et blocages avant de décider. Si un outil renvoie SOURCE_SATUREE, SOURCE_TRANSITOIRE, WORKER_BUDGET ou un référentiel introuvable, ne le relance pas dans la même invocation (chaque essai consomme des sous-requêtes Worker) : constate le blocage exact, vérifie ce qui est déjà lu et conclus proprement en proposant une reprise. Si l’objectif est atteint et vérifié, conclus avec les chiffres réels. S’il reste des étapes au plan et que le budget le permet, poursuis avec les outils adaptés sans répéter les mêmes appels. En cas d’échec ou d’impasse, nomme le blocage exact et propose la suite.`;
 }
 
 function aiSignatureAction(action) {
@@ -3562,6 +3565,22 @@ function aiChatStreamAgent({ provider, firstResult, system, cleanMessages, toolD
       const emittedActionSignatures = new Set();
       const emittedFrameLayers = new Set();
       const budget = aiChatAgentBudget();
+      const budgetReseau = { used: 2, max: 30 };
+      const messageBudgetReseau = 'Budget de sous-requêtes Worker atteint : arrête les outils réseau, vérifie les résultats déjà lus et conclus avec les blocages exacts.';
+      const compterReseau = () => {
+        budgetReseau.used += 1;
+        if (budgetReseau.used > budgetReseau.max) {
+          const error = new Error(messageBudgetReseau);
+          error.code = 'WORKER_BUDGET';
+          throw error;
+        }
+      };
+      const envScope = Object.create(options.env || {});
+      if (options.env?.ASSETS?.fetch) {
+        const assetsFetch = options.env.ASSETS.fetch.bind(options.env.ASSETS);
+        envScope.ASSETS = { fetch: (...args) => { compterReseau(); return assetsFetch(...args); } };
+      }
+      const fetchScope = (...args) => { compterReseau(); return fetch(...args); };
       const planHistory = [];
       let plan = null;
       let planRevision = 0;
@@ -3615,6 +3634,7 @@ function aiChatStreamAgent({ provider, firstResult, system, cleanMessages, toolD
             const remainingPlan = options.deadline - Date.now();
             if (planTool && remainingPlan > 1500) {
               attente = 'plan';
+              budgetReseau.used += 1;
               try {
                 const planned = await aiChatCompletion(currentProvider, wire, [planTool], Math.min(remainingPlan, 20000), { type: 'function', function: { name: 'atlas_plan' } });
                 const planCall = planned.ok && Array.isArray(planned.message?.tool_calls)
@@ -3657,6 +3677,8 @@ function aiChatStreamAgent({ provider, firstResult, system, cleanMessages, toolD
               toolResult = { ok: false, code: 'INVALID_ARGS', error: `Arguments invalides pour ${name} : ${argsError}.`, path: null, source: null };
             } else if (options.deadline - Date.now() < 500) {
               toolResult = { ok: false, code: 'AI_TIMEOUT', error: 'Délai dépassé avant l’exécution de l’outil.', path: null, source: null };
+            } else if (budgetReseau.used >= budgetReseau.max) {
+              toolResult = { ok: false, code: 'WORKER_BUDGET', error: messageBudgetReseau, path: null, source: null };
             } else {
               const remaining = Math.max(500, options.deadline - Date.now());
               const timeoutMs = Math.max(500, Math.min(AI_TOOL_TIMEOUT_MS, remaining));
@@ -3670,14 +3692,19 @@ function aiChatStreamAgent({ provider, firstResult, system, cleanMessages, toolD
               });
               try {
                 const execution = aiExecuteTool(name, args, {
-                  env: options.env, context: options.context, requestUrl: options.requestUrl,
+                  env: envScope, context: options.context, requestUrl: options.requestUrl,
                   connectors: options.connectors, mcpServers: options.mcpServers,
+                  fetchImpl: fetchScope, assetFetch: envScope.ASSETS?.fetch || null,
                 });
                 toolResult = await Promise.race([execution, timeout]);
               } catch (error) {
-                toolResult = { ok: false, code: 'TOOL_ERROR', error: aiSafeError(error, null), path: null, source: null };
+                const budgetHit = error?.code === 'WORKER_BUDGET' || /Budget de sous-requêtes Worker atteint/.test(String(error?.message || error));
+                toolResult = { ok: false, code: budgetHit ? 'WORKER_BUDGET' : 'TOOL_ERROR', error: budgetHit ? messageBudgetReseau : aiSafeError(error, null), path: null, source: null };
               } finally {
                 if (timer) clearTimeout(timer);
+              }
+              if (toolResult && toolResult.ok === false && /Budget de sous-requêtes Worker atteint/.test(String(toolResult.error || ''))) {
+                toolResult = { ...toolResult, code: 'WORKER_BUDGET' };
               }
             }
             if (cancelled) return;
@@ -3733,6 +3760,7 @@ function aiChatStreamAgent({ provider, firstResult, system, cleanMessages, toolD
             elapsedMs: Date.now() - started, remainingMs: Math.max(0, options.deadline - Date.now()),
           });
           attente = 'fournisseur';
+          budgetReseau.used += 1;
           const next = await aiChatCompletion(currentProvider, wire, activeToolDefs, remaining);
           if (!next.ok) {
             const code = next.code || 'PROVIDER_ERROR';
@@ -3816,7 +3844,7 @@ async function aiChatRoute(request, env) {
     'Pour toute donnée de zone, de source, de trajet, de référentiel ou de WFS, appelle les outils ATLAS fournis. Si un outil échoue, recopie le blocage chiffré exact.',
     'Demande simple (salutation, question générale, ou question sur une couche déjà connue qui ne demande aucune lecture) : réponds directement, sans atlas_plan ni outil inutile, pour rester rapide.',
     'Demande qui demande plusieurs étapes ou au moins une lecture ou une action carte (mission, prospection, analyse multi-couches, « prépare une mission… », « trouve les couches utiles, charge-les et dis-moi… », « affiche les routes du département des Landes », « montre les entreprises de l’Oise ») : commence par appeler atlas_plan avec 2 à 5 étapes courtes et lisibles en français (sans jargon interne), puis exécute le plan par plusieurs passes. Ne t’arrête pas après le premier outil si l’objectif n’est pas atteint : observe chaque résultat, décide de la suite et enchaîne. Tu peux réviser le plan en rappelant atlas_plan avec une raison si un outil échoue ou révèle autre chose. Le plan et les étapes sont visibles par l’utilisateur.',
-    'Avant de conclure : vérifie les compteurs, le statut, les erreurs et les blocages des résultats d’outils (chaque passe reçoit aussi une observation vérifiée). Tu ne prétends jamais qu’une couche est dessinée ou chargée si l’outil a renvoyé un blocage ou ok:false : nomme le blocage exact et propose la suite. Si l’objectif est atteint et vérifié, conclus avec les chiffres réels. Si aucune voie ne fonctionne, nomme l’impasse clairement et propose une suite.',
+    'Avant de conclure : vérifie les compteurs, le statut, les erreurs et les blocages des résultats d’outils (chaque passe reçoit aussi une observation vérifiée). Tu ne prétends jamais qu’une couche est dessinée ou chargée si l’outil a renvoyé un blocage ou ok:false : nomme le blocage exact et propose la suite. Si un outil renvoie SOURCE_SATUREE, SOURCE_TRANSITOIRE, WORKER_BUDGET ou un référentiel introuvable, ne le relance pas dans la même invocation : le budget de sous-requêtes Worker est limité ; constate le blocage, conclus avec les résultats déjà vérifiés et propose de réessayer ou de laisser la carte reprendre le chargement. Si l’objectif est atteint et vérifié, conclus avec les chiffres réels. Si aucune voie ne fonctionne, nomme l’impasse clairement et propose une suite.',
     'Le plan et la conclusion restent lisibles et concis ; pas de raisonnement interne verbeux. Économise les appels : ne relance pas le même outil avec les mêmes arguments et respecte le budget exposé dans meta (12 passes, 90 s maximum, 20 s par outil).',
     'Quand utiliser les familles d’outils : atlas_plan pour planifier ou réviser ; atlas_modele_personnel pour une proposition initiale ; atlas_search_layers et atlas_search_sources pour découvrir les couches et sources réelles ; atlas_read_layer, atlas_zone_flux, atlas_wfs_zone, atlas_place, atlas_geocode, atlas_zone_sources et atlas_zone_referentials pour lire une zone ou un lieu ; atlas_map, atlas_globe_focus et atlas_select_layer pour les actions carte ; atlas_simulation et atlas_cases pour simuler et trouver des cas ; atlas_route, atlas_compute, atlas_connector, atlas_mcp et atlas_skill pour les lectures et services spécialisés.',
     'Quand tu cites un résultat d’outil, indique la source et la licence quand elles existent.',
