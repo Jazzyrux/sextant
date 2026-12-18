@@ -1,5 +1,6 @@
 import baseWorker, { releaseUrl } from './site-worker.mjs';
 import { createAtlasService } from './atlas-service.mjs';
+import { liveProxy } from './atlas-live-proxy.mjs';
 
 /**
  * Public Worker entrypoint for the ATLAS site.
@@ -122,6 +123,8 @@ async function handleRequest(request, env, ctx) {
       return json(405, { ok: false, reason: 'GET ou HEAD seulement' });
     return catalogueAsset(request, env, url);
   }
+  const live = await liveProxy(request, env, url);
+  if (live) return live;
   if (!isStarnetPublicRoute(url.pathname))
     return baseWorker.fetch(request, env, ctx);
   return relayStarnet(request, env);

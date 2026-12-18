@@ -166,6 +166,11 @@
       "name": "src/services/aiProviders.js",
       "type": "esm",
       "path": "src/services/aiProviders.js"
+    },
+    {
+      "name": "scripts/atlas-live-proxy.mjs",
+      "type": "esm",
+      "path": "scripts/atlas-live-proxy.mjs"
     }
   ],
   "assetsDirectory": "dist",

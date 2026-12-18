@@ -18,11 +18,6 @@
     {id:'choropleth',label:'Aplats par pays',hint:'Comparer les territoires',group:'Surfaces',drawing:'<path d="M3 3h13l4 9-5 10H3z" opacity=".25"/><path d="M17 3h14l-1 10-10-1z" opacity=".8"/><path d="M20 13l10 1 9 8H16z" opacity=".5"/>'},
     {id:'bubbles',label:'Cercles proportionnels',hint:'Lire les ordres de grandeur',group:'Volumes',drawing:'<circle cx="10" cy="16" r="3"/><circle cx="21" cy="11" r="6" opacity=".7"/><circle cx="34" cy="16" r="8" opacity=".35"/>'},
     {id:'columns',label:'Colonnes en relief',hint:'Une hauteur par valeur',group:'Volumes',drawing:'<path d="M6 21V13h5v8zm11 0V3h5v18zm11 0V8h5v13z" opacity=".8"/><path d="M4 23h32" fill="none" stroke="currentColor" opacity=".5"/>'},
-    {id:'flows',label:'Flux',hint:'Liaisons et volumes en mouvement',group:'Mouvements',drawing:'<path d="M3 20Q19-11 38 18" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="11" cy="9" r="2.5"/><circle cx="3" cy="20" r="2"/><circle cx="38" cy="18" r="2"/>'},
-    {id:'routes',label:'Itinéraires',hint:'Parcours et points de passage',group:'Mouvements',drawing:'<path d="M3 20l8-6 7 2 6-11 13 3" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="3" cy="20" r="2.5"/><circle cx="18" cy="16" r="2"/><circle cx="37" cy="8" r="2.5"/>'},
-    {id:'trajectories',label:'Trajectoires',hint:'Traces et positions animées',group:'Mouvements',drawing:'<path d="M1 21Q11 3 20 14T40 3" fill="none" stroke="currentColor" stroke-dasharray="2 3"/><path d="M25 9l8-3-1 8-2-4z"/>'},
-    {id:'wind',label:'Vents',hint:'Particules et directions',group:'Mouvements',drawing:'<g fill="none" stroke="currentColor"><path d="M1 8c11 9 13-9 24-2s11 3 16-1M1 14c11 9 13-9 24-2s11 3 16-1M1 20c11 9 13-9 24-2s11 3 16-1"/></g>'},
-    {id:'ocean',label:'Courants océaniques',hint:'Des fluides sur les océans',group:'Mouvements',drawing:'<g fill="none" stroke="currentColor"><path d="M2 7q5-9 13 0t13 0 12 0M2 14q5-9 13 0t13 0 12 0M2 21q5-9 13 0t13 0 12 0"/></g>'},
     {id:'borders',label:'Frontières',hint:'Limites géographiques',group:'Territoires',drawing:'<path d="M3 6l9-3 8 7 8-5 10 8-5 9-12-3-9 3-7-9zm17 4 1 9m-9-16v19" fill="none" stroke="currentColor"/>'},
     {id:'zones',label:'Zones',hint:'Emprises et périmètres',group:'Territoires',drawing:'<path d="M3 8l13-5 13 7-5 12H9z" fill-opacity=".2" stroke="currentColor"/><path d="M23 7l13 3 3 12-15-2z" fill-opacity=".15" stroke="currentColor" stroke-dasharray="2 2"/>'},
     {id:'parcels',label:'Parcelles',hint:'Échelle d’un quartier',group:'Territoires',drawing:'<g fill-opacity=".25" stroke="currentColor"><path d="M4 3h10v8H4zm14 0h8v8h-8zm12 0h8v8h-8zM4 15h16v8H4zm20 0h14v8H24z"/></g>'},
@@ -30,11 +25,8 @@
   ];
   const byId = Object.fromEntries(definitions.map(item => [item.id,item]));
   const presets = [
-    {id:'global',name:'Lecture globale',description:'Chaleur · flux · frontières',enabled:['borders','heatmap','flows'],indicator:'risk',focus:{lat:28,lon:7,zoom:1,place:'Europe · Atlantique'}},
-    {id:'flows',name:'Le monde en mouvement',description:'Flux · itinéraires · trajectoires',enabled:['borders','flows','routes','trajectories'],indicator:'activity',focus:{lat:25,lon:15,zoom:1,place:'Réseaux & déplacements'}},
+    {id:'global',name:'Lecture globale',description:'Chaleur · frontières',enabled:['borders','heatmap'],indicator:'risk',focus:{lat:28,lon:7,zoom:1,place:'Europe · Atlantique'}},
     {id:'density',name:'Concentrations',description:'Mailles · chaleur · isolignes',enabled:['borders','heatmap','hexbin','contours'],indicator:'density',focus:{lat:33,lon:12,zoom:1.2,place:'Densités & intensités'}},
-    {id:'atmosphere',name:'Atmosphère',description:'Vents · isolignes',enabled:['borders','wind','contours'],indicator:'wind',focus:{lat:24,lon:-24,zoom:1,place:'Champs atmosphériques'}},
-    {id:'ocean',name:'Océans',description:'Courants · trajectoires',enabled:['borders','ocean','trajectories'],indicator:'temperature',focus:{lat:20,lon:-35,zoom:1.15,place:'Atlantique · courants'}},
     {id:'territories',name:'Territoires',description:'Pays · zones · couvertures',enabled:['choropleth','borders','zones','coverage'],indicator:'risk',focus:{lat:35,lon:12,zoom:1.5,place:'Territoires & périmètres'}},
     {id:'parcels',name:'Au niveau de la parcelle',description:'Un quartier de Paris',enabled:['borders','parcels'],indicator:'activity',focus:{lat:48.8586,lon:2.347,zoom:10000,place:'Paris · parcelles cadastrales'}},
     {id:'sales',name:'Mon activité',description:'Volumes · points de vente',enabled:['borders','columns','bubbles','coverage'],indicator:'sales',focus:{lat:47,lon:5,zoom:3.5,place:'Distribution · volumes de ventes'}}
@@ -49,7 +41,7 @@
     // L'indicateur courant se résout dans la liste filtrée : un identifiant retiré
     // de l'interface n'est jamais repris, on prend le premier élément.
     const premier = indicators[0]?.id || fallbackIndicators[0].id;
-    let state = {enabled:['borders','heatmap','flows'],indicator:premier,opacity:.65,motion:!reduced,speed:1,preset:'global'};
+    let state = {enabled:['borders','heatmap'],indicator:premier,opacity:.65,motion:!reduced,speed:1,preset:'global'};
     let lastSummary = {};
     let returnFocus = null;
     const root = document.createElement('section');
@@ -87,7 +79,7 @@
     launcher.id = 'cartography-launcher';
     launcher.className = 'carto-launcher';
     launcher.type = 'button';
-    launcher.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 8 9-5 9 5-9 5zm0 5 9 5 9-5M3 18l9 5 9-5"/></svg><span><strong>Représentations</strong><small>Chaleur, flux, territoires, parcelles…</small></span><b id="carto-launcher-count">3</b>`;
+    launcher.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 8 9-5 9 5-9 5zm0 5 9 5 9-5M3 18l9 5 9-5"/></svg><span><strong>Représentations</strong><small>Chaleur, territoires, parcelles…</small></span><b id="carto-launcher-count">3</b>`;
     launcher.setAttribute('aria-controls',root.id);
     launcher.setAttribute('aria-expanded','false');
     if (tray) tray.insertBefore(launcher, tray.querySelector('#layers'));
@@ -186,10 +178,10 @@
       legend.querySelector('#carto-legend-layers').innerHTML = state.enabled.length ? state.enabled.map(id => `<button type="button" data-legend-layer="${id}" title="${esc(byId[id].label)}${lastSummary.counts?.[id] != null ? ' · '+number(lastSummary.counts[id])+' éléments rendus' : ''}">${esc(byId[id].label)}</button>`).join('') : '<span>Rendus masqués · les points restent visibles</span>';
       const drawn = Number(lastSummary.drawn ?? lastSummary.count ?? lastSummary.featureCount);
       const amount = Number.isFinite(drawn) ? number(drawn) + ' éléments' : state.enabled.length + ' rendus';
-      const hasMovement = state.enabled.some(id => ['flows','routes','trajectories','wind','ocean'].includes(id));
+      const hasMovement = false;
       const motionLabel = lastSummary.animated && state.motion ? 'animé' : hasMovement && !state.motion ? 'en pause' : 'statique';
       legend.querySelector('#carto-legend-status').textContent = `${amount} · ${motionLabel}`;
-      const note = lastSummary.note || 'Frontières géographiques · mesures et mouvements de démonstration.';
+      const note = lastSummary.note || 'Frontières géographiques · aucune cible ni trajectoire simulée.';
       q('#carto-summary-note').textContent = note;
       legend.setAttribute('title',note);
     }

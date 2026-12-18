@@ -45,3 +45,11 @@ Street Level viewer; the complete resolved dependency inventory remains in
 - Source: <https://github.com/mrdoob/three.js>
 - License: MIT
 - License text: <https://github.com/mrdoob/three.js/blob/dev/LICENSE>
+
+## satellite.js
+
+- Package: `satellite.js` 6.0.2 (copie navigateur `public/atlas/vendor/satellite.min.js`)
+- Author: Shashwat Kandadai and contributors
+- Source: <https://github.com/shashwatak/satellite-js>
+- License: MIT
+- License text: <https://github.com/shashwatak/satellite-js/blob/develop/LICENSE>

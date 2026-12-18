@@ -11,9 +11,9 @@
   const viewChanged = () => drawnView && drawnView !== viewKey();
   const presetNames={global:'LECTURE GLOBALE',flows:'MOUVEMENTS',density:'CONCENTRATIONS',atmosphere:'ATMOSPHÈRE',ocean:'OCÉANS',territories:'TERRITOIRES',parcels:'PARCELLES',sales:'MON ACTIVITÉ',custom:'COMPOSITION'};
   const scale=document.createElement('div'); scale.id='cartography-scale';scale.className='carto-map-scale';scale.setAttribute('aria-label','Échelle approximative au centre de la carte');document.body.append(scale);
-  const movingTypes = new Set(['flows', 'routes', 'trajectories', 'wind', 'ocean']);
+  const movingTypes = new Set();
   const copy = value => JSON.parse(JSON.stringify(value));
-  const typeNames = {heatmap:'Carte de chaleur',hexbin:'Densité en hexagones',contours:'Isolignes',choropleth:'Territoires colorés',bubbles:'Bulles proportionnelles',columns:'Volumes extrudés',flows:'Flux',routes:'Itinéraires',trajectories:'Trajectoires',wind:'Champ de vent',ocean:'Courants marins',borders:'Frontières',zones:'Zones',parcels:'Parcelles',coverage:'Couverture'};
+  const typeNames = {heatmap:'Carte de chaleur',hexbin:'Densité en hexagones',contours:'Isolignes',choropleth:'Territoires colorés',bubbles:'Bulles proportionnelles',columns:'Volumes extrudés',borders:'Frontières',zones:'Zones',parcels:'Parcelles',coverage:'Couverture'};
   const indicators = dataset.indicators || [];
   const indicator = () => Array.isArray(indicators) ? indicators.find(x => (x.id || x.key) === settings.indicator) || indicators[0] : indicators[settings.indicator];
   const formatValue = (n, unit) => n !== null && n !== undefined && Number.isFinite(Number(n)) ? new Intl.NumberFormat('fr-FR', { maximumFractionDigits: Math.abs(Number(n)) < 10 ? 1 : 0 }).format(Number(n)) + (unit ? ' ' + unit : '') : 'Non renseigné';
@@ -128,7 +128,7 @@
         if(refreshed?.id===lastFeature.id)showFeature(refreshed,true);
         else if(lastFeature.type!=='hexbin') {
           const f=lastFeature.feature||lastFeature;
-          const fixed=['wind','ocean','coverage'].includes(lastFeature.type);
+          const fixed=['coverage'].includes(lastFeature.type);
           const nextValue=lastFeature.type==='borders'?null:fixed||f.nature==='real'?lastFeature.value:(f.kind==='private'&&settings.indicator==='sales'?value(f):dataset.metric(f,settings.indicator,month));
           showFeature({...lastFeature,value:nextValue,unit:fixed?lastFeature.unit:indicator()?.unit},true);
         }
@@ -139,7 +139,7 @@
     // Avec des couches réelles, le bandeau de mesures reste celui des relevés.
     if (settings.indicator==='sales' || selected?.kind==='private') {
       const rows=active.has('private')?privateRows():[];
-      $('metrics').innerHTML=`<div class="metric"><small>CA · ${rows.some(p=>p.imported)?'import local':'démonstration'}</small><div class="n lime">${money(sum(rows,value))}</div></div><div class="metric"><small>Points de vente</small><div class="n">${fmt(rows.length)}</div></div><div class="metric"><small>Représentations</small><div class="n">${settings.enabled.length} <span class="carto-metric-unit">/ 15</span></div></div>`;
+      $('metrics').innerHTML=`<div class="metric"><small>CA · ${rows.some(p=>p.imported)?'import local':'démonstration'}</small><div class="n lime">${money(sum(rows,value))}</div></div><div class="metric"><small>Points de vente</small><div class="n">${fmt(rows.length)}</div></div><div class="metric"><small>Représentations</small><div class="n">${settings.enabled.length} <span class="carto-metric-unit">/ 10</span></div></div>`;
       return;
     }
     const info=indicator()||{};
@@ -148,7 +148,7 @@
     const range=summary.range||{};
     const lo=Number(Array.isArray(range)?range[0]:range.min??summary.min), hi=Number(Array.isArray(range)?range[1]:range.max??summary.max);
     const rangeText=summary.thematic===false?'Qualitatif':Number.isFinite(lo)&&Number.isFinite(hi)?formatValue(lo)+' – '+formatValue(hi):'Démonstration';
-    $('metrics').innerHTML=`<div class="metric carto-value-metric"><small>Échelle · ${esc(title)} ${esc(info.unit||'')}</small><div class="n">${esc(rangeText)}</div></div><div class="metric"><small>${visual?'Éléments cartographiques':'Objets disponibles'}</small><div class="n">${fmt(visual||points.length)}</div></div><div class="metric"><small>Représentations</small><div class="n lime">${settings.enabled.length} <span class="carto-metric-unit">/ 15</span></div></div>`;
+    $('metrics').innerHTML=`<div class="metric carto-value-metric"><small>Échelle · ${esc(title)} ${esc(info.unit||'')}</small><div class="n">${esc(rangeText)}</div></div><div class="metric"><small>${visual?'Éléments cartographiques':'Objets disponibles'}</small><div class="n">${fmt(visual||points.length)}</div></div><div class="metric"><small>Représentations</small><div class="n lime">${settings.enabled.length} <span class="carto-metric-unit">/ 10</span></div></div>`;
   }
   function typeOf(hit) { return hit?.type || hit?.kind || hit?.layer || 'feature'; }
   function canPick(hit,x,y,force) {
@@ -249,7 +249,7 @@
       const val=f.kind==='private'&&key==='sales'?value(f):dataset.metric(f,key,month);
       return `<div class="line"><span>${esc(meta?.label||meta?.name||key)}</span><b>${esc(formatValue(val,meta?.unit))}</b></div>`;
     }).join('');
-    const el=panel('cartographic-feature','Lecture de la carte',`<span class="chip ${type==='borders'||real||f.imported?'':'demo'}">${esc(typeNames[type]||type)}</span><h2>${esc(name)}</h2><div class="tile"><small>${type==='borders'?'Référentiel géographique':esc(type==='coverage'?'Rayon de couverture':['wind','ocean'].includes(type)?'Vitesse illustrative':indicator()?.label||indicator()?.name||settings.indicator)}</small><div class="big lime">${type==='borders'?'Natural Earth':esc(formatValue(metric,f.unit||unit))}</div><small>${real?esc(dateText):labels[month]+' 2026'}${f.imported?' · import non daté, valeur constante':''}</small></div>${detailAttrs}${metricRows}<p class="muted">${esc(hit.description||f.description||prop.description||'Objet géoréférencé dans cette composition cartographique.')}</p><div class="tile"><b>Provenance & lecture</b><p>${esc(origin||'Source inconnue')}</p><small>${real?'Relevé de la couche · '+esc(layerId||'identifiant inconnu'):type==='borders'?'Contours géographiques simplifiés. Le tracé ne constitue pas une position sur le statut des territoires.':f.imported?'Valeurs du fichier personnel, conservées localement.':'Valeurs, parcours et mesures illustratifs. Les parcelles de démonstration ne constituent pas un cadastre, les vents et courants ne sont pas des observations météo.'}</small></div><p>${esc(positionText)}</p><div class="row">${actions}<button data-carto-config>Régler la représentation</button></div>`);
+    const el=panel('cartographic-feature','Lecture de la carte',`<span class="chip ${type==='borders'||real||f.imported?'':'demo'}">${esc(typeNames[type]||type)}</span><h2>${esc(name)}</h2><div class="tile"><small>${type==='borders'?'Référentiel géographique':esc(type==='coverage'?'Rayon de couverture':['wind','ocean'].includes(type)?'Vitesse illustrative':indicator()?.label||indicator()?.name||settings.indicator)}</small><div class="big lime">${type==='borders'?'Natural Earth':esc(formatValue(metric,f.unit||unit))}</div><small>${real?esc(dateText):labels[month]+' 2026'}${f.imported?' · import non daté, valeur constante':''}</small></div>${detailAttrs}${metricRows}<p class="muted">${esc(hit.description||f.description||prop.description||'Objet géoréférencé dans cette composition cartographique.')}</p><div class="tile"><b>Provenance & lecture</b><p>${esc(origin||'Source inconnue')}</p><small>${real?'Relevé de la couche · '+esc(layerId||'identifiant inconnu'):type==='borders'?'Contours géographiques simplifiés. Le tracé ne constitue pas une position sur le statut des territoires.':f.imported?'Valeurs du fichier personnel, conservées localement.':'Valeurs et parcelles de démonstration ; aucune cible mobile simulée.'}</small></div><p>${esc(positionText)}</p><div class="row">${actions}<button data-carto-config>Régler la représentation</button></div>`);
     el.querySelector('[data-carto-config]').onclick=()=>controls.open();
     if(location)for(const [selector,method] of [['mission','atlasMissionAt'],['analyze','atlasAnalyzeAt']]){
       const button=el.querySelector('[data-carto-'+selector+']');
@@ -261,10 +261,10 @@
     return true;
   }
   const lensSettings={
-    'Globe':{enabled:['borders','heatmap','flows'],indicator:'activity'},
-    'Flux':{enabled:['borders','flows','routes','trajectories'],indicator:'activity'},
+    'Globe':{enabled:['borders','heatmap'],indicator:'activity'},
+    'Flux':{enabled:['borders','heatmap'],indicator:'activity'},
     'Densité':{enabled:['borders','heatmap','hexbin'],indicator:'density'},
-    'Relations':{enabled:['borders','flows','bubbles'],indicator:'activity'},
+    'Relations':{enabled:['borders','bubbles'],indicator:'activity'},
     'Territoire':{enabled:['borders','choropleth','zones'],indicator:'risk'},
     'Mes ventes':{enabled:['borders','bubbles','columns'],indicator:'sales'},
     'Chalandise':{enabled:['borders','coverage','bubbles'],indicator:'sales'},

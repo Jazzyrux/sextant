@@ -1271,62 +1271,6 @@
     const match = /^[A-Z]+(\d{2,6})/.exec(String(tripId || ''));
     return match ? match[1] : '';
   }
-  function estimateTrainPositions(feeds, stops, nowSec) {
-    const out = [];
-    const seen = new Set();
-    for (const feed of feeds || []) {
-      for (const update of feed.tripUpdates || []) {
-        const tripId = update.trip?.tripId || '';
-        if (tripId && seen.has(tripId)) continue;
-        const seq = [];
-        for (const st of update.stopTimeUpdates || []) {
-          const stopId = String(st.stopId || '');
-          const coord = stops.get(stopId) || null;
-          const arr = st.arrival?.time ?? st.departure?.time ?? null;
-          const dep = st.departure?.time ?? st.arrival?.time ?? null;
-          if (arr == null || dep == null) continue;
-          seq.push({ stopId, coord, arr: Number(arr), dep: Number(dep), delay: st.arrival?.delay ?? st.departure?.delay ?? update.delay ?? null });
-        }
-        if (seq.length < 2) continue;
-        let point = null, prevStop = null, nextStop = null;
-        for (let i = 0; i < seq.length; i += 1) {
-          const stop = seq[i];
-          if (nowSec >= stop.arr && nowSec <= stop.dep && stop.coord) {
-            point = { lat: stop.coord.lat, lon: stop.coord.lon };
-            prevStop = stop; nextStop = stop;
-            break;
-          }
-          if (i < seq.length - 1) {
-            const next = seq[i + 1];
-            if (nowSec >= stop.dep && nowSec <= next.arr && stop.coord && next.coord && next.arr > stop.dep) {
-              const fraction = (nowSec - stop.dep) / (next.arr - stop.dep);
-              point = {
-                lat: stop.coord.lat + (next.coord.lat - stop.coord.lat) * fraction,
-                lon: stop.coord.lon + (next.coord.lon - stop.coord.lon) * fraction,
-              };
-              prevStop = stop; nextStop = next;
-              break;
-            }
-          }
-        }
-        if (!point) continue;
-        if (tripId) seen.add(tripId);
-        const stopText = seq.map(item => item.stopId).join(' ');
-        const mode = /OCETGV|OUIGO/.test(stopText) ? 'TGV' : /OCETrain TER|OCECar TER/.test(stopText) ? 'TER' : /OCEINTERCITES|OCELyria/.test(stopText) ? 'Intercités' : 'Train';
-        const number = trainNumber(tripId);
-        const destination = nextStop?.coord?.name || '';
-        const delay = prevStop?.delay ?? null;
-        out.push({
-          lat: point.lat, lon: point.lon, tripId, mode, delay,
-          delayText: delay != null && delay > 0 ? tripDelayText(delay) : '',
-          label: `${mode} ${number || tripId.slice(0, 20)}${destination ? ' → ' + destination : ''}`.trim(),
-          from: prevStop?.coord?.name || '', to: destination, atStop: prevStop === nextStop,
-        });
-      }
-    }
-    return out;
-  }
-
   async function stationLive(ctx, wd, wiki, evidence) {
     const { operators, places, terms } = await operatorTerms(ctx, wd);
     let datasets;
@@ -1385,26 +1329,14 @@
         }
       }
     }
-    let estimated = { stops: 0, trains: [], near: [], error: '0 ressource GTFS statique dans le jeu découvert' };
-    if (!trainPositions.length && selected.staticGtfs?.url) {
-      const loaded = await loadGtfsStops(selected.staticGtfs);
-      if (loaded.error) estimated = { stops: 0, trains: [], near: [], error: loaded.error };
-      else {
-        const trains = estimateTrainPositions(feeds, loaded.stops, Math.floor(Date.now() / 1000));
-        const near = Number.isFinite(ctx.lat) && Number.isFinite(ctx.lon) ? trains.filter(train => distanceKm(ctx.lat, ctx.lon, train.lat, train.lon) <= 80) : [];
-        estimated = { stops: loaded.stops.size, trains, near, error: null };
-      }
-    } else if (!trainPositions.length && !selected.staticGtfs?.url) {
-      estimated.error = '0 ressource GTFS statique dans le jeu découvert (positions estimées impossibles)';
-    }
     if (!byKind.positions.length) {
       positionBlockers.push({
         label: 'Positions GPS de trains (VehiclePosition)', count: 0,
-        detail: `0 flux de positions sur ${resources.length} ressource(s) GTFS-RT du jeu « ${selected.dataset.title} » (${resources.map(r => r.kind).join(', ') || 'aucune'}) · 0 entité VehiclePosition publiée${estimated.trains.length ? ` · ${nf.format(estimated.trains.length)} train(s) en circulation estimé(s) entre arrêts (${nf.format(estimated.stops)} arrêt(s) GTFS statique + horaires et retards GTFS-RT)` : ` · 0 train estimé (${estimated.error || 'aucun train actif à cet instant'})`}`,
+        detail: `0 flux de positions sur ${resources.length} ressource(s) GTFS-RT du jeu « ${selected.dataset.title} » (${resources.map(r => r.kind).join(', ') || 'aucune'}) · aucune position estimée inventée`,
         sourceUrl: selected.dataset.pageUrl,
       });
     } else if (!trainPositions.length) {
-      positionBlockers.push({ label: 'Positions GPS de trains (VehiclePosition)', count: 0, detail: `flux de positions lu, 0 position publiée à cet instant${estimated.trains.length ? ` · ${nf.format(estimated.trains.length)} train(s) estimé(s) entre arrêts` : ''}`, sourceUrl: byKind.positions[0].url });
+      positionBlockers.push({ label: 'Positions GPS de trains (VehiclePosition)', count: 0, detail: 'flux de positions lu, 0 position publiée à cet instant · aucune position estimée inventée', sourceUrl: byKind.positions[0].url });
     }
     let drawnTrains = [], trainDrawnNear = 0, trainList = [];
     if (trainPositions.length) {
@@ -1413,22 +1345,17 @@
       trainDrawnNear = near.length;
       trainList = chosen.map(v => ({ label: `Train ${v.label || v.id || v.trip?.tripId || ''}`.trim(), from: '', to: '', delayText: '' }));
       drawnTrains = chosen.map((v, i) => ({ lat: v.position.lat, lon: v.position.lon, label: trainList[i].label }));
-    } else if (estimated.trains.length) {
-      const chosen = estimated.near.length ? estimated.near : estimated.trains;
-      trainDrawnNear = estimated.near.length;
-      trainList = chosen.map(train => ({ label: train.label, from: train.from, to: train.to, delayText: train.delayText, atStop: train.atStop }));
-      drawnTrains = chosen.map(train => ({ lat: train.lat, lon: train.lon, label: train.label }));
     }
     if (drawnTrains.length) {
-      try { root.ATLAS_LIVE?.setExternal?.('place-sheet-trains', drawnTrains, { color: 'rgba(255,176,86,.95)', label: trainPositions.length ? `Trains en direct (GTFS-RT GPS, ${drawnTrains.length})` : `Trains en circulation estimés (GTFS-RT + GTFS, ${drawnTrains.length})` }); } catch { /* dessin opportuniste */ }
+      try { root.ATLAS_LIVE?.setExternal?.('place-sheet-trains', drawnTrains, { color: 'rgba(255,176,86,.95)', label: `Trains en direct (GTFS-RT GPS, ${drawnTrains.length})` }); } catch { /* dessin opportuniste */ }
     }
     const trainsInfo = {
-      count: trainPositions.length || estimated.trains.length,
+      count: trainPositions.length,
       drawn: drawnTrains.length,
       near: trainDrawnNear,
-      stops: estimated.stops,
-      source: trainPositions.length ? 'VehiclePosition GTFS-RT' : 'estimation entre arrêts (GTFS statique + horaires et retards GTFS-RT)',
-      error: trainPositions.length ? null : (estimated.error || null),
+      stops: 0,
+      source: 'VehiclePosition GTFS-RT',
+      error: trainPositions.length ? null : '0 position GPS publiée · aucune position estimée inventée',
       list: trainList,
     };
     let alerts = [];
@@ -1461,7 +1388,7 @@
       trainPositions,
       trains: trainsInfo,
       blockers: [...positionBlockers, ...blockers],
-      summary: `${nf.format(liveItems.length)} passage(s) pour ${evidence.codes.map(c => `${c.field}=${c.value}`).join(', ') || 'cette gare'} sur ${nf.format(totalStopUpdates)} arrêts et ${nf.format(totalTrips)} courses lues dans ${byKind.tripUpdates.length} flux GTFS-RT de « ${selected.dataset.title} »${trainPositions.length ? ` · ${drawnTrains.length} train(s) GPS dessiné(s)` : estimated.trains.length ? ` · ${nf.format(estimated.trains.length)} train(s) en circulation estimé(s), ${drawnTrains.length} dessiné(s)` : ` · 0 train en circulation estimé (${estimated.error || 'aucun train actif'})`}`,
+      summary: `${nf.format(liveItems.length)} passage(s) pour ${evidence.codes.map(c => `${c.field}=${c.value}`).join(', ') || 'cette gare'} sur ${nf.format(totalStopUpdates)} arrêts et ${nf.format(totalTrips)} courses lues dans ${byKind.tripUpdates.length} flux GTFS-RT de « ${selected.dataset.title} »${trainPositions.length ? ` · ${drawnTrains.length} train(s) GPS dessiné(s)` : ' · 0 train GPS publié (aucune position estimée inventée)'}`,
     };
   }
 
@@ -3514,6 +3441,6 @@
     countPlaceNameMatches,
     providers: () => providers.slice(),
     registerProvider,
-    __test: { protobufFields, tokens, overlap, entityContext, stationEvidence, stationTicket, sncfConnectStationUrl, stationSlug, stadiumEvidence, teamQueries, chooseEspnTeam, parseEspnEvent, resolveStadiumClubs, fetchEspnStandings, lambert93ToWgs84, airportEvidence, airportCodes, parseStationInfo, parseOpenskyState, parseOpenskyFlight, parseAdsbAircraft, fetchAdsbStates, loadAdsbLayer, adsbAgeText, renderAircraftSection, renderStationLive, parseScheduleItem, parseScheduleResponse, discoverRoadFeeds, parseRoadReference, parseQtvXml, parseRoadEventsXml, discoverWaze, renderRoadLive, renderTaxisLive, renderAirportLive, transitEvidence, transitCodes, transitModes, transitStopMatches, matchTransitFeed, renderTransitLive, claimEntityIds, claimValues, claimTimes, entityLabel, entityDescription, entityAliases, parseCsvLine, parseStopsCsv, parseGtfsStopsZip, trainNumber, estimateTrainPositions, datasetKind, isGtfsRt, renderNews, newsArticleProofs, newsKeptProofs, newsExactNameProof, newsCoordinatesInText, newsArticleText, foldNewsText, newsNameInLongerToken },
+    __test: { protobufFields, tokens, overlap, entityContext, stationEvidence, stationTicket, sncfConnectStationUrl, stationSlug, stadiumEvidence, teamQueries, chooseEspnTeam, parseEspnEvent, resolveStadiumClubs, fetchEspnStandings, lambert93ToWgs84, airportEvidence, airportCodes, parseStationInfo, parseOpenskyState, parseOpenskyFlight, parseAdsbAircraft, fetchAdsbStates, loadAdsbLayer, adsbAgeText, renderAircraftSection, renderStationLive, parseScheduleItem, parseScheduleResponse, discoverRoadFeeds, parseRoadReference, parseQtvXml, parseRoadEventsXml, discoverWaze, renderRoadLive, renderTaxisLive, renderAirportLive, transitEvidence, transitCodes, transitModes, transitStopMatches, matchTransitFeed, renderTransitLive, claimEntityIds, claimValues, claimTimes, entityLabel, entityDescription, entityAliases, parseCsvLine, parseStopsCsv, parseGtfsStopsZip, trainNumber, datasetKind, isGtfsRt, renderNews, newsArticleProofs, newsKeptProofs, newsExactNameProof, newsCoordinatesInText, newsArticleText, foldNewsText, newsNameInLongerToken },
   };
 })(typeof window !== 'undefined' ? window : globalThis);

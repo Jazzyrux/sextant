@@ -758,29 +758,13 @@ test('découverte GTFS-RT : un jeu VLS/Vélib n’est jamais retenu pour une gar
   assert.notEqual(transit.selected?.dataset?.id, 'velib');
 });
 
-test('trains SNCF : stops.txt GTFS, estimation entre arrêts et libellé de circulation', async () => {
+test('trains SNCF : stops.txt GTFS lu, aucune position estimée inventée', async () => {
   const { ATLAS_PLACE_SHEET: S } = loadSheet(async () => { throw new Error('no fetch'); });
   const T = S.__test;
   const stops = T.parseStopsCsv('stop_id,stop_name,stop_lat,stop_lon\nStopPoint:OCETrain TER-1,"Gare, Nord",48.8,2.3\nStopPoint:OCETrain TER-2,Gare Sud,48.9,2.4\nStopPoint:OCETrain TER-3,Sans coordonnées,,2.5\n');
   assert.equal(stops.size, 2);
   assert.equal(stops.get('StopPoint:OCETrain TER-1').name, 'Gare, Nord');
-  const now = 1797398100;
-  const stopUpdate = (stopId, arr, dep, delay = 0) => fieldBytes(2, concat(
-    fieldBytes(2, concat(fieldVarint(1, delay), fieldVarint(2, arr))),
-    fieldBytes(3, concat(fieldVarint(1, delay), fieldVarint(2, dep))),
-    fieldBytes(4, text(stopId)),
-  ));
-  const update = fieldBytes(2, fieldBytes(3, concat(
-    fieldBytes(1, concat(fieldBytes(1, text('OCESN1234F1187_F:TER:FR:Line::x')))),
-    stopUpdate('StopPoint:OCETrain TER-1', now - 600, now - 300, 180),
-    stopUpdate('StopPoint:OCETrain TER-2', now + 300, now + 360, 0),
-  )));
-  const decoded = S.decodeGtfsRt(feed([update], now));
-  const trains = T.estimateTrainPositions([decoded], stops, now);
-  assert.equal(trains.length, 1);
-  assert.equal(trains[0].label, 'TER 1234 → Gare Sud');
-  assert.equal(trains[0].delayText, 'retard 3 min');
-  assert.ok(Math.abs(trains[0].lat - 48.85) < 0.0001 && Math.abs(trains[0].lon - 2.35) < 0.0001);
+  assert.equal(T.estimateTrainPositions, undefined);
   assert.equal(T.trainNumber('OCESN5300F1187_F:OUI:FR'), '5300');
 });
 
