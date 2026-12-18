@@ -574,3 +574,250 @@ export async function aiChercherSources(env, requestUrl, params = {}) {
     path: paths,
   };
 }
+
+/* ---------- Modèle personnel ATLAS : politique d’appel d’outils (runtime pur, sans fs) ---------- */
+
+const POLITIQUE_DIM_DEFAUT = 192;
+const POLITIQUE_ENTITES_COPIE = /ATL-\d{5}/g;
+
+function politiqueHash(texte) {
+  let h = 2166136261;
+  const s = String(texte ?? '');
+  for (let i = 0; i < s.length; i += 1) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+const politiqueNormaliser = (texte) => String(texte ?? '')
+  .normalize('NFD')
+  .replace(/[\u0300-\u036f]/g, '')
+  .toLowerCase();
+
+/**
+ * Caractéristiques creuses et déterministes d’une demande : unigrammes et
+ * bigrammes de mots, projetés dans un espace de dimension fixe par hachage.
+ * Aucun lexique de réponses n’est écrit ici : les poids viennent du modèle.
+ */
+export function aiFeaturesPolitique(demande, dimension = POLITIQUE_DIM_DEFAUT) {
+  const dim = Number.isInteger(dimension) && dimension > 0 ? dimension : POLITIQUE_DIM_DEFAUT;
+  const tokens = politiqueNormaliser(demande).match(/[a-z0-9]+/g) || [];
+  const sac = new Map();
+  const ajouter = (cle, poids) => {
+    const h = politiqueHash(cle);
+    const index = h % dim;
+    const signe = (h >>> 8) & 1 ? -1 : 1;
+    sac.set(index, (sac.get(index) || 0) + signe * poids);
+  };
+  for (let i = 0; i < tokens.length; i += 1) {
+    ajouter(`m:${tokens[i]}`, 1);
+    if (i + 1 < tokens.length) ajouter(`b:${tokens[i]}|${tokens[i + 1]}`, 0.7);
+  }
+  let norme = 0;
+  for (const valeur of sac.values()) norme += valeur * valeur;
+  const facteur = norme > 0 ? 1 / Math.sqrt(norme) : 1;
+  return [...sac.entries()]
+    .filter(([, valeur]) => valeur !== 0)
+    .map(([index, valeur]) => ({ index, valeur: valeur * facteur }));
+}
+
+/** Ajoute le contexte prédit (outil + gabarit) aux traits de la tête cible. */
+export function aiFeaturesPolitiqueContexte(features, outil, gabarit, dimension = POLITIQUE_DIM_DEFAUT) {
+  const dim = Number.isInteger(dimension) && dimension > 0 ? dimension : POLITIQUE_DIM_DEFAUT;
+  const ajouter = (cle, poids) => {
+    const h = politiqueHash(cle);
+    const index = h % dim;
+    const signe = (h >>> 8) & 1 ? -1 : 1;
+    return { index, valeur: signe * poids };
+  };
+  return [
+    ...features,
+    ajouter(`ctx:outil:${politiqueNormaliser(outil)}`, 0.6),
+    ajouter(`ctx:gabarit:${politiqueNormaliser(gabarit)}`, 0.6),
+  ];
+}
+
+function politiqueScoresTete(tete, features, options = {}) {
+  const labels = Array.isArray(tete?.labels) ? tete.labels : [];
+  const poids = Array.isArray(tete?.poids) ? tete.poids : [];
+  const biais = tete?.biais && typeof tete.biais.length === 'number' ? tete.biais : [];
+  const scores = new Array(labels.length).fill(0);
+  const bonusCopie = Number(options.bonusCopie || 0);
+  const texteNormalise = options.texteNormalise || '';
+  for (let c = 0; c < labels.length; c += 1) {
+    let s = Number(biais[c] || 0);
+    const ligne = poids[c] || [];
+    for (const f of features) s += f.valeur * Number(ligne[f.index] || 0);
+    if (bonusCopie > 0 && texteNormalise) {
+      const etiquette = labels[c];
+      if (typeof etiquette === 'string' && etiquette.length >= 3) {
+        const forme = politiqueNormaliser(etiquette);
+        if (forme && texteNormalise.includes(forme)) s += bonusCopie;
+      }
+    }
+    scores[c] = s;
+  }
+  let max = -Infinity;
+  for (const s of scores) if (s > max) max = s;
+  let somme = 0;
+  for (let c = 0; c < scores.length; c += 1) {
+    scores[c] = Math.exp(Math.max(-60, Math.min(60, scores[c] - max)));
+    somme += scores[c];
+  }
+  for (let c = 0; c < scores.length; c += 1) scores[c] = somme > 0 ? scores[c] / somme : 0;
+  const ordre = scores
+    .map((prob, index) => ({ label: labels[index], prob, index }))
+    .sort((a, b) => b.prob - a.prob || a.label.localeCompare(b.label));
+  return {
+    label: ordre[0]?.label ?? null,
+    prob: Number((ordre[0]?.prob ?? 0).toFixed(6)),
+    top: ordre.slice(0, 3).map((row) => ({ label: row.label, prob: Number(row.prob.toFixed(6)) })),
+  };
+}
+
+function politiqueTeteValide(tete) {
+  return Boolean(tete && Array.isArray(tete.labels) && tete.labels.length && Array.isArray(tete.poids) && tete.poids.length === tete.labels.length);
+}
+
+function politiqueTailleTete(tete) {
+  if (!tete || typeof tete !== 'object') return 0;
+  if (Array.isArray(tete.labels)) return tete.labels.length;
+  if (tete.parOutil && typeof tete.parOutil === 'object') {
+    return Object.values(tete.parOutil).reduce((sum, enfant) => sum + politiqueTailleTete(enfant), 0);
+  }
+  return 0;
+}
+
+function politiqueTeteOutil(tete, outil) {
+  if (!tete || typeof tete !== 'object') return null;
+  if (tete.parOutil && typeof tete.parOutil === 'object') {
+    const enfant = tete.parOutil[outil];
+    return politiqueTeteValide(enfant) ? enfant : null;
+  }
+  return politiqueTeteValide(tete) ? tete : null;
+}
+
+/** Valide la forme minimale d’un modèle personnel sérialisé. */
+export function aiModelePolitiqueValide(modele) {
+  if (!modele || typeof modele !== 'object') return false;
+  const tetes = modele.tetes;
+  if (!tetes || typeof tetes !== 'object') return false;
+  for (const nom of ['outil', 'couche', 'parametres']) {
+    if (!politiqueTeteValide(tetes[nom])) return false;
+  }
+  for (const nom of ['cible', 'cible2']) {
+    const tete = tetes[nom];
+    if (!tete) continue;
+    if (tete.parOutil) {
+      if (typeof tete.parOutil !== 'object') return false;
+      for (const enfant of Object.values(tete.parOutil)) if (!politiqueTeteValide(enfant)) return false;
+    } else if (!politiqueTeteValide(tete)) return false;
+  }
+  return true;
+}
+
+/** Fiche courte du modèle pour une ressource MCP ou une réponse d’outil. */
+export function aiFicheModelePolitique(modele) {
+  if (!aiModelePolitiqueValide(modele)) return null;
+  const tailles = Object.fromEntries(Object.entries(modele.tetes).map(([nom, tete]) => [nom, politiqueTailleTete(tete)]));
+  return {
+    nom: modele.nom || 'atlas-policy',
+    version: modele.version || null,
+    entraineLe: modele.entraineLe || null,
+    dimension: modele.dimension || POLITIQUE_DIM_DEFAUT,
+    classes: tailles,
+    metriques: modele.metriques || null,
+    source: modele.source || null,
+    limites: modele.limites || null,
+  };
+}
+
+/**
+ * Interroge le modèle personnel : outil, couche, paramètres reconstruits, avec
+ * confiance par tête. Si le modèle n’est pas sûr, la proposition reste rendue
+ * mais marquée `repli: true` pour que l’appelant poursuive avec les outils
+ * ordinaires au lieu de bloquer.
+ */
+export function aiPolitiqueDemander(modele, demande, options = {}) {
+  const seuil = Number.isFinite(Number(options.seuilConfiance)) ? Number(options.seuilConfiance) : 0.45;
+  const texte = String(demande ?? '').trim();
+  if (!texte) {
+    return { ok: true, disponible: false, repli: true, raison: 'demande_vide', proposition: null };
+  }
+  if (!aiModelePolitiqueValide(modele)) {
+    return { ok: true, disponible: false, repli: true, raison: 'modele_indisponible', proposition: null };
+  }
+  const dimension = modele.dimension || POLITIQUE_DIM_DEFAUT;
+  const features = aiFeaturesPolitique(texte, dimension);
+  const outil = politiqueScoresTete(modele.tetes.outil, features);
+  const couche = politiqueScoresTete(modele.tetes.couche, features);
+  const parametres = politiqueScoresTete(modele.tetes.parametres, features);
+  const gabarit = parametres.label || '-';
+  const featuresCible = aiFeaturesPolitiqueContexte(features, outil.label, gabarit, dimension);
+  const teteCible = politiqueTeteOutil(modele.tetes.cible, outil.label);
+  const teteCible2 = politiqueTeteOutil(modele.tetes.cible2, outil.label);
+  const texteNormalise = politiqueNormaliser(texte);
+  const optionsCopie = { bonusCopie: 2.5, texteNormalise };
+  const cible = teteCible ? politiqueScoresTete(teteCible, featuresCible, optionsCopie) : { label: null, prob: 1 };
+  const cible2 = teteCible2 ? politiqueScoresTete(teteCible2, featuresCible, optionsCopie) : { label: null, prob: 1 };
+  const cles = gabarit === '-' ? [] : gabarit.split('+').filter(Boolean);
+  const valeurs = [cible.label, cible2.label];
+  let curseurValeur = 0;
+  const params = {};
+  let besoinCouche = false;
+  let besoinCible = false;
+  let besoinCible2 = false;
+  for (const cle of cles) {
+    if (cle === 'layer' || cle === 'layerId') {
+      besoinCouche = true;
+      if (couche.label && couche.label !== '-') params[cle] = couche.label;
+      continue;
+    }
+    if (cle === 'cas') {
+      const trouve = texte.match(POLITIQUE_ENTITES_COPIE);
+      if (trouve?.[0]) params[cle] = trouve[0];
+      continue;
+    }
+    const valeur = valeurs[curseurValeur];
+    if (curseurValeur === 0) besoinCible = true;
+    if (curseurValeur === 1) besoinCible2 = true;
+    curseurValeur += 1;
+    if (valeur && valeur !== '-') params[cle] = valeur;
+  }
+
+  const confiance = Math.min(
+    Number(outil.prob || 0),
+    Number(parametres.prob || 0),
+    besoinCouche ? Number(couche.prob || 0) : 1,
+    besoinCible ? Number(cible.prob || 0) : 1,
+    besoinCible2 ? Number(cible2.prob || 0) : 1,
+  );
+  const fiable = Boolean(outil.label && outil.label !== '-') && confiance >= seuil;
+  const proposition = {
+    outil: outil.label,
+    couche: couche.label && couche.label !== '-' ? couche.label : null,
+    parametres: params,
+    confiance: {
+      globale: Number(confiance.toFixed(4)),
+      outil: outil.prob,
+      couche: couche.prob,
+      parametres: parametres.prob,
+      cible: cible.prob,
+    },
+    alternatives: {
+      outil: outil.top,
+      couche: couche.top,
+      parametres: parametres.top,
+    },
+  };
+  return {
+    ok: true,
+    disponible: true,
+    repli: !fiable,
+    raison: fiable ? null : 'confiance_faible',
+    seuil,
+    modele: { nom: modele.nom || 'atlas-policy', version: modele.version || null },
+    proposition,
+  };
+}

@@ -1,0 +1,242 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import worker from '../scripts/site-worker.mjs';
+import { genererDatasetAtlas, DATASET_SEED_DEFAUT } from '../scripts/atlas-modele-dataset.mjs';
+import { aiFicheModelePolitique, aiModelePolitiqueValide, aiPolitiqueDemander } from '../scripts/atlas-ai-outils.mjs';
+
+const modele = JSON.parse(readFileSync(new URL('../public/data/atlas-policy/policy-model.json', import.meta.url), 'utf8'));
+const rapport = JSON.parse(readFileSync(new URL('../public/data/atlas-policy/training-report.json', import.meta.url), 'utf8'));
+
+const req = (path, options) => new Request('https://atlas.test' + path, options);
+const post = (path, body) => req(path, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(body),
+});
+const jsonRes = (body, status = 200) => new Response(JSON.stringify(body), {
+  status, headers: { 'Content-Type': 'application/json' },
+});
+
+function assetEnv(overrides = {}) {
+  return {
+    ASSETS: {
+      async fetch(request) {
+        const path = new URL(request.url).pathname;
+        if (Object.prototype.hasOwnProperty.call(overrides, path)) {
+          const value = overrides[path];
+          if (typeof value === 'function') return value(request);
+          return jsonRes(value);
+        }
+        try {
+          const relative = path.startsWith('/') ? path.slice(1) : path;
+          const text = await readFile(new URL('../public/' + relative, import.meta.url), 'utf8');
+          return new Response(text, { status: 200, headers: { 'Content-Type': 'application/json' } });
+        } catch {
+          return new Response('{}', { status: 404, headers: { 'Content-Type': 'application/json' } });
+        }
+      },
+    },
+  };
+}
+
+function parseSse(text) {
+  return text.split('\n\n').map((block) => {
+    let event = 'message';
+    const data = [];
+    for (const line of block.split('\n')) {
+      if (line.startsWith('event:')) event = line.slice(6).trim();
+      else if (line.startsWith('data:')) data.push(line.slice(5).trim());
+    }
+    if (!data.length) return null;
+    try { return { event, data: JSON.parse(data.join('\n')) }; } catch { return null; }
+  }).filter(Boolean);
+}
+
+function toolCall(id, name, args) {
+  return { id, type: 'function', function: { name, arguments: JSON.stringify(args) } };
+}
+
+const OUTILS_FAMILLES = [
+  'atlas_search_layers', 'atlas_search_sources', 'atlas_read_layer', 'atlas_wfs_zone',
+  'atlas_zone_flux', 'atlas_simulation', 'atlas_geocode', 'atlas_place',
+  'atlas_zone_referentials', 'atlas_zone_travel', 'atlas_map', 'atlas_select_layer',
+  'atlas_globe_focus', 'atlas_list_layers', 'atlas_cases', 'atlas_route',
+  'atlas_compute', 'atlas_connector', 'atlas_mcp', 'atlas_skill', 'atlas_zone_sources',
+];
+
+test('jeu de données : généré depuis les catalogues réels, graine reproductible, validation séparée', async () => {
+  const a = await genererDatasetAtlas({ seed: DATASET_SEED_DEFAUT, ecrire: false });
+  const b = await genererDatasetAtlas({ seed: DATASET_SEED_DEFAUT, ecrire: false });
+  assert.equal(a.manifest.total, b.manifest.total);
+  assert.deepEqual(a.manifest.sha256, b.manifest.sha256, 'même graine → même jeu');
+  assert.ok(a.manifest.train >= 15000, `train ${a.manifest.train}`);
+  assert.ok(a.manifest.validation >= 2000, `validation ${a.manifest.validation}`);
+  assert.equal(a.manifest.train + a.manifest.validation, a.manifest.total);
+  assert.ok(a.manifest.compteurs.cas >= 10000, 'les 10 000 cas existants sont couverts');
+  assert.ok(a.manifest.compteurs.couchesCatalogue >= 200, 'les couches réelles sont couvertes');
+  assert.ok(a.manifest.compteurs.sourcesCas >= 50, 'les sources réelles sont couvertes');
+  for (const outil of OUTILS_FAMILLES) {
+    assert.ok(a.manifest.outils[outil] > 0, `famille d’outil couverte : ${outil}`);
+  }
+  const demandes = new Set();
+  for (const row of [...a.train, ...a.validation]) {
+    const cle = row.demande.toLowerCase().replace(/\s+/g, ' ').trim();
+    assert.ok(!demandes.has(cle), `demande dupliquée : ${row.demande}`);
+    demandes.add(cle);
+    assert.ok(row.attendu && typeof row.attendu.outil === 'string');
+    assert.ok(row.attendu.parametres && typeof row.attendu.parametres === 'object');
+    assert.ok(Array.isArray(row.attendu.sequence) && row.attendu.sequence[0].outil === row.attendu.outil);
+  }
+  const valSet = new Set(a.validation.map((row) => row.demande.toLowerCase()));
+  assert.ok(a.train.every((row) => !valSet.has(row.demande.toLowerCase())), 'aucune demande partagée train/validation');
+  const inventaire = JSON.parse(readFileSync(new URL('../public/data/atlas-zones/inventory.json', import.meta.url), 'utf8'));
+  const ids = new Set(inventaire.layers.map((layer) => layer.id));
+  const exemple = a.train.find((row) => row.attendu.outil === 'atlas_read_layer');
+  assert.ok(exemple && ids.has(exemple.attendu.parametres.layer), 'les identifiants de couche viennent du catalogue réel');
+  const casIds = new Set(a.train.filter((row) => row.attendu.parametres.cas).map((row) => row.attendu.parametres.cas));
+  assert.ok(casIds.has('ATL-00001') || casIds.has('ATL-00002'), 'les cas réels sont la source des exemples de simulation');
+});
+
+test('modèle personnel : poids versionnés, avant/après mesurés, inférence réelle et repli propre', () => {
+  assert.equal(modele.nom, 'atlas-policy');
+  assert.match(modele.version, /^atlas-policy-/);
+  assert.ok(aiModelePolitiqueValide(modele));
+  assert.ok(modele.source.sha256.train && modele.source.sha256.validation);
+  assert.equal(modele.source.train, rapport.dataset.train);
+  assert.equal(modele.source.validation, rapport.dataset.validation);
+  assert.deepEqual(modele.metriques.avant, rapport.metriques.avant);
+  assert.deepEqual(modele.metriques.apres, rapport.metriques.apres);
+  assert.ok(modele.metriques.avant.outil < 50);
+  assert.ok(modele.metriques.avant.parametres < 50);
+  assert.ok(modele.metriques.apres.outil >= 95, `outil entraîné ${modele.metriques.apres.outil}`);
+  assert.ok(modele.metriques.apres.couche >= 90, `couche entraînée ${modele.metriques.apres.couche}`);
+  assert.ok(modele.metriques.apres.parametres >= 90, `paramètres entraînés ${modele.metriques.apres.parametres}`);
+  assert.ok(modele.metriques.gain.combine > 50);
+  assert.ok(modele.metriques.courbe.length === modele.hyperparametres.epochs);
+  const fiche = aiFicheModelePolitique(modele);
+  assert.ok(fiche && fiche.classes.cible > 0 && fiche.metriques.apres.outil >= 95);
+
+  const routes = aiPolitiqueDemander(modele, 'Affiche la couche Routes (France, IGN — flux WFS) dans Département des Landes (40)');
+  assert.equal(routes.disponible, true);
+  assert.equal(routes.repli, false);
+  assert.equal(routes.proposition.outil, 'atlas_wfs_zone');
+  assert.equal(routes.proposition.couche, 'lignes-france-roads');
+  assert.equal(routes.proposition.parametres.layer, 'lignes-france-roads');
+  assert.match(routes.proposition.parametres.place, /Landes/);
+
+  const naturelle = aiPolitiqueDemander(modele, 'Affiche les routes du département des Landes');
+  assert.equal(naturelle.proposition.outil, 'atlas_wfs_zone');
+  assert.equal(naturelle.proposition.couche, 'lignes-france-roads');
+  assert.match(naturelle.proposition.parametres.place, /Landes/);
+  assert.equal(naturelle.repli, true, 'confiance basse hors formulation du catalogue → repli signalé');
+  assert.equal(naturelle.raison, 'confiance_faible');
+
+  const entreprises = aiPolitiqueDemander(modele, 'Affiche la couche Ventes immobilières géolocalisées (DVF) dans Département des Landes (40)');
+  assert.equal(entreprises.proposition.outil, 'atlas_zone_flux');
+  assert.equal(entreprises.proposition.couche, 'fr-dvf-sales');
+  assert.equal(entreprises.proposition.parametres.layer, 'fr-dvf-sales');
+  assert.match(entreprises.proposition.parametres.place, /Landes/);
+  assert.equal(entreprises.repli, false);
+
+  const simulation = aiPolitiqueDemander(modele, 'Lance la simulation du cas ATL-00001 : zones à cibler dans l’Ain');
+  assert.equal(simulation.proposition.outil, 'atlas_simulation');
+  assert.equal(simulation.proposition.parametres.cas, 'ATL-00001', 'copie de l’identifiant depuis la demande');
+
+  const incertain = aiPolitiqueDemander(modele, 'bonjour', { seuilConfiance: 0.99 });
+  assert.equal(incertain.disponible, true);
+  assert.equal(incertain.repli, true);
+  assert.equal(incertain.raison, 'confiance_faible');
+  assert.ok(incertain.proposition);
+
+  const absent = aiPolitiqueDemander(null, 'Affiche les routes des Landes');
+  assert.equal(absent.disponible, false);
+  assert.equal(absent.repli, true);
+  assert.equal(absent.proposition, null);
+});
+
+test('zéro réponse hardcodée : runtime, entraînement et MCP ne contiennent pas d’identifiant de couche ou de cas en dur', () => {
+  const fichiers = [
+    '../scripts/atlas-ai-outils.mjs',
+    '../scripts/train-atlas-policy.mjs',
+    '../mcp/sextant-3d/modelePersonnel.mjs',
+    '../scripts/atlas-modele-dataset.mjs',
+  ];
+  const interdits = ['lignes-france-roads', 'fr-entreprises', 'ATL-00001', 'Département des Landes (40)'];
+  for (const fichier of fichiers) {
+    const source = readFileSync(new URL(fichier, import.meta.url), 'utf8');
+    for (const interdit of interdits) {
+      assert.ok(!source.includes(interdit), `${fichier} ne doit pas hardcoder ${interdit}`);
+    }
+  }
+});
+
+test('chat agent : atlas_modele_personnel est appelable, rend une proposition et ne bloque pas en repli', async (t) => {
+  let n = 0;
+  const mock = async () => {
+    n += 1;
+    if (n === 1) {
+      return jsonRes({
+        model: 'test-model',
+        choices: [{
+          message: {
+            role: 'assistant', content: null,
+            tool_calls: [toolCall('p1', 'atlas_modele_personnel', { demande: 'Affiche la couche Routes (France, IGN — flux WFS) dans Département des Landes (40)' })],
+          },
+        }],
+      });
+    }
+    return jsonRes({ model: 'test-model', choices: [{ message: { role: 'assistant', content: 'Proposition reçue.' } }] });
+  };
+  t.mock.method(globalThis, 'fetch', mock);
+  const response = await worker.fetch(post('/api/ai/chat', {
+    messages: [{ role: 'user', content: 'Affiche la couche Routes (France, IGN — flux WFS) dans Département des Landes (40)' }],
+    context: {},
+    enabledTools: ['atlas_modele_personnel'],
+  }), { ...assetEnv(), DEEPSEEK_API_KEY: 'test-key' });
+  assert.equal(response.status, 200);
+  const events = parseSse(await response.text());
+  const tool = events.find((entry) => entry.event === 'tool');
+  assert.ok(tool, 'résultat d’outil émis en SSE');
+  assert.equal(tool.data.name, 'atlas_modele_personnel');
+  assert.equal(tool.data.result.ok, true);
+  assert.equal(tool.data.result.disponible, true);
+  assert.equal(tool.data.result.repli, false);
+  assert.equal(tool.data.result.proposition.outil, 'atlas_wfs_zone');
+  assert.equal(tool.data.result.proposition.couche, 'lignes-france-roads');
+  assert.equal(tool.data.path, '/data/atlas-policy/policy-model.json');
+  assert.equal(events[events.length - 1].event, 'done');
+  assert.equal(events[events.length - 1].data.ok, true);
+
+  let m = 0;
+  t.mock.method(globalThis, 'fetch', async () => {
+    m += 1;
+    if (m === 1) {
+      return jsonRes({
+        model: 'test-model',
+        choices: [{ message: { role: 'assistant', content: null, tool_calls: [toolCall('p2', 'atlas_modele_personnel', { demande: 'Affiche les routes des Landes' })] } }],
+      });
+    }
+    return jsonRes({ model: 'test-model', choices: [{ message: { role: 'assistant', content: 'Je poursuis avec les outils ordinaires.' } }] });
+  });
+  const withoutModel = await worker.fetch(post('/api/ai/chat', {
+    messages: [{ role: 'user', content: 'Affiche les routes des Landes' }],
+    context: {},
+    enabledTools: ['atlas_modele_personnel'],
+  }), {
+    ...assetEnv({ '/data/atlas-policy/policy-model.json': () => new Response('{}', { status: 404 }) }),
+    DEEPSEEK_API_KEY: 'test-key',
+  });
+  assert.equal(withoutModel.status, 200);
+  const events2 = parseSse(await withoutModel.text());
+  const tool2 = events2.find((entry) => entry.event === 'tool');
+  assert.equal(tool2.data.result.ok, true);
+  assert.equal(tool2.data.result.disponible, false);
+  assert.equal(tool2.data.result.repli, true);
+  assert.equal(tool2.data.result.raison, 'modele_indisponible');
+  assert.match(tool2.data.result.conseil, /atlas_search_layers/);
+  assert.equal(events2[events2.length - 1].data.ok, true);
+  const deltas = events2.filter((entry) => entry.event === 'delta').map((entry) => entry.data.text).join('');
+  assert.equal(deltas, 'Je poursuis avec les outils ordinaires.');
+});

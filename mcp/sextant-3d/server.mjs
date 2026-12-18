@@ -24,6 +24,7 @@ import { fileURLToPath } from 'node:url';
 
 import { TYPES as TYPES_APPRENTISSAGE, apprendre, listerApprentissages } from './apprentissages.mjs';
 import { lireEntree, listerBibliotheque } from './bibliotheque.mjs';
+import { interrogerModelePersonnel, lireFicheModelePersonnel } from './modelePersonnel.mjs';
 import { DOCUMENTS, chercher, lireContexte, lireDocument, lireIndex, lireNote, listerTachesGlobales } from './coffre.mjs';
 import { PRIMITIVES_TEST } from './primitives.mjs';
 import { rendreIsometrique } from './projection.mjs';
@@ -149,6 +150,22 @@ const OUTILS = [
       additionalProperties: false,
     },
     run: ({ type, depuis, jusqua, limite }) => listerApprentissages(RACINE, { type, depuis, jusqua, limite }),
+  },
+  {
+    name: 'atlas_modele_personnel',
+    title: 'Modèle personnel ATLAS — proposer outil, couche et paramètres',
+    description:
+      'Interroge le modèle personnel ATLAS entraîné sur les catalogues réels (politique d’appel d’outils : outil, couche, paramètres) et rend une proposition avec confiance par tête et alternatives. Le modèle connaît les familles d’outils ATLAS (recherche de couches et sources, lecture zone/WFS, simulation, géocodage, référentiels, actions carte). Si le modèle est indisponible ou si la confiance est sous le seuil, la réponse porte repli:true et un conseil ; elle ne bloque jamais et invite à poursuivre avec les outils ordinaires. Aucune réponse n’est écrite en dur dans le serveur.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        demande: { type: 'string', minLength: 1, description: 'Demande de l’utilisateur en langage naturel.' },
+        seuil_confiance: { type: 'number', minimum: 0, maximum: 1, description: 'Seuil de confiance globale 0 à 1 (défaut 0,45).' },
+      },
+      required: ['demande'],
+      additionalProperties: false,
+    },
+    run: ({ demande, seuil_confiance }) => interrogerModelePersonnel(RACINE, { demande, seuilConfiance: seuil_confiance }),
   },
   {
     name: 'bibliotheque_lister',
@@ -278,6 +295,14 @@ const RESSOURCES = [
     description: 'Les entrées écrites par coffre_apprendre, par type, avec leur date et leur session.',
     mimeType: 'text/markdown',
     lire: () => lireDocument(RACINE, 'apprentissages/00-index.md'),
+  },
+  {
+    uri: 'atlas://modele-personnel',
+    name: 'MODELE-PERSONNEL',
+    title: 'Fiche du modèle personnel ATLAS',
+    description: 'Version, architecture, classes, métriques avant/après, chemins et limites du modèle personnel de politique d’appels d’outils.',
+    mimeType: 'application/json',
+    lire: () => lireFicheModelePersonnel(RACINE),
   },
 ];
 

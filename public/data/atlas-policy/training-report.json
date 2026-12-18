@@ -1,0 +1,803 @@
+{
+  "version": "atlas-policy-1.0.0",
+  "genereLe": "2026-12-18T01:29:18.178Z",
+  "dureeMs": 47310,
+  "modele": "public/data/atlas-policy/policy-model.json",
+  "tailleOctets": 6313321,
+  "dataset": {
+    "total": 21469,
+    "train": 18327,
+    "validation": 3142,
+    "seed": 20261218,
+    "sha256": {
+      "train": "584cea00d16c1e60d2bae88dc4387942a4b35ec99d8b14eb5f8a2f3012bd6525",
+      "validation": "a4c91cd535e357c21a9cae0486a2430cf88db74c5708667d56ed8b4b469bcd6b"
+    },
+    "outils": {
+      "atlas_simulation": 12195,
+      "atlas_cases": 3334,
+      "atlas_map": 836,
+      "atlas_search_layers": 778,
+      "atlas_wfs_zone": 714,
+      "atlas_zone_flux": 714,
+      "atlas_geocode": 615,
+      "atlas_search_sources": 478,
+      "atlas_skill": 478,
+      "atlas_globe_focus": 410,
+      "atlas_place": 410,
+      "atlas_read_layer": 207,
+      "atlas_select_layer": 206,
+      "atlas_zone_travel": 29,
+      "atlas_zone_sources": 21,
+      "atlas_route": 18,
+      "atlas_mcp": 8,
+      "atlas_connector": 6,
+      "atlas_compute": 4,
+      "atlas_list_layers": 4,
+      "atlas_zone_referentials": 4
+    },
+    "familles": {
+      "simulation-cas": 10000,
+      "cas-recherche": 3334,
+      "simulation-parametres": 2195,
+      "affichage-zone": 1428,
+      "cadrage": 820,
+      "recherche-couches": 778,
+      "geocodage": 615,
+      "recherche-sources": 478,
+      "skill": 478,
+      "action-carte": 426,
+      "fiche-lieu": 410,
+      "lecture-couche": 207,
+      "selection-couche": 206,
+      "trajet": 29,
+      "sources-zone": 21,
+      "route": 18,
+      "mcp": 8,
+      "connecteur": 6,
+      "calcul": 4,
+      "liste-couches": 4,
+      "referentiels": 4
+    },
+    "compteurs": {
+      "cas": 10000,
+      "casSimulation": 10000,
+      "casRecherche": 3334,
+      "casTypeZone": 2500,
+      "couchesCatalogue": 207,
+      "sourcesCas": 52,
+      "liveSources": 90,
+      "skills": 239
+    },
+    "corpusSupplementaires": []
+  },
+  "hyperparametres": {
+    "seed": 20261218,
+    "epochs": 30,
+    "lrInitial": 0.8,
+    "seuilConfiance": 0.45,
+    "l2": 0
+  },
+  "classes": {
+    "outil": 21,
+    "couche": 207,
+    "parametres": 19,
+    "cible": {
+      "atlas_cases": 100,
+      "atlas_compute": 4,
+      "atlas_connector": 6,
+      "atlas_geocode": 205,
+      "atlas_globe_focus": 205,
+      "atlas_map": 3,
+      "atlas_mcp": 8,
+      "atlas_place": 205,
+      "atlas_read_layer": 29,
+      "atlas_route": 18,
+      "atlas_search_layers": 211,
+      "atlas_search_sources": 147,
+      "atlas_simulation": 42,
+      "atlas_skill": 239,
+      "atlas_wfs_zone": 101,
+      "atlas_zone_flux": 101,
+      "atlas_zone_referentials": 2,
+      "atlas_zone_sources": 21,
+      "atlas_zone_travel": 29
+    },
+    "cible2": {
+      "atlas_map": 205,
+      "atlas_simulation": 205,
+      "atlas_zone_travel": 29
+    }
+  },
+  "metriques": {
+    "avant": {
+      "outil": 15.75,
+      "couche": 0.22,
+      "gabarit": 0.03,
+      "parametres": 0.03,
+      "combine": 0
+    },
+    "baselineMajoritaire": {
+      "outil": {
+        "label": "atlas_simulation",
+        "count": 1817,
+        "exactitude": 57.83
+      },
+      "couche": {
+        "label": "lignes-france-lakes",
+        "count": 26,
+        "exactitude": 0.83
+      },
+      "gabarit": {
+        "label": "cas",
+        "count": 1534,
+        "exactitude": 48.82
+      }
+    },
+    "apres": {
+      "outil": 99.94,
+      "couche": 99.34,
+      "gabarit": 99.97,
+      "parametres": 99.27,
+      "combine": 99.27
+    },
+    "gain": {
+      "outil": 84.19,
+      "couche": 99.12,
+      "parametres": 99.24,
+      "combine": 99.27
+    },
+    "validation": {
+      "exemples": 3142,
+      "replis": 111,
+      "parFamille": {
+        "action-carte": {
+          "n": 67,
+          "outil": 100,
+          "parametres": 98.51,
+          "combine": 98.51
+        },
+        "affichage-zone": {
+          "n": 228,
+          "outil": 100,
+          "parametres": 100,
+          "combine": 100
+        },
+        "cadrage": {
+          "n": 104,
+          "outil": 100,
+          "parametres": 100,
+          "combine": 100
+        },
+        "cas-recherche": {
+          "n": 495,
+          "outil": 100,
+          "parametres": 100,
+          "combine": 100
+        },
+        "fiche-lieu": {
+          "n": 55,
+          "outil": 100,
+          "parametres": 100,
+          "combine": 100
+        },
+        "geocodage": {
+          "n": 82,
+          "outil": 100,
+          "parametres": 100,
+          "combine": 100
+        },
+        "lecture-couche": {
+          "n": 23,
+          "outil": 100,
+          "parametres": 91.3,
+          "combine": 91.3
+        },
+        "liste-couches": {
+          "n": 1,
+          "outil": 0,
+          "parametres": 0,
+          "combine": 0
+        },
+        "recherche-couches": {
+          "n": 102,
+          "outil": 100,
+          "parametres": 99.02,
+          "combine": 99.02
+        },
+        "recherche-sources": {
+          "n": 69,
+          "outil": 100,
+          "parametres": 100,
+          "combine": 100
+        },
+        "referentiels": {
+          "n": 1,
+          "outil": 0,
+          "parametres": 0,
+          "combine": 0
+        },
+        "selection-couche": {
+          "n": 32,
+          "outil": 100,
+          "parametres": 100,
+          "combine": 100
+        },
+        "simulation-cas": {
+          "n": 1534,
+          "outil": 100,
+          "parametres": 100,
+          "combine": 100
+        },
+        "simulation-parametres": {
+          "n": 283,
+          "outil": 100,
+          "parametres": 100,
+          "combine": 100
+        },
+        "skill": {
+          "n": 66,
+          "outil": 100,
+          "parametres": 74.24,
+          "combine": 74.24
+        }
+      },
+      "erreurs": [
+        {
+          "demande": "Charge le jeu de données Sanctions",
+          "attendu": {
+            "outil": "atlas_map",
+            "couche": "sanctions",
+            "parametres": {
+              "action": "loadDataset",
+              "layerId": "sanctions"
+            }
+          },
+          "predit": {
+            "outil": "atlas_map",
+            "couche": "trafford-care-homes",
+            "parametres": {
+              "action": "loadDataset",
+              "layerId": "trafford-care-homes"
+            },
+            "repli": true
+          }
+        },
+        {
+          "demande": "Lis la couche Dentistes autour de Commune de Rennes (35238)",
+          "attendu": {
+            "outil": "atlas_read_layer",
+            "couche": "trafford-dentists",
+            "parametres": {
+              "layer": "trafford-dentists",
+              "place": "Commune de Rennes (35238)"
+            }
+          },
+          "predit": {
+            "outil": "atlas_read_layer",
+            "couche": "basel-ev-charging",
+            "parametres": {
+              "layer": "basel-ev-charging",
+              "place": "Commune de Rennes (35238)"
+            },
+            "repli": true
+          }
+        },
+        {
+          "demande": "Quelles couches contiennent Stations microclimat (France) ?",
+          "attendu": {
+            "outil": "atlas_search_layers",
+            "couche": "basel-climate-fr",
+            "parametres": {
+              "q": "Stations microclimat (France)"
+            }
+          },
+          "predit": {
+            "outil": "atlas_search_layers",
+            "couche": "basel-climate-fr",
+            "parametres": {
+              "q": "Stations microclimat"
+            },
+            "repli": false
+          }
+        },
+        {
+          "demande": "Lis la couche Canaux autour de Commune de Nantes (44109)",
+          "attendu": {
+            "outil": "atlas_read_layer",
+            "couche": "canals",
+            "parametres": {
+              "layer": "canals",
+              "place": "Commune de Nantes (44109)"
+            }
+          },
+          "predit": {
+            "outil": "atlas_read_layer",
+            "couche": "sanctions",
+            "parametres": {
+              "layer": "sanctions",
+              "place": "Commune de Nantes (44109)"
+            },
+            "repli": true
+          }
+        },
+        {
+          "demande": "Affiche le référentiel effectif",
+          "attendu": {
+            "outil": "atlas_zone_referentials",
+            "couche": null,
+            "parametres": {
+              "name": "effectif"
+            }
+          },
+          "predit": {
+            "outil": "atlas_map",
+            "couche": "ie-dlr-bike-parking",
+            "parametres": {
+              "name": "loadDataset"
+            },
+            "repli": true
+          }
+        },
+        {
+          "demande": "Exécute le skill reparer-asti-the-operation-was-aborted-due-to-timeout",
+          "attendu": {
+            "outil": "atlas_skill",
+            "couche": null,
+            "parametres": {
+              "id": "repo:reparer-asti-the-operation-was-aborted-due-to-timeout"
+            }
+          },
+          "predit": {
+            "outil": "atlas_skill",
+            "couche": "dechets-dechetteries",
+            "parametres": {
+              "id": "repo:reparer-centar-the-operation-was-aborted-due-to-timeout"
+            },
+            "repli": true
+          }
+        },
+        {
+          "demande": "Lance le skill reparer-cheb-the-operation-was-aborted-due-to-timeout",
+          "attendu": {
+            "outil": "atlas_skill",
+            "couche": null,
+            "parametres": {
+              "id": "repo:reparer-cheb-the-operation-was-aborted-due-to-timeout"
+            }
+          },
+          "predit": {
+            "outil": "atlas_skill",
+            "couche": "dechets-dechetteries",
+            "parametres": {
+              "id": "repo:reparer-herat-the-operation-was-aborted-due-to-timeout"
+            },
+            "repli": true
+          }
+        },
+        {
+          "demande": "Lance le skill reparer-domazlice-the-operation-was-aborted-due-to-timeout",
+          "attendu": {
+            "outil": "atlas_skill",
+            "couche": null,
+            "parametres": {
+              "id": "repo:reparer-domazlice-the-operation-was-aborted-due-to-timeout"
+            }
+          },
+          "predit": {
+            "outil": "atlas_skill",
+            "couche": "dechets-dechetteries",
+            "parametres": {
+              "id": "repo:reparer-bavaria-the-operation-was-aborted-due-to-timeout"
+            },
+            "repli": true
+          }
+        },
+        {
+          "demande": "Exécute le skill reparer-fetch-failed-etimedout",
+          "attendu": {
+            "outil": "atlas_skill",
+            "couche": null,
+            "parametres": {
+              "id": "repo:reparer-fetch-failed-etimedout"
+            }
+          },
+          "predit": {
+            "outil": "atlas_skill",
+            "couche": "au-cities",
+            "parametres": {
+              "id": "repo:reparer-fetch-failed"
+            },
+            "repli": true
+          }
+        },
+        {
+          "demande": "Exécute le skill reparer-gleif-the-operation-was-aborted-due-to-timeout",
+          "attendu": {
+            "outil": "atlas_skill",
+            "couche": null,
+            "parametres": {
+              "id": "repo:reparer-gleif-the-operation-was-aborted-due-to-timeout"
+            }
+          },
+          "predit": {
+            "outil": "atlas_skill",
+            "couche": "dechets-dechetteries",
+            "parametres": {
+              "id": "repo:reparer-gleif-the-operation-was-aborted-due-to-timeout-gleif"
+            },
+            "repli": true
+          }
+        },
+        {
+          "demande": "Lance le skill reparer-isfahan-the-operation-was-aborted-due-to-timeout",
+          "attendu": {
+            "outil": "atlas_skill",
+            "couche": null,
+            "parametres": {
+              "id": "repo:reparer-isfahan-the-operation-was-aborted-due-to-timeout"
+            }
+          },
+          "predit": {
+            "outil": "atlas_skill",
+            "couche": "dechets-dechetteries",
+            "parametres": {
+              "id": "repo:reparer-tsuen-wan-the-operation-was-aborted-due-to-timeout"
+            },
+            "repli": true
+          }
+        },
+        {
+          "demande": "Lance le skill reparer-likoma-the-operation-was-aborted-due-to-timeout",
+          "attendu": {
+            "outil": "atlas_skill",
+            "couche": null,
+            "parametres": {
+              "id": "repo:reparer-likoma-the-operation-was-aborted-due-to-timeout"
+            }
+          },
+          "predit": {
+            "outil": "atlas_skill",
+            "couche": "dechets-dechetteries",
+            "parametres": {
+              "id": "repo:reparer-ismailia-the-operation-was-aborted-due-to-timeout"
+            },
+            "repli": true
+          }
+        }
+      ]
+    },
+    "courbe": [
+      {
+        "epoque": 1,
+        "perteMoyenne": 2.769,
+        "lr": 0.768,
+        "validation": {
+          "outil": 99.87,
+          "couche": 70.58,
+          "parametres": 90.01,
+          "combine": 88.38
+        }
+      },
+      {
+        "epoque": 2,
+        "perteMoyenne": 1.5865,
+        "lr": 0.7373,
+        "validation": {
+          "outil": 99.9,
+          "couche": 88.94,
+          "parametres": 94.49,
+          "combine": 93.92
+        }
+      },
+      {
+        "epoque": 3,
+        "perteMoyenne": 1.1,
+        "lr": 0.7078,
+        "validation": {
+          "outil": 99.94,
+          "couche": 94.47,
+          "parametres": 96.5,
+          "combine": 96.28
+        }
+      },
+      {
+        "epoque": 4,
+        "perteMoyenne": 0.8226,
+        "lr": 0.6795,
+        "validation": {
+          "outil": 99.87,
+          "couche": 95.35,
+          "parametres": 96.85,
+          "combine": 96.66
+        }
+      },
+      {
+        "epoque": 5,
+        "perteMoyenne": 0.6487,
+        "lr": 0.6523,
+        "validation": {
+          "outil": 99.94,
+          "couche": 97.57,
+          "parametres": 97.17,
+          "combine": 97.14
+        }
+      },
+      {
+        "epoque": 6,
+        "perteMoyenne": 0.5303,
+        "lr": 0.6262,
+        "validation": {
+          "outil": 99.94,
+          "couche": 98.01,
+          "parametres": 97.2,
+          "combine": 97.2
+        }
+      },
+      {
+        "epoque": 7,
+        "perteMoyenne": 0.4429,
+        "lr": 0.6012,
+        "validation": {
+          "outil": 99.94,
+          "couche": 98.23,
+          "parametres": 97.71,
+          "combine": 97.68
+        }
+      },
+      {
+        "epoque": 8,
+        "perteMoyenne": 0.3783,
+        "lr": 0.5771,
+        "validation": {
+          "outil": 99.94,
+          "couche": 98.23,
+          "parametres": 97.77,
+          "combine": 97.74
+        }
+      },
+      {
+        "epoque": 9,
+        "perteMoyenne": 0.3284,
+        "lr": 0.554,
+        "validation": {
+          "outil": 99.94,
+          "couche": 98.45,
+          "parametres": 97.77,
+          "combine": 97.77
+        }
+      },
+      {
+        "epoque": 10,
+        "perteMoyenne": 0.289,
+        "lr": 0.5319,
+        "validation": {
+          "outil": 99.94,
+          "couche": 99.12,
+          "parametres": 97.9,
+          "combine": 97.9
+        }
+      },
+      {
+        "epoque": 11,
+        "perteMoyenne": 0.2567,
+        "lr": 0.5106,
+        "validation": {
+          "outil": 99.94,
+          "couche": 98.67,
+          "parametres": 98.06,
+          "combine": 98.06
+        }
+      },
+      {
+        "epoque": 12,
+        "perteMoyenne": 0.2311,
+        "lr": 0.4902,
+        "validation": {
+          "outil": 99.94,
+          "couche": 99.12,
+          "parametres": 98.09,
+          "combine": 98.09
+        }
+      },
+      {
+        "epoque": 13,
+        "perteMoyenne": 0.2095,
+        "lr": 0.4706,
+        "validation": {
+          "outil": 99.94,
+          "couche": 99.34,
+          "parametres": 98.22,
+          "combine": 98.22
+        }
+      },
+      {
+        "epoque": 14,
+        "perteMoyenne": 0.1916,
+        "lr": 0.4517,
+        "validation": {
+          "outil": 99.94,
+          "couche": 99.34,
+          "parametres": 98.28,
+          "combine": 98.28
+        }
+      },
+      {
+        "epoque": 15,
+        "perteMoyenne": 0.1767,
+        "lr": 0.4337,
+        "validation": {
+          "outil": 99.94,
+          "couche": 99.12,
+          "parametres": 98.35,
+          "combine": 98.35
+        }
+      },
+      {
+        "epoque": 16,
+        "perteMoyenne": 0.164,
+        "lr": 0.4163,
+        "validation": {
+          "outil": 99.94,
+          "couche": 99.12,
+          "parametres": 98.31,
+          "combine": 98.31
+        }
+      },
+      {
+        "epoque": 17,
+        "perteMoyenne": 0.1528,
+        "lr": 0.3997,
+        "validation": {
+          "outil": 99.94,
+          "couche": 99.34,
+          "parametres": 98.6,
+          "combine": 98.6
+        }
+      },
+      {
+        "epoque": 18,
+        "perteMoyenne": 0.1433,
+        "lr": 0.3837,
+        "validation": {
+          "outil": 99.94,
+          "couche": 99.56,
+          "parametres": 98.41,
+          "combine": 98.41
+        }
+      },
+      {
+        "epoque": 19,
+        "perteMoyenne": 0.1352,
+        "lr": 0.3683,
+        "validation": {
+          "outil": 99.94,
+          "couche": 99.56,
+          "parametres": 98.66,
+          "combine": 98.66
+        }
+      },
+      {
+        "epoque": 20,
+        "perteMoyenne": 0.128,
+        "lr": 0.3536,
+        "validation": {
+          "outil": 99.94,
+          "couche": 99.56,
+          "parametres": 98.63,
+          "combine": 98.63
+        }
+      },
+      {
+        "epoque": 21,
+        "perteMoyenne": 0.1215,
+        "lr": 0.3395,
+        "validation": {
+          "outil": 99.94,
+          "couche": 99.12,
+          "parametres": 98.63,
+          "combine": 98.63
+        }
+      },
+      {
+        "epoque": 22,
+        "perteMoyenne": 0.116,
+        "lr": 0.3259,
+        "validation": {
+          "outil": 99.94,
+          "couche": 99.56,
+          "parametres": 98.7,
+          "combine": 98.7
+        }
+      },
+      {
+        "epoque": 23,
+        "perteMoyenne": 0.1108,
+        "lr": 0.3128,
+        "validation": {
+          "outil": 99.94,
+          "couche": 99.56,
+          "parametres": 98.76,
+          "combine": 98.76
+        }
+      },
+      {
+        "epoque": 24,
+        "perteMoyenne": 0.1064,
+        "lr": 0.3003,
+        "validation": {
+          "outil": 99.94,
+          "couche": 99.34,
+          "parametres": 98.7,
+          "combine": 98.7
+        }
+      },
+      {
+        "epoque": 25,
+        "perteMoyenne": 0.1023,
+        "lr": 0.2883,
+        "validation": {
+          "outil": 99.94,
+          "couche": 99.34,
+          "parametres": 98.95,
+          "combine": 98.95
+        }
+      },
+      {
+        "epoque": 26,
+        "perteMoyenne": 0.0986,
+        "lr": 0.2768,
+        "validation": {
+          "outil": 99.94,
+          "couche": 99.34,
+          "parametres": 98.82,
+          "combine": 98.82
+        }
+      },
+      {
+        "epoque": 27,
+        "perteMoyenne": 0.0951,
+        "lr": 0.2657,
+        "validation": {
+          "outil": 99.94,
+          "couche": 99.34,
+          "parametres": 99.08,
+          "combine": 99.08
+        }
+      },
+      {
+        "epoque": 28,
+        "perteMoyenne": 0.0922,
+        "lr": 0.2551,
+        "validation": {
+          "outil": 99.94,
+          "couche": 99.56,
+          "parametres": 99.17,
+          "combine": 99.17
+        }
+      },
+      {
+        "epoque": 29,
+        "perteMoyenne": 0.0893,
+        "lr": 0.2449,
+        "validation": {
+          "outil": 99.94,
+          "couche": 99.56,
+          "parametres": 99.27,
+          "combine": 99.27
+        }
+      },
+      {
+        "epoque": 30,
+        "perteMoyenne": 0.0868,
+        "lr": 0.2351,
+        "validation": {
+          "outil": 99.94,
+          "couche": 99.34,
+          "parametres": 99.27,
+          "combine": 99.27
+        }
+      }
+    ]
+  }
+}

@@ -30,9 +30,14 @@ node mcp/sextant-3d/server.mjs --base http://127.0.0.1:4192/mcp --root /chemin/d
 | `bibliotheque_lire` | source d'une entrée par nom, insensible à la casse et aux accents | `ok`, `inconnu` (+ `suggestions`) |
 | `revit_geometrie_lire` | handshake MCP réel vers un pont, `tools/list`, appel de son outil de géométrie | `ok`, `injoignable`, `sans-geometrie`, `erreur` |
 | `revit_rendre_3d` | projection isométrique → SVG écrit sur disque, avec les comptes | `ok`, `injoignable`, `sans-geometrie`, `refus` |
+| `atlas_modele_personnel` | interroge le modèle personnel ATLAS (poids JSON versionnés) : propose outil, couche, paramètres et confiance ; repli propre si indisponible ou peu sûr | `ok` (avec `disponible` / `repli`) |
 
 Cinq outils `coffre_*` et quatre ressources servent le coffre Obsidian : voir
-`docs/MCP-COFFRE.md`.
+`docs/MCP-COFFRE.md`. La ressource `atlas://modele-personnel` rend la fiche du
+modèle personnel ATLAS (version, classes, métriques avant/après, chemins, limites) ;
+voir `docs/ATLAS-MODELE-PERSONNEL.md`. Le chemin du modèle peut être remplacé par
+la variable d’environnement `ATLAS_POLICY_MODEL` (défaut :
+`public/data/atlas-policy/policy-model.json`).
 
 Aucun de ces outils n'invente une coordonnée : une ligne sans position publiée
 n'est pas une primitive, un pont sans outil de géométrie est `sans-geometrie`,
@@ -54,6 +59,7 @@ la lecture du coffre (contexte, index, note, recherche, tâches globales).
 ## Fichiers
 
 - `server.mjs` — le serveur (JSON-RPC, outils, ressources, validation d'arguments).
+- `modelePersonnel.mjs` — lecture du modèle personnel ATLAS et repli propre.
 - `bibliotheque.mjs` — scan et lecture de `src/ui/bibliotheque/`.
 - `coffre.mjs` — lecture seule de `obsidian/` (contexte, index, recherche, note, tâches).
 - `revit.mjs` — client MCP streamable HTTP (JSON et SSE), statuts honnêtes.

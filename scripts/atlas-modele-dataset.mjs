@@ -1,0 +1,517 @@
+#!/usr/bin/env node
+/**
+ * ATLAS — générateur du jeu d’entraînement du modèle personnel (politique
+ * d’appel d’outils).
+ *
+ *   node scripts/atlas-modele-dataset.mjs
+ *   node scripts/atlas-modele-dataset.mjs --seed 20261218 --out .gev/training/atlas-policy
+ *
+ * Aucune réponse n’est écrite dans ce script : chaque exemple est construit à
+ * partir des référentiels réels du dépôt (catalogue des couches, sources,
+ * 10 000 cas et corpus de cas supplémentaires présents s’il y en a, routes et
+ * outils exposés). La graine rend la génération reproductible.
+ *
+ * Sortie :
+ *   train.jsonl / validation.jsonl / manifest.json
+ */
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+
+import { aiChargerCatalogueCouches } from './atlas-ai-outils.mjs';
+import { AI_ROUTE_WHITELIST } from './site-worker.mjs';
+import { ZONE_REFERENTIAL_NAMES } from './atlas-zone-flux.mjs';
+import { COMPUTE_ROUTES } from './atlas-compute.mjs';
+
+export const DATASET_VERSION = 1;
+export const DATASET_SEED_DEFAUT = 20261218;
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+const hashFnv = (texte) => {
+  let h = 2166136261;
+  const s = String(texte ?? '');
+  for (let i = 0; i < s.length; i += 1) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+};
+
+const normaliser = (texte) => String(texte ?? '')
+  .normalize('NFD')
+  .replace(/[\u0300-\u036f]/g, '')
+  .toLowerCase()
+  .replace(/\s+/g, ' ')
+  .trim();
+
+const lireJson = (file) => JSON.parse(readFileSync(file, 'utf8'));
+
+function assetEnvRacine(root) {
+  return {
+    ASSETS: {
+      async fetch(request) {
+        const pathname = new URL(request.url).pathname;
+        const file = path.join(root, 'public', pathname.replace(/^\/+/, ''));
+        try {
+          const text = readFileSync(file, 'utf8');
+          return new Response(text, { status: 200, headers: { 'Content-Type': 'application/json' } });
+        } catch {
+          return new Response('{}', { status: 404, headers: { 'Content-Type': 'application/json' } });
+        }
+      },
+    },
+  };
+}
+
+/** Corpus de cas supplémentaires (chat 96ab2fe4 ou autre) : découverte sans nom imposé. */
+function chargerCorpusSupplementaires(root, exclus) {
+  const dossierAtlas = path.join(root, 'public/atlas');
+  const fichiers = [];
+  const cas = [];
+  if (!existsSync(dossierAtlas)) return { fichiers, cas };
+  for (const entree of readdirSync(dossierAtlas)) {
+    const complet = path.join(dossierAtlas, entree);
+    let candidats = [];
+    if (statSync(complet).isDirectory()) {
+      if (entree === 'catalogue-cas' || exclus.has(complet)) continue;
+      if (!/cas|corpus|usage/i.test(entree)) continue;
+      candidats = readdirSync(complet)
+        .filter((nom) => /\.json$/i.test(nom) && !/^index\.json$/i.test(nom))
+        .map((nom) => path.join(complet, nom));
+    } else if (/\.json$/i.test(entree) && /cas|corpus|usage/i.test(entree)) {
+      candidats = [complet];
+    }
+    for (const fichier of candidats) {
+      try {
+        const data = lireJson(fichier);
+        const lignes = Array.isArray(data) ? data : Array.isArray(data?.cases) ? data.cases : Array.isArray(data?.cas) ? data.cas : null;
+        if (!lignes || !lignes.length) continue;
+        const valides = lignes.filter((ligne) => ligne && typeof ligne === 'object' && (ligne.decision || ligne.demande || ligne.request || ligne.prompt || ligne.intention));
+        if (!valides.length) continue;
+        fichiers.push(path.relative(root, fichier).split(path.sep).join('/'));
+        for (const ligne of valides) cas.push({ ...ligne, _corpus: path.basename(fichier) });
+      } catch {
+        // un fichier non JSON ou d’un autre format n’est pas un corpus de cas
+      }
+    }
+  }
+  return { fichiers, cas };
+}
+
+function chargerLiveSourcesSample(root, seed, limite = 90) {
+  const index = lireJson(path.join(root, 'public/data/live-sources/index.json'));
+  const shards = Array.isArray(index?.shards) ? index.shards : [];
+  if (!shards.length) return [];
+  const debut = hashFnv(`${seed}|live`) % shards.length;
+  const lus = [];
+  const out = [];
+  for (let pas = 0; pas < Math.min(shards.length, 6) && out.length < limite; pas += 1) {
+    const shard = shards[(debut + pas) % shards.length];
+    const nom = String(shard?.nom || '').trim();
+    if (!/^live-sources\/[a-zA-Z0-9_-]+$/.test(nom)) continue;
+    const fichier = path.join(root, 'public/data', `${nom}.json`);
+    if (!existsSync(fichier)) continue;
+    const data = lireJson(fichier);
+    const sources = Array.isArray(data?.sources) ? data.sources : [];
+    lus.push({ shard: nom, count: sources.length });
+    for (const source of sources) {
+      if (out.length >= limite) break;
+      const nomSource = String(source?.name || source?.label || source?.id || '').trim();
+      if (!nomSource) continue;
+      out.push({
+        id: String(source?.id || '').trim() || null,
+        nom: nomSource,
+        family: String(source?.family || '').trim() || null,
+        geometry: String(source?.geom || '').trim() || null,
+        shard: nom,
+      });
+    }
+  }
+  return out;
+}
+
+/**
+ * Génère les exemples. Chaque exemple porte une demande et la suite attendue
+ * d’appels d’outils (un appel suffit ici : les outils renvoient déjà les
+ * actions carte et les données ; la séquence décrit l’ordre prévu quand
+ * l’outil de recherche précède la lecture).
+ */
+export async function genererDatasetAtlas({
+  root = ROOT,
+  seed = DATASET_SEED_DEFAUT,
+  ecrire = true,
+  dossier = path.join(root, '.gev/training/atlas-policy'),
+} = {}) {
+  const catalog = lireJson(path.join(root, 'public/atlas/ai/catalog.json'));
+  const couchesCatalogue = await aiChargerCatalogueCouches(assetEnvRacine(root), 'https://atlas.local/', { catalogue: catalog });
+  const couches = couchesCatalogue.layers;
+
+  const casIndex = lireJson(path.join(root, 'public/atlas/catalogue-cas/index.json'));
+  const dossierCas = path.join(root, 'public/atlas/catalogue-cas');
+  const cas = [];
+  for (const shard of casIndex.shards || []) {
+    const fichier = path.join(dossierCas, shard.file);
+    if (!existsSync(fichier)) continue;
+    const rows = lireJson(fichier);
+    if (Array.isArray(rows)) cas.push(...rows);
+  }
+  const supplementaires = chargerCorpusSupplementaires(root, new Set([dossierCas]));
+  for (const ligne of supplementaires.cas) {
+    cas.push({
+      id: ligne.id || ligne.caseId || ligne.cas || `EXTRA-${cas.length + 1}`,
+      famille: ligne.famille || ligne.family || '',
+      secteur: ligne.secteur || ligne.sector || '',
+      decision: ligne.decision || ligne.demande || ligne.request || ligne.prompt || ligne.intention || '',
+      territoire: ligne.territoire || ligne.territory || ligne.zone || '',
+      methode: ligne.methode || ligne.method || '',
+      simulation: ligne.simulation || (ligne.type ? { type: ligne.type, parametres: { zone: ligne.zone || ligne.territoire || '' } } : null),
+      _corpus: ligne._corpus,
+    });
+  }
+
+  const territoiresMap = new Map();
+  const secteurs = new Set();
+  const familles = new Set();
+  for (const entree of cas) {
+    if (!entree) continue;
+    const label = String(entree.territoire || entree.simulation?.parametres?.zone || '').trim();
+    if (label) {
+      if (!territoiresMap.has(label)) {
+        territoiresMap.set(label, {
+          label,
+          code: String(entree.territoire_code || '').trim() || null,
+          niveau: String(entree.simulation?.parametres?.niveau || '').trim() || null,
+        });
+      }
+    }
+    if (entree.secteur) secteurs.add(String(entree.secteur).trim());
+    if (entree.famille) familles.add(String(entree.famille).trim());
+  }
+  const territoires = [...territoiresMap.values()].sort((a, b) => a.label.localeCompare(b.label, 'fr'));
+  const territoiresCommune = territoires.filter((t) => t.niveau === 'commune');
+  const territoiresDepartement = territoires.filter((t) => t.niveau === 'departement');
+  const choisirTerritoire = (graine, pool = territoires) => {
+    if (!pool.length) return null;
+    return pool[hashFnv(`${seed}|${graine}`) % pool.length];
+  };
+  const pays = (Array.isArray(casIndex.territoires?.pays) ? casIndex.territoires.pays : [])
+    .map((entree) => String(entree?.pays || '').trim())
+    .filter(Boolean);
+  const typesSimulation = new Map((casIndex.simulationTypes || []).map((entree) => [entree.id, entree]));
+  const sourcesCas = Array.isArray(casIndex.sources) ? casIndex.sources : [];
+  const liveSources = chargerLiveSourcesSample(root, seed, 90);
+
+  const exemples = [];
+  const vus = new Map();
+  const conflits = [];
+  let doublons = 0;
+  const ajouter = (famille, source, demande, outil, couche, parametres, sequence = null) => {
+    const texte = String(demande || '').replace(/\s+/g, ' ').trim();
+    if (!texte || !outil) return;
+    const params = {};
+    for (const [cle, valeur] of Object.entries(parametres || {})) {
+      if (valeur === undefined || valeur === null || valeur === '') continue;
+      params[cle] = valeur;
+    }
+    const cle = normaliser(texte);
+    const signature = `${outil}|${couche || '-'}|${JSON.stringify(params)}`;
+    const existant = vus.get(cle);
+    if (existant) {
+      if (existant.signature === signature) {
+        doublons += 1;
+        return;
+      }
+      conflits.push({ demande: texte, garde: existant.signature, ecarte: signature });
+      return;
+    }
+    const record = {
+      id: `atl-policy-${String(exemples.length + 1).padStart(6, '0')}`,
+      demande: texte,
+      famille,
+      source,
+      attendu: {
+        outil,
+        couche: couche || null,
+        parametres: params,
+        sequence: Array.isArray(sequence) && sequence.length ? sequence : [{ outil, parametres: params }],
+      },
+    };
+    vus.set(cle, { signature, record });
+    exemples.push(record);
+  };
+
+  /* 1. Les cas d’usage (10 000 existants + corpus supplémentaires éventuels). */
+  let nbCasSimulation = 0;
+  let nbCasRecherche = 0;
+  let nbCasTypeZone = 0;
+  for (let index = 0; index < cas.length; index += 1) {
+    const entree = cas[index];
+    if (!entree?.id) continue;
+    const base = entree._corpus ? `corpus:${entree._corpus}` : 'public/atlas/catalogue-cas';
+    const decision = String(entree.decision || `Cas ${entree.id}`).slice(0, 240);
+    if (decision) {
+      ajouter('simulation-cas', base, `Lance la simulation du cas ${entree.id} : ${decision}`, 'atlas_simulation', null, { cas: entree.id });
+      nbCasSimulation += 1;
+    }
+    if (index % 3 === 0 && entree.secteur) {
+      const territoire = entree.territoire ? ` dans ${entree.territoire}` : '';
+      const variante = hashFnv(`${seed}|cas-search|${entree.id}`) % 3;
+      if (variante === 0) {
+        ajouter('cas-recherche', base, `Trouve des cas d’usage pour le secteur ${entree.secteur}${territoire}`, 'atlas_cases', null, { q: entree.secteur });
+      } else if (variante === 1 && entree.famille) {
+        ajouter('cas-recherche', base, `Cherche les cas de la famille ${entree.famille}${territoire}`, 'atlas_cases', null, { q: entree.famille });
+      } else {
+        ajouter('cas-recherche', base, `Liste les cas du secteur ${entree.secteur}${territoire}`, 'atlas_cases', null, { secteur: entree.secteur });
+      }
+      nbCasRecherche += 1;
+    }
+    if (index % 4 === 0 && entree.simulation?.type && entree.territoire) {
+      const typeId = String(entree.simulation.type);
+      const typeLabel = typesSimulation.get(typeId)?.label || typeId;
+      ajouter('simulation-parametres', base, `Simule ${typeLabel} sur ${entree.territoire}`, 'atlas_simulation', null, { type: typeId, zone: entree.territoire });
+      nbCasTypeZone += 1;
+    }
+  }
+
+  /* 2. Le catalogue réel des couches (inventaire, index, connecteurs, flux, MCP). */
+  for (const couche of couches) {
+    const id = String(couche.id || '').trim();
+    if (!id) continue;
+    const label = String(couche.label || id).trim();
+    const catalogue = Array.isArray(couche.catalogues) ? couche.catalogues : [];
+    const estWfs = catalogue.includes('wfs-zone');
+    const estZoneFlux = catalogue.includes('zone-flux');
+    const territoire = choisirTerritoire(`layer|${id}`, territoiresDepartement.length ? territoiresDepartement : territoires);
+    const commune = choisirTerritoire(`layer-read|${id}`, territoiresCommune.length ? territoiresCommune : territoires);
+    ajouter('recherche-couches', `catalogue:${id}`, `Cherche les couches pour ${label}`, 'atlas_search_layers', id, { q: label });
+    ajouter('recherche-couches', `catalogue:${id}`, `Quelles couches contiennent ${label} ?`, 'atlas_search_layers', id, { q: label });
+    ajouter('recherche-couches', `catalogue:${id}`, `Trouve les couches liées à ${label}`, 'atlas_search_layers', id, { q: label });
+    if (commune) {
+      ajouter('lecture-couche', `catalogue:${id}`, `Lis la couche ${label} autour de ${commune.label}`, 'atlas_read_layer', id, { layer: id, place: commune.label });
+    }
+    ajouter('action-carte', `catalogue:${id}`, `Affiche la couche ${label}`, 'atlas_map', id, { action: 'showLayer', layerId: id });
+    ajouter('action-carte', `catalogue:${id}`, `Charge le jeu de données ${label}`, 'atlas_map', id, { action: 'loadDataset', layerId: id });
+    ajouter('selection-couche', `catalogue:${id}`, `Sélectionne la couche ${label}`, 'atlas_select_layer', id, { layerId: id });
+    if (estWfs || estZoneFlux) {
+      const outil = estWfs ? 'atlas_wfs_zone' : 'atlas_zone_flux';
+      const court = label.split(' (')[0].trim().toLowerCase();
+      const deps = territoiresDepartement.length ? territoiresDepartement : territoires;
+      for (let index = 0; index < deps.length; index += 1) {
+        const departement = deps[index];
+        const variante = hashFnv(`${seed}|zone|${id}|${departement.label}`) % 2;
+        const demande = variante === 0
+          ? `Affiche la couche ${label} dans ${departement.label}`
+          : `Affiche ${court} dans ${departement.label}`;
+        ajouter('affichage-zone', `catalogue:${id}`, demande, outil, id, { layer: id, place: departement.label });
+      }
+      if (territoire) {
+        ajouter('affichage-zone', `catalogue:${id}`, `Montre ${label} sur ${territoire.label}`, outil, id, { layer: id, place: territoire.label });
+        ajouter('action-carte', `catalogue:${id}`, `Cadre ${territoire.label} et affiche ${label}`, 'atlas_map', id, { action: 'frameZone', layerId: id, place: territoire.label });
+      }
+    }
+    const geometry = couche.geometryClass || couche.geometry;
+    if (geometry) {
+      ajouter('recherche-couches', `catalogue:${id}`, `Cherche les couches de géométrie ${geometry} comme ${label}`, 'atlas_search_layers', id, { geometry: String(geometry) });
+    }
+  }
+
+  /* 3. Les sources réelles (catalogue des cas, connecteurs, MCP, live-sources). */
+  for (const source of sourcesCas) {
+    const nom = String(source?.nom || source?.libelle || source?.id || '').trim();
+    if (!nom) continue;
+    const libelle = String(source?.libelle || nom).trim();
+    ajouter('recherche-sources', 'public/atlas/catalogue-cas/index.json', `Cherche la source ${nom}`, 'atlas_search_sources', null, { q: nom });
+    ajouter('recherche-sources', 'public/atlas/catalogue-cas/index.json', `Trouve la source ${nom}`, 'atlas_search_sources', null, { q: nom });
+    if (libelle !== nom) {
+      ajouter('recherche-sources', 'public/atlas/catalogue-cas/index.json', `Où trouver la source ${libelle} ?`, 'atlas_search_sources', null, { q: nom });
+      ajouter('recherche-sources', 'public/atlas/catalogue-cas/index.json', `Cherche la source ${libelle}`, 'atlas_search_sources', null, { q: nom });
+    }
+  }
+  for (const source of liveSources) {
+    ajouter('recherche-sources', `public/data/${source.shard}.json`, `Cherche la source ${source.nom}`, 'atlas_search_sources', null, { q: source.nom });
+    ajouter('recherche-sources', `public/data/${source.shard}.json`, `Trouve la source ${source.nom}`, 'atlas_search_sources', null, { q: source.nom });
+    if (source.family) {
+      ajouter('recherche-sources', `public/data/${source.shard}.json`, `Sources de la famille ${source.family} dont ${source.nom}`, 'atlas_search_sources', null, { family: source.family });
+    }
+  }
+  for (const connecteur of Array.isArray(catalog.connectors) ? catalog.connectors : []) {
+    const id = String(connecteur?.id || '').trim();
+    if (!id) continue;
+    const label = String(connecteur.label || id).trim();
+    ajouter('connecteur', 'public/atlas/ai/catalog.json', `Ouvre le connecteur ${label}`, 'atlas_connector', null, { id });
+    ajouter('recherche-sources', 'public/atlas/ai/catalog.json', `Cherche la source ${label}`, 'atlas_search_sources', null, { q: label });
+  }
+  for (const serveur of Array.isArray(catalog.mcp) ? catalog.mcp : []) {
+    const id = String(serveur?.id || '').trim();
+    if (!id) continue;
+    const label = String(serveur.label || id).trim();
+    ajouter('mcp', 'public/atlas/ai/catalog.json', `Liste les outils du serveur MCP ${label}`, 'atlas_mcp', null, { server: id });
+  }
+
+  /* 4. Familles d’outils : géocodage, référentiels, trajets, fiche de lieu, routes, calculs, skills. */
+  for (const territoire of territoires) {
+    ajouter('geocodage', 'public/atlas/catalogue-cas', `Géocode ${territoire.label}`, 'atlas_geocode', null, { q: territoire.label });
+    ajouter('geocodage', 'public/atlas/catalogue-cas', `Localise ${territoire.label}`, 'atlas_geocode', null, { q: territoire.label });
+    ajouter('geocodage', 'public/atlas/catalogue-cas', `Coordonnées de ${territoire.label}`, 'atlas_geocode', null, { q: territoire.label });
+    ajouter('fiche-lieu', 'public/atlas/catalogue-cas', `Fiche du lieu ${territoire.label}`, 'atlas_place', null, { place: territoire.label });
+    ajouter('fiche-lieu', 'public/atlas/catalogue-cas', `Que sais-tu de ${territoire.label} ?`, 'atlas_place', null, { place: territoire.label });
+    ajouter('cadrage', 'public/atlas/catalogue-cas', `Cadre la zone ${territoire.label}`, 'atlas_map', null, { action: 'frameZone', place: territoire.label });
+    ajouter('cadrage', 'public/atlas/catalogue-cas', `Cadre ${territoire.label} sur la carte`, 'atlas_map', null, { action: 'frameZone', place: territoire.label });
+    ajouter('cadrage', 'public/atlas/catalogue-cas', `Ramène le globe sur ${territoire.label}`, 'atlas_globe_focus', null, { place: territoire.label });
+    ajouter('cadrage', 'public/atlas/catalogue-cas', `Centre le globe sur ${territoire.label}`, 'atlas_globe_focus', null, { place: territoire.label });
+  }
+  for (const nation of pays) {
+    ajouter('sources-zone', 'public/atlas/catalogue-cas/index.json', `Quelles sources dans ${nation} ?`, 'atlas_zone_sources', null, { country: nation });
+  }
+  for (const nom of ZONE_REFERENTIAL_NAMES) {
+    ajouter('referentiels', 'scripts/atlas-zone-flux.mjs', `Affiche le référentiel ${nom}`, 'atlas_zone_referentials', null, { name: nom });
+    ajouter('referentiels', 'scripts/atlas-zone-flux.mjs', `Donne-moi le référentiel ${nom}`, 'atlas_zone_referentials', null, { name: nom });
+  }
+  const poolTrajet = territoiresCommune.length >= 4 ? territoiresCommune : territoires;
+  const pasDepart = 7;
+  for (let index = 0; index < poolTrajet.length; index += 1) {
+    const depart = poolTrajet[index];
+    const arrivee = poolTrajet[(index + pasDepart) % poolTrajet.length];
+    if (!depart || !arrivee || depart.label === arrivee.label) continue;
+    ajouter('trajet', 'public/atlas/catalogue-cas', `Trajet de ${depart.label} à ${arrivee.label}`, 'atlas_zone_travel', null, { from: depart.label, to: arrivee.label });
+  }
+  for (const route of AI_ROUTE_WHITELIST) {
+    ajouter('route', 'scripts/site-worker.mjs', `Lis la route ${route}`, 'atlas_route', null, { path: route });
+  }
+  for (const route of COMPUTE_ROUTES) {
+    ajouter('calcul', 'scripts/atlas-compute.mjs', `Calcule sur ${route}`, 'atlas_compute', null, { path: route });
+  }
+  for (const skill of Array.isArray(catalog.skills) ? catalog.skills : []) {
+    const id = String(skill?.id || '').trim();
+    if (!id) continue;
+    const nom = String(skill.name || id).trim();
+    ajouter('skill', 'public/atlas/ai/catalog.json', `Exécute le skill ${nom}`, 'atlas_skill', null, { id });
+    ajouter('skill', 'public/atlas/ai/catalog.json', `Lance le skill ${nom}`, 'atlas_skill', null, { id });
+  }
+  for (const formulation of [
+    'Liste les couches disponibles',
+    'Quelles couches sont disponibles ?',
+    'Montre-moi la liste des couches',
+    'Liste les identifiants de couches réels',
+  ]) {
+    ajouter('liste-couches', 'scripts/atlas-ai-outils.mjs', formulation, 'atlas_list_layers', null, {});
+  }
+
+  /* 5. Découpe déterministe entraînement / validation, sans doublon de demande.
+   * Un exemple de validation dont une étiquette (outil, couche, cible) n’apparaît
+   * dans aucun exemple d’entraînement est replacé dans l’entraînement : on
+   * mesure la politique sur des étiquettes connues, pas la devinette d’un
+   * vocabulaire jamais vu. */
+  const clesExemple = (exemple) => {
+    const out = [`outil:${exemple.attendu.outil}`];
+    if (exemple.attendu.couche) out.push(`couche:${exemple.attendu.couche}`);
+    const params = exemple.attendu.parametres || {};
+    const cles = Object.keys(params).sort();
+    let rang = 0;
+    for (const cle of cles) {
+      if (cle === 'layer' || cle === 'layerId' || cle === 'cas') continue;
+      const valeur = String(params[cle]);
+      if (/^ATL-\d{5}$/.test(valeur)) continue;
+      out.push(`cible:${exemple.attendu.outil}:${rang}:${valeur}`);
+      rang += 1;
+    }
+    return out;
+  };
+  let train = [];
+  let validation = [];
+  for (const exemple of exemples) {
+    const tirage = hashFnv(`${seed}|split|${normaliser(exemple.demande)}`) % 100;
+    if (tirage < 15) validation.push(exemple);
+    else train.push(exemple);
+  }
+  const clesTrain = new Set();
+  for (const exemple of train) for (const cle of clesExemple(exemple)) clesTrain.add(cle);
+  let deplaces = 0;
+  const validationFinale = [];
+  for (const exemple of validation) {
+    const cles = clesExemple(exemple);
+    if (cles.some((cle) => !clesTrain.has(cle))) {
+      train.push(exemple);
+      for (const cle of cles) clesTrain.add(cle);
+      deplaces += 1;
+    } else {
+      validationFinale.push(exemple);
+    }
+  }
+  validation = validationFinale;
+  train.sort((a, b) => a.id.localeCompare(b.id));
+  validation.sort((a, b) => a.id.localeCompare(b.id));
+
+  const compter = (rows, selecteur) => {
+    const out = {};
+    for (const row of rows) {
+      const cle = selecteur(row);
+      out[cle] = (out[cle] || 0) + 1;
+    }
+    return Object.fromEntries(Object.entries(out).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])));
+  };
+  const texteTrain = train.map((row) => JSON.stringify(row)).join('\n') + (train.length ? '\n' : '');
+  const texteValidation = validation.map((row) => JSON.stringify(row)).join('\n') + (validation.length ? '\n' : '');
+  const sha256 = (texte) => createHash('sha256').update(texte).digest('hex');
+  const fichesSources = {
+    couches: 'public/data/atlas-zones/inventory.json + public/data/layers/index.json + public/atlas/ai/catalog.json + flux zone/WFS',
+    cas: 'public/atlas/catalogue-cas/index.json + shards',
+    corpusSupplementaires: supplementaires.fichiers,
+    casSupplementaires: supplementaires.cas.length,
+    liveSources: 'public/data/live-sources/index.json + shards échantillonnés',
+    routes: 'scripts/site-worker.mjs (AI_ROUTE_WHITELIST)',
+    referentiels: 'scripts/atlas-zone-flux.mjs (ZONE_REFERENTIAL_NAMES)',
+    calculs: 'scripts/atlas-compute.mjs (COMPUTE_ROUTES)',
+  };
+  const manifest = {
+    version: DATASET_VERSION,
+    seed,
+    total: exemples.length,
+    train: train.length,
+    validation: validation.length,
+    doublonsIgnores: doublons,
+    conflitsIgnores: conflits.length,
+    validesReplacesEnTrain: deplaces,
+    exemplesConflit: conflits.slice(0, 5),
+    familles: compter(exemples, (row) => row.famille),
+    outils: compter(exemples, (row) => row.attendu.outil),
+    couches: new Set(exemples.map((row) => row.attendu.couche).filter(Boolean)).size,
+    compteurs: { cas: cas.length, casSimulation: nbCasSimulation, casRecherche: nbCasRecherche, casTypeZone: nbCasTypeZone, couchesCatalogue: couches.length, sourcesCas: sourcesCas.length, liveSources: liveSources.length, skills: (catalog.skills || []).length },
+    sources: fichesSources,
+    sha256: { train: sha256(texteTrain), validation: sha256(texteValidation) },
+  };
+
+  if (ecrire) {
+    mkdirSync(dossier, { recursive: true });
+    writeFileSync(path.join(dossier, 'train.jsonl'), texteTrain);
+    writeFileSync(path.join(dossier, 'validation.jsonl'), texteValidation);
+    writeFileSync(path.join(dossier, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`);
+  }
+  return { train, validation, manifest, dossier, textes: { train: texteTrain, validation: texteValidation } };
+}
+
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) {
+  const { values } = parseArgs({
+    options: {
+      seed: { type: 'string', default: String(DATASET_SEED_DEFAUT) },
+      out: { type: 'string', default: '.gev/training/atlas-policy' },
+    },
+  });
+  const resultat = await genererDatasetAtlas({
+    seed: Number(values.seed) || DATASET_SEED_DEFAUT,
+    dossier: path.resolve(ROOT, values.out),
+  });
+  console.log(JSON.stringify({
+    dossier: path.relative(ROOT, resultat.dossier),
+    total: resultat.manifest.total,
+    train: resultat.manifest.train,
+    validation: resultat.manifest.validation,
+    outils: resultat.manifest.outils,
+    familles: resultat.manifest.familles,
+    compteurs: resultat.manifest.compteurs,
+    sha256: resultat.manifest.sha256,
+  }, null, 2));
+}

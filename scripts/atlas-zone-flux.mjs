@@ -35,6 +35,7 @@ export const ZONE_FLUX_ROUTE = '/api/atlas/zone-flux';
 export const ZONE_SOURCES_ROUTE = '/api/atlas/zone-sources';
 export const ZONE_TRAVEL_ROUTE = '/api/atlas/zone-travel';
 export const ZONE_REFERENTIALS_ROUTE = '/api/atlas/zone-referentials';
+export const ZONE_REFERENTIAL_NAMES = Object.freeze(['naf', 'effectif']);
 
 function json(status, body, extraHeaders = {}) {
   return new Response(JSON.stringify(body), {
@@ -451,7 +452,7 @@ export async function zoneReferentialsRoute(request, env, options = {}) {
     return json(405, { ok: false, error: 'Lecture uniquement' });
   }
   const name = String(url.searchParams.get('name') || 'naf').trim().toLowerCase();
-  if (!['naf', 'effectif'].includes(name)) return json(400, { ok: false, error: 'name=naf ou name=effectif attendu' });
+  if (!ZONE_REFERENTIAL_NAMES.includes(name)) return json(400, { ok: false, error: `name=${ZONE_REFERENTIAL_NAMES.join(' ou name=')} attendu` });
   const clock = options.clock || (() => Date.now());
   const fetchImpl = options.fetchImpl || ((...args) => fetch(...args));
   try {

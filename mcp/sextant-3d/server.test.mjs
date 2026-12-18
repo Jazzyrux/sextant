@@ -9,8 +9,8 @@ const ICI = path.dirname(fileURLToPath(import.meta.url));
 const RACINE = path.resolve(ICI, '..', '..');
 const SERVEUR = path.join(ICI, 'server.mjs');
 
-function session() {
-  const process_ = spawn(process.execPath, [SERVEUR], { stdio: ['pipe', 'pipe', 'pipe'], cwd: RACINE });
+function session(env = {}) {
+  const process_ = spawn(process.execPath, [SERVEUR], { stdio: ['pipe', 'pipe', 'pipe'], cwd: RACINE, env: { ...process.env, ...env } });
   const attentes = [];
   let tampon = '';
   process_.stderr.on('data', () => {});
@@ -59,6 +59,7 @@ test('handshake, catalogue d’outils et schémas fermés', async () => {
     assert.deepEqual(
       noms.sort(),
       [
+        'atlas_modele_personnel',
         'bibliotheque_lire',
         'bibliotheque_lister',
         'coffre_apprendre',
@@ -169,6 +170,70 @@ test('revit_rendre_3d écrit un SVG depuis le jeu de test et le nomme comme tel'
   } finally {
     s.fermer();
     rmSync(path.resolve(RACINE, sortie), { force: true });
+  }
+});
+
+test('atlas_modele_personnel propose outil, couche et paramètres depuis le modèle réel, avec ressource de fiche', async () => {
+  const s = session();
+  try {
+    const appel = await s.envoyer({
+      jsonrpc: '2.0', id: 1, method: 'tools/call',
+      params: { name: 'atlas_modele_personnel', arguments: { demande: 'Affiche la couche Routes (France, IGN — flux WFS) dans Département des Landes (40)' } },
+    });
+    const donnees = appel.result.structuredContent;
+    assert.equal(donnees.etat, 'ok');
+    assert.equal(donnees.disponible, true);
+    assert.equal(donnees.repli, false);
+    assert.equal(donnees.proposition.outil, 'atlas_wfs_zone');
+    assert.equal(donnees.proposition.couche, 'lignes-france-roads');
+    assert.equal(donnees.proposition.parametres.layer, 'lignes-france-roads');
+    assert.match(donnees.proposition.parametres.place, /Landes/);
+    assert.ok(donnees.proposition.confiance.globale >= 0.45);
+
+    const ressources = await s.envoyer({ jsonrpc: '2.0', id: 2, method: 'resources/list' });
+    assert.ok(ressources.result.resources.some((ressource) => ressource.uri === 'atlas://modele-personnel'));
+    const fiche = await s.envoyer({ jsonrpc: '2.0', id: 3, method: 'resources/read', params: { uri: 'atlas://modele-personnel' } });
+    const contenu = JSON.parse(fiche.result.contents[0].text);
+    assert.equal(contenu.nom, 'atlas-policy');
+    assert.ok(contenu.metriques.apres.outil > 90);
+    assert.ok(contenu.classes.cible > 0);
+  } finally {
+    s.fermer();
+  }
+});
+
+test('atlas_modele_personnel fait un repli propre quand le modèle est indisponible ou peu sûr', async () => {
+  const s = session({ ATLAS_POLICY_MODEL: 'public/data/atlas-policy/modele-absent-pour-test.json' });
+  try {
+    const appel = await s.envoyer({
+      jsonrpc: '2.0', id: 1, method: 'tools/call',
+      params: { name: 'atlas_modele_personnel', arguments: { demande: 'Affiche les routes des Landes' } },
+    });
+    const donnees = appel.result.structuredContent;
+    assert.equal(donnees.etat, 'ok');
+    assert.equal(donnees.disponible, false);
+    assert.equal(donnees.repli, true);
+    assert.equal(donnees.raison, 'modele_indisponible');
+    assert.equal(donnees.proposition, null);
+    assert.match(donnees.conseil, /atlas_search_layers/);
+    assert.equal(appel.result.isError, false);
+  } finally {
+    s.fermer();
+  }
+  const s2 = session();
+  try {
+    const incertain = await s2.envoyer({
+      jsonrpc: '2.0', id: 1, method: 'tools/call',
+      params: { name: 'atlas_modele_personnel', arguments: { demande: 'bonjour', seuil_confiance: 0.99 } },
+    });
+    const donnees = incertain.result.structuredContent;
+    assert.equal(donnees.etat, 'ok');
+    assert.equal(donnees.repli, true);
+    assert.equal(donnees.raison, 'confiance_faible');
+    assert.ok(donnees.proposition);
+    assert.match(donnees.conseil, /Confiance faible/);
+  } finally {
+    s2.fermer();
   }
 });
 
