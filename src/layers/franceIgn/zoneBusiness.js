@@ -3451,6 +3451,12 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
   const byteLimit = Math.max(1, Number(maxBytes) || Number.MAX_SAFE_INTEGER);
   const geocodeLimit = Math.max(1, Number(maxGeocode) || DEFAULT_MAX_GEOCODE);
   const cacheKeyBrut = `permis|brut|${bbox.join(',')}|${forceRefresh ? '1' : '0'}`;
+  if (forceRefresh) {
+    // Un rafraîchissement ne doit pas garder l’ancien brut pendant l’analyse
+    // du nouveau : deux jeux de 42 000 lignes dépassent la mémoire Worker.
+    CACHE.delete(`permis|brut|${bbox.join(',')}|0`);
+    CACHE.delete(cacheKeyBrut);
+  }
   let brut = !forceRefresh ? cacheGet(cacheKeyBrut, clock) : null;
   if (!brut) {
   const [resourcesInfo, resolved] = await Promise.all([
