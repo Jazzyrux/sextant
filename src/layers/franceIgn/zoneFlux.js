@@ -294,6 +294,8 @@ const plusSignal = (timeoutMs) => (typeof AbortSignal !== 'undefined' && typeof 
 const round6 = (n) => Math.round(Number(n) * 1e6) / 1e6;
 
 const CAPS_CACHE = new Map();
+const CAPS_INFLIGHT = new Map();
+const COMMUNES_INFLIGHT = new Map();
 const DISCOVERY_CACHE = new Map();
 const ZONE_CACHE = new Map();
 const EXTRA_CACHE_RESETS = new Set();
@@ -305,6 +307,8 @@ export function registerZoneCacheReset(resetFn) {
 
 export function resetZoneFluxCaches() {
   CAPS_CACHE.clear();
+  CAPS_INFLIGHT.clear();
+  COMMUNES_INFLIGHT.clear();
   DISCOVERY_CACHE.clear();
   ZONE_CACHE.clear();
   for (const resetFn of EXTRA_CACHE_RESETS) {
@@ -445,6 +449,9 @@ function capabilitiesUrl(endpoint) {
 async function readCapabilities(endpoint, { fetchImpl, clock, layer, provider }) {
   const cached = cacheGet(CAPS_CACHE, endpoint, clock);
   if (cached) return { ...cached, cached: true };
+  const pending = CAPS_INFLIGHT.get(endpoint);
+  if (pending) return pending;
+  const task = (async () => {
   const url = capabilitiesUrl(endpoint);
   const res = await requestText(url, fetchImpl, clock, {
     timeoutMs: 45000,
@@ -490,6 +497,9 @@ async function readCapabilities(endpoint, { fetchImpl, clock, layer, provider })
   };
   cacheSet(CAPS_CACHE, endpoint, value, ZONE_FLUX_DISCOVERY_TTL_MS, 8, clock);
   return value;
+  })();
+  CAPS_INFLIGHT.set(endpoint, task);
+  try { return await task; } finally { CAPS_INFLIGHT.delete(endpoint); }
 }
 
 function compactProperties(props) {
@@ -1481,6 +1491,15 @@ async function resolveCommunesGeoApi({ bbox, fetchImpl, clock, maxCommunes }) {
 }
 
 export async function resolveCommunes(args) {
+  const key = JSON.stringify([args?.bbox ?? null, Boolean(args?.preferGeoApi), args?.propertyName ?? null]);
+  const pending = COMMUNES_INFLIGHT.get(key);
+  if (pending) return pending;
+  const task = resolveCommunesInterne(args);
+  COMMUNES_INFLIGHT.set(key, task);
+  try { return await task; } finally { COMMUNES_INFLIGHT.delete(key); }
+}
+
+async function resolveCommunesInterne(args) {
   const { preferGeoApi = false, ...geoArgs } = args || {};
   if (preferGeoApi) {
     try {

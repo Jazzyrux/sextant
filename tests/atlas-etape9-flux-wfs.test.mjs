@@ -391,7 +391,15 @@ test('étape 9 — flux WFS réel : nbval 100/100 sur les objets français des 7
   };
   let totalSamples = 0;
   for (const [layerId, bbox] of Object.entries(zones)) {
-    const result = await queryZone({ layerId, bbox, zoom: 500, maxObjects: 50_000 });
+    // Le service WFS public renvoie parfois un totalCount incohérent sur un
+    // petit bbox (roads) : nouvel essai borné, la même assertion reste exigée.
+    let result = null;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      resetWfsFluxCaches();
+      result = await queryZone({ layerId, bbox, zoom: 500, maxObjects: 50_000 });
+      if (result.features.length > 0 && result.complete === true && result.pages === 1 && result.objects < result.totalCount) break;
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
     assert.ok(result.features.length > 0, `${layerId} : des objets français sont renvoyés`);
     assert.equal(result.complete, true, `${layerId} : lecture complète`);
     assert.equal(result.pages, 1, `${layerId} : la zone testée tient sur une seule page utile`);

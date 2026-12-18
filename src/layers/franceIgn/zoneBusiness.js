@@ -3254,9 +3254,10 @@ function shouldKeepPermisColumn(name, resource, depColumn, strict = false) {
  * Analyseur CSV permis ligne par ligne : chaque ligne est consommée puis
  * oubliée. Le texte complet du fichier n’est jamais conservé en mémoire.
  */
-function createPermisCsvLineParser(resource, depColumn, strict = false, keepRow = null, maxRows = Infinity) {
+function createPermisCsvLineParser(resource, depColumn, strict = false, keepRow = null, maxRows = Infinity, keepColumn = null, keepValueSet = null) {
   let headers = null;
   let wanted = null;
+  let keepIndex = -1;
   let delimiter = ';';
   let disabled = false;
   const rows = [];
@@ -3276,6 +3277,7 @@ function createPermisCsvLineParser(resource, depColumn, strict = false, keepRow 
         if (/^\s*[<{]/.test(line)) { disabled = true; return; }
         delimiter = line.includes(';') ? ';' : ',';
         headers = line.split(delimiter).map((h) => h.trim().replace(/^\"|\"$/g, ''));
+        if (keepColumn) keepIndex = headers.findIndex((h) => h === keepColumn);
         wanted = new Map();
         headers.forEach((header, index) => {
           if (shouldKeepPermisColumn(header, resource, depColumn, strict)) wanted.set(index, header);
@@ -3284,6 +3286,19 @@ function createPermisCsvLineParser(resource, depColumn, strict = false, keepRow 
         return;
       }
       if (!line) return;
+      // Au-delà de la tranche gardée, on ne construit plus d'objets : seul le
+      // comptage des lignes appariées reste nécessaire.
+      if (rows.length >= rowCap && keepColumn && keepValueSet && keepIndex >= 0) {
+        const fastCells = line.split(delimiter);
+        if (fastCells.length === headers.length) {
+          const code = String(fastCells[keepIndex] ?? '').trim().replace(/^\"|\"$/g, '');
+          if (keepValueSet.has(code)) matched += 1;
+          return;
+        }
+      } else if (rows.length >= rowCap && !keepRow) {
+        matched += 1;
+        return;
+      }
       let cells = line.split(delimiter);
       if (cells.length !== headers.length) {
         const parsed = [];
@@ -3337,6 +3352,7 @@ function parsePermisCsvRows(text, resource, depColumn, strict = false) {
 /** Télécharge un CSV permis en flux, ligne par ligne, sans texte complet. */
 export async function fetchPermisCsvStreamed(url, {
   fetchImpl, clock, layer, provider, resource, depColumn, strict = false, keepRow = null, maxRows = Infinity,
+  keepColumn = null, keepValueSet = null,
   timeoutMs = 30000, retry = 4, retryBaseMs = 300,
 }) {
   const started = nowMs(clock);
@@ -3388,7 +3404,7 @@ export async function fetchPermisCsvStreamed(url, {
         retryAfterSeconds: null,
       };
     }
-    const parser = createPermisCsvLineParser(resource, depColumn, strict, keepRow, maxRows);
+    const parser = createPermisCsvLineParser(resource, depColumn, strict, keepRow, maxRows, keepColumn, keepValueSet);
     let bytes = 0;
     if (response.body && typeof response.body.getReader === 'function') {
       const reader = response.body.getReader();
@@ -3604,10 +3620,12 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
         const keepRow = isDept
           ? (row) => communeByCode.has(String(permisRowColumn(row, resource.communeColumn)).trim())
           : null;
+        const keepValueSet = isDept ? new Set(communeByCode.keys()) : null;
         const doCsvFetch = () => fetchPermisCsvStreamed(csvUrl.href, {
           fetchImpl, clock, layer: spec.key, provider: spec.key,
           resource, depColumn, strict: isDept, keepRow,
           maxRows: chunkStart + chunkPageSize,
+          keepColumn: isDept ? resource.communeColumn : null, keepValueSet,
           timeoutMs: 30000, retry: 4, retryBaseMs: 300,
         });
         const csvRes = deptMode ? await doCsvFetch() : await withDidoSlot(doCsvFetch);

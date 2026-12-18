@@ -3369,8 +3369,9 @@ async function aiExecuteToolInterne(name, args, options) {
     }
     if (name === 'atlas_simulation') {
       const params = {};
-      for (const key of ['cas', 'case', 'type', 'zone', 'bbox', 'niveau', 'rendu', 'seuils', 'filtres', 'critere_score']) {
+      for (const key of ['cas', 'case', 'id', 'type', 'zone', 'bbox', 'niveau', 'rendu', 'seuils', 'filtres', 'critere_score']) {
         if (a[key] === undefined || a[key] === null || a[key] === '') continue;
+        if ((key === 'id' || key === 'case') && !a.cas) { params.cas = typeof a[key] === 'object' ? JSON.stringify(a[key]) : a[key]; continue; }
         params[key] = typeof a[key] === 'object' ? JSON.stringify(a[key]) : a[key];
       }
       let status;
@@ -3843,7 +3844,7 @@ function aiChatStreamAgent({ provider, firstResult, system, cleanMessages, toolD
       // Limite réelle constatée sur ce site : ~20 sous-requêtes par invocation.
       // On compte le catalogue, les assets, les fournisseurs et les outils, avec
       // une marge pour le catalogue initial et la découverte du modèle gratuit.
-      const budgetReseau = { used: 3, max: 15 };
+      const budgetReseau = { used: 2, max: 16 };
       const messageBudgetReseau = 'Budget de sous-requêtes Worker atteint : arrête les outils réseau, vérifie les résultats déjà lus et conclus avec les blocages exacts.';
       const compterReseau = () => {
         budgetReseau.used += 1;
