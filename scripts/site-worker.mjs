@@ -3041,7 +3041,9 @@ async function aiExecuteToolInterne(name, args, options) {
     }
     if (name === 'atlas_zone_sources') {
       const country = String(a.country || 'fr').trim() || 'fr';
-      const { status, payload } = await aiCallAtlasRoute(zoneSourcesRoute, ZONE_SOURCES_ROUTE, { country, bbox }, env);
+      // Découverte bornée dans le chat : chaque sonde consomme plusieurs
+      // sous-requêtes Worker ; le budget réseau de l'invocation est compté via fetchImpl.
+      const { status, payload } = await aiCallAtlasRoute(zoneSourcesRoute, ZONE_SOURCES_ROUTE, { country, bbox, limit: 8, maxProbes: 2 }, env, { fetchImpl: options.fetchImpl, limit: 8, maxProbes: 2 });
       if (status >= 400 || !payload || payload.ok === false) {
         return { ok: false, status, error: payload?.error || `HTTP ${status}`, blocked: payload?.blocked || null };
       }
@@ -3061,7 +3063,7 @@ async function aiExecuteToolInterne(name, args, options) {
     if (name === 'atlas_zone_travel') {
       const params = { from: a.from, to: a.to, q: a.q, profile: a.profile };
       if (!params.from && !params.to && !params.q) return { ok: false, error: 'from/to ou q requis.' };
-      const { status, payload } = await aiCallAtlasRoute(zoneTravelRoute, ZONE_TRAVEL_ROUTE, params, env);
+      const { status, payload } = await aiCallAtlasRoute(zoneTravelRoute, ZONE_TRAVEL_ROUTE, params, env, { fetchImpl: options.fetchImpl });
       if (status >= 400 || !payload || payload.ok === false) {
         return { ok: false, status, error: payload?.error || `HTTP ${status}`, blocked: payload?.blocked || null };
       }
@@ -3140,7 +3142,7 @@ async function aiExecuteToolInterne(name, args, options) {
         if (a[key] === undefined || a[key] === null || a[key] === '') continue;
         params[key] = typeof a[key] === 'object' ? JSON.stringify(a[key]) : a[key];
       }
-      const { status, payload } = await aiCallAtlasRoute(simulationRoute, SIMULATION_ROUTE, params, env);
+      const { status, payload } = await aiCallAtlasRoute(simulationRoute, SIMULATION_ROUTE, params, env, { fetchImpl: options.fetchImpl });
       if (!payload) return { ok: false, status, route: SIMULATION_ROUTE, error: `HTTP ${status}` };
       const ok = status < 400 && payload.ok !== false;
       const mode = payload.rendu?.mode || null;
@@ -3309,7 +3311,7 @@ function aiChatToolDefinitions({ enabledTools, connectors, mcpServers = [] }) {
     },
     {
       name: 'atlas_zone_sources',
-      description: 'Interroge la vraie route /api/atlas/zone-sources pour découvrir les sources interrogeables sur une zone.',
+      description: 'Interroge la vraie route /api/atlas/zone-sources pour découvrir les sources interrogeables sur une zone. Dans le chat, la découverte est bornée à 8 sources et 2 sondes pour respecter le budget de sous-requêtes Worker.',
       parameters: { type: 'object', properties: {
         country: { type: 'string', description: 'Code ou nom du pays, défaut fr.' },
         bbox: { type: 'string', description: 'w,s,e,n facultatif.' },

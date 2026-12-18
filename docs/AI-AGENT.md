@@ -74,7 +74,7 @@ Chaque résultat d’outil porte `source` (nom, licence, chemins) et `path`
 | `atlas_read_layer` | Lit une couche du catalogue dans une bbox, un point ou un lieu géocodé ; choisit la route existante adaptée | `layer, bbox, focus, place, zoom` | `/api/atlas/zone-flux`, `/api/atlas/wfs-zone` ou `/api/atlas/zones` |
 | `atlas_zone_flux` | Flux par zone existant (schéma sans `enum` codé en dur) | `layer, bbox, zoom, naf, effectif` | `/api/atlas/zone-flux` |
 | `atlas_wfs_zone` | Flux WFS par zone existant | `layer, bbox, zoom` | `/api/atlas/wfs-zone` |
-| `atlas_zone_sources` | Découverte des sources d’une zone | `country, bbox` | `/api/atlas/zone-sources` |
+| `atlas_zone_sources` | Découverte des sources d’une zone (bornée à 8 sources et 2 sondes dans le chat) | `country, bbox` | `/api/atlas/zone-sources` |
 | `atlas_zone_travel` | Trajet ou géocodage existant | `from, to, q, profile` | `/api/atlas/zone-travel` |
 | `atlas_zone_referentials` | Référentiels NAF / effectif | `name` | `/api/atlas/zone-referentials` |
 | `atlas_geocode` | Géocode un nom de lieu | `q` | `/api/atlas/zone-travel?q=` |
@@ -244,9 +244,10 @@ afficher la clé.
   message système « Observation outil vérifiée (passe N) » avant de décider.
   Un budget de sous-requêtes par invocation (30 appels réseau/actifs suivis,
   enveloppe `env.ASSETS.fetch` + `fetchImpl` transmis aux routes zone/WFS/
-  référentiels) coupe les outils réseau avec un blocage propre
-  `WORKER_BUDGET` avant la limite Worker de 50 ; le modèle est invité à
-  conclure avec ce qui est déjà vérifié au lieu de relancer un outil saturé.
+  référentiels, y compris `zone-sources` borné à 8 sources et 2 sondes) coupe
+  les outils réseau avec un blocage propre `WORKER_BUDGET` avant la limite
+  Worker de 50 ; le modèle est invité à conclure avec ce qui est déjà vérifié
+  au lieu de relancer un outil saturé.
   Une impasse nommée par le modèle dans sa conclusion termine proprement
   (`done.ok:true`), tandis que les budgets épuisés renvoient
   `TOOL_LOOP_LIMIT` (`maxPasses`) ou `AI_TIMEOUT` (`budget:'temps'`).
