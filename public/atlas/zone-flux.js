@@ -287,6 +287,7 @@
 
   const CURSOR_SLICE_PAGES = 8;
   const CURSOR_SATURATION_RETRIES = 3;
+  const CURSOR_TRANSITOIRE_RETRIES = 2;
 
   function attendre(ms, signal) {
     return new Promise((resolve, reject) => {
@@ -309,44 +310,72 @@
     });
   }
 
+  const STATUTS_TRANSITOIRES = [408, 425, 500, 502, 503, 504, 520, 522, 523, 524, 529];
+
+  function statusTransitoire(status) {
+    if (status == null || status === '') return true;
+    const value = Number(status);
+    return !Number.isFinite(value) || STATUTS_TRANSITOIRES.includes(value);
+  }
+
   function normalizeBlocked(payload, response, url, prior = {}) {
     const raw = payload?.blocked && typeof payload.blocked === 'object' ? payload.blocked : {};
     const retryRaw = payload?.retryAfterSeconds ?? raw.retryAfterSeconds;
     const retryAfterSeconds = Number.isFinite(Number(retryRaw)) && Number(retryRaw) > 0
       ? Math.max(1, Math.ceil(Number(retryRaw)))
       : null;
+    const status = raw.responseStatus ?? response?.status ?? payload?.status ?? null;
     const saturated = payload?.saturated === true
       || raw.saturated === true
-      || retryAfterSeconds != null
-      || Number(response?.status) === 429
+      || Number(status) === 429
       || /satur/i.test(String(payload?.error || raw.reason || ''));
+    const transitoire = !saturated && (
+      payload?.transitoire === true
+      || raw.transitoire === true
+      || payload?.type === 'transitoire'
+      || raw.type === 'transitoire'
+      || payload?.code === 'SOURCE_TRANSITOIRE'
+      || raw.code === 'SOURCE_TRANSITOIRE'
+      || statusTransitoire(status)
+    );
     const objectsReadRaw = Number(payload?.objectsRead ?? raw.objectsRead ?? prior.objectsRead ?? 0);
     const objectsRead = Number.isFinite(objectsReadRaw) ? Math.max(0, objectsReadRaw) : 0;
     const matchedRaw = payload?.matched ?? raw.matched ?? prior.matched;
     const matched = matchedRaw != null && Number.isFinite(Number(matchedRaw)) ? Number(matchedRaw) : null;
-    const delay = saturated ? (retryAfterSeconds || 5) : null;
+    const delay = saturated ? (retryAfterSeconds || 5) : transitoire ? (retryAfterSeconds || 2) : null;
+    const retryConnu = saturated ? delay : (transitoire ? retryAfterSeconds : null);
     return {
-      reason: raw.reason || (saturated ? `Source saturée, réessai dans ${delay} s` : (payload?.error || `HTTP ${response?.status || 'réseau'}`)),
+      reason: raw.reason || payload?.error || (saturated
+        ? `Source saturée, réessai dans ${delay} s`
+        : transitoire ? 'Source temporairement indisponible' : `HTTP ${response?.status || 'réseau'}`),
       request: raw.request || url,
-      responseStatus: raw.responseStatus ?? response?.status ?? null,
+      responseStatus: status,
       response: raw.response ?? null,
       objectsRead,
       matched,
       pages: raw.pages ?? 0,
       bytes: raw.bytes ?? 0,
       latencyMs: raw.latencyMs ?? 0,
-      ...(saturated ? { saturated: true, retryAfterSeconds: delay } : {}),
+      ...(saturated ? { saturated: true, retryAfterSeconds: delay, type: 'saturation' } : {}),
+      ...(transitoire ? { transitoire: true, ...(retryConnu != null ? { retryAfterSeconds: retryConnu } : {}), type: 'transitoire' } : {}),
+      ...(payload?.resumePage ?? raw.resumePage != null ? { resumePage: payload?.resumePage ?? raw.resumePage } : {}),
+      ...(payload?.resumeIndex ?? raw.resumeIndex != null ? { resumeIndex: payload?.resumeIndex ?? raw.resumeIndex } : {}),
+      ...(payload?.curseur || raw.curseur ? { curseur: payload?.curseur ?? raw.curseur } : {}),
     };
   }
 
   function fluxError(blocked, extra = {}) {
     const saturated = blocked.saturated === true;
+    const transitoire = !saturated && blocked.transitoire === true;
     const message = saturated
       ? `Source saturée, réessai dans ${blocked.retryAfterSeconds || 5} s · objets déjà lus ${blocked.objectsRead ?? 0}${blocked.matched != null ? `/${blocked.matched}` : ''}`
-      : `Flux par zone bloqué : ${blocked.reason} · objets lus ${blocked.objectsRead ?? 0}${blocked.matched != null ? `/${blocked.matched}` : ''} · ${blocked.bytes ?? 0} o · ${blocked.latencyMs ?? 0} ms`;
+      : transitoire
+        ? `Source temporairement indisponible, reprise possible · objets lus ${blocked.objectsRead ?? 0}${blocked.matched != null ? `/${blocked.matched}` : ''}`
+        : `Flux par zone bloqué : ${blocked.reason} · objets lus ${blocked.objectsRead ?? 0}${blocked.matched != null ? `/${blocked.matched}` : ''} · ${blocked.bytes ?? 0} o · ${blocked.latencyMs ?? 0} ms`;
     const error = new Error(message);
     error.blocked = blocked;
     error.saturated = saturated;
+    error.transitoire = transitoire;
     Object.assign(error, extra);
     return error;
   }
@@ -443,6 +472,7 @@
     let slices = 0;
     let firstPayload = null;
     let retriesSaturation = 0;
+    let retriesTransitoires = 0;
     let done = false;
     options.onProgress?.({
       kind: 'points', zoneFlux: true, records, count: records.length,
@@ -455,23 +485,30 @@
         const blocked = normalizeBlocked(payload, response, url, { objectsRead, matched });
         blocked.matched = blocked.matched ?? matched;
         blocked.objectsRead = Math.max(blocked.objectsRead ?? 0, objectsRead);
-        if (blocked.saturated) {
-          const delay = Math.max(1, Math.ceil(Number(blocked.retryAfterSeconds) || 5));
-          blocked.retryAfterSeconds = delay;
+        if (blocked.saturated || blocked.transitoire) {
+          const saturated = blocked.saturated === true;
+          const delayConnu = blocked.retryAfterSeconds != null && Number(blocked.retryAfterSeconds) > 0;
+          const delay = Math.max(1, Math.ceil(Number(blocked.retryAfterSeconds) || (saturated ? 5 : 2)));
+          if (saturated || delayConnu) blocked.retryAfterSeconds = delay;
           blocked.resumePage = page;
-          if (retriesSaturation < CURSOR_SATURATION_RETRIES) {
-            retriesSaturation += 1;
+          const max = saturated ? CURSOR_SATURATION_RETRIES : CURSOR_TRANSITOIRE_RETRIES;
+          const used = saturated ? retriesSaturation : retriesTransitoires;
+          if (used < max) {
+            if (saturated) retriesSaturation += 1;
+            else retriesTransitoires += 1;
             options.onProgress?.({
               kind: 'points', zoneFlux: true, records, count: records.length,
-              objectsRead, matched, expected: matched, saturated: true,
-              retryAfterSeconds: delay, message: `source saturée, réessai dans ${delay} s`,
-              done: false, slices, resumePage: page,
+              objectsRead, matched, expected: matched,
+              saturated, transitoire: !saturated,
+              retryAfterSeconds: delay,
+              message: saturated ? `source saturée, réessai dans ${delay} s` : `reprise dans ${delay} s`,
+              done: false, slices, resumePage: page, resumeIndex: page,
             });
             await attendre(delay * 1000, options.signal);
             continue;
           }
           throw fluxError(blocked, {
-            partial: { records: records.slice(), objectsRead, matched, slices, resumePage: page },
+            partial: { records: records.slice(), objectsRead, matched, slices, resumePage: page, resumeIndex: page },
           });
         }
         if (payload?.fallbackLayer || def.fallback) {
@@ -480,10 +517,11 @@
         }
         blocked.resumePage = page;
         throw fluxError(blocked, {
-          partial: { records: records.slice(), objectsRead, matched, slices, resumePage: page },
+          partial: { records: records.slice(), objectsRead, matched, slices, resumePage: page, resumeIndex: page },
         });
       }
       retriesSaturation = 0;
+      retriesTransitoires = 0;
       if (!firstPayload) firstPayload = payload;
       const features = Array.isArray(payload.features) ? payload.features : [];
       for (const feature of features) records.push(feature);

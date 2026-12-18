@@ -386,8 +386,22 @@ function blockage(reason, fields = {}) {
     limit: fields.limit ?? null,
     layer: fields.layer ?? null,
     typeName: fields.typeName ?? null,
+    ...(fields.saturated ? { saturated: true } : {}),
+    ...(fields.transitoire ? { transitoire: true } : {}),
+    ...(fields.type ? { type: fields.type } : {}),
+    ...(fields.code ? { code: fields.code } : {}),
+    ...(fields.retryAfterSeconds != null ? { retryAfterSeconds: fields.retryAfterSeconds } : {}),
+    ...(fields.resumeIndex != null ? { resumeIndex: fields.resumeIndex } : {}),
+    ...(fields.curseur ? { curseur: fields.curseur } : {}),
     at: fields.at ?? null,
   };
+}
+
+export function estStatutWfsTransitoire(status) {
+  if (status == null || status === '') return true;
+  const value = Number(status);
+  if (!Number.isFinite(value)) return true;
+  return [408, 425, 500, 502, 503, 504, 520, 522, 523, 524, 529].includes(value);
 }
 
 const nowMs = (clock) => {
@@ -435,6 +449,9 @@ async function readTextResponse(url, fetchImpl, clock, timeoutMs = 30000) {
       response: String(error?.message || error),
       bytes: 0,
       latencyMs,
+      transitoire: true,
+      type: 'transitoire',
+      code: 'SOURCE_TRANSITOIRE',
     }));
   }
 }
@@ -2510,10 +2527,37 @@ export async function queryZoneRaw({
       const details = error?.blocked && typeof error.blocked === 'object'
         ? error.blocked
         : blockage(String(error?.message || error), { layer: service.key, typeName: service.typeName });
+      const upstreamStatus = Number.isFinite(Number(details.responseStatus)) ? Number(details.responseStatus) : null;
+      const saturated = details.saturated === true || upstreamStatus === 429;
+      const transitoire = !saturated && (
+        details.transitoire === true || details.type === 'transitoire' || estStatutWfsTransitoire(upstreamStatus)
+      );
+      const type = saturated ? 'saturation' : transitoire ? 'transitoire' : 'definitif';
+      const code = saturated ? 'SOURCE_SATUREE' : transitoire ? 'SOURCE_TRANSITOIRE' : 'SOURCE_EN_ECHEC';
+      const retryRaw = Number(details.retryAfterSeconds);
+      const retryAfterSeconds = saturated
+        ? Math.max(1, Math.ceil(retryRaw || 5))
+        : (transitoire && Number.isFinite(retryRaw) && retryRaw > 0 ? Math.ceil(retryRaw) : null);
+      const blocked = {
+        ...details,
+        type,
+        code,
+        saturated,
+        transitoire,
+        ...(retryAfterSeconds != null ? { retryAfterSeconds } : {}),
+        ...(chunked ? { resumeIndex: chunkStart, curseur: { startIndex: chunkStart } } : {}),
+      };
       const failed = {
         ok: false,
-        error: String(error?.message || error || 'Erreur de flux WFS'),
-        blocked: details,
+        code,
+        type,
+        saturated,
+        transitoire,
+        ...(retryAfterSeconds != null ? { retryAfterSeconds } : {}),
+        error: transitoire
+          ? `Source temporairement indisponible, reprise possible · objets déjà lus ${details.objectsRead ?? pageIndex * size}${matched != null ? `/${matched}` : ''}${chunked ? ` · reprise curseur ${chunkStart}` : ''}`
+          : String(error?.message || error || 'Erreur de flux WFS'),
+        blocked,
         objectsRead: matched,
         matched,
         pages,
@@ -2523,6 +2567,8 @@ export async function queryZoneRaw({
           chunked: true,
           startIndex: chunkStart,
           nextStartIndex: null,
+          resumeIndex: chunkStart,
+          curseur: { startIndex: chunkStart },
           done: false,
         } : {}),
         fetchedAt: new Date(at).toISOString(),

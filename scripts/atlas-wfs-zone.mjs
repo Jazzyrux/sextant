@@ -26,6 +26,15 @@ import {
 
 export const WFS_ZONE_ROUTE = '/api/atlas/wfs-zone';
 
+const STATUTS_WFS_TRANSITOIRES = Object.freeze([408, 425, 500, 502, 503, 504, 520, 522, 523, 524, 529]);
+
+function estStatutWfsTransitoire(status) {
+  if (status == null || status === '') return true;
+  const value = Number(status);
+  if (!Number.isFinite(value)) return true;
+  return STATUTS_WFS_TRANSITOIRES.includes(value);
+}
+
 function json(status, body, extraHeaders = {}) {
   return new Response(JSON.stringify(body), {
     status,
@@ -102,6 +111,7 @@ export async function wfsZoneRoute(request, env, options = {}) {
     }
     startIndex = Number(startRaw);
   }
+  const resumeIndexBrut = startIndex;
   const sliceOptions = startIndex != null
     ? { startIndex, slicePages: options.slicePages ?? WFS_RAW_SLICE_PAGES }
     : {};
@@ -287,14 +297,57 @@ export async function wfsZoneRoute(request, env, options = {}) {
       };
       return json(200, request.method === 'HEAD' ? {} : body, { 'Cache-Control': 'no-store' });
     }
-    const summary = `${details.reason || 'blocage WFS'} · objets lus ${details.objectsRead ?? 0}${details.matched != null ? `/${details.matched}` : ''} · ${details.bytes ?? 0} o · ${details.latencyMs ?? 0} ms`;
+    const upstreamStatus = Number.isFinite(Number(details.responseStatus)) ? Number(details.responseStatus) : null;
+    const saturated = details.saturated === true || upstreamStatus === 429;
+    const transitoire = !saturated && (
+      details.transitoire === true
+      || details.type === 'transitoire'
+      || estStatutWfsTransitoire(upstreamStatus)
+    );
+    const type = saturated ? 'saturation' : transitoire ? 'transitoire' : 'definitif';
+    const code = saturated ? 'SOURCE_SATUREE' : transitoire ? 'SOURCE_TRANSITOIRE' : 'SOURCE_EN_ECHEC';
+    const retryRaw = Number(details.retryAfterSeconds);
+    const retryAfterSeconds = saturated
+      ? Math.max(1, Math.ceil(retryRaw || 5))
+      : (transitoire && Number.isFinite(retryRaw) && retryRaw > 0 ? Math.ceil(retryRaw) : null);
+    const objectsRead = Number(details.objectsRead ?? 0);
+    const matched = details.matched ?? null;
+    const resumeIndex = startIndex != null
+      ? Math.max(0, Math.trunc(Number(details.resumeIndex ?? resumeIndexBrut) || 0))
+      : null;
+    const curseur = resumeIndex != null ? { startIndex: resumeIndex } : null;
+    const blocked = {
+      ...details,
+      type,
+      code,
+      saturated,
+      transitoire,
+      objectsRead,
+      ...(retryAfterSeconds != null ? { retryAfterSeconds } : {}),
+      ...(resumeIndex != null ? { resumeIndex } : {}),
+      ...(curseur != null ? { curseur } : {}),
+    };
+    const summary = `${details.reason || 'blocage WFS'} · objets lus ${objectsRead}${matched != null ? `/${matched}` : ''} · ${details.bytes ?? 0} o · ${details.latencyMs ?? 0} ms`;
+    const messageErreur = saturated
+      ? `Source saturée, réessai dans ${retryAfterSeconds} s · objets déjà lus ${objectsRead}${matched != null ? `/${matched}` : ''}`
+      : transitoire
+        ? `Source temporairement indisponible, reprise possible${retryAfterSeconds != null ? ` dans ${retryAfterSeconds} s` : ''} · objets lus ${objectsRead}${matched != null ? `/${matched}` : ''}${resumeIndex != null ? ` · reprise curseur ${resumeIndex}` : ''}`
+        : summary;
     return json(503, {
       ok: false,
-      error: summary,
-      blocked: details,
+      code,
+      type,
+      saturated,
+      transitoire,
+      ...(retryAfterSeconds != null ? { retryAfterSeconds } : {}),
+      objectsRead,
+      matched,
+      ...(resumeIndex != null ? { resumeIndex, curseur } : {}),
+      error: messageErreur,
+      blocked,
       layer: layer || null,
       fallbackLayer: fallbackSpec?.fallbackLayer || null,
-    });
+    }, retryAfterSeconds != null ? { 'Retry-After': String(retryAfterSeconds) } : {});
   }
 }
 

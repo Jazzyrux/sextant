@@ -2379,9 +2379,23 @@ async function aiWfsZoneChat(a, options) {
   const tranche = await trancheWfsAgregee({ layer: spec.key, bbox: zoneRes.bbox, zoom, startIndex: 0, slicePages: 4, colonnes: 5 });
   const fallbackSource = { name: row.source || 'WFS Géoplateforme', endpoint: WFS_ZONE_ROUTE, license: row.license || 'Licence Ouverte 2.0' };
   if (!tranche.ok) {
+    const saturated = tranche.saturated === true || /satur/i.test(String(tranche.error || ''));
+    const transitoire = !saturated && (tranche.transitoire === true || tranche.type === 'transitoire' || tranche.code === 'SOURCE_TRANSITOIRE');
+    const objectsRead = Number(tranche.objectsRead ?? tranche.blocked?.objectsRead ?? 0);
+    const matched = tranche.matched ?? tranche.blocked?.matched ?? null;
     return {
-      ok: false, code: 'WFS_UNAVAILABLE', status: tranche.status ?? null,
-      error: tranche.error || 'Flux WFS indisponible.', blocked: tranche.blocked || null,
+      ok: false,
+      code: saturated ? 'SOURCE_SATUREE' : transitoire ? 'SOURCE_TRANSITOIRE' : 'WFS_UNAVAILABLE',
+      type: saturated ? 'saturation' : transitoire ? 'transitoire' : 'definitif',
+      status: tranche.status ?? null,
+      saturated, transitoire,
+      ...(tranche.retryAfterSeconds != null ? { retryAfterSeconds: tranche.retryAfterSeconds } : {}),
+      objectsRead, matched,
+      ...(tranche.resumeIndex != null ? { resumeIndex: tranche.resumeIndex, curseur: tranche.curseur || { startIndex: tranche.resumeIndex } } : {}),
+      error: transitoire
+        ? `Source temporairement indisponible, reprise possible · objets déjà lus ${objectsRead}${matched != null ? `/${matched}` : ''}`
+        : (tranche.error || 'Flux WFS indisponible.'),
+      blocked: tranche.blocked || null,
       unite: 'wfs', tranche: true, layer: spec.key, layerId: row.id || spec.id, label: row.label || spec.label,
       bbox: aiBboxString(zoneRes.bbox), bornes: aiBornesBbox(zoneRes.bbox), zone: zoneRes.zone,
       path: WFS_ZONE_ROUTE, route: WFS_ZONE_ROUTE, source: fallbackSource,
@@ -2421,21 +2435,28 @@ async function aiZoneFluxChat(a, options) {
   const fallbackSource = { name: row.source || 'Flux par zone ATLAS', endpoint: ZONE_FLUX_ROUTE, license: row.license || 'Licence Ouverte 2.0' };
   if (!tranche.ok) {
     const saturated = tranche.saturated === true || /satur/i.test(String(tranche.error || ''));
+    const transitoire = !saturated && (tranche.transitoire === true || tranche.type === 'transitoire' || tranche.code === 'SOURCE_TRANSITOIRE');
+    const retryRaw = Number(tranche.retryAfterSeconds);
     const retryAfterSeconds = saturated
-      ? Math.max(1, Math.ceil(Number(tranche.retryAfterSeconds) || 5))
-      : null;
+      ? Math.max(1, Math.ceil(retryRaw || 5))
+      : (transitoire && Number.isFinite(retryRaw) && retryRaw > 0 ? Math.ceil(retryRaw) : null);
     const objectsRead = Number(tranche.objectsRead ?? tranche.blocked?.objectsRead ?? 0);
+    const matched = tranche.matched ?? tranche.blocked?.matched ?? null;
     return {
       ok: false,
-      code: saturated ? 'SOURCE_SATUREE' : 'ZONE_FLUX_UNAVAILABLE',
+      code: saturated ? 'SOURCE_SATUREE' : transitoire ? 'SOURCE_TRANSITOIRE' : 'ZONE_FLUX_UNAVAILABLE',
+      type: saturated ? 'saturation' : transitoire ? 'transitoire' : 'definitif',
       status: tranche.status ?? null,
-      saturated,
+      saturated, transitoire,
       ...(retryAfterSeconds != null ? { retryAfterSeconds } : {}),
       objectsRead,
-      matched: tranche.matched ?? tranche.blocked?.matched ?? null,
+      matched,
+      ...(tranche.resumePage != null ? { resumePage: tranche.resumePage, curseur: tranche.curseur || { startPage: tranche.resumePage } } : {}),
       error: saturated
-        ? `Source saturée, réessai dans ${retryAfterSeconds} s · objets déjà lus ${objectsRead}${tranche.matched != null ? `/${tranche.matched}` : ''}`
-        : (tranche.error || 'Flux par zone indisponible.'),
+        ? `Source saturée, réessai dans ${retryAfterSeconds} s · objets déjà lus ${objectsRead}${matched != null ? `/${matched}` : ''}`
+        : transitoire
+          ? `Source temporairement indisponible, reprise possible${retryAfterSeconds != null ? ` dans ${retryAfterSeconds} s` : ''} · objets déjà lus ${objectsRead}${matched != null ? `/${matched}` : ''}${tranche.resumePage != null ? ` · reprise page ${tranche.resumePage}` : ''}`
+          : (tranche.error || 'Flux par zone indisponible.'),
       blocked: tranche.blocked || null,
       blockages: tranche.blockages || [], unite: 'zone-flux', tranche: true,
       layer: spec.key, layerId: row.id || spec.id, label: row.label || spec.label,

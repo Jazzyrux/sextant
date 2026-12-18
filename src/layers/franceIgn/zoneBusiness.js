@@ -17,6 +17,7 @@ import {
   ZONE_FLUX_LAYERS,
   ZoneFluxError,
   blockage,
+  estStatutTransitoire,
   parseCsv,
   requestText,
   resolveCommunes,
@@ -260,6 +261,8 @@ async function fetchChecked(url, fetchImpl, clock, {
   } catch (error) {
     if (error instanceof ZoneFluxError) {
       const status = error.details?.responseStatus ?? null;
+      const saturated = Number(status) === 429 || error.details?.saturated === true;
+      const transitoire = !saturated && (error.details?.transitoire === true || estStatutTransitoire(status));
       return {
         ok: false,
         status,
@@ -268,7 +271,8 @@ async function fetchChecked(url, fetchImpl, clock, {
         latencyMs: error.details?.latencyMs ?? 0,
         url,
         error: String(error.details?.response || error.message || error),
-        saturated: Number(status) === 429 || error.details?.saturated === true,
+        saturated,
+        transitoire,
         retryAfterSeconds: error.details?.retryAfterSeconds ?? null,
       };
     }
@@ -280,16 +284,19 @@ function parseJsonResult(res, { url, layer, provider, fields = {} }) {
   if (!res.ok) {
     const objectsRead = fields.objectsRead ?? 0;
     const matched = fields.matched ?? null;
-    const saturated = Number(res.status) === 429 || res.saturated === true;
+    const status = Number.isFinite(Number(res.status)) ? Number(res.status) : null;
+    const saturated = status === 429 || res.saturated === true;
+    const transitoire = !saturated && (res.transitoire === true || estStatutTransitoire(status));
+    const retryAfterRaw = Number(res.retryAfterSeconds);
     const retryAfterSeconds = saturated
-      ? Math.max(1, Math.ceil(Number(res.retryAfterSeconds) || 5))
-      : null;
+      ? Math.max(1, Math.ceil(retryAfterRaw || 5))
+      : (transitoire && Number.isFinite(retryAfterRaw) && retryAfterRaw > 0 ? Math.ceil(retryAfterRaw) : null);
     const reason = saturated
       ? `Source saturée, réessai dans ${retryAfterSeconds} s`
       : 'Source par zone en échec';
     const responseText = saturated
       ? `HTTP 429 · Retry-After ${retryAfterSeconds} s · objets déjà lus ${objectsRead}${matched != null ? `/${matched}` : ''}`
-      : (res.error || String(res.text || '').slice(0, 300));
+      : (res.error || String(res.text || '').slice(0, 300) || `HTTP ${status ?? 'réseau'}`);
     throw new ZoneFluxError(reason, blockage(reason, {
       request: url,
       responseStatus: res.status,
@@ -302,6 +309,8 @@ function parseJsonResult(res, { url, layer, provider, fields = {} }) {
       layer,
       provider,
       saturated,
+      transitoire,
+      ...(transitoire ? { type: 'transitoire', code: 'SOURCE_TRANSITOIRE' } : {}),
       retryAfterSeconds,
       attempts: res.attempts ?? null,
     }));
@@ -757,10 +766,13 @@ async function discoverEntreprisesService({ fetchImpl, clock, forceRefresh = fal
     if (staleEntreprisesService && [429, 500, 502, 503, 504].includes(Number(res.status))) {
       return { ...staleEntreprisesService, cached: true, stale: true };
     }
-    const saturated = Number(res.status) === 429 || res.saturated === true;
+    const status = Number.isFinite(Number(res.status)) ? Number(res.status) : null;
+    const saturated = status === 429 || res.saturated === true;
+    const transitoire = !saturated && (res.transitoire === true || estStatutTransitoire(status));
+    const retryAfterRaw = Number(res.retryAfterSeconds);
     const retryAfterSeconds = saturated
-      ? Math.max(1, Math.ceil(Number(res.retryAfterSeconds) || 5))
-      : null;
+      ? Math.max(1, Math.ceil(retryAfterRaw || 5))
+      : (transitoire && Number.isFinite(retryAfterRaw) && retryAfterRaw > 0 ? Math.ceil(retryAfterRaw) : null);
     const reason = saturated
       ? `Source saturée, réessai dans ${retryAfterSeconds} s`
       : 'OpenAPI entreprises en échec';
@@ -769,7 +781,7 @@ async function discoverEntreprisesService({ fetchImpl, clock, forceRefresh = fal
       responseStatus: res.status,
       response: saturated
         ? `HTTP 429 sur openapi · Retry-After ${retryAfterSeconds} s · objets déjà lus 0`
-        : (res.error || String(res.text || '').slice(0, 300)),
+        : (res.error || String(res.text || '').slice(0, 300) || `HTTP ${status ?? 'réseau'} sur openapi`),
       objectsRead: 0,
       matched: null,
       bytes: res.bytes,
@@ -777,6 +789,8 @@ async function discoverEntreprisesService({ fetchImpl, clock, forceRefresh = fal
       layer: 'entreprises',
       provider: 'entreprises',
       saturated,
+      transitoire,
+      ...(transitoire ? { type: 'transitoire', code: 'SOURCE_TRANSITOIRE' } : {}),
       retryAfterSeconds,
       attempts: res.attempts ?? null,
     }));

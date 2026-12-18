@@ -26,6 +26,17 @@ export const ZONE_FLUX_MAX_BYTES = 32 * 1024 * 1024;
 export const ZONE_FLUX_MAX_CACHE_ENTRIES = 24;
 export const ZONE_FLUX_MAX_COMMUNES = 32;
 
+/** Statuts amont qui peuvent réussir plus tard sans changer la requête. */
+export const STATUTS_HTTP_TRANSITOIRES = Object.freeze([408, 425, 500, 502, 503, 504, 520, 522, 523, 524, 529]);
+
+/** Vrai pour une panne réseau, un délai dépassé ou un statut 5xx/408/425. */
+export function estStatutTransitoire(status) {
+  if (status == null || status === '') return true;
+  const value = Number(status);
+  if (!Number.isFinite(value)) return true;
+  return STATUTS_HTTP_TRANSITOIRES.includes(value);
+}
+
 const GEOPF_ENDPOINT = 'https://data.geopf.fr/wfs/ows';
 const GEORISQUES_ENDPOINT = 'https://www.georisques.gouv.fr/services';
 const CADASTRE_BASE_DEFAULT = 'https://cadastre.data.gouv.fr/bundler/cadastre-etalab';
@@ -241,7 +252,14 @@ function blockage(reason, fields = {}) {
     provider: fields.provider ?? null,
     typeName: fields.typeName ?? null,
     ...(fields.saturated ? { saturated: true } : {}),
+    ...(fields.transitoire ? { transitoire: true } : {}),
+    ...(fields.type ?? (fields.saturated ? 'saturation' : fields.transitoire ? 'transitoire' : null)
+      ? { type: fields.type ?? (fields.saturated ? 'saturation' : 'transitoire') } : {}),
+    ...(fields.code ? { code: fields.code } : {}),
     ...(fields.retryAfterSeconds != null ? { retryAfterSeconds: fields.retryAfterSeconds } : {}),
+    ...(fields.resumePage != null ? { resumePage: fields.resumePage } : {}),
+    ...(fields.resumeIndex != null ? { resumeIndex: fields.resumeIndex } : {}),
+    ...(fields.curseur ? { curseur: fields.curseur } : {}),
     ...(fields.attempts != null ? { attempts: fields.attempts } : {}),
     ...(fields.sourceUrl ? { sourceUrl: fields.sourceUrl } : {}),
     ...(fields.explication ? { explication: fields.explication } : {}),
@@ -367,6 +385,7 @@ export async function requestText(url, fetchImpl, clock, {
     const retryAfterSeconds = saturated
       ? (lastRetryAfterSeconds ?? Math.max(1, Math.min(15, Math.ceil(((Number(retryBaseMs) || 150) * 2 ** Math.max(0, maxRetry)) / 1000))))
       : lastRetryAfterSeconds;
+    const transitoire = !Boolean(lastResponse?.ok) && !saturated && estStatutTransitoire(finalStatus);
     return {
       ok: Boolean(lastResponse?.ok),
       status: finalStatus,
@@ -375,6 +394,7 @@ export async function requestText(url, fetchImpl, clock, {
       latencyMs: Math.max(0, Math.round(nowMs(clock) - started)),
       url,
       saturated,
+      transitoire,
       retryAfterSeconds,
       attempts: attemptsUsed,
     };
@@ -391,6 +411,7 @@ export async function requestText(url, fetchImpl, clock, {
       latencyMs: latencyMs + elapsed,
       layer,
       provider,
+      transitoire: true,
     }));
   }
 }

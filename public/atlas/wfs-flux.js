@@ -307,35 +307,54 @@
     return { meta, features };
   }
 
+  const STATUTS_TRANSITOIRES = [408, 425, 500, 502, 503, 504, 520, 522, 523, 524, 529];
+
+  function statusTransitoire(status) {
+    if (status == null || status === '') return true;
+    const value = Number(status);
+    return !Number.isFinite(value) || STATUTS_TRANSITOIRES.includes(value);
+  }
+
   async function read(id, cam, options = {}) {
     const def = LAYERS[id];
     if (!def) throw new Error(`Couche flux inconnue : ${id}`);
     const bbox = options.bbox || viewBBox(cam);
     const zoom = Number(cam?.zoom || 1);
     const baseUrl = `/api/atlas/wfs-zone?layer=${encodeURIComponent(def.key)}&bbox=${bbox.map((n) => Number(n).toFixed(5)).join(',')}&zoom=${Number(zoom.toFixed(2))}`;
-    const raiseBlocked = (blocked) => {
+    const raiseBlocked = (blocked, extra = {}) => {
+      const saturated = blocked.saturated === true || extra.saturated === true;
+      const transitoire = !saturated && (blocked.transitoire === true || extra.transitoire === true);
       const error = new Error(
-        `Flux WFS bloqué : ${blocked.reason} · objets lus ${blocked.objectsRead ?? 0}${blocked.matched != null ? `/${blocked.matched}` : ''} · ${blocked.bytes ?? 0} o · ${blocked.latencyMs ?? 0} ms`,
+        transitoire
+          ? `Source temporairement indisponible, reprise possible · objets lus ${blocked.objectsRead ?? 0}${blocked.matched != null ? `/${blocked.matched}` : ''}`
+          : `Flux WFS bloqué : ${blocked.reason} · objets lus ${blocked.objectsRead ?? 0}${blocked.matched != null ? `/${blocked.matched}` : ''} · ${blocked.bytes ?? 0} o · ${blocked.latencyMs ?? 0} ms`,
       );
       error.blocked = blocked;
+      error.saturated = saturated;
+      error.transitoire = transitoire;
+      Object.assign(error, extra);
       return error;
     };
     // Curseur : le serveur renvoie une tranche de la zone (startIndex,
     // nextStartIndex, done). On enchaîne jusqu'à `done` et on assemble tout :
     // aucun plafond d'objets, de pages ni d'octets, pour toute couche WFS.
+    // En cas de reprise, on repart du curseur atteint avec les objets déjà lus.
     let firstPayload = null;
     let response = null;
-    const features = [];
-    const records = [];
+    const records = Array.isArray(options.initialRecords) ? options.initialRecords.slice() : [];
+    let objectsRead = Math.max(0, Math.trunc(Number(options.initialObjectsRead) || 0));
+    let matched = options.initialMatched != null && Number.isFinite(Number(options.initialMatched))
+      ? Number(options.initialMatched)
+      : null;
     let pages = 0;
     let bytes = 0;
     let latencyMs = 0;
     let chunks = 0;
-    let cursor = 0;
+    let cursor = Math.max(0, Math.trunc(Number(options.startIndex) || 0));
     let lastUrl = baseUrl;
     options.onProgress?.({
-      kind: 'lines', records, count: 0, objectsRead: 0, matched: null, expected: null,
-      done: false, pages: 0, chunks: 0, bytes: 0, latencyMs: 0,
+      kind: 'lines', records, count: records.length, objectsRead, matched, expected: matched,
+      done: false, pages: 0, chunks: 0, bytes: 0, latencyMs: 0, resumeIndex: cursor,
     });
     for (;;) {
       const url = `${baseUrl}&startIndex=${encodeURIComponent(cursor)}`;
@@ -359,35 +378,69 @@
         } else if (typeof response?.json === 'function') {
           payload = await response.json().catch(() => null);
         }
-      } catch {
+      } catch (error) {
+        if (options.signal?.aborted) throw error;
         response = null;
         payload = null;
       }
       if (!response?.ok || !payload || payload.ok === false) {
-        const blocked = payload?.blocked || {
-          reason: payload?.error || `HTTP ${response?.status || 'réseau'}`,
-          request: url,
-          responseStatus: response?.status ?? null,
-          response: null,
-          objectsRead: features.length,
-          matched: firstPayload?.matched ?? null,
+        const rawBlocked = payload?.blocked && typeof payload.blocked === 'object' ? payload.blocked : {};
+        const statusRaw = rawBlocked.responseStatus ?? response?.status ?? payload?.status ?? null;
+        const status = statusRaw == null || statusRaw === '' ? null : Number(statusRaw);
+        const saturated = payload?.saturated === true
+          || rawBlocked.saturated === true
+          || status === 429
+          || /satur/i.test(String(payload?.error || rawBlocked.reason || ''));
+        const transitoire = !saturated && (
+          payload?.transitoire === true
+          || rawBlocked.transitoire === true
+          || payload?.type === 'transitoire'
+          || rawBlocked.type === 'transitoire'
+          || payload?.code === 'SOURCE_TRANSITOIRE'
+          || rawBlocked.code === 'SOURCE_TRANSITOIRE'
+          || statusTransitoire(status)
+        );
+        const retryRaw = Number(payload?.retryAfterSeconds ?? rawBlocked.retryAfterSeconds);
+        const retryConnu = Number.isFinite(retryRaw) && retryRaw > 0 ? Math.ceil(retryRaw) : null;
+        const retryAfterSeconds = retryConnu ?? (saturated ? 5 : transitoire ? 2 : null);
+        const blocked = {
+          ...rawBlocked,
+          reason: rawBlocked.reason || payload?.error || (saturated
+            ? 'Source saturée'
+            : transitoire ? 'Source temporairement indisponible' : `HTTP ${response?.status || 'réseau'}`),
+          request: rawBlocked.request || url,
+          responseStatus: rawBlocked.responseStatus ?? response?.status ?? null,
+          response: rawBlocked.response ?? null,
+          objectsRead,
+          matched: rawBlocked.matched ?? matched ?? firstPayload?.matched ?? null,
           pages,
           bytes,
           latencyMs,
+          ...(saturated ? { saturated: true, type: 'saturation', code: 'SOURCE_SATUREE', retryAfterSeconds } : {}),
+          ...(transitoire ? { transitoire: true, type: 'transitoire', code: 'SOURCE_TRANSITOIRE', ...(retryConnu != null ? { retryAfterSeconds: retryConnu } : {}) } : {}),
+          resumeIndex: cursor,
+          curseur: { startIndex: cursor },
         };
+        const partial = { records: records.slice(), objectsRead, matched, chunks, startIndex: cursor, resumeIndex: cursor, pages, bytes, latencyMs };
+        if (saturated || transitoire) {
+          options.onProgress?.({
+            kind: firstPayload?.geometryKind === 'surface' && !firstPayload?.asLines ? 'polygons' : 'lines',
+            records, count: records.length, objectsRead, matched, expected: matched, done: false,
+            saturated, transitoire: !saturated, retryAfterSeconds,
+            message: saturated ? `source saturée, réessai dans ${retryAfterSeconds} s` : `reprise dans ${retryAfterSeconds} s`,
+            resumeIndex: cursor, chunks, pages, bytes, latencyMs,
+            meta: { ...blocked, resumeIndex: cursor },
+          });
+          throw raiseBlocked(blocked, { saturated, transitoire, retryAfterSeconds, partial });
+        }
         if (payload?.fallbackLayer || def.fallback) {
           const fallback = await readFallback(def, bbox, options);
           if (fallback) return fallback;
         }
-        throw raiseBlocked(blocked);
+        throw raiseBlocked(blocked, { saturated: false, transitoire: false, partial });
       }
       if (!firstPayload) firstPayload = payload;
       const chunk = Array.isArray(payload.features) ? payload.features : [];
-      for (const feature of chunk) features.push(feature);
-      pages += Number(payload.pages || 0);
-      bytes += Number(payload.bytes || 0);
-      latencyMs += Number(payload.latencyMs || 0);
-      chunks += 1;
       // Normalisation par tranche : la progression et le dessin disposent des
       // objets déjà lus sans attendre la fin du curseur.
       {
@@ -397,21 +450,28 @@
           if ((i & 255) === 0 && maintenant() > limite) { await laisserMain(); limite = maintenant() + SLICE_MS; }
         }
       }
+      objectsRead += chunk.length;
+      if (matched == null && payload.matched != null && Number.isFinite(Number(payload.matched))) {
+        matched = Number(payload.matched);
+      }
+      pages += Number(payload.pages || 0);
+      bytes += Number(payload.bytes || 0);
+      latencyMs += Number(payload.latencyMs || 0);
+      chunks += 1;
       const next = payload.nextStartIndex;
       const done = payload.done === true || next == null;
-      const matchedProgress = firstPayload.matched != null && Number.isFinite(Number(firstPayload.matched))
-        ? Number(firstPayload.matched)
-        : null;
+      const matchedProgress = matched != null && Number.isFinite(Number(matched)) ? Number(matched) : matched;
       const kindProgress = (firstPayload.geometryKind === 'surface' && !firstPayload.asLines) ? 'polygons' : 'lines';
       options.onProgress?.({
         kind: kindProgress, records, count: records.length,
-        objectsRead: features.length, matched: matchedProgress, expected: matchedProgress,
+        objectsRead, matched: matchedProgress, expected: matchedProgress,
         done, pages, chunks, bytes, latencyMs,
+        resumeIndex: done ? null : Number(next),
         meta: {
           ...firstPayload,
           features: undefined,
-          objects: features.length,
-          objectsRead: features.length,
+          objects: records.length,
+          objectsRead,
           matched: matchedProgress,
           pages, bytes, latencyMs, chunks, done,
           ...(firstPayload.rawRelay === true && matchedProgress != null ? { complete: done } : {}),
@@ -424,26 +484,27 @@
           request: url,
           responseStatus: response?.status ?? null,
           response: `startIndex=${cursor} · nextStartIndex=${next}`,
-          objectsRead: features.length,
-          matched: firstPayload.matched ?? null,
+          objectsRead,
+          matched: matched ?? firstPayload.matched ?? null,
           pages,
           bytes,
           latencyMs,
-        });
+          resumeIndex: cursor,
+        }, { partial: { records: records.slice(), objectsRead, matched, chunks, startIndex: cursor, resumeIndex: cursor } });
       }
       cursor = Number(next);
     }
-    const matched = firstPayload.matched != null && Number.isFinite(Number(firstPayload.matched))
-      ? Number(firstPayload.matched)
-      : null;
-    if (firstPayload.rawRelay === true && matched != null && features.length !== matched) {
+    const finalMatched = matched != null && Number.isFinite(Number(matched))
+      ? Number(matched)
+      : (firstPayload.matched != null && Number.isFinite(Number(firstPayload.matched)) ? Number(firstPayload.matched) : null);
+    if (firstPayload.rawRelay === true && finalMatched != null && records.length !== finalMatched) {
       throw raiseBlocked({
         reason: 'Pagination WFS incomplète : nombre d’objets reçus différent du nombre annoncé',
         request: lastUrl,
         responseStatus: response?.status ?? null,
-        response: `features=${features.length} · matched=${matched}`,
-        objectsRead: features.length,
-        matched,
+        response: `features=${records.length} · matched=${finalMatched}`,
+        objectsRead: records.length,
+        matched: finalMatched,
         pages,
         bytes,
         latencyMs,
@@ -451,22 +512,23 @@
     }
     const payload = {
       ...firstPayload,
-      features,
-      objects: features.length,
-      objectsRead: features.length,
-      placed: features.length,
+      features: undefined,
+      objects: records.length,
+      objectsRead,
+      placed: records.length,
       unplaced: 0,
+      matched: finalMatched ?? records.length,
       pages,
       bytes,
       latencyMs,
       ...(firstPayload.chunked ? { chunks, nextStartIndex: null, done: true } : {}),
-      ...(firstPayload.rawRelay === true && matched != null ? { complete: true } : {}),
+      ...(firstPayload.rawRelay === true && finalMatched != null ? { complete: true } : {}),
     };
     const kind = (payload.geometryKind === 'surface' && !payload.asLines) ? 'polygons' : 'lines';
     return {
       kind,
       records,
-      count: payload.objects ?? payload.features?.length ?? 0,
+      count: records.length,
       readAt: payload.fetchedAt,
       provider: payload.source?.name || 'IGN WFS',
       sourceUrl: payload.source?.endpoint || '',

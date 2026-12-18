@@ -19,8 +19,8 @@ import {
 } from './atlas-zone-flux.mjs';
 import { WFS_ZONE_ROUTE, wfsZoneRoute } from './atlas-wfs-zone.mjs';
 import { zonesRoute } from './atlas-zones.mjs';
-import { parseBbox, queryZoneRaw, WFS_RAW_SLICE_PAGES, FLUX_LAYERS } from '../src/layers/franceIgn/wfsFlux.js';
-import { ZONE_FLUX_LAYERS } from '../src/layers/franceIgn/zoneFlux.js';
+import { estStatutWfsTransitoire, parseBbox, queryZoneRaw, WFS_RAW_SLICE_PAGES, FLUX_LAYERS } from '../src/layers/franceIgn/wfsFlux.js';
+import { ZONE_FLUX_LAYERS, estStatutTransitoire } from '../src/layers/franceIgn/zoneFlux.js';
 import {
   EXTRACTEURS,
   RENDER_MODES,
@@ -335,11 +335,36 @@ export async function trancheWfsAgregee({ layer, bbox, zoom = 500, startIndex = 
     let payload = null;
     try { payload = JSON.parse(texte); } catch { payload = null; }
     if (!payload || payload.ok === false) {
+      const blocked = payload?.blocked || null;
+      const upstreamStatus = Number.isFinite(Number(blocked?.responseStatus)) ? Number(blocked.responseStatus) : null;
+      const saturated = payload?.saturated === true || blocked?.saturated === true || upstreamStatus === 429;
+      const transitoire = !saturated && (
+        payload?.transitoire === true || blocked?.transitoire === true
+        || payload?.type === 'transitoire' || blocked?.type === 'transitoire'
+        || payload?.code === 'SOURCE_TRANSITOIRE'
+        || estStatutWfsTransitoire(upstreamStatus)
+      );
+      const top = payload || {};
+      const retryRaw = Number(top.retryAfterSeconds ?? blocked?.retryAfterSeconds);
+      const retryAfterSeconds = saturated
+        ? Math.max(1, Math.ceil(retryRaw || 5))
+        : (transitoire && Number.isFinite(retryRaw) && retryRaw > 0 ? Math.ceil(retryRaw) : null);
+      const resumeIndex = Math.max(0, Math.trunc(Number(top.resumeIndex ?? blocked?.resumeIndex ?? top.startIndex ?? debut) || 0));
+      const curseur = top.curseur || blocked?.curseur || { startIndex: resumeIndex };
       return {
         ok: false, status: 503, unite: 'wfs', tranche: true,
-        error: payload?.error || 'Flux WFS brut illisible.',
-        blocked: payload?.blocked || null,
-        layer: payload?.layer || key, layerId: payload?.layerId || spec?.id || null,
+        code: saturated ? 'SOURCE_SATUREE' : transitoire ? 'SOURCE_TRANSITOIRE' : 'WFS_UNAVAILABLE',
+        type: saturated ? 'saturation' : transitoire ? 'transitoire' : 'definitif',
+        saturated, transitoire,
+        ...(retryAfterSeconds != null ? { retryAfterSeconds } : {}),
+        objectsRead: Number(top.objectsRead ?? blocked?.objectsRead ?? 0),
+        matched: top.matched ?? blocked?.matched ?? null,
+        resumeIndex, curseur,
+        error: top.error || (transitoire
+          ? `Source temporairement indisponible, reprise possible · objets déjà lus ${Number(top.objectsRead ?? blocked?.objectsRead ?? 0)}${top.matched != null ? `/${top.matched}` : ''}`
+          : 'Flux WFS brut illisible.'),
+        blocked,
+        layer: top.layer || key, layerId: top.layerId || spec?.id || null,
         bbox: zone,
       };
     }
@@ -392,10 +417,30 @@ export async function trancheWfsAgregee({ layer, bbox, zoom = 500, startIndex = 
       source: payload.source || null,
     };
   } catch (error) {
+    const blocked = error?.blocked || null;
+    const upstreamStatus = Number.isFinite(Number(blocked?.responseStatus)) ? Number(blocked.responseStatus) : null;
+    const saturated = blocked?.saturated === true || upstreamStatus === 429;
+    const transitoire = !saturated && (
+      blocked?.transitoire === true || blocked?.type === 'transitoire' || estStatutWfsTransitoire(upstreamStatus)
+      || error?.name === 'AbortError' || error?.name === 'TimeoutError'
+    );
+    const retryRaw = Number(blocked?.retryAfterSeconds);
+    const retryAfterSeconds = saturated
+      ? Math.max(1, Math.ceil(retryRaw || 5))
+      : (transitoire && Number.isFinite(retryRaw) && retryRaw > 0 ? Math.ceil(retryRaw) : null);
     return {
       ok: false, status: 503, unite: 'wfs', tranche: true,
-      error: String(error?.message || error).slice(0, 220),
-      blocked: error?.blocked || null,
+      code: saturated ? 'SOURCE_SATUREE' : transitoire ? 'SOURCE_TRANSITOIRE' : 'WFS_UNAVAILABLE',
+      type: saturated ? 'saturation' : transitoire ? 'transitoire' : 'definitif',
+      saturated, transitoire,
+      ...(retryAfterSeconds != null ? { retryAfterSeconds } : {}),
+      objectsRead: Number(blocked?.objectsRead ?? 0),
+      matched: blocked?.matched ?? null,
+      resumeIndex: debut, curseur: { startIndex: debut },
+      error: transitoire
+        ? `Source temporairement indisponible, reprise possible · objets déjà lus ${Number(blocked?.objectsRead ?? 0)}`
+        : String(error?.message || error).slice(0, 220),
+      blocked,
       layer: key, layerId: spec?.id || null, bbox: zone,
     };
   }
@@ -424,21 +469,37 @@ export async function trancheZoneFluxAgregee({ layer, bbox, zoom = 500, startInd
   const body = result.body;
   if (result.status >= 400 || !body || body.ok === false) {
     const blocked = body?.blocked || null;
-    const saturated = body?.saturated === true || blocked?.saturated === true || /satur/i.test(String(body?.error || ''));
+    const upstreamStatus = Number.isFinite(Number(blocked?.responseStatus)) ? Number(blocked.responseStatus) : null;
+    const saturated = body?.saturated === true || blocked?.saturated === true || upstreamStatus === 429 || /satur/i.test(String(body?.error || ''));
+    const transitoire = !saturated && (
+      body?.transitoire === true || blocked?.transitoire === true
+      || body?.type === 'transitoire' || blocked?.type === 'transitoire'
+      || body?.code === 'SOURCE_TRANSITOIRE'
+      || estStatutTransitoire(upstreamStatus)
+    );
+    const retryRaw = Number(body?.retryAfterSeconds ?? blocked?.retryAfterSeconds);
     const retryAfterSeconds = saturated
-      ? Math.max(1, Math.ceil(Number(body?.retryAfterSeconds ?? blocked?.retryAfterSeconds) || 5))
-      : null;
+      ? Math.max(1, Math.ceil(retryRaw || 5))
+      : (transitoire && Number.isFinite(retryRaw) && retryRaw > 0 ? Math.ceil(retryRaw) : null);
     const objectsRead = Number(body?.objectsRead ?? blocked?.objectsRead ?? 0);
+    const matched = body?.matched ?? blocked?.matched ?? null;
+    const resumePage = body?.resumePage ?? blocked?.resumePage ?? (key === 'entreprises' ? Number(params.startPage || 1) : null);
+    const curseur = body?.curseur || blocked?.curseur || (resumePage != null ? { startPage: resumePage } : null);
     return {
       ok: false, status: result.status, unite: 'zone-flux', tranche: true,
-      code: saturated ? 'SOURCE_SATUREE' : undefined,
-      saturated,
+      code: saturated ? 'SOURCE_SATUREE' : transitoire ? 'SOURCE_TRANSITOIRE' : (body?.code || 'ZONE_FLUX_UNAVAILABLE'),
+      type: saturated ? 'saturation' : transitoire ? 'transitoire' : 'definitif',
+      saturated, transitoire,
       ...(retryAfterSeconds != null ? { retryAfterSeconds } : {}),
       objectsRead,
-      matched: body?.matched ?? blocked?.matched ?? null,
+      matched,
+      ...(resumePage != null ? { resumePage } : {}),
+      ...(curseur != null ? { curseur } : {}),
       error: body?.error || (saturated
         ? `Source saturée, réessai dans ${retryAfterSeconds} s · objets déjà lus ${objectsRead}`
-        : `HTTP ${result.status}`),
+        : transitoire
+          ? `Source temporairement indisponible, reprise possible · objets déjà lus ${objectsRead}${matched != null ? `/${matched}` : ''}`
+          : `HTTP ${result.status}`),
       blocked,
       layer: body?.layer || key, layerId: body?.layerId || spec?.id || null, bbox: zone,
       blockages: Array.isArray(body?.blockages) ? body.blockages.slice(0, 3) : [],

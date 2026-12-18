@@ -16,6 +16,7 @@ import { parseBbox } from '../src/layers/franceIgn/wfsFlux.js';
 import {
   ZONE_FLUX_LAYERS,
   ZoneFluxError,
+  estStatutTransitoire,
   filterFallbackToBbox,
   queryZoneFlux,
 } from '../src/layers/franceIgn/zoneFlux.js';
@@ -326,23 +327,60 @@ export async function zoneFluxRoute(request, env, options = {}) {
       };
       return json(200, request.method === 'HEAD' ? {} : body, { 'Cache-Control': 'no-store' });
     }
-    const saturated = details.saturated === true || Number(details.responseStatus) === 429;
+    const upstreamStatus = Number.isFinite(Number(details.responseStatus)) ? Number(details.responseStatus) : null;
+    const saturated = details.saturated === true || upstreamStatus === 429;
+    const transitoire = !saturated && (
+      details.transitoire === true
+      || details.type === 'transitoire'
+      || estStatutTransitoire(upstreamStatus)
+    );
+    const type = saturated ? 'saturation' : transitoire ? 'transitoire' : 'definitif';
+    const code = saturated ? 'SOURCE_SATUREE' : transitoire ? 'SOURCE_TRANSITOIRE' : 'SOURCE_EN_ECHEC';
+    const retryRaw = Number(details.retryAfterSeconds);
     const retryAfterSeconds = saturated
-      ? Math.max(1, Math.ceil(Number(details.retryAfterSeconds) || 5))
-      : null;
+      ? Math.max(1, Math.ceil(retryRaw || 5))
+      : (transitoire && Number.isFinite(retryRaw) && retryRaw > 0 ? Math.ceil(retryRaw) : null);
     const objectsRead = Number(details.objectsRead ?? 0);
-    const blocked = saturated
-      ? { ...details, saturated: true, retryAfterSeconds, objectsRead }
-      : details;
+    const requestedStartPage = Math.max(1, Math.trunc(Number(startPageLu?.valeur ?? options.startPage ?? url.searchParams.get('startPage') ?? 1) || 1));
+    const requestedStartIndex = Math.max(0, Math.trunc(Number(startIndexLu?.valeur ?? options.startIndex ?? url.searchParams.get('startIndex') ?? 0) || 0));
+    const avecPage = spec.key === 'entreprises' || url.searchParams.has('startPage');
+    const avecIndex = url.searchParams.has('startIndex') || spec.key === 'ban';
+    const resumePage = avecPage ? Math.max(1, Math.trunc(Number(details.resumePage) || requestedStartPage)) : null;
+    const resumeIndex = avecIndex ? Math.max(0, Math.trunc(Number(details.resumeIndex ?? requestedStartIndex) || 0)) : null;
+    const curseur = resumePage != null
+      ? { startPage: resumePage }
+      : resumeIndex != null ? { startIndex: resumeIndex } : null;
+    const blocked = {
+      ...details,
+      type,
+      code,
+      transitoire,
+      saturated,
+      objectsRead,
+      ...(retryAfterSeconds != null ? { retryAfterSeconds } : {}),
+      ...(resumePage != null ? { resumePage } : {}),
+      ...(resumeIndex != null ? { resumeIndex } : {}),
+      ...(curseur != null ? { curseur } : {}),
+    };
+    const matched = details.matched ?? null;
+    const messageErreur = saturated
+      ? `Source saturée, réessai dans ${retryAfterSeconds} s · objets déjà lus ${objectsRead}${matched != null ? `/${matched}` : ''}`
+      : transitoire
+        ? `Source temporairement indisponible, reprise possible${retryAfterSeconds != null ? ` dans ${retryAfterSeconds} s` : ''} · objets déjà lus ${objectsRead}${matched != null ? `/${matched}` : ''}${resumePage != null ? ` · reprise page ${resumePage}` : ''}`
+        : summary(blocked);
     const body = {
       ok: false,
+      code,
+      type,
       saturated,
+      transitoire,
       ...(retryAfterSeconds != null ? { retryAfterSeconds } : {}),
       objectsRead,
-      matched: details.matched ?? null,
-      error: saturated
-        ? `Source saturée, réessai dans ${retryAfterSeconds} s · objets déjà lus ${objectsRead}${details.matched != null ? `/${details.matched}` : ''}`
-        : summary(blocked),
+      matched,
+      ...(resumePage != null ? { resumePage } : {}),
+      ...(resumeIndex != null ? { resumeIndex } : {}),
+      ...(curseur != null ? { curseur } : {}),
+      error: messageErreur,
       blocked,
       layer: spec.key,
       layerId: spec.id,
