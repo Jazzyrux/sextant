@@ -2,26 +2,31 @@
 /**
  * ATLAS — croissance du corpus de nouveaux cas d'usage B2B.
  *
- *   node scripts/atlas-cases-grow.mjs --count=5000          # ajoute une passe
- *   node scripts/atlas-cases-grow.mjs --pass=2 --count=5000 --seed=atlas-invention-v1
- *   node scripts/atlas-cases-grow.mjs --verify              # contrôle le stock
+ *   node scripts/atlas-cases-grow.mjs                    # ajoute une passe (3200 cas)
+ *   node scripts/atlas-cases-grow.mjs --count=1000       # ajoute un lot partiel
+ *   node scripts/atlas-cases-grow.mjs --verify           # contrôle le stock
  *
- * Chaque passe ajoute un lot déterministe de nouveaux cas dans
+ * Chaque passe ajoute un lot déterministe de situations métier dans
  * `data/atlas/invention/` (un JSONL par passe + index.json). La génération
- * exclut toute clé déjà présente dans les 10 000 cas `ATL-*` et dans les lots
- * précédents. Aucune réponse ni aucun résultat n'est écrit.
+ * exclut toute situation logique déjà présente dans les 10 000 cas `ATL-*`
+ * (clé secteur + type de calcul + zone) et dans les lots précédents (clé
+ * secteur + acteur + contrainte déterminante + décision + zone, et problème
+ * logique sans la zone). Aucune réponse ni aucun résultat n'est écrit.
  */
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 
 import {
+  INVENTION_DEFAULT_COUNT,
+  INVENTION_DEFAULT_SEED,
   INVENTION_GENERATED_AT,
   INVENTION_VERSION,
   buildInventionCases,
   catalogueDedupKey,
   inventionKey,
+  inventionProblemKey,
   validateInventionCase,
 } from './atlas-cases-invention.mjs';
 
@@ -59,7 +64,9 @@ export async function loadInventionStore(root = ROOT) {
       if (!line.trim()) continue;
       rows.push(JSON.parse(line));
     }
-    passes.push({ ...entry, rows: rows.length });
+    const sha256 = createHash('sha256').update(text).digest('hex');
+    const bytes = Buffer.byteLength(text);
+    passes.push({ ...entry, rows: rows.length, actualSha256: sha256, actualBytes: bytes });
     cases.push(...rows);
   }
   return { index, cases, passes };
@@ -74,9 +81,9 @@ function assertPassFile(file) {
 export async function growInventionPass({
   root = ROOT,
   catalogueRoot = root,
-  seed = 'atlas-invention-v1',
+  seed = INVENTION_DEFAULT_SEED,
   pass = null,
-  count = 5000,
+  count = INVENTION_DEFAULT_COUNT,
   generatedAt = INVENTION_GENERATED_AT,
 } = {}) {
   const catalogue = await loadExistingCatalogue(catalogueRoot);
@@ -87,10 +94,22 @@ export async function growInventionPass({
   if ((store.index?.passes || []).some((p) => p.pass === nextPass)) {
     throw new Error(`La passe ${nextPass} existe déjà : choisis une nouvelle passe`);
   }
-  const existingKeys = new Set(catalogueKeys);
-  for (const item of store.cases) existingKeys.add(inventionKey(item));
+  const existingKeys = new Set();
+  const existingProblems = new Set();
+  for (const item of store.cases) {
+    existingKeys.add(inventionKey(item));
+    existingProblems.add(inventionProblemKey(item));
+  }
   const startOrdinal = store.cases.length + 1;
-  const { cases, stats } = buildInventionCases({ seed, pass: nextPass, count, existingKeys, startOrdinal });
+  const { cases, stats } = buildInventionCases({
+    seed,
+    pass: nextPass,
+    count,
+    existingKeys,
+    existingProblems,
+    catalogueKeys,
+    startOrdinal,
+  });
   for (const item of cases) {
     const errors = validateInventionCase(item);
     if (errors.length) throw new Error(`${item.id} : ${errors.join('; ')}`);
@@ -105,16 +124,18 @@ export async function growInventionPass({
     version: INVENTION_VERSION,
     generatedAt: store.index?.generatedAt || generatedAt,
     generator: 'scripts/atlas-cases-invention.mjs',
+    referentielMetier: 'scripts/atlas-cases-metiers.mjs',
     seed,
     total,
     chunking: 'jsonl, un fichier par passe',
+    language: 'fr',
     dedup: {
-      against: 'secteur + type de calcul + code zone, contre les 10 000 cas ATL-* et les lots précédents',
+      against: 'situation logique (secteur + acteur + contrainte déterminante + décision + zone), sans zone pour le problème logique, contre les lots précédents, et clé secteur + type de calcul + zone contre les 10 000 cas ATL-*',
       catalogueCases: catalogue.cases.length,
       catalogueKeys: catalogueKeys.size,
       newCases: total,
     },
-    languages: [...new Set([...(store.index?.languages || []), ...cases.map((c) => c.langue)])].sort(),
+    languages: ['fr'],
     passes: [
       ...(store.index?.passes || []),
       {
@@ -143,37 +164,47 @@ export async function verifyInventionStore(root = ROOT, catalogueRoot = root) {
   if (!store.index) return { ok: false, errors: ['index.json absent'], cases: 0 };
   const ids = new Set();
   const keys = new Set();
-  const languages = new Map();
+  const problems = new Set();
+  const demands = new Set();
   const sectors = new Map();
   const types = new Map();
   const countries = new Map();
   const rendus = new Map();
   const difficulties = new Map();
   let duplicateKeys = 0;
+  let duplicateProblems = 0;
   let duplicateIds = 0;
+  let duplicateDemands = 0;
   let duplicatesCatalogue = 0;
-  let typos = 0;
   for (const item of store.cases) {
     const id = item?.id || '(sans id)';
     for (const message of validateInventionCase(item)) errors.push(`${id} : ${message}`);
     if (ids.has(item.id)) { duplicateIds += 1; errors.push(`${id} : id en double`); }
     ids.add(item.id);
     if (catalogueIds.has(item.id)) errors.push(`${id} : id déjà utilisé par le catalogue`);
+    const problem = inventionProblemKey(item);
+    if (problems.has(problem)) { duplicateProblems += 1; errors.push(`${id} : problème logique en double`); }
+    problems.add(problem);
     const key = inventionKey(item);
     if (keys.has(key)) { duplicateKeys += 1; errors.push(`${id} : clé en double`); }
     keys.add(key);
-    if (catalogueKeys.has(key)) { duplicatesCatalogue += 1; errors.push(`${id} : clé déjà présente dans les 10 000`); }
-    languages.set(item.langue, (languages.get(item.langue) || 0) + 1);
+    const demand = String(item.demande || '').trim().toLowerCase();
+    if (demands.has(demand)) { duplicateDemands += 1; errors.push(`${id} : demande en double`); }
+    demands.add(demand);
+    const catKey = catalogueDedupKey(item);
+    if (catalogueKeys.has(catKey)) { duplicatesCatalogue += 1; errors.push(`${id} : clé déjà présente dans les 10 000`); }
     sectors.set(item.secteur, (sectors.get(item.secteur) || 0) + 1);
     types.set(item.type_calcul, (types.get(item.type_calcul) || 0) + 1);
     countries.set(item.pays, (countries.get(item.pays) || 0) + 1);
     rendus.set(item.rendu, (rendus.get(item.rendu) || 0) + 1);
     difficulties.set(item.difficulte, (difficulties.get(item.difficulte) || 0) + 1);
-    if (item.fautes) typos += 1;
   }
   if (Number(store.index.total) !== store.cases.length) errors.push(`index.total=${store.index.total} diffère de ${store.cases.length} cas lus`);
-  for (const entry of store.index.passes || []) {
-    if (entry.count < 1000) errors.push(`passe ${entry.pass} : ${entry.count} cas (< 1000)`);
+  for (const entry of store.passes) {
+    if (entry.count < 1) errors.push(`passe ${entry.pass} : ${entry.count} cas`);
+    if (entry.rows !== entry.count) errors.push(`passe ${entry.pass} : ${entry.rows} cas lus pour ${entry.count} annoncés`);
+    if (entry.sha256 !== entry.actualSha256) errors.push(`passe ${entry.pass} : SHA-256 de l'index différent du fichier`);
+    if (entry.bytes !== entry.actualBytes) errors.push(`passe ${entry.pass} : taille de l'index différente du fichier`);
   }
   return {
     ok: errors.length === 0,
@@ -183,22 +214,25 @@ export async function verifyInventionStore(root = ROOT, catalogueRoot = root) {
     perPass: store.passes.map((p) => ({ pass: p.pass, count: p.rows })),
     uniqueIds: ids.size,
     uniqueKeys: keys.size,
+    uniqueProblems: problems.size,
+    uniqueDemands: demands.size,
     duplicateIds,
     duplicateKeys,
+    duplicateProblems,
+    duplicateDemands,
     duplicatesCatalogue,
     catalogueCases: catalogue.cases.length,
-    languages: Object.fromEntries([...languages.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))),
+    language: store.index.language || null,
     sectors: sectors.size,
     types: types.size,
     countries: countries.size,
     rendus: [...rendus.keys()].sort(),
     difficulties: Object.fromEntries([...difficulties.entries()].sort()),
-    typos,
   };
 }
 
 function parseArgs(argv) {
-  const args = { count: 5000, seed: 'atlas-invention-v1', pass: null, verify: false };
+  const args = { count: INVENTION_DEFAULT_COUNT, seed: INVENTION_DEFAULT_SEED, pass: null, verify: false };
   for (const raw of argv) {
     if (raw === '--verify') args.verify = true;
     else if (raw.startsWith('--count=')) args.count = Number(raw.slice('--count='.length));

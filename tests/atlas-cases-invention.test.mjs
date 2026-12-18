@@ -1,19 +1,22 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import {
-  INVENTION_LANGUAGES,
-  BUSINESS_CONSTRAINTS,
+  INVENTION_DEFAULT_COUNT,
+  INVENTION_LANGUAGE,
+  INVENTION_VERSION,
   FORBIDDEN_ANSWER_FIELDS,
   buildInventionCases,
   catalogueDedupKey,
   inventionKey,
+  inventionProblemKey,
   validateInventionCase,
 } from '../scripts/atlas-cases-invention.mjs';
+import { METIERS } from '../scripts/atlas-cases-metiers.mjs';
 import {
   growInventionPass,
   loadExistingCatalogue,
@@ -29,52 +32,80 @@ const catalogue = await loadExistingCatalogue(ROOT);
 const catalogueKeys = new Set(catalogue.cases.map(catalogueDedupKey));
 
 test('générateur déterministe : même graine et même passe donnent exactement les mêmes cas', () => {
-  const a = buildInventionCases({ seed: 'test-seed', pass: 1, count: 300, existingKeys: catalogueKeys });
-  const b = buildInventionCases({ seed: 'test-seed', pass: 1, count: 300, existingKeys: catalogueKeys });
+  const a = buildInventionCases({ seed: 'test-seed', pass: 1, count: 300, catalogueKeys });
+  const b = buildInventionCases({ seed: 'test-seed', pass: 1, count: 300, catalogueKeys });
   assert.deepEqual(a.cases, b.cases);
   assert.equal(a.stats.count, 300);
-  const otherSeed = buildInventionCases({ seed: 'autre-seed', pass: 1, count: 20, existingKeys: catalogueKeys });
-  const otherPass = buildInventionCases({ seed: 'test-seed', pass: 2, count: 20, existingKeys: catalogueKeys });
+  const otherSeed = buildInventionCases({ seed: 'autre-seed', pass: 1, count: 20, catalogueKeys });
+  const otherPass = buildInventionCases({ seed: 'test-seed', pass: 2, count: 20, catalogueKeys });
   assert.notDeepEqual(otherSeed.cases, a.cases.slice(0, 20));
   assert.notDeepEqual(otherPass.cases, a.cases.slice(0, 20));
 });
 
-test('zéro doublon contre les 10 000 cas existants et identifiants distincts', () => {
-  const { cases } = buildInventionCases({ seed: 'atlas-invention-v1', pass: 1, count: 3000, existingKeys: catalogueKeys });
-  assert.equal(cases.length, 3000);
+test('une seule version française par situation, sans style ni faute, zéro doublon de fond', () => {
+  const { cases } = buildInventionCases({ seed: 'atlas-invention-v2', pass: 1, count: 900, catalogueKeys });
+  assert.equal(cases.length, 900);
   const existingIds = new Set(catalogue.cases.map((c) => c.id));
   const keys = new Set();
+  const problems = new Set();
   const demands = new Set();
   for (const item of cases) {
     assert.match(item.id, /^ATLX-\d{6}$/);
     assert.equal(existingIds.has(item.id), false);
+    assert.equal(item.langue, INVENTION_LANGUAGE);
+    assert.equal('style' in item, false);
+    assert.equal('fautes' in item, false);
+    const problem = inventionProblemKey(item);
+    assert.equal(problems.has(problem), false, `problème logique en double : ${problem}`);
+    problems.add(problem);
     const key = inventionKey(item);
-    assert.equal(catalogueKeys.has(key), false, `clé déjà dans le catalogue : ${key}`);
     assert.equal(keys.has(key), false, `clé en double : ${key}`);
     keys.add(key);
+    assert.equal(catalogueKeys.has(catalogueDedupKey(item)), false, `clé déjà dans le catalogue : ${key}`);
     const demand = item.demande.trim().toLowerCase();
     assert.equal(demands.has(demand), false, `demande en double : ${demand}`);
     demands.add(demand);
     assert.deepEqual(validateInventionCase(item), []);
   }
+  // Deux cas ne peuvent pas partager le même problème logique en changeant seulement la zone.
+  const first = cases[0];
+  const cloneOtherZone = { ...first, zone_code: 'FR-DEP-99', zone: 'Département du Finistère (29)' };
+  assert.equal(inventionProblemKey(cloneOtherZone), inventionProblemKey(first));
+  const reused = buildInventionCases({
+    seed: 'atlas-invention-v2',
+    pass: 1,
+    count: 2,
+    catalogueKeys,
+    existingProblems: new Set([inventionProblemKey(first)]),
+  });
+  assert.notEqual(inventionProblemKey(reused.cases[0]), inventionProblemKey(first));
 });
 
-test('stock versionné : ≥ 20 000 cas sur plusieurs passes, format valide et zéro réponse', async () => {
+test('stock versionné : corpus propre en français, format valide, SHA-256 et zéro doublon', async () => {
   const report = await verifyInventionStore(ROOT);
   assert.equal(report.ok, true, report.errors.join('\n'));
-  assert.ok(report.cases >= 20000, `cas stockés : ${report.cases}`);
-  assert.ok(report.passes >= 4, `passes : ${report.passes}`);
-  for (const pass of report.perPass) assert.ok(pass.count >= 1000, `passe ${pass.pass} : ${pass.count}`);
+  assert.equal(report.cases, INVENTION_DEFAULT_COUNT);
+  assert.equal(report.passes, 1);
+  assert.equal(report.language, 'fr');
   assert.equal(report.duplicateIds, 0);
   assert.equal(report.duplicateKeys, 0);
+  assert.equal(report.duplicateProblems, 0);
+  assert.equal(report.duplicateDemands, 0);
   assert.equal(report.duplicatesCatalogue, 0);
   assert.equal(report.uniqueIds, report.cases);
   assert.equal(report.uniqueKeys, report.cases);
+  assert.equal(report.uniqueProblems, report.cases);
+  assert.equal(report.uniqueDemands, report.cases);
 
+  const index = JSON.parse(await readFile(path.join(ROOT, 'data/atlas/invention/index.json'), 'utf8'));
+  assert.equal(index.version, INVENTION_VERSION);
+  assert.equal(index.total, report.cases);
+  assert.equal(index.passes.length, 1);
+  assert.match(index.passes[0].sha256, /^[0-9a-f]{64}$/);
+  const body = await readFile(path.join(ROOT, 'data/atlas/invention', index.passes[0].file), 'utf8');
+  assert.equal(body.trim().split('\n').length, report.cases);
   const store = await loadInventionStore(ROOT);
-  const content = await import('node:fs/promises').then((fs) => fs.readFile(path.join(ROOT, 'data/atlas/invention/index.json'), 'utf8'));
-  assert.equal(JSON.parse(content).total, store.cases.length);
-
+  assert.equal(store.cases.length, report.cases);
   for (const item of store.cases) {
     for (const key of Object.keys(item)) {
       assert.equal(FORBIDDEN_ANSWER_FIELDS.includes(key.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()), false, `champ de réponse : ${key}`);
@@ -83,65 +114,71 @@ test('stock versionné : ≥ 20 000 cas sur plusieurs passes, format valide et z
       assert.equal(SOURCE_BY_NAME.has(source), true, `source inconnue : ${source}`);
       assert.equal(SOURCE_BY_NAME.get(source).statut, 'présente', `source non branchable : ${source}`);
     }
-    for (const constraint of item.contraintes) assert.ok(BUSINESS_CONSTRAINTS.includes(constraint));
   }
   const raw = JSON.stringify(store.cases);
   assert.equal(/"(reponse|réponse|resultat|résultat|answer|result|solution|score|valeur|prix|seuils|livrable)"/.test(raw), false);
 });
 
-test('diversité : langues des 21 pays, 80 secteurs, 42 types, 7 rendus, difficultés et fautes légères', async () => {
+test('référentiel métier : 80 secteurs, 5 contraintes chacun, demande et arbitrage explicites', async () => {
   const store = await loadInventionStore(ROOT);
-  const languages = new Set(store.cases.map((c) => c.langue));
-  assert.deepEqual([...languages].sort(), [...INVENTION_LANGUAGES].sort());
-  for (const language of INVENTION_LANGUAGES) assert.ok(store.cases.some((c) => c.langue === language), language);
-  assert.equal(new Set(store.cases.map((c) => c.secteur)).size, 80);
-  assert.equal(new Set(store.cases.map((c) => c.type_calcul)).size, 42);
-  assert.equal(new Set(store.cases.map((c) => Object.keys(METHODS).includes(c.type_calcul))).has(true), true);
-  assert.equal(new Set(store.cases.map((c) => c.pays)).size, 21);
-  assert.equal(new Set(store.cases.map((c) => c.zone_code)).size, TERRITOIRES.length);
-  assert.deepEqual([...new Set(store.cases.map((c) => c.rendu))].sort(), ['carte_choroplethe', 'cercles', 'heatmap', 'isochrones', 'reseau', 'tableau_classe', 'tournee']);
-  assert.deepEqual([...new Set(store.cases.map((c) => c.difficulte))].sort(), ['exigeante', 'facile', 'moyenne']);
-  assert.deepEqual([...new Set(store.cases.map((c) => c.type_demande))].sort(), ['acces', 'allocation', 'ciblage', 'concurrence', 'conformite', 'implantation', 'partenaires', 'prix_foncier', 'renovation', 'reseau', 'ressource', 'risque', 'tournee', 'veille']);
-  const fr = store.cases.filter((c) => c.langue === 'fr').length;
-  for (const language of INVENTION_LANGUAGES) {
-    if (language === 'fr') continue;
-    assert.ok(fr > store.cases.filter((c) => c.langue === language).length, `le français doit dominer ${language}`);
+  const cases = store.cases;
+  assert.equal(Object.keys(METIERS).length, 80);
+  assert.equal(new Set(cases.map((c) => c.secteur)).size, 80);
+  assert.equal(new Set(cases.map((c) => c.type_calcul)).size, 42);
+  assert.equal(new Set(cases.map((c) => c.pays)).size, 21);
+  assert.equal(new Set(cases.map((c) => c.zone_code)).size, TERRITOIRES.length);
+  assert.deepEqual([...new Set(cases.map((c) => c.rendu))].sort(), ['carte_choroplethe', 'cercles', 'heatmap', 'isochrones', 'reseau', 'tableau_classe', 'tournee']);
+  assert.deepEqual([...new Set(cases.map((c) => c.difficulte))].sort(), ['exigeante', 'facile', 'moyenne']);
+  assert.deepEqual([...new Set(cases.map((c) => c.langue))], ['fr']);
+  for (const [sector, constraints] of Object.entries(METIERS)) {
+    assert.equal(constraints.length, 5, sector);
+    for (const c of constraints) {
+      assert.ok(c.libelle.length > 8, `${sector}/${c.code} : libellé trop court`);
+      assert.ok(c.effet.length > 15, `${sector}/${c.code} : effet trop court`);
+      assert.equal(new Set(constraints.map((x) => x.code)).size, 5, `${sector} : code de contrainte en double`);
+    }
+    const sectorCases = cases.filter((c) => c.secteur === sector);
+    assert.equal(sectorCases.length, 40, `${sector} : 5 contraintes × 4 acteurs × 2 décisions`);
+    for (const item of sectorCases) {
+      const primary = item.contraintes_metier[0];
+      assert.ok(item.demande.includes(primary.libelle));
+      assert.ok(item.demande.includes('Effet sur l’arbitrage'));
+      assert.notEqual(primary.effet.trim(), '');
+      assert.ok(METHODS[item.type_calcul]);
+      assert.equal(new Set(sectorCases.map((c) => c.acteur)).size, 4);
+    }
   }
-  assert.ok(store.cases.some((c) => c.fautes === true), 'fautes légères attendues');
-  assert.ok(store.cases.some((c) => c.fautes === false));
-  assert.ok(new Set(store.cases.map((c) => c.style)).size >= 5);
+  const raw = JSON.stringify(cases);
+  assert.equal(/["'](style|fautes)["']\s*:/.test(raw), false);
 });
 
-test('croissance par passes : chaque passe ajoute un lot sans doublon et refuse de réécrire une passe', async () => {
+test('croissance par passes : chaque passe couvre de nouveaux problèmes et refuse de réécrire une passe', async () => {
   const tmp = await mkdtemp(path.join(os.tmpdir(), 'atlas-invention-'));
   try {
     const first = await growInventionPass({ root: tmp, catalogueRoot: ROOT, seed: 'test-croissance', count: 150 });
     assert.equal(first.cases.length, 150);
     assert.equal(first.index.total, 150);
     assert.equal(first.index.passes.length, 1);
-    assert.equal(first.index.passes[0].count, 150);
     assert.equal(first.cases[0].id, 'ATLX-000001');
+    const firstProblems = new Set(first.cases.map(inventionProblemKey));
     const second = await growInventionPass({ root: tmp, catalogueRoot: ROOT, seed: 'test-croissance', count: 150 });
     assert.equal(second.cases.length, 150);
     assert.equal(second.index.total, 300);
     assert.equal(second.index.passes.length, 2);
     assert.equal(second.cases[0].id, 'ATLX-000151');
-    const keys = new Set(catalogueKeys);
-    for (const item of [...first.cases, ...second.cases]) {
-      const key = inventionKey(item);
-      assert.equal(keys.has(key), false, `doublon entre passes : ${key}`);
-      keys.add(key);
+    for (const item of second.cases) {
+      assert.equal(firstProblems.has(inventionProblemKey(item)), false, `problème réutilisé : ${inventionProblemKey(item)}`);
     }
     await assert.rejects(
       growInventionPass({ root: tmp, catalogueRoot: ROOT, pass: 1, count: 10 }),
       /existe déjà/,
     );
     const report = await verifyInventionStore(tmp, ROOT);
+    assert.equal(report.ok, true, report.errors.join('\n'));
     assert.equal(report.cases, 300);
+    assert.equal(report.duplicateProblems, 0);
     assert.equal(report.duplicatesCatalogue, 0);
-    assert.equal(report.duplicateKeys, 0);
-    // Les deux passes sont identiques à une génération directe avec la même graine.
-    const direct = buildInventionCases({ seed: 'test-croissance', pass: 1, count: 150, existingKeys: catalogueKeys });
+    const direct = buildInventionCases({ seed: 'test-croissance', pass: 1, count: 150, catalogueKeys });
     assert.deepEqual(first.cases, direct.cases);
   } finally {
     await rm(tmp, { recursive: true, force: true });
