@@ -16,7 +16,10 @@ import {
   parseBbox,
   parseCapabilities,
   selectFeatureType,
+  withGeopfApiKey,
 } from './wfsFlux.js';
+
+export { withGeopfApiKey };
 
 export const ZONE_FLUX_CACHE_TTL_MS = 5 * 60 * 1000;
 export const ZONE_FLUX_DISCOVERY_TTL_MS = 10 * 60 * 1000;
@@ -1326,7 +1329,155 @@ export async function queryBanIndex({
   return queryBan({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBytes, startIndex, slicePages });
 }
 
-export async function resolveCommunes({ bbox, fetchImpl, clock, maxCommunes, maxPages, maxBytes, propertyName = null }) {
+async function resolveCommunesGeoApi({ bbox, fetchImpl, clock, maxCommunes }) {
+  const [west, south, east, north] = bbox;
+  const points = [
+    [(west + east) / 2, (south + north) / 2],
+    [west, south], [east, south], [east, north], [west, north],
+  ];
+  let bytes = 0;
+  let latencyMs = 0;
+  let pages = 0;
+  let lastRequest = null;
+  const getJson = async (url, label) => {
+    const res = await requestText(url, fetchImpl, clock, {
+      timeoutMs: 20000,
+      accept: 'application/json',
+      layer: 'communes',
+      provider: 'geo.api.gouv.fr',
+      retry: 1,
+    });
+    pages += 1;
+    bytes += res.bytes;
+    latencyMs += res.latencyMs;
+    lastRequest = url;
+    if (!res.ok) {
+      throw new ZoneFluxError(label, blockage(label, {
+        request: url,
+        responseStatus: res.status,
+        response: String(res.text || '').slice(0, 300),
+        bytes,
+        latencyMs,
+        layer: 'communes',
+        provider: 'geo.api.gouv.fr',
+      }));
+    }
+    try {
+      return JSON.parse(res.text);
+    } catch {
+      throw new ZoneFluxError(label, blockage(label, {
+        request: url,
+        responseStatus: res.status,
+        response: String(res.text || '').slice(0, 300),
+        bytes,
+        latencyMs,
+        layer: 'communes',
+        provider: 'geo.api.gouv.fr',
+      }));
+    }
+  };
+  const reversed = await Promise.all(points.map(async ([lon, lat]) => {
+    try {
+      const url = `${GEO_API_COMMUNES}?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&fields=codeDepartement`;
+      const body = await getJson(url, 'Département introuvable via geo.api.gouv.fr');
+      const rows = Array.isArray(body) ? body : (Array.isArray(body?.communes) ? body.communes : []);
+      return String(rows[0]?.codeDepartement || '').trim();
+    } catch {
+      return '';
+    }
+  }));
+  const departments = [...new Set(reversed.filter(Boolean))].sort();
+  if (!departments.length) {
+    throw new ZoneFluxError('Département introuvable via geo.api.gouv.fr', blockage('Département introuvable via geo.api.gouv.fr', {
+      request: lastRequest,
+      responseStatus: null,
+      response: 'aucun département résolu pour la bbox',
+      bytes,
+      latencyMs,
+      pages,
+      layer: 'communes',
+      provider: 'geo.api.gouv.fr',
+    }));
+  }
+  const communes = [];
+  for (const department of departments) {
+    const url = `${GEO_API_COMMUNES}?codeDepartement=${encodeURIComponent(department)}&fields=code,nom,centre,codeDepartement&format=json`;
+    const body = await getJson(url, 'Communes illisibles via geo.api.gouv.fr');
+    const rows = Array.isArray(body) ? body : (Array.isArray(body?.communes) ? body.communes : []);
+    for (const row of rows) {
+      const code = String(row?.code || '').trim();
+      if (!code) continue;
+      const coords = row?.centre?.coordinates;
+      const lon = Array.isArray(coords) ? Number(coords[0]) : NaN;
+      const lat = Array.isArray(coords) ? Number(coords[1]) : NaN;
+      const center = Number.isFinite(lon) && Number.isFinite(lat) ? [round6(lon), round6(lat)] : null;
+      if (!center || center[0] < west || center[0] > east || center[1] < south || center[1] > north) continue;
+      const bounds = [center[0], center[1], center[0], center[1]];
+      communes.push({
+        code,
+        name: String(row?.nom || code),
+        department: String(row?.codeDepartement || department),
+        bounds,
+        center,
+      });
+    }
+  }
+  if (!communes.length) {
+    throw new ZoneFluxError('Aucune commune dans la zone', blockage('Aucune commune dans la zone', {
+      request: lastRequest,
+      responseStatus: 200,
+      response: 'geo.api.gouv.fr ne renvoie aucune commune pour les départements de la bbox',
+      pages,
+      bytes,
+      latencyMs,
+      layer: 'communes',
+      provider: 'geo.api.gouv.fr',
+    }));
+  }
+  const limit = Number(maxCommunes);
+  if (Number.isFinite(limit) && limit > 0 && communes.length > limit) {
+    throw new ZoneFluxError('Trop de communes dans la zone', blockage('Trop de communes dans la zone', {
+      request: lastRequest,
+      responseStatus: 200,
+      response: `Trop de communes dans la zone : ${communes.length} (limite explicite ${limit})`,
+      pages,
+      bytes,
+      latencyMs,
+      limit: { maxCommunes: limit },
+      layer: 'communes',
+      provider: 'geo.api.gouv.fr',
+    }));
+  }
+  return {
+    communes,
+    discovery: {
+      typeName: null,
+      title: 'geo.api.gouv.fr — communes par département', // i18n-ignore: titre de source
+      provider: 'geo.api.gouv.fr',
+      fallbackWfs: true,
+      departments,
+      pages,
+      bytes,
+      latencyMs,
+      matched: communes.length,
+    },
+    request: { last: lastRequest },
+  };
+}
+
+export async function resolveCommunes(args) {
+  try {
+    return await resolveCommunesWfs(args);
+  } catch (error) {
+    try {
+      return await resolveCommunesGeoApi(args);
+    } catch {
+      throw error;
+    }
+  }
+}
+
+async function resolveCommunesWfs({ bbox, fetchImpl, clock, maxCommunes, maxPages, maxBytes, propertyName = null }) {
   const caps = await readCapabilities(GEOPF_ENDPOINT, { fetchImpl, clock, layer: 'communes', provider: 'admin-express' });
   const ft = selectWfsFeatureType(caps, COMMUNE_DISCOVERY, 'Limites administratives — commune', {
     layer: 'communes',

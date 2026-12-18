@@ -20,7 +20,7 @@ import {
 import { WFS_ZONE_ROUTE, wfsZoneRoute } from './atlas-wfs-zone.mjs';
 import { zonesRoute } from './atlas-zones.mjs';
 import { estStatutWfsTransitoire, parseBbox, queryZoneRaw, WFS_RAW_SLICE_PAGES, FLUX_LAYERS } from '../src/layers/franceIgn/wfsFlux.js';
-import { ZONE_FLUX_LAYERS, estStatutTransitoire, queryZoneFlux } from '../src/layers/franceIgn/zoneFlux.js';
+import { ZONE_FLUX_LAYERS, estStatutTransitoire, queryZoneFlux, withGeopfApiKey } from '../src/layers/franceIgn/zoneFlux.js';
 import {
   EXTRACTEURS,
   RENDER_MODES,
@@ -817,7 +817,8 @@ async function appelZoneFluxSimulation(params, env, options = {}) {
   if (!bbox) {
     return { status: 400, body: { ok: false, error: 'bbox invalide : w,s,e,n attendus' } };
   }
-  const fetchImpl = typeof options?.fetchImpl === 'function' ? options.fetchImpl : (...args) => fetch(...args);
+  const baseFetch = typeof options?.fetchImpl === 'function' ? options.fetchImpl : (...args) => fetch(...args);
+  const fetchImpl = withGeopfApiKey(baseFetch, env?.GEOPF_API_KEY);
   try {
     const body = await queryZoneFlux({
       layerId: String(params?.layer || ''),

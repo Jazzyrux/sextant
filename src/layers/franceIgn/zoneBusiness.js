@@ -3250,44 +3250,44 @@ function shouldKeepPermisColumn(name, resource, depColumn, strict = false) {
     || /cadastre[12]$|nb.*lgt|surface|surf/i.test(column);
 }
 
-/** Lecture CSV ciblée : ne conserve que les colonnes utiles (mémoire Worker bornée). */
-function parsePermisCsvRows(text, resource, depColumn, strict = false) {
-  const brut = String(text || '');
-  const clean = brut.charCodeAt(0) === 0xFEFF ? brut.slice(1) : brut;
-  if (!clean.trim()) return null;
-  const firstEnd = clean.search(/\r?\n/);
-  const firstLine = firstEnd < 0 ? clean : clean.slice(0, firstEnd);
-  const delimiter = firstLine.includes(';') ? ';' : ',';
-  const headers = firstLine.split(delimiter).map((h) => h.trim().replace(/^\"|\"$/g, ''));
-  if (!headers.length) return null;
-  const wanted = new Map();
-  headers.forEach((header, index) => {
-    if (shouldKeepPermisColumn(header, resource, depColumn, strict)) wanted.set(index, header);
-  });
-  if (!wanted.size) return null;
-  if (firstEnd < 0) return [];
-  let i = firstEnd;
-  if (clean[i] === '\r') i += 1;
-  if (clean[i] === '\n') i += 1;
-  if (delimiter === ';') {
-    const fastRows = [];
-    const stringPool = new Map();
-    const intern = (value) => {
-      if (value.length > 64) return value;
-      const known = stringPool.get(value);
-      if (known !== undefined) return known;
-      stringPool.set(value, value);
-      return value;
-    };
-    let pos = i;
-    while (pos < clean.length) {
-      let lineEnd = clean.indexOf('\n', pos);
-      if (lineEnd < 0) lineEnd = clean.length;
-      let line = clean.slice(pos, lineEnd);
-      pos = lineEnd + 1;
+/**
+ * Analyseur CSV permis ligne par ligne : chaque ligne est consommée puis
+ * oubliée. Le texte complet du fichier n’est jamais conservé en mémoire.
+ */
+function createPermisCsvLineParser(resource, depColumn, strict = false, keepRow = null) {
+  let headers = null;
+  let wanted = null;
+  let delimiter = ';';
+  let disabled = false;
+  const rows = [];
+  const stringPool = new Map();
+  const intern = (value) => {
+    if (value.length > 64) return value;
+    const known = stringPool.get(value);
+    if (known !== undefined) return known;
+    stringPool.set(value, value);
+    return value;
+  };
+  return {
+    pushLine(rawLine) {
+      if (disabled) return;
+      let line = String(rawLine ?? '');
       if (line.endsWith('\r')) line = line.slice(0, -1);
-      if (!line) continue;
-      let cells = line.split(';');
+      if (!headers) {
+        if (!line.trim()) return;
+        if (line.charCodeAt(0) === 0xFEFF) line = line.slice(1);
+        if (/^\s*[<{]/.test(line)) { disabled = true; return; }
+        delimiter = line.includes(';') ? ';' : ',';
+        headers = line.split(delimiter).map((h) => h.trim().replace(/^\"|\"$/g, ''));
+        wanted = new Map();
+        headers.forEach((header, index) => {
+          if (shouldKeepPermisColumn(header, resource, depColumn, strict)) wanted.set(index, header);
+        });
+        if (!wanted.size) disabled = true;
+        return;
+      }
+      if (!line) return;
+      let cells = line.split(delimiter);
       if (cells.length !== headers.length) {
         const parsed = [];
         let value = '';
@@ -3303,7 +3303,7 @@ function parsePermisCsvRows(text, resource, depColumn, strict = false) {
           else value += ch;
         }
         parsed.push(value);
-        if (parsed.length !== headers.length) continue;
+        if (parsed.length !== headers.length) return;
         cells = parsed;
       }
       const fastObj = {};
@@ -3315,49 +3315,123 @@ function parsePermisCsvRows(text, resource, depColumn, strict = false) {
         }
         if (value !== '') { fastObj[header] = intern(value); fastHas = true; }
       }
-      if (fastHas) fastRows.push(fastObj);
-    }
-    return fastRows;
-  }
-  const rows = [];
-  let col = 0;
-  let field = '';
-  let quoted = false;
-  let obj = {};
-  let hasValue = false;
-  const pushField = () => {
-    if (wanted.has(col)) {
-      const key = wanted.get(col);
-      obj[key] = field;
-      if (field !== '') hasValue = true;
-    }
-    field = '';
-    col += 1;
+      if (fastHas && (!keepRow || keepRow(fastObj))) rows.push(fastObj);
+    },
+    finish() {
+      return disabled ? null : rows;
+    },
   };
-  for (; i < clean.length; i += 1) {
-    const ch = clean[i];
-    if (quoted) {
-      if (ch === '"') {
-        if (clean[i + 1] === '"') { if (wanted.has(col)) field += '"'; i += 1; } else quoted = false;
-      } else if (wanted.has(col)) field += ch;
+}
+
+/** Lecture CSV ciblée hors flux (mocks sans ReadableStream, tests). */
+function parsePermisCsvRows(text, resource, depColumn, strict = false) {
+  const raw = String(text || '');
+  const parser = createPermisCsvLineParser(resource, depColumn, strict);
+  for (const line of raw.split('\n')) parser.pushLine(line);
+  return parser.finish();
+}
+
+/** Télécharge un CSV permis en flux, ligne par ligne, sans texte complet. */
+export async function fetchPermisCsvStreamed(url, {
+  fetchImpl, clock, layer, provider, resource, depColumn, strict = false, keepRow = null,
+  timeoutMs = 30000, retry = 4, retryBaseMs = 300,
+}) {
+  const started = nowMs(clock);
+  let lastError = null;
+  for (let attempt = 0; attempt <= retry; attempt += 1) {
+    let response;
+    try {
+      response = await fetchImpl(url, {
+        headers: { Accept: 'text/csv, */*', 'User-Agent': 'Sextant-ATLAS/1.0 (flux par zone)' },
+        signal: plusSignal(timeoutMs),
+      });
+    } catch (error) {
+      lastError = error;
+      if (attempt < retry) {
+        await new Promise((resolve) => setTimeout(resolve, Math.min(2000, retryBaseMs * 2 ** attempt)));
+        continue;
+      }
+      throw new ZoneFluxError('Requête par zone échouée', blockage('Requête par zone échouée', {
+        request: url,
+        responseStatus: null,
+        response: String(error?.message || error).slice(0, 300),
+        latencyMs: Math.max(0, Math.round(nowMs(clock) - started)),
+        layer,
+        provider,
+        transitoire: true,
+      }));
+    }
+    const status = Number.isFinite(Number(response?.status)) ? Number(response.status) : null;
+    const retryable = status === 429 || status === 502 || status === 503 || status === 504;
+    if (retryable && attempt < retry) {
+      try { await response?.body?.cancel?.(); } catch { /* corps déjà fermé */ }
+      await new Promise((resolve) => setTimeout(resolve, Math.min(4000, retryBaseMs * 2 ** attempt)));
       continue;
     }
-    if (ch === '"') { quoted = true; continue; }
-    if (ch === delimiter) { pushField(); continue; }
-    if (ch === '\n' || ch === '\r') {
-      if (ch === '\r' && clean[i + 1] === '\n') i += 1;
-      pushField();
-      if (hasValue) rows.push(obj);
-      obj = {}; col = 0; hasValue = false;
-      continue;
+    if (!response?.ok) {
+      let text = '';
+      try { text = typeof response?.text === 'function' ? await response.text() : ''; } catch { text = ''; }
+      const safe = String(text || '').slice(0, 300);
+      return {
+        ok: false,
+        status,
+        text: safe,
+        bytes: byteLength(safe),
+        latencyMs: Math.max(0, Math.round(nowMs(clock) - started)),
+        url,
+        error: `HTTP ${status ?? 'réseau'}`,
+        saturated: status === 429,
+        transitoire: estStatutTransitoire(status),
+        retryAfterSeconds: null,
+      };
     }
-    if (wanted.has(col)) field += ch;
+    const parser = createPermisCsvLineParser(resource, depColumn, strict, keepRow);
+    let bytes = 0;
+    if (response.body && typeof response.body.getReader === 'function') {
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder('utf-8');
+      let pending = '';
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        if (!value) continue;
+        bytes += value.byteLength ?? value.length ?? 0;
+        pending += decoder.decode(value, { stream: true });
+        let cut = pending.indexOf('\n');
+        while (cut >= 0) {
+          parser.pushLine(pending.slice(0, cut));
+          pending = pending.slice(cut + 1);
+          cut = pending.indexOf('\n');
+        }
+      }
+      pending += decoder.decode();
+      if (pending.length) parser.pushLine(pending);
+    } else {
+      const raw = typeof response?.text === 'function' ? await response.text() : '';
+      bytes = byteLength(raw);
+      for (const line of String(raw || '').split('\n')) parser.pushLine(line);
+    }
+    const rows = parser.finish();
+    return {
+      ok: true,
+      status,
+      text: '',
+      bytes,
+      latencyMs: Math.max(0, Math.round(nowMs(clock) - started)),
+      url,
+      rows,
+      parsed: rows !== null,
+    };
   }
-  if (field.length || col > 0) {
-    pushField();
-    if (hasValue) rows.push(obj);
-  }
-  return rows;
+  throw new ZoneFluxError('Requête par zone échouée', blockage('Requête par zone échouée', {
+    request: url,
+    responseStatus: null,
+    response: String(lastError?.message || lastError || '').slice(0, 300),
+    latencyMs: Math.max(0, Math.round(nowMs(clock) - started)),
+    layer,
+    provider,
+    transitoire: true,
+  }));
 }
 
 function permisRowColumn(row, column) {
@@ -3504,18 +3578,13 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
         csvUrl.searchParams.set('millesime', String(resource.millesime));
         csvUrl.searchParams.set(filterColumn, `eq:${filterValue}`);
         lastRequest = csvUrl.href;
-        const doCsvFetch = () => fetchChecked(csvUrl.href, fetchImpl, clock, {
-          timeoutMs: 30000,
-          accept: 'text/csv, */*',
-          layer: spec.key,
-          provider: spec.key,
-          objectsRead: rowsRead,
-          matched: totalRows || null,
-          pages,
-          bytes,
-          latencyMs,
-          retry: 4,
-          retryBaseMs: 300,
+        const keepRow = isDept
+          ? (row) => communeByCode.has(String(permisRowColumn(row, resource.communeColumn)).trim())
+          : null;
+        const doCsvFetch = () => fetchPermisCsvStreamed(csvUrl.href, {
+          fetchImpl, clock, layer: spec.key, provider: spec.key,
+          resource, depColumn, strict: isDept, keepRow,
+          timeoutMs: 30000, retry: 4, retryBaseMs: 300,
         });
         const csvRes = deptMode ? await doCsvFetch() : await withDidoSlot(doCsvFetch);
         bytes += csvRes.bytes;
@@ -3525,7 +3594,7 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
           throw new ZoneFluxError('Plafond technique d’octets atteint', blockage('Plafond technique d’octets atteint', {
             request: lastRequest,
             responseStatus: lastStatus,
-            response: String(csvRes.text || '').slice(0, 300),
+            response: String(csvRes.error || '').slice(0, 300),
             objectsRead: rowsRead,
             matched: totalRows || null,
             pages,
@@ -3536,45 +3605,32 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
             provider: spec.key,
           }));
         }
-        let csvText = String(csvRes.text || '').trim();
-        if (csvRes.ok && csvText && !/^[<{]/.test(csvText)) {
-          const dataParsed = parsePermisCsvRows(csvText, resource, depColumn, isDept);
-          // Libère le texte CSV dès qu’il est analysé : les trois départements
-          // sont lus en parallèle et le Worker ne garde que les lignes utiles.
-          csvText = '';
-          if (csvRes && 'text' in csvRes) csvRes.text = '';
-          if (dataParsed) {
-            pages += 1;
-            let data = dataParsed;
-            if (isDept) {
-              data = data.filter((row) => communeByCode.has(String(permisRowColumn(row, resource.communeColumn)).trim()));
-            }
-            requests.push({ url: csvUrl.href, status: csvRes.status, page: 1, bytes: csvRes.bytes, latencyMs: csvRes.latencyMs, rows: data.length, resource: resource.rid, commune: isDept ? null : commune.code, ...(isDept ? { department: commune.__dept } : {}), mode: 'csv' });
-            rowsRead += data.length;
-            if (rowsRead > targetObjectLimit) {
-              throw new ZoneFluxError('Plafond technique d’objets atteint', blockage('Plafond technique d’objets atteint', {
-                request: lastRequest,
-                responseStatus: lastStatus,
-                response: String(csvText).slice(0, 300),
-                objectsRead: rowsRead,
-                matched: totalRows || rowsRead,
-                pages,
-                bytes,
-                latencyMs,
-                limit: { maxObjects: targetObjectLimit },
-                layer: spec.key,
-                provider: spec.key,
-              }));
-            }
-            for (const row of data) {
-              const owner = isDept ? communeByCode.get(String(permisRowColumn(row, resource.communeColumn)).trim()) : commune;
-              if (owner) rows.push({ row, resource, commune: owner });
-            }
-            return;
+        if (csvRes.ok && csvRes.parsed) {
+          pages += 1;
+          const data = csvRes.rows || [];
+          requests.push({ url: csvUrl.href, status: csvRes.status, page: 1, bytes: csvRes.bytes, latencyMs: csvRes.latencyMs, rows: data.length, resource: resource.rid, commune: isDept ? null : commune.code, ...(isDept ? { department: commune.__dept } : {}), mode: 'csv' });
+          rowsRead += data.length;
+          if (rowsRead > targetObjectLimit) {
+            throw new ZoneFluxError('Plafond technique d’objets atteint', blockage('Plafond technique d’objets atteint', {
+              request: lastRequest,
+              responseStatus: lastStatus,
+              response: 'nombre maximal de lignes CSV dépassé',
+              objectsRead: rowsRead,
+              matched: totalRows || rowsRead,
+              pages,
+              bytes,
+              latencyMs,
+              limit: { maxObjects: targetObjectLimit },
+              layer: spec.key,
+              provider: spec.key,
+            }));
           }
+          for (const row of data) {
+            const owner = isDept ? communeByCode.get(String(permisRowColumn(row, resource.communeColumn)).trim()) : commune;
+            if (owner) rows.push({ row, resource, commune: owner });
+          }
+          return;
         }
-        csvText = '';
-        if (csvRes && 'text' in csvRes) csvRes.text = '';
       }
       // 2) Repli sur les lignes paginées DiDo (mocks ou CSV indisponible).
       let page = 1;

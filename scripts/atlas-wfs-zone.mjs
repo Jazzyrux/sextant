@@ -22,6 +22,7 @@ import {
   queryZoneRaw,
   queryZoneDirect,
   WFS_RAW_SLICE_PAGES,
+  withGeopfApiKey,
 } from '../src/layers/franceIgn/wfsFlux.js';
 
 export const WFS_ZONE_ROUTE = '/api/atlas/wfs-zone';
@@ -116,7 +117,8 @@ export async function wfsZoneRoute(request, env, options = {}) {
     ? { startIndex, slicePages: options.slicePages ?? WFS_RAW_SLICE_PAGES }
     : {};
 
-  const baseFetch = options.fetchImpl || ((...args) => fetch(...args));
+  const rawBaseFetch = options.fetchImpl || ((...args) => fetch(...args));
+  const baseFetch = withGeopfApiKey(rawBaseFetch, options.geopfApiKey ?? env?.GEOPF_API_KEY);
   const fetchImpl = options.fetchImpl ? baseFetch : async (...args) => {
     const freshArgs = () => {
       const [input, init] = args;

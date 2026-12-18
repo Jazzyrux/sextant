@@ -19,6 +19,7 @@ import {
   estStatutTransitoire,
   filterFallbackToBbox,
   queryZoneFlux,
+  withGeopfApiKey,
 } from '../src/layers/franceIgn/zoneFlux.js';
 import {
   discoverZoneSources,
@@ -210,7 +211,8 @@ export async function zoneFluxRoute(request, env, options = {}) {
     return json(400, { ok: false, error: 'maxGeocode invalide' });
   }
   const clock = options.clock || (() => Date.now());
-  const fetchImpl = options.fetchImpl || ((...args) => fetch(...args));
+  const baseFetch = options.fetchImpl || ((...args) => fetch(...args));
+  const fetchImpl = withGeopfApiKey(baseFetch, options.geopfApiKey ?? env?.GEOPF_API_KEY);
   const fetcher = options.assetFetch || env?.ASSETS?.fetch?.bind(env.ASSETS);
   const lireEntier = (nom, min) => {
     if (!url.searchParams.has(nom) || url.searchParams.get(nom) === '') return null;

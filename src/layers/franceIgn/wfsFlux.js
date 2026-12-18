@@ -15,6 +15,27 @@
 
 export const DEFAULT_WFS_ENDPOINT = 'https://data.geopf.fr/wfs/ows';
 
+/** Envoie le secret optionnel GEOPF_API_KEY en en-tête X-Key vers data.geopf.fr. */
+export function withGeopfApiKey(fetchImpl, apiKey) {
+  if (!apiKey || typeof fetchImpl !== 'function') return fetchImpl;
+  const key = String(apiKey).trim();
+  if (!key) return fetchImpl;
+  return (url, init = {}) => {
+    let host = '';
+    try { host = new URL(String(url)).hostname; } catch { host = ''; }
+    if (host !== 'data.geopf.fr') return fetchImpl(url, init);
+    let headers;
+    if (typeof Headers !== 'undefined') {
+      headers = new Headers(init?.headers || {});
+      if (!headers.has('X-Key')) headers.set('X-Key', key);
+    } else {
+      headers = { ...(init?.headers || {}) };
+      if (!Object.keys(headers).some((name) => name.toLowerCase() === 'x-key')) headers['X-Key'] = key;
+    }
+    return fetchImpl(url, { ...init, headers });
+  };
+}
+
 export const FLUX_CACHE_TTL_MS = 5 * 60 * 1000;
 export const DISCOVERY_TTL_MS = 10 * 60 * 1000;
 // Aucun plafond interne de lecture par défaut : ces bornes sont surchargeables
