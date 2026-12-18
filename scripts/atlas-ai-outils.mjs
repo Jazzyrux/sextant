@@ -598,14 +598,16 @@ const politiqueNormaliser = (texte) => String(texte ?? '')
 
 /**
  * Caractéristiques creuses et déterministes d’une demande : unigrammes et
- * bigrammes de mots, plus n-grammes de caractères (4-grammes des mots de 5
- * lettres ou plus) pour partager des traits entre variantes lexicales, fautes
- * légères et pluriels. Projection dans un espace de dimension fixe par hachage.
- * Aucun lexique de réponses n’est écrit ici : les poids viennent du modèle.
+ * bigrammes de mots, n-grammes de caractères (4-grammes des mots de 5 lettres
+ * ou plus), préfixes/suffixes courts, segments entre guillemets et marqueurs
+ * de forme (question, flèche). Projection dans un espace de dimension fixe par
+ * hachage. Aucun lexique de réponses n’est écrit ici : les poids viennent du
+ * modèle.
  */
 export function aiFeaturesPolitique(demande, dimension = POLITIQUE_DIM_DEFAUT) {
   const dim = Number.isInteger(dimension) && dimension > 0 ? dimension : POLITIQUE_DIM_DEFAUT;
-  const tokens = politiqueNormaliser(demande).match(/[a-z0-9]+/g) || [];
+  const texteBrut = String(demande ?? '');
+  const tokens = politiqueNormaliser(texteBrut).match(/[a-z0-9]+/g) || [];
   const sac = new Map();
   const ajouter = (cle, poids) => {
     const h = politiqueHash(cle);
@@ -619,8 +621,23 @@ export function aiFeaturesPolitique(demande, dimension = POLITIQUE_DIM_DEFAUT) {
     if (i + 1 < tokens.length) ajouter(`b:${mot}|${tokens[i + 1]}`, 0.7);
     if (mot.length >= 5) {
       for (let j = 0; j + 4 <= mot.length; j += 1) ajouter(`c:${mot.slice(j, j + 4)}`, 0.35);
+      ajouter(`p:${mot.slice(0, 3)}`, 0.2);
+      ajouter(`s:${mot.slice(-3)}`, 0.2);
     }
   }
+  /* Citation : les mots entre guillemets (ou apostrophes doubles) pèsent plus
+   * fort, ce qui isole les libellés de sortie ou de skill recopiés. */
+  const citations = texteBrut.match(/[«"“]([^»"”]{2,160})[»"”]/g) || [];
+  for (const bloc of citations) {
+    const mots = politiqueNormaliser(bloc).match(/[a-z0-9]+/g) || [];
+    for (let i = 0; i < mots.length; i += 1) {
+      ajouter(`q:${mots[i]}`, 0.8);
+      if (i + 1 < mots.length) ajouter(`qb:${mots[i]}|${mots[i + 1]}`, 0.5);
+    }
+  }
+  if (texteBrut.includes('?') || texteBrut.includes('？')) ajouter('f:question', 0.15);
+  if (/->|→|=>/.test(texteBrut)) ajouter('f:arrow', 0.6);
+  if (/ATL-\d{5}/.test(texteBrut)) ajouter('f:cas', 1.2);
   let norme = 0;
   for (const valeur of sac.values()) norme += valeur * valeur;
   const facteur = norme > 0 ? 1 / Math.sqrt(norme) : 1;
@@ -646,7 +663,7 @@ export function aiFeaturesPolitiqueContexte(features, outil, gabarit, dimension 
 }
 
 const politiqueFormeCopie = (texte) => politiqueNormaliser(texte).replace(/[^a-z0-9]+/g, ' ').trim();
-const politiqueJetonsCopie = (texte) => politiqueFormeCopie(texte).split(' ').filter((jeton) => jeton.length >= 4);
+const politiqueJetonsCopie = (texte) => [...new Set(politiqueFormeCopie(texte).split(' ').filter((jeton) => jeton.length >= 4))];
 
 /** Copie par mots : tous les mots significatifs de l’étiquette sont dans le texte
  * (pluriel simple et préfixe de mot acceptés), sans table de correspondance. */
@@ -659,6 +676,34 @@ function politiqueCopieParMots(etiquette, jetonsTexte) {
   });
 }
 
+function politiqueFormesCopie(etiquette) {
+  const brut = politiqueNormaliser(etiquette);
+  const formes = [politiqueFormeCopie(brut)];
+  const separateur = brut.lastIndexOf(':');
+  if (separateur >= 0) formes.push(politiqueFormeCopie(brut.slice(separateur + 1)));
+  return formes.filter(Boolean);
+}
+
+function politiquePositionCopie(formes, texteCopie, jetonsTexte) {
+  let meilleure = Infinity;
+  for (const forme of formes) {
+    if (forme.length < 3) continue;
+    const position = texteCopie.indexOf(forme);
+    if (position >= 0 && position < meilleure) meilleure = position;
+  }
+  if (meilleure !== Infinity) return meilleure;
+  for (const forme of formes) {
+    const jetonsEtiquette = politiqueJetonsCopie(forme);
+    if (jetonsEtiquette.length < 2) continue;
+    for (const jeton of jetonsEtiquette) {
+      const base = jeton.endsWith('s') && jeton.length >= 6 ? jeton.slice(0, -1) : jeton;
+      const position = jetonsTexte.findIndex((autre) => autre === jeton || autre === base || (base.length >= 5 && autre.startsWith(base)));
+      if (position >= 0 && position < meilleure) meilleure = position;
+    }
+  }
+  return meilleure;
+}
+
 function politiqueScoresTete(tete, features, options = {}) {
   const labels = Array.isArray(tete?.labels) ? tete.labels : [];
   const poids = Array.isArray(tete?.poids) ? tete.poids : [];
@@ -668,6 +713,7 @@ function politiqueScoresTete(tete, features, options = {}) {
   const texteNormalise = options.texteNormalise || '';
   const texteCopie = politiqueFormeCopie(texteNormalise);
   const jetonsTexte = politiqueJetonsCopie(texteNormalise);
+  const copies = [];
   for (let c = 0; c < labels.length; c += 1) {
     let s = Number(biais[c] || 0);
     const ligne = poids[c] || [];
@@ -677,21 +723,47 @@ function politiqueScoresTete(tete, features, options = {}) {
       if (typeof etiquette === 'string' && etiquette.length >= 3) {
         /* Copie lexicale générique : forme complète normalisée, ou forme après
          * un préfixe d’espace de noms (`repo:`, `atlas:`…), sans table en dur. */
-        const brut = politiqueNormaliser(etiquette);
-        const formes = [politiqueFormeCopie(brut)];
-        const separateur = brut.lastIndexOf(':');
-        if (separateur >= 0) formes.push(politiqueFormeCopie(brut.slice(separateur + 1)));
+        const formes = politiqueFormesCopie(etiquette);
         const copieExacte = formes.some((forme) => forme.length >= 3 && texteCopie.includes(forme));
         const copieMots = !copieExacte && formes.some((forme) => politiqueCopieParMots(forme, jetonsTexte));
-        if (copieExacte || copieMots) s += bonusCopie;
+        if (copieExacte || copieMots) {
+          /* Une copie exacte du libellé complet prime sur une simple copie
+           * par mots (qui peut correspondre à plusieurs libellés voisins). */
+          s += copieExacte ? bonusCopie : bonusCopie * 0.5;
+          copies.push({ c, position: politiquePositionCopie(formes, texteCopie, jetonsTexte) });
+        }
       }
     }
     scores[c] = s;
+  }
+  /* Ordre positionnel générique : quand plusieurs libellés sont copiés et que
+   * le modèle hésite entre eux (écart de logits faible), privilégier le plus
+   * tôt pour la première cible et le plus tard pour la seconde. */
+  if (options.ordreCopie && copies.length > 1) {
+    const tries = copies.slice().sort((a, b) => scores[b.c] - scores[a.c]);
+    const ecart = scores[tries[0].c] - scores[tries[1].c];
+    const seuilOrdre = Number.isFinite(Number(options.seuilOrdre)) ? Number(options.seuilOrdre) : 0.9;
+    if (ecart < seuilOrdre) {
+      const positions = copies.map((row) => row.position).filter(Number.isFinite);
+      const cible = options.ordreCopie === 'dernier' ? Math.max(...positions) : Math.min(...positions);
+      const bonusPosition = Number.isFinite(Number(options.bonusPosition)) ? Number(options.bonusPosition) : 1.5;
+      if (positions.length) {
+        for (const row of copies) if (row.position === cible) scores[row.c] += bonusPosition;
+      }
+    }
+  }
+  if (options.exclureLabel && labels.length > 1) {
+    const exclu = labels.indexOf(options.exclureLabel);
+    if (exclu >= 0) scores[exclu] = -Infinity;
   }
   let max = -Infinity;
   for (const s of scores) if (s > max) max = s;
   let somme = 0;
   for (let c = 0; c < scores.length; c += 1) {
+    if (!Number.isFinite(scores[c])) {
+      scores[c] = 0;
+      continue;
+    }
     scores[c] = Math.exp(Math.max(-60, Math.min(60, scores[c] - max)));
     somme += scores[c];
   }
@@ -736,7 +808,7 @@ export function aiModelePolitiqueValide(modele) {
   for (const nom of ['outil', 'couche', 'parametres']) {
     if (!politiqueTeteValide(tetes[nom])) return false;
   }
-  for (const nom of ['cible', 'cible2']) {
+  for (const nom of ['cible', 'cible2', 'parametresOutil']) {
     const tete = tetes[nom];
     if (!tete) continue;
     if (tete.parOutil) {
@@ -782,15 +854,20 @@ export function aiPolitiqueDemander(modele, demande, options = {}) {
   const features = aiFeaturesPolitique(texte, dimension);
   const outil = politiqueScoresTete(modele.tetes.outil, features);
   const couche = politiqueScoresTete(modele.tetes.couche, features);
-  const parametres = politiqueScoresTete(modele.tetes.parametres, features);
+  const teteGabarit = politiqueTeteOutil(modele.tetes.parametresOutil, outil.label) || modele.tetes.parametres;
+  const parametres = politiqueScoresTete(teteGabarit, features);
   const gabarit = parametres.label || '-';
   const featuresCible = aiFeaturesPolitiqueContexte(features, outil.label, gabarit, dimension);
   const teteCible = politiqueTeteOutil(modele.tetes.cible, outil.label);
   const teteCible2 = politiqueTeteOutil(modele.tetes.cible2, outil.label);
   const texteNormalise = politiqueNormaliser(texte);
   const optionsCopie = { bonusCopie: 2.5, texteNormalise };
-  const cible = teteCible ? politiqueScoresTete(teteCible, featuresCible, optionsCopie) : { label: null, prob: 1 };
-  const cible2 = teteCible2 ? politiqueScoresTete(teteCible2, featuresCible, optionsCopie) : { label: null, prob: 1 };
+  const cible = teteCible
+    ? politiqueScoresTete(teteCible, featuresCible, { ...optionsCopie, ordreCopie: 'premier' })
+    : { label: null, prob: 1 };
+  const cible2 = teteCible2
+    ? politiqueScoresTete(teteCible2, featuresCible, { ...optionsCopie, ordreCopie: 'dernier', exclureLabel: cible.label })
+    : { label: null, prob: 1 };
   const cles = gabarit === '-' ? [] : gabarit.split('+').filter(Boolean);
   const valeurs = [cible.label, cible2.label];
   let curseurValeur = 0;

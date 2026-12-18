@@ -1,35 +1,35 @@
 {
-  "version": "atlas-policy-1.1.0",
-  "genereLe": "2026-12-18T04:35:13.806Z",
-  "dureeMs": 456040,
+  "version": "atlas-policy-1.2.0",
+  "genereLe": "2026-12-18T05:40:41.583Z",
+  "dureeMs": 481462,
   "modele": "public/data/atlas-policy/policy-model.json",
-  "tailleOctets": 8668052,
+  "tailleOctets": 12915543,
   "dataset": {
-    "total": 58715,
-    "train": 52713,
+    "total": 85518,
+    "train": 79516,
     "validation": 6002,
     "seed": 20261218,
     "sha256": {
-      "train": "756d38caed8066e782dc6adc4f59248d956d3757f6905f32256dc7d1a0e5fb35",
+      "train": "c5d7cedc33cff73f975211855fa61f10fd02b1e6e037f147158322ef42e98dba",
       "validation": "73d4d91cfd21946bae1029067a4525dae076c162dd4fb497fe011c18a47fba06"
     },
     "outils": {
-      "atlas_simulation": 33891,
-      "atlas_cases": 3414,
-      "atlas_read_layer": 3296,
-      "atlas_map": 3266,
-      "atlas_skill": 3107,
-      "atlas_wfs_zone": 2828,
-      "atlas_zone_flux": 2828,
-      "atlas_search_layers": 2014,
-      "atlas_geocode": 1025,
-      "atlas_globe_focus": 820,
-      "atlas_place": 820,
-      "atlas_select_layer": 618,
+      "atlas_simulation": 41787,
+      "atlas_read_layer": 6179,
+      "atlas_map": 5926,
+      "atlas_wfs_zone": 4945,
+      "atlas_zone_flux": 4944,
+      "atlas_skill": 4302,
+      "atlas_search_layers": 4036,
+      "atlas_cases": 3731,
+      "atlas_select_layer": 2670,
+      "atlas_globe_focus": 1841,
+      "atlas_geocode": 1838,
+      "atlas_place": 1837,
+      "atlas_zone_travel": 662,
       "atlas_search_sources": 478,
-      "atlas_list_layers": 115,
-      "atlas_zone_referentials": 80,
-      "atlas_zone_travel": 58,
+      "atlas_list_layers": 152,
+      "atlas_zone_referentials": 133,
       "atlas_zone_sources": 21,
       "atlas_route": 18,
       "atlas_mcp": 8,
@@ -37,23 +37,23 @@
       "atlas_compute": 4
     },
     "familles": {
-      "simulation-invention": 21196,
-      "simulation-cas": 10500,
-      "affichage-zone": 5656,
-      "cas-recherche": 3414,
-      "lecture-couche": 3296,
-      "skill": 3107,
-      "action-carte": 2856,
+      "simulation-invention": 27593,
+      "simulation-cas": 11999,
+      "affichage-zone": 9889,
+      "lecture-couche": 6179,
+      "action-carte": 4499,
+      "skill": 4302,
+      "recherche-couches": 4036,
+      "cas-recherche": 3731,
+      "cadrage": 3268,
+      "selection-couche": 2670,
       "simulation-parametres": 2195,
-      "recherche-couches": 2014,
-      "cadrage": 1230,
-      "geocodage": 1025,
-      "fiche-lieu": 820,
-      "selection-couche": 618,
+      "geocodage": 1838,
+      "fiche-lieu": 1837,
+      "trajet": 662,
       "recherche-sources": 478,
-      "liste-couches": 115,
-      "referentiels": 80,
-      "trajet": 58,
+      "liste-couches": 152,
+      "referentiels": 133,
       "sources-zone": 21,
       "route": 18,
       "mcp": 8,
@@ -62,7 +62,8 @@
     },
     "compteurs": {
       "exemplesBase": 40719,
-      "variantesInvention": 17996,
+      "variantesInvention": 24393,
+      "variantesGeneriques": 20406,
       "cas": 13200,
       "casSimulation": 10000,
       "casRecherche": 3334,
@@ -107,11 +108,35 @@
         "trajet": 3
       },
       "sha256": "8ece09817a744ec81ec4a073fb3057193d74e4a3541b256f9172d7e7c320bee5"
+    },
+    "horsGabaritsV5": {
+      "fichier": "public/data/atlas-policy/validation-hors-gabarits-v5.jsonl",
+      "version": 5,
+      "seed": 20261219,
+      "exemples": 250,
+      "familles": {
+        "simulation-invention": 42,
+        "skill": 36,
+        "lecture-couche": 30,
+        "recherche-couches": 25,
+        "liste-couches": 20,
+        "cadrage": 16,
+        "affichage-zone": 14,
+        "referentiels": 11,
+        "action-carte": 8,
+        "cas-recherche": 8,
+        "fiche-lieu": 8,
+        "geocodage": 8,
+        "selection-couche": 8,
+        "simulation-cas": 8,
+        "trajet": 8
+      },
+      "sha256": "a408088389f58833aeb58dcb7b6b84b89938dbab5b7e070746fa811f6a6d378c"
     }
   },
   "hyperparametres": {
     "seed": 20261218,
-    "epochs": 30,
+    "epochs": 24,
     "lrInitial": 0.8,
     "seuilConfiance": 0.45,
     "l2": 0
@@ -120,6 +145,29 @@
     "outil": 21,
     "couche": 207,
     "parametres": 19,
+    "parametresOutil": {
+      "atlas_cases": 2,
+      "atlas_compute": 1,
+      "atlas_connector": 1,
+      "atlas_geocode": 1,
+      "atlas_globe_focus": 1,
+      "atlas_list_layers": 1,
+      "atlas_map": 3,
+      "atlas_mcp": 1,
+      "atlas_place": 1,
+      "atlas_read_layer": 1,
+      "atlas_route": 1,
+      "atlas_search_layers": 2,
+      "atlas_search_sources": 2,
+      "atlas_select_layer": 1,
+      "atlas_simulation": 2,
+      "atlas_skill": 1,
+      "atlas_wfs_zone": 1,
+      "atlas_zone_flux": 1,
+      "atlas_zone_referentials": 1,
+      "atlas_zone_sources": 1,
+      "atlas_zone_travel": 1
+    },
     "cible": {
       "atlas_cases": 100,
       "atlas_compute": 4,
@@ -151,9 +199,9 @@
     "avant": {
       "outil": 8.43,
       "couche": 0.19,
-      "gabarit": 0.35,
-      "parametres": 0.35,
-      "combine": 0
+      "gabarit": 13.3,
+      "parametres": 5.66,
+      "combine": 5.66
     },
     "baselineMajoritaire": {
       "outil": {
@@ -173,21 +221,22 @@
       }
     },
     "apres": {
-      "outil": 99.97,
+      "outil": 100,
       "couche": 100,
-      "gabarit": 99.97,
-      "parametres": 99.9,
-      "combine": 99.9
+      "gabarit": 100,
+      "parametres": 100,
+      "combine": 100
     },
     "gain": {
-      "outil": 91.54,
+      "outil": 91.57,
       "couche": 99.81,
-      "parametres": 99.55,
-      "combine": 99.9
+      "parametres": 94.34,
+      "combine": 94.34
     },
     "validation": {
       "exemples": 6002,
-      "replis": 16,
+      "sha256": "73d4d91cfd21946bae1029067a4525dae076c162dd4fb497fe011c18a47fba06",
+      "replis": 8,
       "parFamille": {
         "action-carte": {
           "n": 416,
@@ -233,9 +282,9 @@
         },
         "liste-couches": {
           "n": 21,
-          "outil": 95.24,
-          "parametres": 95.24,
-          "combine": 95.24
+          "outil": 100,
+          "parametres": 100,
+          "combine": 100
         },
         "recherche-couches": {
           "n": 281,
@@ -251,9 +300,9 @@
         },
         "referentiels": {
           "n": 13,
-          "outil": 92.31,
-          "parametres": 92.31,
-          "combine": 92.31
+          "outil": 100,
+          "parametres": 100,
+          "combine": 100
         },
         "selection-couche": {
           "n": 83,
@@ -270,8 +319,8 @@
         "simulation-invention": {
           "n": 474,
           "outil": 100,
-          "parametres": 99.58,
-          "combine": 99.58
+          "parametres": 100,
+          "combine": 100
         },
         "simulation-parametres": {
           "n": 283,
@@ -288,127 +337,125 @@
         "trajet": {
           "n": 7,
           "outil": 100,
-          "parametres": 71.43,
-          "combine": 71.43
+          "parametres": 100,
+          "combine": 100
         }
       },
-      "erreurs": [
-        {
-          "demande": "Je suis responsable production d’une ferme maraîchère et je prépare une nouvelle exploitation maraîchère dans le département de l'Orne (61).",
-          "attendu": {
-            "outil": "atlas_simulation",
-            "couche": null,
-            "parametres": {
-              "type": "zap_artificialisation",
-              "zone": "Département de l'Orne (61)"
-            }
-          },
-          "predit": {
-            "outil": "atlas_simulation",
-            "couche": "fr-cadastre-parcels",
-            "parametres": {
-              "type": "tarification_zoned",
-              "zone": "Département de l'Orne (61)"
-            },
-            "repli": false
-          }
+      "parOutil": {
+        "atlas_cases": {
+          "n": 506,
+          "outil": 100,
+          "couche": 100,
+          "parametres": 100,
+          "combine": 100
         },
-        {
-          "demande": "Je suis président d’une union départementale et je prépare un nouveau centre de secours aux États-Unis (Texas). Contrainte structurante : dé",
-          "attendu": {
-            "outil": "atlas_simulation",
-            "couche": null,
-            "parametres": {
-              "type": "reseau_logistique",
-              "zone": "États-Unis — Texas"
-            }
-          },
-          "predit": {
-            "outil": "atlas_simulation",
-            "couche": "fr-permis-construire",
-            "parametres": {
-              "type": "reseau_partenaires",
-              "zone": "États-Unis — Texas"
-            },
-            "repli": false
-          }
+        "atlas_geocode": {
+          "n": 143,
+          "outil": 100,
+          "couche": 100,
+          "parametres": 100,
+          "combine": 100
         },
-        {
-          "demande": "C’est quoi comme table naf ?",
-          "attendu": {
-            "outil": "atlas_zone_referentials",
-            "couche": null,
-            "parametres": {
-              "name": "naf"
-            }
-          },
-          "predit": {
-            "outil": "atlas_search_layers",
-            "couche": "cyclone",
-            "parametres": {
-              "q": "Inondations · GDACS 30 jours"
-            },
-            "repli": true
-          }
+        "atlas_globe_focus": {
+          "n": 116,
+          "outil": 100,
+          "couche": 100,
+          "parametres": 100,
+          "combine": 100
         },
-        {
-          "demande": "Trajet de Commune de Limoges (87085) à Commune de Nice (06088)",
-          "attendu": {
-            "outil": "atlas_zone_travel",
-            "couche": null,
-            "parametres": {
-              "from": "Commune de Limoges (87085)",
-              "to": "Commune de Nice (06088)"
-            }
-          },
-          "predit": {
-            "outil": "atlas_zone_travel",
-            "couche": "gb-carbon-storage-licences",
-            "parametres": {
-              "from": "Commune de Limoges (87085)",
-              "to": "Commune de Limoges (87085)"
-            },
-            "repli": false
-          }
+        "atlas_list_layers": {
+          "n": 21,
+          "outil": 100,
+          "couche": 100,
+          "parametres": 100,
+          "combine": 100
         },
-        {
-          "demande": "Itinéraire de Commune de Nîmes (30189) vers Commune de Tours (37261)",
-          "attendu": {
-            "outil": "atlas_zone_travel",
-            "couche": null,
-            "parametres": {
-              "from": "Commune de Nîmes (30189)",
-              "to": "Commune de Tours (37261)"
-            }
-          },
-          "predit": {
-            "outil": "atlas_zone_travel",
-            "couche": "basel-graffiti",
-            "parametres": {
-              "from": "Commune de Tours (37261)",
-              "to": "Commune de Tours (37261)"
-            },
-            "repli": true
-          }
+        "atlas_map": {
+          "n": 473,
+          "outil": 100,
+          "couche": 100,
+          "parametres": 100,
+          "combine": 100
         },
-        {
-          "demande": "Affiche le catalogue complet",
-          "attendu": {
-            "outil": "atlas_list_layers",
-            "couche": null,
-            "parametres": {}
-          },
-          "predit": {
-            "outil": "atlas_map",
-            "couche": "live-sources",
-            "parametres": {
-              "action": "showLayer",
-              "layerId": "live-sources"
-            },
-            "repli": true
-          }
+        "atlas_place": {
+          "n": 110,
+          "outil": 100,
+          "couche": 100,
+          "parametres": 100,
+          "combine": 100
+        },
+        "atlas_read_layer": {
+          "n": 456,
+          "outil": 100,
+          "couche": 100,
+          "parametres": 100,
+          "combine": 100
+        },
+        "atlas_search_layers": {
+          "n": 281,
+          "outil": 100,
+          "couche": 100,
+          "parametres": 100,
+          "combine": 100
+        },
+        "atlas_search_sources": {
+          "n": 69,
+          "outil": 100,
+          "couche": 100,
+          "parametres": 100,
+          "combine": 100
+        },
+        "atlas_select_layer": {
+          "n": 83,
+          "outil": 100,
+          "couche": 100,
+          "parametres": 100,
+          "combine": 100
+        },
+        "atlas_simulation": {
+          "n": 2365,
+          "outil": 100,
+          "couche": 100,
+          "parametres": 100,
+          "combine": 100
+        },
+        "atlas_skill": {
+          "n": 466,
+          "outil": 100,
+          "couche": 100,
+          "parametres": 100,
+          "combine": 100
+        },
+        "atlas_wfs_zone": {
+          "n": 430,
+          "outil": 100,
+          "couche": 100,
+          "parametres": 100,
+          "combine": 100
+        },
+        "atlas_zone_flux": {
+          "n": 463,
+          "outil": 100,
+          "couche": 100,
+          "parametres": 100,
+          "combine": 100
+        },
+        "atlas_zone_referentials": {
+          "n": 13,
+          "outil": 100,
+          "couche": 100,
+          "parametres": 100,
+          "combine": 100
+        },
+        "atlas_zone_travel": {
+          "n": 7,
+          "outil": 100,
+          "couche": 100,
+          "parametres": 100,
+          "combine": 100
         }
-      ]
+      },
+      "erreurs": []
     },
     "horsGabarits": {
       "fichier": "public/data/atlas-policy/validation-hors-gabarits.jsonl",
@@ -436,33 +483,33 @@
       "avant": {
         "outil": 2.22,
         "couche": 7.02,
-        "gabarit": 8.33,
-        "parametres": 8.33,
-        "combine": 0
+        "gabarit": 12.78,
+        "parametres": 2.22,
+        "combine": 2.22
       },
       "apres": {
-        "outil": 88.33,
+        "outil": 98.89,
         "couche": 100,
-        "gabarit": 86.11,
-        "parametres": 81.67,
-        "combine": 81.67
+        "gabarit": 98.89,
+        "parametres": 98.89,
+        "combine": 98.89
       },
       "gain": {
-        "outil": 86.11,
+        "outil": 96.67,
         "couche": 92.98,
-        "gabarit": 77.78,
-        "parametres": 73.34,
-        "combine": 81.67
+        "gabarit": 86.11,
+        "parametres": 96.67,
+        "combine": 96.67
       },
       "validation": {
         "exemples": 180,
-        "replis": 18,
+        "replis": 2,
         "parFamille": {
           "action-carte": {
             "n": 4,
             "outil": 100,
-            "parametres": 75,
-            "combine": 75
+            "parametres": 100,
+            "combine": 100
           },
           "affichage-zone": {
             "n": 14,
@@ -479,56 +526,56 @@
           "cas-recherche": {
             "n": 4,
             "outil": 100,
-            "parametres": 75,
-            "combine": 75
+            "parametres": 100,
+            "combine": 100
           },
           "fiche-lieu": {
             "n": 4,
-            "outil": 50,
-            "parametres": 50,
-            "combine": 50
+            "outil": 100,
+            "parametres": 100,
+            "combine": 100
           },
           "geocodage": {
             "n": 4,
-            "outil": 75,
-            "parametres": 75,
-            "combine": 75
+            "outil": 100,
+            "parametres": 100,
+            "combine": 100
           },
           "lecture-couche": {
             "n": 20,
-            "outil": 80,
-            "parametres": 75,
-            "combine": 75
+            "outil": 100,
+            "parametres": 100,
+            "combine": 100
           },
           "liste-couches": {
             "n": 15,
-            "outil": 80,
-            "parametres": 80,
-            "combine": 80
+            "outil": 93.33,
+            "parametres": 93.33,
+            "combine": 93.33
           },
           "recherche-couches": {
             "n": 15,
-            "outil": 60,
-            "parametres": 46.67,
-            "combine": 46.67
+            "outil": 100,
+            "parametres": 100,
+            "combine": 100
           },
           "referentiels": {
             "n": 15,
-            "outil": 93.33,
-            "parametres": 86.67,
-            "combine": 86.67
+            "outil": 100,
+            "parametres": 100,
+            "combine": 100
           },
           "selection-couche": {
             "n": 4,
-            "outil": 50,
-            "parametres": 25,
-            "combine": 25
+            "outil": 100,
+            "parametres": 100,
+            "combine": 100
           },
           "simulation-cas": {
             "n": 4,
-            "outil": 50,
-            "parametres": 25,
-            "combine": 25
+            "outil": 100,
+            "parametres": 100,
+            "combine": 100
           },
           "simulation-invention": {
             "n": 42,
@@ -538,235 +585,442 @@
           },
           "skill": {
             "n": 28,
-            "outil": 100,
+            "outil": 96.43,
             "parametres": 96.43,
             "combine": 96.43
           },
           "trajet": {
             "n": 3,
             "outil": 100,
-            "parametres": 0,
-            "combine": 0
+            "parametres": 100,
+            "combine": 100
+          }
+        },
+        "parOutil": {
+          "atlas_cases": {
+            "n": 4,
+            "outil": 100,
+            "couche": 100,
+            "parametres": 100,
+            "combine": 100
+          },
+          "atlas_geocode": {
+            "n": 4,
+            "outil": 100,
+            "couche": 100,
+            "parametres": 100,
+            "combine": 100
+          },
+          "atlas_globe_focus": {
+            "n": 4,
+            "outil": 100,
+            "couche": 100,
+            "parametres": 100,
+            "combine": 100
+          },
+          "atlas_list_layers": {
+            "n": 15,
+            "outil": 93.33,
+            "couche": 100,
+            "parametres": 93.33,
+            "combine": 93.33
+          },
+          "atlas_map": {
+            "n": 4,
+            "outil": 100,
+            "couche": 100,
+            "parametres": 100,
+            "combine": 100
+          },
+          "atlas_place": {
+            "n": 4,
+            "outil": 100,
+            "couche": 100,
+            "parametres": 100,
+            "combine": 100
+          },
+          "atlas_read_layer": {
+            "n": 20,
+            "outil": 100,
+            "couche": 100,
+            "parametres": 100,
+            "combine": 100
+          },
+          "atlas_search_layers": {
+            "n": 15,
+            "outil": 100,
+            "couche": 100,
+            "parametres": 100,
+            "combine": 100
+          },
+          "atlas_select_layer": {
+            "n": 4,
+            "outil": 100,
+            "couche": 100,
+            "parametres": 100,
+            "combine": 100
+          },
+          "atlas_simulation": {
+            "n": 46,
+            "outil": 100,
+            "couche": 100,
+            "parametres": 100,
+            "combine": 100
+          },
+          "atlas_skill": {
+            "n": 28,
+            "outil": 96.43,
+            "couche": 100,
+            "parametres": 96.43,
+            "combine": 96.43
+          },
+          "atlas_wfs_zone": {
+            "n": 7,
+            "outil": 100,
+            "couche": 100,
+            "parametres": 100,
+            "combine": 100
+          },
+          "atlas_zone_flux": {
+            "n": 7,
+            "outil": 100,
+            "couche": 100,
+            "parametres": 100,
+            "combine": 100
+          },
+          "atlas_zone_referentials": {
+            "n": 15,
+            "outil": 100,
+            "couche": 100,
+            "parametres": 100,
+            "combine": 100
+          },
+          "atlas_zone_travel": {
+            "n": 3,
+            "outil": 100,
+            "couche": 100,
+            "parametres": 100,
+            "combine": 100
           }
         },
         "erreurs": [
           {
-            "demande": "j'ai besoin du skill « Choisir une couche réelle », merci",
+            "demande": "lance Exécuter une simulation ATLAS et montre-moi le résultat",
             "attendu": {
               "outil": "atlas_skill",
               "couche": null,
               "parametres": {
-                "id": "atlas:couches"
-              }
-            },
-            "predit": {
-              "outil": "atlas_skill",
-              "couche": "waterways",
-              "parametres": {
-                "q": "atlas:couches"
-              },
-              "repli": true
-            }
-          },
-          {
-            "demande": "tu peux me donner Voies ferrées (France) sur la commune de Cayenne (97302) ?",
-            "attendu": {
-              "outil": "atlas_read_layer",
-              "couche": "france-rail",
-              "parametres": {
-                "layer": "france-rail",
-                "place": "Commune de Cayenne (97302)"
+                "id": "atlas:simulation"
               }
             },
             "predit": {
               "outil": "atlas_simulation",
-              "couche": "france-rail",
+              "couche": "us-boston-population-neighborhoods",
               "parametres": {
-                "layer": "france-rail",
-                "place": "scoring_risque"
+                "type": "simulation_choc",
+                "zone": "Portugal — Algarve"
               },
               "repli": true
             }
           },
           {
-            "demande": "je veux voir Locaux publics excédentaires à Annecy (74010) stp",
+            "demande": "c'est quoi les couches dispo ?",
             "attendu": {
-              "outil": "atlas_read_layer",
-              "couche": "hk-surplus-accommodation",
-              "parametres": {
-                "layer": "hk-surplus-accommodation",
-                "place": "Commune de Annecy (74010)"
-              }
+              "outil": "atlas_list_layers",
+              "couche": null,
+              "parametres": {}
             },
             "predit": {
               "outil": "atlas_search_layers",
-              "couche": "hk-surplus-accommodation",
+              "couche": "displacement",
               "parametres": {
-                "q": "Locaux publics excédentaires"
-              },
-              "repli": false
-            }
-          },
-          {
-            "demande": "je veux voir Inondations · GDACS 30 jours à Paris (75056) stp",
-            "attendu": {
-              "outil": "atlas_read_layer",
-              "couche": "inondation",
-              "parametres": {
-                "layer": "inondation",
-                "place": "Commune de Paris (75056)"
-              }
-            },
-            "predit": {
-              "outil": "atlas_search_layers",
-              "couche": "inondation",
-              "parametres": {
-                "q": "Inondations · GDACS 30 jours"
-              },
-              "repli": false
-            }
-          },
-          {
-            "demande": "tu peux me donner Centres de santé · Annuaire santé Ameli (CNAM) sur la commune de Tours (37261) ?",
-            "attendu": {
-              "outil": "atlas_read_layer",
-              "couche": "ouv-fr-centres-sante",
-              "parametres": {
-                "layer": "ouv-fr-centres-sante",
-                "place": "Commune de Tours (37261)"
-              }
-            },
-            "predit": {
-              "outil": "atlas_simulation",
-              "couche": "ouv-fr-centres-sante",
-              "parametres": {
-                "place": "franchise_maillage"
+                "q": "Lacs"
               },
               "repli": true
             }
+          }
+        ]
+      }
+    },
+    "horsGabaritsV5": {
+      "fichier": "public/data/atlas-policy/validation-hors-gabarits-v5.jsonl",
+      "version": 5,
+      "seed": 20261219,
+      "exemples": 250,
+      "familles": {
+        "simulation-invention": 42,
+        "skill": 36,
+        "lecture-couche": 30,
+        "recherche-couches": 25,
+        "liste-couches": 20,
+        "cadrage": 16,
+        "affichage-zone": 14,
+        "referentiels": 11,
+        "action-carte": 8,
+        "cas-recherche": 8,
+        "fiche-lieu": 8,
+        "geocodage": 8,
+        "selection-couche": 8,
+        "simulation-cas": 8,
+        "trajet": 8
+      },
+      "sha256": "a408088389f58833aeb58dcb7b6b84b89938dbab5b7e070746fa811f6a6d378c",
+      "avant": {
+        "outil": 3.2,
+        "couche": 0,
+        "gabarit": 16.4,
+        "parametres": 3.2,
+        "combine": 3.2
+      },
+      "apres": {
+        "outil": 99.6,
+        "couche": 98.82,
+        "gabarit": 99.6,
+        "parametres": 99.2,
+        "combine": 99.2
+      },
+      "gain": {
+        "outil": 96.4,
+        "couche": 98.82,
+        "gabarit": 83.2,
+        "parametres": 96,
+        "combine": 96
+      },
+      "validation": {
+        "exemples": 250,
+        "replis": 2,
+        "parFamille": {
+          "action-carte": {
+            "n": 8,
+            "outil": 100,
+            "parametres": 100,
+            "combine": 100
           },
+          "affichage-zone": {
+            "n": 14,
+            "outil": 100,
+            "parametres": 100,
+            "combine": 100
+          },
+          "cadrage": {
+            "n": 16,
+            "outil": 100,
+            "parametres": 100,
+            "combine": 100
+          },
+          "cas-recherche": {
+            "n": 8,
+            "outil": 100,
+            "parametres": 100,
+            "combine": 100
+          },
+          "fiche-lieu": {
+            "n": 8,
+            "outil": 100,
+            "parametres": 100,
+            "combine": 100
+          },
+          "geocodage": {
+            "n": 8,
+            "outil": 100,
+            "parametres": 100,
+            "combine": 100
+          },
+          "lecture-couche": {
+            "n": 30,
+            "outil": 100,
+            "parametres": 96.67,
+            "combine": 96.67
+          },
+          "liste-couches": {
+            "n": 20,
+            "outil": 95,
+            "parametres": 95,
+            "combine": 95
+          },
+          "recherche-couches": {
+            "n": 25,
+            "outil": 100,
+            "parametres": 100,
+            "combine": 100
+          },
+          "referentiels": {
+            "n": 11,
+            "outil": 100,
+            "parametres": 100,
+            "combine": 100
+          },
+          "selection-couche": {
+            "n": 8,
+            "outil": 100,
+            "parametres": 100,
+            "combine": 100
+          },
+          "simulation-cas": {
+            "n": 8,
+            "outil": 100,
+            "parametres": 100,
+            "combine": 100
+          },
+          "simulation-invention": {
+            "n": 42,
+            "outil": 100,
+            "parametres": 100,
+            "combine": 100
+          },
+          "skill": {
+            "n": 36,
+            "outil": 100,
+            "parametres": 100,
+            "combine": 100
+          },
+          "trajet": {
+            "n": 8,
+            "outil": 100,
+            "parametres": 100,
+            "combine": 100
+          }
+        },
+        "parOutil": {
+          "atlas_cases": {
+            "n": 8,
+            "outil": 100,
+            "couche": 100,
+            "parametres": 100,
+            "combine": 100
+          },
+          "atlas_geocode": {
+            "n": 8,
+            "outil": 100,
+            "couche": 100,
+            "parametres": 100,
+            "combine": 100
+          },
+          "atlas_globe_focus": {
+            "n": 8,
+            "outil": 100,
+            "couche": 100,
+            "parametres": 100,
+            "combine": 100
+          },
+          "atlas_list_layers": {
+            "n": 20,
+            "outil": 95,
+            "couche": 100,
+            "parametres": 95,
+            "combine": 95
+          },
+          "atlas_map": {
+            "n": 16,
+            "outil": 100,
+            "couche": 100,
+            "parametres": 100,
+            "combine": 100
+          },
+          "atlas_place": {
+            "n": 8,
+            "outil": 100,
+            "couche": 100,
+            "parametres": 100,
+            "combine": 100
+          },
+          "atlas_read_layer": {
+            "n": 30,
+            "outil": 100,
+            "couche": 96.67,
+            "parametres": 96.67,
+            "combine": 96.67
+          },
+          "atlas_search_layers": {
+            "n": 25,
+            "outil": 100,
+            "couche": 100,
+            "parametres": 100,
+            "combine": 100
+          },
+          "atlas_select_layer": {
+            "n": 8,
+            "outil": 100,
+            "couche": 100,
+            "parametres": 100,
+            "combine": 100
+          },
+          "atlas_simulation": {
+            "n": 50,
+            "outil": 100,
+            "couche": 100,
+            "parametres": 100,
+            "combine": 100
+          },
+          "atlas_skill": {
+            "n": 36,
+            "outil": 100,
+            "couche": 100,
+            "parametres": 100,
+            "combine": 100
+          },
+          "atlas_wfs_zone": {
+            "n": 7,
+            "outil": 100,
+            "couche": 100,
+            "parametres": 100,
+            "combine": 100
+          },
+          "atlas_zone_flux": {
+            "n": 7,
+            "outil": 100,
+            "couche": 100,
+            "parametres": 100,
+            "combine": 100
+          },
+          "atlas_zone_referentials": {
+            "n": 11,
+            "outil": 100,
+            "couche": 100,
+            "parametres": 100,
+            "combine": 100
+          },
+          "atlas_zone_travel": {
+            "n": 8,
+            "outil": 100,
+            "couche": 100,
+            "parametres": 100,
+            "combine": 100
+          }
+        },
+        "erreurs": [
           {
-            "demande": "peux-tu ouvrir Alertes météorologiques actives avec polygone · NOAA/NWS (États-Unis) pour Commune de Marseille (13055) ?",
+            "demande": "j’ai besoin de Bornes de recharge électrique sur la commune de Commune des Abymes (97101)",
             "attendu": {
               "outil": "atlas_read_layer",
-              "couche": "ouv-us-alertes-nws",
+              "couche": "basel-ev-charging",
               "parametres": {
-                "layer": "ouv-us-alertes-nws",
-                "place": "Commune de Marseille (13055)"
+                "layer": "basel-ev-charging",
+                "place": "Commune des Abymes (97101)"
               }
             },
             "predit": {
               "outil": "atlas_read_layer",
-              "couche": "ouv-us-alertes-nws",
+              "couche": "trafford-ev-charging",
               "parametres": {
-                "q": "Commune de Marseille (13055)"
+                "layer": "trafford-ev-charging",
+                "place": "Commune des Abymes (97101)"
               },
               "repli": false
             }
           },
           {
-            "demande": "c'est quoi la couche Qualité de l'eau ?",
+            "demande": "quelles couches existent dans Atlas ?",
             "attendu": {
-              "outil": "atlas_search_layers",
-              "couche": "au-wimmera-water",
-              "parametres": {
-                "q": "Qualité de l'eau"
-              }
-            },
-            "predit": {
-              "outil": "atlas_select_layer",
-              "couche": "au-wimmera-water",
-              "parametres": {},
-              "repli": false
-            }
-          },
-          {
-            "demande": "tu as des données sur Zones de qualité de l’air ?",
-            "attendu": {
-              "outil": "atlas_search_layers",
-              "couche": "ca-bc-air-zones",
-              "parametres": {
-                "q": "Zones de qualité de l’air"
-              }
+              "outil": "atlas_list_layers",
+              "couche": null,
+              "parametres": {}
             },
             "predit": {
               "outil": "atlas_search_layers",
-              "couche": "ca-bc-air-zones",
+              "couche": "ca-artm-equipment",
               "parametres": {
-                "layer": "ca-bc-air-zones",
-                "place": "Zones de qualité de l’air"
-              },
-              "repli": false
-            }
-          },
-          {
-            "demande": "je cherche Observations · data.gov.hk dans le catalogue",
-            "attendu": {
-              "outil": "atlas_search_layers",
-              "couche": "ckan-hk",
-              "parametres": {
-                "q": "Observations · data.gov.hk"
-              }
-            },
-            "predit": {
-              "outil": "atlas_cases",
-              "couche": "ckan-hk",
-              "parametres": {
-                "q": "Agriculture et alimentation"
-              },
-              "repli": true
-            }
-          },
-          {
-            "demande": "c'est quoi la couche Déchèteries (ADEME / SINOE) ?",
-            "attendu": {
-              "outil": "atlas_search_layers",
-              "couche": "dechets-dechetteries",
-              "parametres": {
-                "q": "Déchèteries (ADEME / SINOE)"
-              }
-            },
-            "predit": {
-              "outil": "atlas_map",
-              "couche": "dechets-dechetteries",
-              "parametres": {
-                "q": "frameZone"
-              },
-              "repli": false
-            }
-          },
-          {
-            "demande": "c'est quoi la couche Stationnements en ouvrage de Paris ?",
-            "attendu": {
-              "outil": "atlas_search_layers",
-              "couche": "fr-paris-public-parking",
-              "parametres": {
-                "q": "Stationnements en ouvrage de Paris"
-              }
-            },
-            "predit": {
-              "outil": "atlas_search_layers",
-              "couche": "fr-paris-public-parking",
-              "parametres": {
-                "layerId": "fr-paris-public-parking"
-              },
-              "repli": false
-            }
-          },
-          {
-            "demande": "c'est quoi la couche Propriétés publiques gérées par GPA ?",
-            "attendu": {
-              "outil": "atlas_search_layers",
-              "couche": "hk-gpa-properties",
-              "parametres": {
-                "q": "Propriétés publiques gérées par GPA"
-              }
-            },
-            "predit": {
-              "outil": "atlas_select_layer",
-              "couche": "hk-gpa-properties",
-              "parametres": {
-                "layerId": "hk-gpa-properties"
+                "q": "Équipements métropolitains"
               },
               "repli": true
             }
@@ -777,332 +1031,266 @@
     "courbe": [
       {
         "epoque": 1,
-        "perteMoyenne": 2.8438,
+        "perteMoyenne": 2.2354,
         "lr": 0.768,
         "validation": {
-          "outil": 99.92,
-          "couche": 99.25,
-          "parametres": 92.12,
-          "combine": 92.1
+          "outil": 99.93,
+          "couche": 100,
+          "parametres": 95.48,
+          "combine": 95.48
         }
       },
       {
         "epoque": 2,
-        "perteMoyenne": 0.9366,
+        "perteMoyenne": 0.5097,
         "lr": 0.7373,
         "validation": {
           "outil": 99.97,
-          "couche": 99.81,
-          "parametres": 95.62,
-          "combine": 95.62
+          "couche": 100,
+          "parametres": 99.3,
+          "combine": 99.3
         }
       },
       {
         "epoque": 3,
-        "perteMoyenne": 0.5355,
+        "perteMoyenne": 0.2444,
         "lr": 0.7078,
         "validation": {
           "outil": 99.97,
-          "couche": 99.81,
-          "parametres": 98.28,
-          "combine": 98.28
+          "couche": 100,
+          "parametres": 99.47,
+          "combine": 99.47
         }
       },
       {
         "epoque": 4,
-        "perteMoyenne": 0.3539,
+        "perteMoyenne": 0.1487,
         "lr": 0.6795,
         "validation": {
           "outil": 99.97,
           "couche": 100,
-          "parametres": 98.98,
-          "combine": 98.98
+          "parametres": 99.77,
+          "combine": 99.77
         }
       },
       {
         "epoque": 5,
-        "perteMoyenne": 0.2559,
+        "perteMoyenne": 0.1049,
         "lr": 0.6523,
         "validation": {
-          "outil": 99.97,
-          "couche": 99.95,
-          "parametres": 99.27,
-          "combine": 99.27
+          "outil": 99.98,
+          "couche": 100,
+          "parametres": 99.83,
+          "combine": 99.83
         }
       },
       {
         "epoque": 6,
-        "perteMoyenne": 0.1956,
+        "perteMoyenne": 0.0809,
         "lr": 0.6262,
         "validation": {
-          "outil": 99.97,
-          "couche": 99.91,
-          "parametres": 99.37,
-          "combine": 99.37
-        }
-      },
-      {
-        "epoque": 7,
-        "perteMoyenne": 0.1556,
-        "lr": 0.6012,
-        "validation": {
-          "outil": 99.97,
-          "couche": 100,
-          "parametres": 99.6,
-          "combine": 99.6
-        }
-      },
-      {
-        "epoque": 8,
-        "perteMoyenne": 0.128,
-        "lr": 0.5771,
-        "validation": {
-          "outil": 99.97,
-          "couche": 100,
-          "parametres": 99.48,
-          "combine": 99.48
-        }
-      },
-      {
-        "epoque": 9,
-        "perteMoyenne": 0.1087,
-        "lr": 0.554,
-        "validation": {
-          "outil": 99.97,
-          "couche": 100,
-          "parametres": 99.73,
-          "combine": 99.73
-        }
-      },
-      {
-        "epoque": 10,
-        "perteMoyenne": 0.0945,
-        "lr": 0.5319,
-        "validation": {
-          "outil": 99.97,
-          "couche": 100,
-          "parametres": 99.75,
-          "combine": 99.75
-        }
-      },
-      {
-        "epoque": 11,
-        "perteMoyenne": 0.0836,
-        "lr": 0.5106,
-        "validation": {
-          "outil": 99.97,
-          "couche": 100,
-          "parametres": 99.8,
-          "combine": 99.8
-        }
-      },
-      {
-        "epoque": 12,
-        "perteMoyenne": 0.0752,
-        "lr": 0.4902,
-        "validation": {
-          "outil": 99.97,
-          "couche": 100,
-          "parametres": 99.8,
-          "combine": 99.8
-        }
-      },
-      {
-        "epoque": 13,
-        "perteMoyenne": 0.0684,
-        "lr": 0.4706,
-        "validation": {
-          "outil": 99.97,
-          "couche": 100,
-          "parametres": 99.8,
-          "combine": 99.8
-        }
-      },
-      {
-        "epoque": 14,
-        "perteMoyenne": 0.0629,
-        "lr": 0.4517,
-        "validation": {
-          "outil": 99.97,
+          "outil": 99.98,
           "couche": 100,
           "parametres": 99.85,
           "combine": 99.85
         }
       },
       {
+        "epoque": 7,
+        "perteMoyenne": 0.0664,
+        "lr": 0.6012,
+        "validation": {
+          "outil": 99.98,
+          "couche": 100,
+          "parametres": 99.92,
+          "combine": 99.92
+        }
+      },
+      {
+        "epoque": 8,
+        "perteMoyenne": 0.0567,
+        "lr": 0.5771,
+        "validation": {
+          "outil": 99.98,
+          "couche": 100,
+          "parametres": 99.95,
+          "combine": 99.95
+        }
+      },
+      {
+        "epoque": 9,
+        "perteMoyenne": 0.0495,
+        "lr": 0.554,
+        "validation": {
+          "outil": 99.98,
+          "couche": 100,
+          "parametres": 99.97,
+          "combine": 99.97
+        }
+      },
+      {
+        "epoque": 10,
+        "perteMoyenne": 0.0441,
+        "lr": 0.5319,
+        "validation": {
+          "outil": 99.98,
+          "couche": 100,
+          "parametres": 99.98,
+          "combine": 99.98
+        }
+      },
+      {
+        "epoque": 11,
+        "perteMoyenne": 0.0399,
+        "lr": 0.5106,
+        "validation": {
+          "outil": 99.98,
+          "couche": 100,
+          "parametres": 99.98,
+          "combine": 99.98
+        }
+      },
+      {
+        "epoque": 12,
+        "perteMoyenne": 0.0365,
+        "lr": 0.4902,
+        "validation": {
+          "outil": 99.98,
+          "couche": 100,
+          "parametres": 99.98,
+          "combine": 99.98
+        }
+      },
+      {
+        "epoque": 13,
+        "perteMoyenne": 0.0338,
+        "lr": 0.4706,
+        "validation": {
+          "outil": 99.98,
+          "couche": 100,
+          "parametres": 99.98,
+          "combine": 99.98
+        }
+      },
+      {
+        "epoque": 14,
+        "perteMoyenne": 0.0315,
+        "lr": 0.4517,
+        "validation": {
+          "outil": 99.98,
+          "couche": 100,
+          "parametres": 99.98,
+          "combine": 99.98
+        }
+      },
+      {
         "epoque": 15,
-        "perteMoyenne": 0.0583,
+        "perteMoyenne": 0.0295,
         "lr": 0.4337,
         "validation": {
-          "outil": 99.97,
+          "outil": 99.98,
           "couche": 100,
-          "parametres": 99.88,
-          "combine": 99.88
+          "parametres": 99.98,
+          "combine": 99.98
         }
       },
       {
         "epoque": 16,
-        "perteMoyenne": 0.0545,
+        "perteMoyenne": 0.0278,
         "lr": 0.4163,
         "validation": {
-          "outil": 99.97,
+          "outil": 99.98,
           "couche": 100,
-          "parametres": 99.9,
-          "combine": 99.9
+          "parametres": 99.98,
+          "combine": 99.98
         }
       },
       {
         "epoque": 17,
-        "perteMoyenne": 0.0512,
+        "perteMoyenne": 0.0264,
         "lr": 0.3997,
         "validation": {
-          "outil": 99.97,
+          "outil": 99.98,
           "couche": 100,
-          "parametres": 99.87,
-          "combine": 99.87
+          "parametres": 99.98,
+          "combine": 99.98
         }
       },
       {
         "epoque": 18,
-        "perteMoyenne": 0.0484,
+        "perteMoyenne": 0.0252,
         "lr": 0.3837,
         "validation": {
-          "outil": 99.97,
+          "outil": 99.98,
           "couche": 100,
-          "parametres": 99.9,
-          "combine": 99.9
+          "parametres": 99.98,
+          "combine": 99.98
         }
       },
       {
         "epoque": 19,
-        "perteMoyenne": 0.046,
+        "perteMoyenne": 0.0241,
         "lr": 0.3683,
         "validation": {
-          "outil": 99.97,
+          "outil": 99.98,
           "couche": 100,
-          "parametres": 99.9,
-          "combine": 99.9
+          "parametres": 99.98,
+          "combine": 99.98
         }
       },
       {
         "epoque": 20,
-        "perteMoyenne": 0.0439,
+        "perteMoyenne": 0.0231,
         "lr": 0.3536,
         "validation": {
-          "outil": 99.97,
+          "outil": 99.98,
           "couche": 100,
-          "parametres": 99.9,
-          "combine": 99.9
+          "parametres": 99.98,
+          "combine": 99.98
         }
       },
       {
         "epoque": 21,
-        "perteMoyenne": 0.0421,
+        "perteMoyenne": 0.0222,
         "lr": 0.3395,
         "validation": {
-          "outil": 99.97,
+          "outil": 99.98,
           "couche": 100,
-          "parametres": 99.88,
-          "combine": 99.88
+          "parametres": 99.98,
+          "combine": 99.98
         }
       },
       {
         "epoque": 22,
-        "perteMoyenne": 0.0404,
+        "perteMoyenne": 0.0214,
         "lr": 0.3259,
         "validation": {
-          "outil": 99.97,
+          "outil": 100,
           "couche": 100,
-          "parametres": 99.88,
-          "combine": 99.88
+          "parametres": 100,
+          "combine": 100
         }
       },
       {
         "epoque": 23,
-        "perteMoyenne": 0.0389,
+        "perteMoyenne": 0.0208,
         "lr": 0.3128,
         "validation": {
-          "outil": 99.97,
+          "outil": 100,
           "couche": 100,
-          "parametres": 99.88,
-          "combine": 99.88
+          "parametres": 100,
+          "combine": 100
         }
       },
       {
         "epoque": 24,
-        "perteMoyenne": 0.0376,
+        "perteMoyenne": 0.0201,
         "lr": 0.3003,
         "validation": {
-          "outil": 99.97,
+          "outil": 100,
           "couche": 100,
-          "parametres": 99.88,
-          "combine": 99.88
-        }
-      },
-      {
-        "epoque": 25,
-        "perteMoyenne": 0.0365,
-        "lr": 0.2883,
-        "validation": {
-          "outil": 99.97,
-          "couche": 100,
-          "parametres": 99.92,
-          "combine": 99.92
-        }
-      },
-      {
-        "epoque": 26,
-        "perteMoyenne": 0.0354,
-        "lr": 0.2768,
-        "validation": {
-          "outil": 99.97,
-          "couche": 100,
-          "parametres": 99.92,
-          "combine": 99.92
-        }
-      },
-      {
-        "epoque": 27,
-        "perteMoyenne": 0.0344,
-        "lr": 0.2657,
-        "validation": {
-          "outil": 99.97,
-          "couche": 100,
-          "parametres": 99.9,
-          "combine": 99.9
-        }
-      },
-      {
-        "epoque": 28,
-        "perteMoyenne": 0.0335,
-        "lr": 0.2551,
-        "validation": {
-          "outil": 99.97,
-          "couche": 100,
-          "parametres": 99.9,
-          "combine": 99.9
-        }
-      },
-      {
-        "epoque": 29,
-        "perteMoyenne": 0.0327,
-        "lr": 0.2449,
-        "validation": {
-          "outil": 99.97,
-          "couche": 100,
-          "parametres": 99.92,
-          "combine": 99.92
-        }
-      },
-      {
-        "epoque": 30,
-        "perteMoyenne": 0.032,
-        "lr": 0.2351,
-        "validation": {
-          "outil": 99.97,
-          "couche": 100,
-          "parametres": 99.9,
-          "combine": 99.9
+          "parametres": 100,
+          "combine": 100
         }
       }
     ]

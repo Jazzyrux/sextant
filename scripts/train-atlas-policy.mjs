@@ -29,15 +29,20 @@ import {
   HORS_GABARITS_CHEMIN,
   HORS_GABARITS_VERSION,
 } from './atlas-modele-hors-gabarits.mjs';
+import {
+  genererValidationHorsGabaritsV5,
+  HORS_GABARITS_V5_CHEMIN,
+  HORS_GABARITS_V5_VERSION,
+} from './atlas-modele-hors-gabarits-v5.mjs';
 
 export const MODELE_NOM = 'atlas-policy';
-export const MODELE_VERSION = 'atlas-policy-1.1.0';
+export const MODELE_VERSION = 'atlas-policy-1.2.0';
 export const MODELE_CHEMIN = 'public/data/atlas-policy/policy-model.json';
 export const RAPPORT_CHEMIN = 'public/data/atlas-policy/training-report.json';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-const DIM_DEFAUT = 512;
-const EPOCHS_DEFAUT = 30;
+const DIM_DEFAUT = 768;
+const EPOCHS_DEFAUT = 24;
 const LR_DEFAUT = 0.8;
 const SEUIL_DEFAUT = 0.45;
 
@@ -161,6 +166,7 @@ export function evaluerModele(modele, lignes, seuil = SEUIL_DEFAUT) {
   let combineOk = 0;
   let replis = 0;
   const parFamille = {};
+  const parOutil = {};
   const erreurs = [];
   for (let i = 0; i < lignes.length; i += 1) {
     const row = lignes[i];
@@ -198,6 +204,13 @@ export function evaluerModele(modele, lignes, seuil = SEUIL_DEFAUT) {
     if (bonOutil) parFamille[famille].outil += 1;
     if (bonParams) parFamille[famille].params += 1;
     if (combine) parFamille[famille].combine += 1;
+    const outilCle = attendu.outil || 'autre';
+    if (!parOutil[outilCle]) parOutil[outilCle] = { n: 0, outil: 0, couche: 0, params: 0, combine: 0 };
+    parOutil[outilCle].n += 1;
+    if (bonOutil) parOutil[outilCle].outil += 1;
+    if (bonCouche) parOutil[outilCle].couche += 1;
+    if (bonParams) parOutil[outilCle].params += 1;
+    if (combine) parOutil[outilCle].combine += 1;
     if (!combine && erreurs.length < 12) {
       erreurs.push({
         demande: row.demande.slice(0, 140),
@@ -217,6 +230,9 @@ export function evaluerModele(modele, lignes, seuil = SEUIL_DEFAUT) {
     replis,
     parFamille: Object.fromEntries(Object.entries(parFamille).sort((a, b) => a[0].localeCompare(b[0])).map(([k, v]) => [k, {
       n: v.n, outil: pct(v.outil, v.n), parametres: pct(v.params, v.n), combine: pct(v.combine, v.n),
+    }])),
+    parOutil: Object.fromEntries(Object.entries(parOutil).sort((a, b) => a[0].localeCompare(b[0])).map(([k, v]) => [k, {
+      n: v.n, outil: pct(v.outil, v.n), couche: v.n ? pct(v.couche, v.n) : 0, parametres: pct(v.params, v.n), combine: pct(v.combine, v.n),
     }])),
     erreurs,
   };
@@ -259,6 +275,7 @@ function construireLabels(lignes) {
   const outil = new Set();
   const couche = new Set();
   const gabarit = new Set();
+  const gabaritsParOutil = new Map();
   const ciblesParOutil = new Map();
   const cibles2ParOutil = new Map();
   const estCopie = (valeur) => /^ATL-\d{5}$/.test(String(valeur));
@@ -269,6 +286,8 @@ function construireLabels(lignes) {
     const cibles = ciblesDeLEntree(attendu);
     gabarit.add(cibles.gabarit);
     if (!attendu.outil) continue;
+    if (!gabaritsParOutil.has(attendu.outil)) gabaritsParOutil.set(attendu.outil, new Set());
+    gabaritsParOutil.get(attendu.outil).add(cibles.gabarit);
     if (cibles.cible !== '-' && !estCopie(cibles.cible)) {
       if (!ciblesParOutil.has(attendu.outil)) ciblesParOutil.set(attendu.outil, new Set());
       ciblesParOutil.get(attendu.outil).add(cibles.cible);
@@ -280,7 +299,7 @@ function construireLabels(lignes) {
   }
   const tri = (set) => [...set].sort((a, b) => a.localeCompare(b, 'fr'));
   const mapTries = (map) => Object.fromEntries([...map.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([outil, set]) => [outil, tri(set)]));
-  return { outil: tri(outil), couche: tri(couche), parametres: tri(gabarit), cible: mapTries(ciblesParOutil), cible2: mapTries(cibles2ParOutil) };
+  return { outil: tri(outil), couche: tri(couche), parametres: tri(gabarit), parametresOutil: mapTries(gabaritsParOutil), cible: mapTries(ciblesParOutil), cible2: mapTries(cibles2ParOutil) };
 }
 
 function ciblesEntrainement(lignes) {
@@ -319,7 +338,7 @@ export async function entrainerModeleAtlas({
   const labels = construireLabels(train);
   const tetes = {};
   for (const [nom, noms] of Object.entries(labels)) {
-    if (nom === 'cible' || nom === 'cible2') {
+    if (nom === 'cible' || nom === 'cible2' || nom === 'parametresOutil') {
       const tete = initialiserTetesParOutil(noms, dimension);
       if (Object.keys(tete.parOutil).length) tetes[nom] = tete;
       continue;
@@ -337,14 +356,28 @@ export async function entrainerModeleAtlas({
 
   const horsGabarits = await genererValidationHorsGabarits({ root, seed });
   const horsLignes = horsGabarits.rows;
+  const horsGabaritsV5 = await genererValidationHorsGabaritsV5({ root });
+  const horsV5Lignes = horsGabaritsV5.rows;
   const modeleZero = { version: MODELE_VERSION, nom: MODELE_NOM, dimension, tetes: Object.fromEntries(Object.entries(tetes).map(([nom, tete]) => [nom, teteZero(tete)])) };
   const avant = evaluerModele(modeleZero, validation, seuil);
   const avantHors = evaluerModele(modeleZero, horsLignes, seuil);
+  const avantHorsV5 = evaluerModele(modeleZero, horsV5Lignes, seuil);
   const baseline = baselineMajoritaire(validation);
   const random = prng(seed);
   const ordre = train.map((_, index) => index);
   const historique = [];
   const cur = { lr };
+  /* Pondération générique des classes d’outil : les petites familles
+   * (liste, référentiels, trajet…) pèsent davantage que les grosses familles
+   * de simulation, sans table ni règle par outil. */
+  const comptesOutilsTrain = new Map();
+  for (const cible of ciblesTrain) comptesOutilsTrain.set(cible.outil, (comptesOutilsTrain.get(cible.outil) || 0) + 1);
+  const moyenneOutils = train.length / Math.max(1, comptesOutilsTrain.size);
+  const poidsOutilsTrain = ciblesTrain.map((cible) => {
+    const compte = comptesOutilsTrain.get(cible.outil) || 1;
+    const poids = Math.pow(moyenneOutils / compte, 0.3);
+    return Math.max(0.5, Math.min(3.2, poids));
+  });
   for (let epoch = 1; epoch <= epochs; epoch += 1) {
     for (let i = ordre.length - 1; i > 0; i -= 1) {
       const j = Math.floor(random() * (i + 1));
@@ -355,8 +388,10 @@ export async function entrainerModeleAtlas({
     for (const index of ordre) {
       const features = featuresTrain[index];
       const cible = ciblesTrain[index];
-      perte += entrainerExemple(tetes.outil, features, cible.outil, cur.lr);
+      perte += entrainerExemple(tetes.outil, features, cible.outil, cur.lr * poidsOutilsTrain[index]);
       perte += entrainerExemple(tetes.parametres, features, cible.gabarit, cur.lr);
+      const teteGabarit = tetes.parametresOutil?.parOutil?.[cible.outil];
+      if (teteGabarit) perte += entrainerExemple(teteGabarit, features, cible.gabarit, cur.lr);
       if (cible.couche) perte += entrainerExemple(tetes.couche, features, cible.couche, cur.lr);
       const featuresCible = featuresCibleTrain[index];
       const teteCible = tetes.cible?.parOutil?.[cible.outil];
@@ -383,44 +418,56 @@ export async function entrainerModeleAtlas({
   }
   const tetesSerialisees = Object.fromEntries(Object.entries(tetes).map(([nom, tete]) => [nom, serialiserTete(tete)]));
   const modeleJson = { nom: MODELE_NOM, version: MODELE_VERSION, dimension, tetes: tetesSerialisees };
-  const apres = evaluerModele(JSON.parse(JSON.stringify(modeleJson)), validation, seuil);
-  const apresHors = evaluerModele(JSON.parse(JSON.stringify(modeleJson)), horsLignes, seuil);
+  const modeleEvalue = JSON.parse(JSON.stringify(modeleJson));
+  const apres = evaluerModele(modeleEvalue, validation, seuil);
+  const apresHors = evaluerModele(modeleEvalue, horsLignes, seuil);
+  const apresHorsV5 = evaluerModele(modeleEvalue, horsV5Lignes, seuil);
   const pctGain = (avantVal, apresVal) => Number((apresVal - avantVal).toFixed(2));
-  const horsGabaritsMetriques = {
-    fichier: HORS_GABARITS_CHEMIN,
-    version: HORS_GABARITS_VERSION,
-    seed: horsGabarits.manifest.seed,
-    exemples: horsLignes.length,
-    familles: horsGabarits.manifest.familles,
-    sha256: horsGabarits.manifest.sha256,
+  const construireMetriquesHors = (lignes, manifeste, avantX, apresX) => ({
+    fichier: manifeste.fichier,
+    version: manifeste.version,
+    seed: manifeste.seed,
+    exemples: lignes.length,
+    familles: manifeste.familles,
+    sha256: manifeste.sha256,
     avant: {
-      outil: avantHors.outil.exactitude,
-      couche: avantHors.couche.exactitude,
-      gabarit: avantHors.gabarit.exactitude,
-      parametres: avantHors.parametres.exactitude,
-      combine: avantHors.combine.exactitude,
+      outil: avantX.outil.exactitude,
+      couche: avantX.couche.exactitude,
+      gabarit: avantX.gabarit.exactitude,
+      parametres: avantX.parametres.exactitude,
+      combine: avantX.combine.exactitude,
     },
     apres: {
-      outil: apresHors.outil.exactitude,
-      couche: apresHors.couche.exactitude,
-      gabarit: apresHors.gabarit.exactitude,
-      parametres: apresHors.parametres.exactitude,
-      combine: apresHors.combine.exactitude,
+      outil: apresX.outil.exactitude,
+      couche: apresX.couche.exactitude,
+      gabarit: apresX.gabarit.exactitude,
+      parametres: apresX.parametres.exactitude,
+      combine: apresX.combine.exactitude,
     },
     gain: {
-      outil: pctGain(avantHors.outil.exactitude, apresHors.outil.exactitude),
-      couche: pctGain(avantHors.couche.exactitude, apresHors.couche.exactitude),
-      gabarit: pctGain(avantHors.gabarit.exactitude, apresHors.gabarit.exactitude),
-      parametres: pctGain(avantHors.parametres.exactitude, apresHors.parametres.exactitude),
-      combine: pctGain(avantHors.combine.exactitude, apresHors.combine.exactitude),
+      outil: pctGain(avantX.outil.exactitude, apresX.outil.exactitude),
+      couche: pctGain(avantX.couche.exactitude, apresX.couche.exactitude),
+      gabarit: pctGain(avantX.gabarit.exactitude, apresX.gabarit.exactitude),
+      parametres: pctGain(avantX.parametres.exactitude, apresX.parametres.exactitude),
+      combine: pctGain(avantX.combine.exactitude, apresX.combine.exactitude),
     },
-    validation: { exemples: horsLignes.length, replis: apresHors.replis, parFamille: apresHors.parFamille, erreurs: apresHors.erreurs },
-  };
+    validation: { exemples: lignes.length, replis: apresX.replis, parFamille: apresX.parFamille, parOutil: apresX.parOutil, erreurs: apresX.erreurs },
+  });
+  const horsGabaritsMetriques = construireMetriquesHors(horsLignes, {
+    ...horsGabarits.manifest,
+    fichier: HORS_GABARITS_CHEMIN,
+    version: HORS_GABARITS_VERSION,
+  }, avantHors, apresHors);
+  const horsGabaritsV5Metriques = construireMetriquesHors(horsV5Lignes, {
+    ...horsGabaritsV5.manifest,
+    fichier: HORS_GABARITS_V5_CHEMIN,
+    version: HORS_GABARITS_V5_VERSION,
+  }, avantHorsV5, apresHorsV5);
   const model = {
     nom: MODELE_NOM,
     version: MODELE_VERSION,
     entraineLe: new Date().toISOString(),
-    architecture: 'cinq têtes linéaires softmax sur traits creux hachés (unigrammes + bigrammes + 4-grammes de caractères), SGD, copie lexicale pour les cibles',
+    architecture: 'six têtes linéaires softmax sur traits creux hachés (unigrammes + bigrammes + 4-grammes + préfixes/suffixes + citations + forme), tête gabarit par outil, SGD, copie lexicale et ordre positionnel pour les cibles',
     dimension,
     hyperparametres: { seed, epochs, lrInitial: lr, seuilConfiance: seuil, l2: 0 },
     source: {
@@ -435,6 +482,12 @@ export async function entrainerModeleAtlas({
         version: HORS_GABARITS_VERSION,
         exemples: horsLignes.length,
         sha256: horsGabarits.manifest.sha256,
+      },
+      horsGabaritsV5: {
+        fichier: HORS_GABARITS_V5_CHEMIN,
+        version: HORS_GABARITS_V5_VERSION,
+        exemples: horsV5Lignes.length,
+        sha256: horsGabaritsV5.manifest.sha256,
       },
     },
     tetes: tetesSerialisees,
@@ -460,12 +513,20 @@ export async function entrainerModeleAtlas({
         parametres: Number((apres.parametres.exactitude - avant.parametres.exactitude).toFixed(2)),
         combine: Number((apres.combine.exactitude - avant.combine.exactitude).toFixed(2)),
       },
-      validation: { exemples: validation.length, replis: apres.replis, parFamille: apres.parFamille, erreurs: apres.erreurs },
+      validation: {
+        exemples: validation.length,
+        sha256: manifest.sha256.validation,
+        replis: apres.replis,
+        parFamille: apres.parFamille,
+        parOutil: apres.parOutil,
+        erreurs: apres.erreurs,
+      },
       horsGabarits: horsGabaritsMetriques,
+      horsGabaritsV5: horsGabaritsV5Metriques,
       courbe: historique,
     },
     limites: [
-      'Modèle compact de politique d’appel d’outils, pas un grand modèle de langage : il choisit outil, couche et gabarit de paramètres à partir de la demande.',
+      'Modèle compact de politique d’appel d’outils, pas un grand modèle de langage : il choisit outil, couche et gabarit de paramètres à partir de la demande.', 'Six têtes (dont le gabarit par outil) et traits de caractère hachés ; poids JSON sous 20 Mo, inférence CPU en quelques millisecondes.',
       'Les identifiants de cas (ATL-xxxxx) sont recopiés depuis la demande (mécanisme de copie) ; les autres cibles viennent du vocabulaire appris sur le train.',
       'Entraîné sur CPU sans PyTorch ni numpy (absents de la machine) ; poids JSON reproductibles par script.',
       'La validation i.i.d. mesure des formulations issues des mêmes générateurs que le train ; la validation hors gabarits (formulations libres, jamais dans le train) est la référence de généralisation.',
@@ -498,6 +559,14 @@ export async function entrainerModeleAtlas({
           familles: horsGabarits.manifest.familles,
           sha256: horsGabarits.manifest.sha256,
         },
+        horsGabaritsV5: {
+          fichier: HORS_GABARITS_V5_CHEMIN,
+          version: HORS_GABARITS_V5_VERSION,
+          seed: horsGabaritsV5.manifest.seed,
+          exemples: horsV5Lignes.length,
+          familles: horsGabaritsV5.manifest.familles,
+          sha256: horsGabaritsV5.manifest.sha256,
+        },
       },
       hyperparametres: model.hyperparametres,
       classes: Object.fromEntries(Object.entries(tetes).map(([nom, tete]) => [nom, tete.classes ?? Object.fromEntries(Object.entries(tete.parOutil || {}).map(([outil, enfant]) => [outil, enfant.classes]))])),
@@ -508,7 +577,7 @@ export async function entrainerModeleAtlas({
   }
   return {
     model,
-    rapport: { avant, apres, baseline, historique, horsGabarits: { avant: avantHors, apres: apresHors } },
+    rapport: { avant, apres, baseline, historique, horsGabarits: { avant: avantHors, apres: apresHors }, horsGabaritsV5: { avant: avantHorsV5, apres: apresHorsV5 } },
     manifest,
     sortie,
     rapportChemin: rapport,
@@ -540,5 +609,6 @@ if (isMain) {
     apres: resultat.rapport.apres,
     baseline: resultat.rapport.baseline,
     horsGabarits: resultat.rapport.horsGabarits,
+    horsGabaritsV5: resultat.rapport.horsGabaritsV5,
   }, null, 2));
 }
