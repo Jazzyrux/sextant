@@ -3254,20 +3254,17 @@ function shouldKeepPermisColumn(name, resource, depColumn, strict = false) {
  * Analyseur CSV permis ligne par ligne : chaque ligne est consommée puis
  * oubliée. Le texte complet du fichier n’est jamais conservé en mémoire.
  */
-function createPermisCsvLineParser(resource, depColumn, strict = false, keepRow = null) {
+function createPermisCsvLineParser(resource, depColumn, strict = false, keepRow = null, maxRows = Infinity) {
   let headers = null;
   let wanted = null;
   let delimiter = ';';
   let disabled = false;
   const rows = [];
-  const stringPool = new Map();
-  const intern = (value) => {
-    if (value.length > 64) return value;
-    const known = stringPool.get(value);
-    if (known !== undefined) return known;
-    stringPool.set(value, value);
-    return value;
-  };
+  let matched = 0;
+  const rowCap = Number.isFinite(Number(maxRows)) && Number(maxRows) > 0 ? Math.trunc(Number(maxRows)) : Infinity;
+  // Pas de pool de chaînes : il retenait toutes les valeurs uniques des CSV
+  // départements (plusieurs Mo) alors que seules 2000 lignes sont gardées.
+  const intern = (value) => value;
   return {
     pushLine(rawLine) {
       if (disabled) return;
@@ -3315,10 +3312,16 @@ function createPermisCsvLineParser(resource, depColumn, strict = false, keepRow 
         }
         if (value !== '') { fastObj[header] = intern(value); fastHas = true; }
       }
-      if (fastHas && (!keepRow || keepRow(fastObj))) rows.push(fastObj);
+      if (fastHas && (!keepRow || keepRow(fastObj))) {
+        matched += 1;
+        if (rows.length < rowCap) rows.push(fastObj);
+      }
     },
     finish() {
       return disabled ? null : rows;
+    },
+    matchedCount() {
+      return matched;
     },
   };
 }
@@ -3333,7 +3336,7 @@ function parsePermisCsvRows(text, resource, depColumn, strict = false) {
 
 /** Télécharge un CSV permis en flux, ligne par ligne, sans texte complet. */
 export async function fetchPermisCsvStreamed(url, {
-  fetchImpl, clock, layer, provider, resource, depColumn, strict = false, keepRow = null,
+  fetchImpl, clock, layer, provider, resource, depColumn, strict = false, keepRow = null, maxRows = Infinity,
   timeoutMs = 30000, retry = 4, retryBaseMs = 300,
 }) {
   const started = nowMs(clock);
@@ -3385,7 +3388,7 @@ export async function fetchPermisCsvStreamed(url, {
         retryAfterSeconds: null,
       };
     }
-    const parser = createPermisCsvLineParser(resource, depColumn, strict, keepRow);
+    const parser = createPermisCsvLineParser(resource, depColumn, strict, keepRow, maxRows);
     let bytes = 0;
     if (response.body && typeof response.body.getReader === 'function') {
       const reader = response.body.getReader();
@@ -3412,7 +3415,9 @@ export async function fetchPermisCsvStreamed(url, {
       for (const line of String(raw || '').split('\n')) parser.pushLine(line);
     }
     const rows = parser.finish();
+    const rowsMatched = parser.matchedCount();
     return {
+      rowsMatched,
       ok: true,
       status,
       text: '',
@@ -3602,6 +3607,7 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
         const doCsvFetch = () => fetchPermisCsvStreamed(csvUrl.href, {
           fetchImpl, clock, layer: spec.key, provider: spec.key,
           resource, depColumn, strict: isDept, keepRow,
+          maxRows: chunkStart + chunkPageSize,
           timeoutMs: 30000, retry: 4, retryBaseMs: 300,
         });
         const csvRes = deptMode ? await doCsvFetch() : await withDidoSlot(doCsvFetch);
@@ -3627,7 +3633,9 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
           pages += 1;
           const data = csvRes.rows || [];
           requests.push({ url: csvUrl.href, status: csvRes.status, page: 1, bytes: csvRes.bytes, latencyMs: csvRes.latencyMs, rows: data.length, resource: resource.rid, commune: isDept ? null : commune.code, ...(isDept ? { department: commune.__dept } : {}), mode: 'csv' });
-          rowsRead += data.length;
+          const matchedRows = Number.isFinite(Number(csvRes.rowsMatched)) ? Number(csvRes.rowsMatched) : data.length;
+          bucket.count = matchedRows;
+          rowsRead += matchedRows;
           if (rowsRead > targetObjectLimit) {
             throw new ZoneFluxError('Plafond technique d’objets atteint', blockage('Plafond technique d’objets atteint', {
               request: lastRequest,
@@ -3645,7 +3653,7 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
           }
           for (const row of data) {
             const owner = isDept ? communeByCode.get(String(permisRowColumn(row, resource.communeColumn)).trim()) : commune;
-            if (owner) keepPageRow({ row, resource, commune: owner });
+            if (owner && bucket.rows.length < chunkStart + chunkPageSize) bucket.rows.push({ row, resource, commune: owner });
           }
           return;
         }
