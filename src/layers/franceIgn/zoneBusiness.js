@@ -2257,17 +2257,22 @@ async function discoverPermisResources({ fetchImpl, clock, forceRefresh = false 
   const blockages = [];
   let totalBytes = search.bytes;
   let totalLatency = search.latencyMs;
-  for (const resource of chosen) {
+  const preparedMeta = await Promise.all(chosen.map(async (resource) => {
     const urls = deriveDidUrls(resource.url);
-    if (!urls) {
-      blockages.push({ reason: 'URL de ressource DiDo non reconnue', url: resource.url, bytes: 0, latencyMs: 0 });
-      continue;
-    }
+    if (!urls) return { resource, urls: null, metaRes: null };
     const metaRes = await fetchChecked(urls.metadataUrl, fetchImpl, clock, {
       timeoutMs: 25000,
       layer: 'permis',
       provider: 'permis',
     });
+    return { resource, urls, metaRes };
+  }));
+  for (const entry of preparedMeta) {
+    const { resource, urls, metaRes } = entry;
+    if (!urls) {
+      blockages.push({ reason: 'URL de ressource DiDo non reconnue', url: resource.url, bytes: 0, latencyMs: 0 });
+      continue;
+    }
     totalBytes += metaRes.bytes;
     totalLatency += metaRes.latencyMs;
     if (!metaRes.ok) {
@@ -3263,6 +3268,45 @@ function parsePermisCsvRows(text, resource, depColumn, strict = false) {
   let i = firstEnd;
   if (clean[i] === '\r') i += 1;
   if (clean[i] === '\n') i += 1;
+  if (delimiter === ';') {
+    const lines = clean.split(/\r?\n/);
+    const fastRows = [];
+    let fastOk = true;
+    for (let li = 1; li < lines.length; li += 1) {
+      const line = lines[li];
+      if (!line) continue;
+      let cells = line.split(';');
+      if (cells.length !== headers.length) {
+        const parsed = [];
+        let value = '';
+        let inQuotes = false;
+        for (let ci = 0; ci < line.length; ci += 1) {
+          const ch = line[ci];
+          if (inQuotes) {
+            if (ch === '"') {
+              if (line[ci + 1] === '"') { value += '"'; ci += 1; } else inQuotes = false;
+            } else value += ch;
+          } else if (ch === '"' && value === '') inQuotes = true;
+          else if (ch === delimiter) { parsed.push(value); value = ''; }
+          else value += ch;
+        }
+        parsed.push(value);
+        if (parsed.length !== headers.length) continue;
+        cells = parsed;
+      }
+      const fastObj = {};
+      let fastHas = false;
+      for (const [idx, header] of wanted) {
+        let value = cells[idx];
+        if (value.length >= 2 && value[0] === '"' && value[value.length - 1] === '"') {
+          value = value.slice(1, -1).replace(/""/g, '"');
+        }
+        if (value !== '') { fastObj[header] = value; fastHas = true; }
+      }
+      if (fastHas) fastRows.push(fastObj);
+    }
+    if (fastOk) return fastRows;
+  }
   const rows = [];
   let col = 0;
   let field = '';
@@ -3395,13 +3439,7 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
   const byteLimit = Math.max(1, Number(maxBytes) || Number.MAX_SAFE_INTEGER);
   const geocodeLimit = Math.max(1, Number(maxGeocode) || DEFAULT_MAX_GEOCODE);
   const cacheKeyBrut = `permis|brut|${bbox.join(',')}|${forceRefresh ? '1' : '0'}`;
-  let brut = null;
-  if (!forceRefresh) {
-    const cachedRaw = cacheGet(cacheKeyBrut, clock);
-    if (typeof cachedRaw === 'string') {
-      try { brut = JSON.parse(cachedRaw); } catch { brut = null; }
-    }
-  }
+  let brut = !forceRefresh ? cacheGet(cacheKeyBrut, clock) : null;
   if (!brut) {
   const [resourcesInfo, resolved] = await Promise.all([
     discoverPermisResources({ fetchImpl, clock, forceRefresh }),
@@ -3410,6 +3448,7 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
       maxCommunes: Number.isFinite(Number(maxCommunes)) && Number(maxCommunes) > 0 ? Number(maxCommunes) : Number.MAX_SAFE_INTEGER,
       maxPages: Number.MAX_SAFE_INTEGER,
       maxBytes: Number.MAX_SAFE_INTEGER,
+      propertyName: 'code_insee,code_insee_du_departement,nom_officiel',
     }),
   ]);
   let pages = 0;
@@ -3612,7 +3651,7 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
     else for (const commune of targets) await processTarget(commune);
   }
   brut = { resourcesInfo, resolved, pages, bytes, latencyMs, rowsRead, totalRows, lastRequest, lastStatus, rows, requests, blockages, deptModeUsed };
-  cacheSet(cacheKeyBrut, JSON.stringify(brut), 5 * 60 * 1000, clock, 8);
+  cacheSet(cacheKeyBrut, brut, 5 * 60 * 1000, clock, 8);
   }
   let { resourcesInfo, resolved, pages, bytes, latencyMs, rowsRead, totalRows, lastRequest, lastStatus, rows, requests, deptModeUsed } = brut;
   let blockages = [...(brut.blockages || [])];

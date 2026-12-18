@@ -670,6 +670,7 @@ function buildFeatureUrl({
   count,
   startIndex,
   paramStyle,
+  propertyName,
 }) {
   const url = new URL(getFeatureUrl);
   const key = (name) => (paramStyle === 'upper' ? name.toUpperCase() : name);
@@ -679,6 +680,7 @@ function buildFeatureUrl({
   url.searchParams.set(key('typeNames'), typeName);
   if (srsName) url.searchParams.set(key('srsName'), srsName);
   if (outputFormat) url.searchParams.set(key('outputFormat'), outputFormat);
+  if (propertyName) url.searchParams.set('propertyName', propertyName);
   const box = bboxOrder === 'latlon'
     ? [bbox[1], bbox[0], bbox[3], bbox[2]]
     : [bbox[0], bbox[1], bbox[2], bbox[3]];
@@ -713,6 +715,7 @@ async function queryWfsWithCaps({
   closePolygons = true,
   sliceStartIndex = 0,
   slicePages = null,
+  propertyName = null,
 }) {
   const typeName = featureType.name;
   const crs = srsName || featureType.defaultCrs || '';
@@ -772,6 +775,7 @@ async function queryWfsWithCaps({
         count: pageSize,
         startIndex: chunkStart + index * pageSize,
         paramStyle,
+        propertyName,
       }));
     }
     const firstSliceRequest = requests[0] || null;
@@ -1310,7 +1314,7 @@ export async function queryBanIndex({
   return queryBan({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBytes, startIndex, slicePages });
 }
 
-export async function resolveCommunes({ bbox, fetchImpl, clock, maxCommunes, maxPages, maxBytes }) {
+export async function resolveCommunes({ bbox, fetchImpl, clock, maxCommunes, maxPages, maxBytes, propertyName = null }) {
   const caps = await readCapabilities(GEOPF_ENDPOINT, { fetchImpl, clock, layer: 'communes', provider: 'admin-express' });
   const ft = selectWfsFeatureType(caps, COMMUNE_DISCOVERY, 'Limites administratives — commune', {
     layer: 'communes',
@@ -1336,6 +1340,7 @@ export async function resolveCommunes({ bbox, fetchImpl, clock, maxCommunes, max
       bboxOrder: 'lonlat',
       titleFn: null,
       kind: 'commune',
+      propertyName,
     });
   } catch (error) {
     if (error instanceof ZoneFluxError && /Plafond technique d’objets/i.test(error.message)) {
