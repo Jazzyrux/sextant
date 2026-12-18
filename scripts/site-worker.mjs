@@ -3583,7 +3583,25 @@ function aiChatStreamAgent({ provider, firstResult, system, cleanMessages, toolD
       const envScope = Object.create(options.env || {});
       if (options.env?.ASSETS?.fetch) {
         const assetsFetch = options.env.ASSETS.fetch.bind(options.env.ASSETS);
-        envScope.ASSETS = { fetch: (...args) => { compterReseau(); return assetsFetch(...args); } };
+        const assetCache = new Map();
+        envScope.ASSETS = {
+          fetch: async (request, ...rest) => {
+            const url = typeof request === 'string' ? request : request?.url || '';
+            const method = String(request?.method || 'GET').toUpperCase();
+            const key = `${method} ${url}`;
+            const cached = method === 'GET' && url ? assetCache.get(key) : null;
+            if (cached) return new Response(cached.body, { status: cached.status, headers: cached.headers });
+            compterReseau();
+            const response = await assetsFetch(request, ...rest);
+            if (method === 'GET' && url && response?.ok) {
+              try {
+                const body = await response.clone().text();
+                assetCache.set(key, { body, status: response.status, headers: [...response.headers] });
+              } catch { /* réponse non mise en cache */ }
+            }
+            return response;
+          },
+        };
       }
       const fetchScope = (...args) => { compterReseau(); return fetch(...args); };
       const bindingBrut = options.workerContext?.exports?.AtlasSiteLoopback

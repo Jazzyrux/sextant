@@ -243,8 +243,9 @@ afficher la clé.
   `blockers`, `counters`, `action`) et le modèle reçoit après chaque passe un
   message système « Observation outil vérifiée (passe N) » avant de décider.
   Un budget de sous-requêtes par invocation (18 appels réseau/actifs suivis,
-  enveloppe `env.ASSETS.fetch` + `fetchImpl` transmis aux routes zone/WFS/
-  référentiels, y compris `zone-sources` borné à 8 sources et 2 sondes) coupe
+  enveloppe `env.ASSETS.fetch` avec cache des assets JSON de l'invocation +
+  `fetchImpl` transmis aux routes zone/WFS/référentiels, y compris
+  `zone-sources` borné à 8 sources et 2 sondes) coupe
   les outils réseau avec un blocage propre `WORKER_BUDGET` avant la limite
   réelle du site (~20 sous-requêtes) ; la lecture `zone-flux` du chat passe
   par l'invocation liée `AtlasSiteLoopback` (1 sous-requête parent, quota

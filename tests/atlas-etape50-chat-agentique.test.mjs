@@ -289,22 +289,26 @@ test('étape 50 — « bonjour » reste direct et rapide, sans plan ni outil', a
 
 test('étape 50 — budget de sous-requêtes : les outils s’arrêtent proprement avant la limite Worker', async (t) => {
   let n = 0;
-  const chat = chatHandler(() => {
-    n += 1;
-    if (n <= 9) return chatReply({ role: 'assistant', content: null, tool_calls: [toolCall(`b${n}`, 'atlas_search_layers', { q: 'entreprises' })] });
-    return chatReply({ role: 'assistant', content: 'Conclusion avec les résultats déjà vérifiés.' });
+  const chat = chatHandler(({ target }) => {
+    if (/\/chat\/completions/.test(target)) {
+      n += 1;
+      if (n <= 9) return chatReply({ role: 'assistant', content: null, tool_calls: [toolCall(`b${n}`, 'atlas_geocode', { q: `Lieu ${n}` })] });
+      return chatReply({ role: 'assistant', content: 'Conclusion avec les résultats déjà vérifiés.' });
+    }
+    // Chaque géocodage consomme une sous-requête suivie par le budget.
+    return jsonRes({ ok: false, error: 'Service de géocodage indisponible pour le test.' }, 503);
   });
   t.mock.method(globalThis, 'fetch', chat.fetch);
   const response = await worker.fetch(post('/api/ai/chat', {
     messages: [{ role: 'user', content: 'analyse les couches entreprises' }],
     context: {},
-    enabledTools: ['atlas_search_layers'],
+    enabledTools: ['atlas_geocode'],
   }), { ...assetEnv(), DEEPSEEK_API_KEY: 'test-key' });
   assert.equal(response.status, 200);
   const events = parseSse(await response.text());
   const tools = events.filter((entry) => entry.event === 'tool').map((entry) => entry.data.result);
   assert.ok(tools.some((result) => result.code === 'WORKER_BUDGET'), 'budget de sous-requêtes exposé comme blocage propre');
-  assert.ok(tools.some((result) => result.ok === true), 'les premiers outils ont bien lu les catalogues');
+  assert.ok(tools[0].code !== 'WORKER_BUDGET', 'le premier outil a tenté sa lecture avant le budget');
   const done = events[events.length - 1];
   assert.equal(done.data.ok, true);
   assert.ok(done.data.passes <= 12);
