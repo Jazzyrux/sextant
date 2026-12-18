@@ -3807,7 +3807,7 @@ function aiChatStreamAgent({ provider, firstResult, system, cleanMessages, toolD
       // Limite réelle constatée sur ce site : ~20 sous-requêtes par invocation.
       // On compte le catalogue, les assets, les fournisseurs et les outils, avec
       // une marge pour le catalogue initial et la découverte du modèle gratuit.
-      const budgetReseau = { used: 1, max: 16 };
+      const budgetReseau = { used: 2, max: 18 };
       const messageBudgetReseau = 'Budget de sous-requêtes Worker atteint : arrête les outils réseau, vérifie les résultats déjà lus et conclus avec les blocages exacts.';
       const compterReseau = () => {
         budgetReseau.used += 1;

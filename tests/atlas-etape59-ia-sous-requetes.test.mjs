@@ -42,7 +42,7 @@ test('étape 59 — déduplication en vol des capacités et communes WFS identiq
 
 test('étape 59 — chat IA : identifiant id accepté, budget resserré, simulation dans l’invocation', async (t) => {
   const workerSource = await read('scripts/site-worker.mjs');
-  assert.match(workerSource, /const budgetReseau = \{ used: 1, max: 16 \}/);
+  assert.match(workerSource, /const budgetReseau = \{ used: 2, max: 18 \}/);
   assert.match(workerSource, /'cas', 'case', 'id'/);
   const loopbackCalls = [];
   const loopback = {
