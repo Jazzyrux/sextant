@@ -47,7 +47,7 @@ test('étape 58 — permis 57 : geo.api.gouv.fr prioritaire, aucun appel WFS dat
   assert.match(permisBlock, /resolveCommunes\(\{[\s\S]*?preferGeoApi,/);
   const flux = await read('src/layers/franceIgn/zoneFlux.js');
   assert.match(flux, /const regionRows = await Promise\.all\(regions\.map/);
-  assert.match(flux, /\[midX, south\], \[midX, north\], \[west, midY\], \[east, midY\]/);
+  assert.match(flux, /\[midX, south\], \[west, midY\], \[east, midY\]/);
   assert.match(business, /keepPageRow\(/);
   assert.match(business, /if \(!forceRefresh && rowsMatched <= chunkPageSize\) cacheSet/);
 });
