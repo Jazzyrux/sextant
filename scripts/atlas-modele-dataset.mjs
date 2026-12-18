@@ -332,6 +332,9 @@ export async function genererDatasetAtlas({
         const secteur = String(entree.secteur || '').trim();
         const acteur = String(entree.acteur || '').trim();
         const contrainte = String(entree.contraintes_metier?.[0]?.libelle || '').trim();
+        const contrainteEffet = String(entree.contraintes_metier?.[0]?.effet || '').trim();
+        const autresContraintes = (entree.contraintes_metier || []).slice(1)
+          .map((c) => String(c?.libelle || '').trim()).filter(Boolean);
         if (sortie && params.zone) {
           const forme = `Prépare « ${sortie} » (${typeMots})${secteur ? ` pour ${secteur}` : ''} sur ${params.zone}${acteur ? ` pour ${acteur}` : ''}.`;
           variantesInvention.push({ famille: 'simulation-invention', source: base, demande: forme, outil: 'atlas_simulation', couche: null, parametres: params });
@@ -345,6 +348,11 @@ export async function genererDatasetAtlas({
           variantesInvention.push({ famille: 'simulation-invention', source: base, demande: forme4, outil: 'atlas_simulation', couche: null, parametres: params });
           const forme5 = `Simulation ${typeMots} « ${sortie} » — ${params.zone}.`;
           variantesInvention.push({ famille: 'simulation-invention', source: base, demande: forme5, outil: 'atlas_simulation', couche: null, parametres: params });
+          const contexteContrainte = [contrainte, contrainteEffet, ...autresContraintes].filter(Boolean).join(' ; ');
+          if (contexteContrainte) {
+            const forme6 = `Besoin « ${sortie} » (${typeMots}) sur ${params.zone}${secteur ? `, ${secteur}` : ''} — contrainte métier : ${contexteContrainte}.`;
+            variantesInvention.push({ famille: 'simulation-invention', source: base, demande: forme6, outil: 'atlas_simulation', couche: null, parametres: params });
+          }
         }
       }
       continue;
@@ -353,6 +361,9 @@ export async function genererDatasetAtlas({
     if (decision) {
       ajouter('simulation-cas', base, `Lance la simulation du cas ${entree.id} : ${decision}`, 'atlas_simulation', null, { cas: entree.id });
       nbCasSimulation += 1;
+      if (index % 20 === 0) {
+        ajouter('simulation-cas', base, `Relance la simulation ${entree.id} stp`, 'atlas_simulation', null, { cas: entree.id });
+      }
     }
     if (index % 3 === 0 && entree.secteur) {
       const territoire = entree.territoire ? ` dans ${entree.territoire}` : '';
@@ -363,6 +374,9 @@ export async function genererDatasetAtlas({
         ajouter('cas-recherche', base, `Cherche les cas de la famille ${entree.famille}${territoire}`, 'atlas_cases', null, { q: entree.famille });
       } else {
         ajouter('cas-recherche', base, `Liste les cas du secteur ${entree.secteur}${territoire}`, 'atlas_cases', null, { secteur: entree.secteur });
+      }
+      if (index % 12 === 0) {
+        ajouter('cas-recherche', base, `Exemples de cas pour le secteur ${entree.secteur}`, 'atlas_cases', null, { q: entree.secteur });
       }
       nbCasRecherche += 1;
     }
@@ -392,6 +406,10 @@ export async function genererDatasetAtlas({
       `Trouve les couches liées à ${label}`,
       `Liste les couches correspondant à ${label}`,
       `Montre les couches qui contiennent ${label}`,
+      `C’est quoi comme couche ${label} ?`,
+      `Y a-t-il une couche ${label} ?`,
+      `As-tu des infos sur ${label} ?`,
+      `Quelles couches pour ${label} stp ?`,
     ]) {
       ajouter('recherche-couches', `catalogue:${id}`, demande, 'atlas_search_layers', id, { q: label });
     }
@@ -403,6 +421,9 @@ export async function genererDatasetAtlas({
         `Ouvre la couche ${label} pour ${lieu.label}`,
         `Donne-moi la couche ${label} autour de ${lieu.label}`,
         `Récupère la couche ${label} sur ${lieu.label}`,
+        `Montre les données ${label} pour ${lieu.label}`,
+        `Sors les données ${label} sur ${lieu.label}`,
+        `Donne-moi ${label} à ${lieu.label}`,
       ]) {
         ajouter('lecture-couche', `catalogue:${id}`, demande, 'atlas_read_layer', id, { layer: id, place: lieu.label });
       }
@@ -412,7 +433,11 @@ export async function genererDatasetAtlas({
     ajouter('action-carte', `catalogue:${id}`, `Affiche ${label} sur la carte`, 'atlas_map', id, { action: 'showLayer', layerId: id });
     ajouter('action-carte', `catalogue:${id}`, `Affiche la couche ${label} sur la carte`, 'atlas_map', id, { action: 'showLayer', layerId: id });
     ajouter('action-carte', `catalogue:${id}`, `Charge le jeu de données ${label}`, 'atlas_map', id, { action: 'loadDataset', layerId: id });
+    ajouter('action-carte', `catalogue:${id}`, `Ajoute ${label} à la carte`, 'atlas_map', id, { action: 'showLayer', layerId: id });
+    ajouter('action-carte', `catalogue:${id}`, `Superpose ${label} sur la carte`, 'atlas_map', id, { action: 'showLayer', layerId: id });
     ajouter('selection-couche', `catalogue:${id}`, `Sélectionne la couche ${label}`, 'atlas_select_layer', id, { layerId: id });
+    ajouter('selection-couche', `catalogue:${id}`, `Active la couche ${label} dans la sélection`, 'atlas_select_layer', id, { layerId: id });
+    ajouter('selection-couche', `catalogue:${id}`, `Coche la couche ${label}`, 'atlas_select_layer', id, { layerId: id });
     if (estWfs || estZoneFlux) {
       const outil = estWfs ? 'atlas_wfs_zone' : 'atlas_zone_flux';
       const court = label.split(' (')[0].trim().toLowerCase();
@@ -481,12 +506,18 @@ export async function genererDatasetAtlas({
     ajouter('geocodage', 'public/atlas/catalogue-cas', `Géocode ${territoire.label}`, 'atlas_geocode', null, { q: territoire.label });
     ajouter('geocodage', 'public/atlas/catalogue-cas', `Localise ${territoire.label}`, 'atlas_geocode', null, { q: territoire.label });
     ajouter('geocodage', 'public/atlas/catalogue-cas', `Coordonnées de ${territoire.label}`, 'atlas_geocode', null, { q: territoire.label });
+    ajouter('geocodage', 'public/atlas/catalogue-cas', `Où se trouve ${territoire.label} ?`, 'atlas_geocode', null, { q: territoire.label });
+    ajouter('geocodage', 'public/atlas/catalogue-cas', `Situe ${territoire.label}`, 'atlas_geocode', null, { q: territoire.label });
     ajouter('fiche-lieu', 'public/atlas/catalogue-cas', `Fiche du lieu ${territoire.label}`, 'atlas_place', null, { place: territoire.label });
     ajouter('fiche-lieu', 'public/atlas/catalogue-cas', `Que sais-tu de ${territoire.label} ?`, 'atlas_place', null, { place: territoire.label });
+    ajouter('fiche-lieu', 'public/atlas/catalogue-cas', `Parle-moi un peu de ${territoire.label}`, 'atlas_place', null, { place: territoire.label });
+    ajouter('fiche-lieu', 'public/atlas/catalogue-cas', `Que peux-tu me dire sur ${territoire.label} ?`, 'atlas_place', null, { place: territoire.label });
     ajouter('cadrage', 'public/atlas/catalogue-cas', `Cadre la zone ${territoire.label}`, 'atlas_map', null, { action: 'frameZone', place: territoire.label });
     ajouter('cadrage', 'public/atlas/catalogue-cas', `Cadre ${territoire.label} sur la carte`, 'atlas_map', null, { action: 'frameZone', place: territoire.label });
     ajouter('cadrage', 'public/atlas/catalogue-cas', `Ramène le globe sur ${territoire.label}`, 'atlas_globe_focus', null, { place: territoire.label });
     ajouter('cadrage', 'public/atlas/catalogue-cas', `Centre le globe sur ${territoire.label}`, 'atlas_globe_focus', null, { place: territoire.label });
+    ajouter('cadrage', 'public/atlas/catalogue-cas', `Vise ${territoire.label} sur le globe`, 'atlas_globe_focus', null, { place: territoire.label });
+    ajouter('cadrage', 'public/atlas/catalogue-cas', `Focus globe sur ${territoire.label}`, 'atlas_globe_focus', null, { place: territoire.label });
   }
   for (const nation of pays) {
     ajouter('sources-zone', 'public/atlas/catalogue-cas/index.json', `Quelles sources dans ${nation} ?`, 'atlas_zone_sources', null, { country: nation });
@@ -509,6 +540,30 @@ export async function genererDatasetAtlas({
       `Affiche le contenu du référentiel ${nom}`,
       `Quelles valeurs dans le référentiel ${nom} ?`,
       `Présente le référentiel ${nom}`,
+      `C’est quoi comme table ${nom} ?`,
+      `As-tu le référentiel ${nom} ?`,
+      `Donne les valeurs du référentiel ${nom}`,
+      `Je veux la table ${nom}`,
+      `Sors le référentiel ${nom}`,
+      `Nomenclature ${nom} ?`,
+      `Montre les codes du référentiel ${nom}`,
+      `Table ${nom} stp`,
+      `Combien d’entrées dans le référentiel ${nom} ?`,
+      `Explique le référentiel ${nom}`,
+      `Quelles sont les valeurs du référentiel ${nom} ?`,
+      `Affiche les codes ${nom}`,
+      `Donne-moi la table ${nom}`,
+      `Récupère les valeurs ${nom}`,
+      `Il me faut la table ${nom}`,
+      `Montre-moi les entrées ${nom}`,
+      `Référentiel ${nom} stp`,
+      `Je cherche le référentiel ${nom}`,
+      `Quel est le contenu du référentiel ${nom} ?`,
+      `Liste les valeurs ${nom}`,
+      `Fais voir le référentiel ${nom}`,
+      `Donne la table ${nom}`,
+      `J’ai besoin du référentiel ${nom}`,
+      `Charge les valeurs du référentiel ${nom}`,
     ]) {
       ajouter('referentiels', 'scripts/atlas-zone-flux.mjs', demande, 'atlas_zone_referentials', null, { name: nom });
     }
@@ -520,6 +575,7 @@ export async function genererDatasetAtlas({
     const arrivee = poolTrajet[(index + pasDepart) % poolTrajet.length];
     if (!depart || !arrivee || depart.label === arrivee.label) continue;
     ajouter('trajet', 'public/atlas/catalogue-cas', `Trajet de ${depart.label} à ${arrivee.label}`, 'atlas_zone_travel', null, { from: depart.label, to: arrivee.label });
+    ajouter('trajet', 'public/atlas/catalogue-cas', `Itinéraire de ${depart.label} vers ${arrivee.label}`, 'atlas_zone_travel', null, { from: depart.label, to: arrivee.label });
   }
   for (const route of AI_ROUTE_WHITELIST) {
     ajouter('route', 'scripts/site-worker.mjs', `Lis la route ${route}`, 'atlas_route', null, { path: route });
@@ -540,6 +596,11 @@ export async function genererDatasetAtlas({
       `Ouvre le skill ${nom}`,
       `Applique le skill ${nom}`,
       `Active le skill ${nom}`,
+      `Exécute ${nom}`,
+      `Lance ${nom}`,
+      `Applique ${nom}`,
+      `Utilise ${nom}`,
+      `Déclenche ${nom}`,
     ]) {
       ajouter('skill', 'public/atlas/ai/catalog.json', demande, 'atlas_skill', null, { id });
     }
@@ -605,6 +666,63 @@ export async function genererDatasetAtlas({
     'Liste les noms des couches',
     'Quels sont les noms des couches ?',
     'Liste les clés des couches',
+    'Tu peux me lister les couches disponibles ?',
+    'Combien de couches dans le catalogue ?',
+    'C’est quoi les couches disponibles ?',
+    'Montre toutes les couches stp',
+    'Je veux voir la liste des couches',
+    'Liste-moi les couches stp',
+    'Balance-moi la liste des couches',
+    'Quelles couches puis-je utiliser ?',
+    'Fais-moi la liste complète des couches',
+    'Y a quoi comme couches disponibles ?',
+    'Couches disponibles stp ?',
+    'Tu as combien de couches au total ?',
+    'Donne-moi toutes les couches stp',
+    'Je voudrais la liste des couches',
+    'Catalogue des couches stp',
+    'Tu peux afficher la liste des couches ?',
+    'Montre-moi toutes les couches du catalogue',
+    'Quel est le nombre total de couches ?',
+    'Combien de couches sont dans le catalogue ?',
+    'Liste-moi toutes les couches disponibles',
+    'Donne la liste des couches du catalogue',
+    'Affiche la liste complète des couches',
+    'Quelles sont toutes les couches disponibles ?',
+    'Présente la liste des couches',
+    'Je cherche la liste des couches',
+    'Où est la liste des couches ?',
+    'Tu peux me montrer les couches disponibles ?',
+    'Montre la liste des couches du catalogue',
+    'Liste les couches disponibles stp',
+    'Affiche-moi les couches disponibles',
+    'Donne-moi les couches du catalogue',
+    'Quelles couches sont accessibles dans le catalogue ?',
+    'Combien de couches au total dans Atlas ?',
+    'Liste tous les identifiants de couches',
+    'Montre tous les identifiants de couches',
+    'Affiche tous les identifiants de couches',
+    'Quels identifiants de couches existent ?',
+    'Liste les noms des couches disponibles',
+    'Montre les noms des couches',
+    'Quelles couches du catalogue puis-je afficher ?',
+    'Liste des couches disponibles stp',
+    'Catalogue complet des couches',
+    'Montre le catalogue des couches stp',
+    'Affiche le catalogue complet',
+    'Quelles couches sont publiées dans Atlas ?',
+    'Tu peux lister le catalogue des couches ?',
+    'Lister les couches disponibles',
+    'Lister toutes les couches',
+    'Liste couches disponibles',
+    'Montre-moi la liste des couches',
+    'Donne-moi la liste complète des couches',
+    'Quel est le catalogue des couches disponibles ?',
+    'Combien y a-t-il de couches au catalogue ?',
+    'Quelles couches sont proposées par Atlas ?',
+    'Liste les thèmes et les couches',
+    'Affiche les couches et leurs thèmes',
+    'Montre les couches et leurs identifiants',
   ]) {
     ajouter('liste-couches', 'scripts/atlas-ai-outils.mjs', formulation, 'atlas_list_layers', null, {});
   }

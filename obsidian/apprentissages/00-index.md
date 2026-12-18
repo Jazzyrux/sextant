@@ -3,7 +3,7 @@
 > Fichier tenu à jour par une commande. Ne pas modifier à la main :
 > `node mcp/sextant-3d/apprentissages-index.mjs` le régénère, et `coffre_apprendre` l’appelle après chaque écriture.
 
-Entrées : 117. Types : decision (7), best_practice (27), piege (23), fait_verifie (57), fait_non_verifie (3).
+Entrées : 118. Types : decision (7), best_practice (27), piege (23), fait_verifie (58), fait_non_verifie (3).
 
 ## decision
 
@@ -83,6 +83,7 @@ Entrées : 117. Types : decision (7), best_practice (27), piege (23), fait_verif
 | --- | --- | --- | --- | --- | --- |
 | 2026-12-18 | fait_verifie | Modèle personnel ATLAS réentraîné sur le corpus métier v2 (3 200 cas français) | chat 5220083374105c0ee33de59c — réentraînement modèle personnel corpus v2 | [[docs/ATLAS-MODELE-PERSONNEL]] [[INDEX]] | [[apprentissages/2026-12-18-modele-personnel-atlas-reentraine-sur-le-corpus-metier-v2-3-]] |
 | 2026-12-18 | fait_verifie | Modèle personnel ATLAS v3 : têtes faibles consolidées sur le jeu enrichi | chat 5220083374105c0ee33de59c — consolidation têtes faibles modèle personnel | [[docs/ATLAS-MODELE-PERSONNEL]] [[INDEX]] | [[apprentissages/2026-12-18-modele-personnel-atlas-v3-tetes-faibles-consolidees-sur-le-j]] |
+| 2026-12-18 | fait_verifie | Modèle personnel ATLAS v4 : validation hors gabarits et correction des derniers cas faibles | chat 5220083374105c0ee33de59c — généralisation hors gabarits modèle personnel v4 | [[docs/ATLAS-MODELE-PERSONNEL]] [[INDEX]] | [[apprentissages/2026-12-18-modele-personnel-atlas-v4-validation-hors-gabarits-et-correc]] |
 | 2026-12-17 | fait_verifie | ATLAS étape 23 : lever les blocages France avec chemins réels et précalcul qualité | chat étape 23 ATLAS 2026-12-17 | [[INDEX]] | [[apprentissages/2026-12-17-atlas-etape-23-lever-les-blocages-france-avec-chemins-reels-]] |
 | 2026-12-17 | fait_verifie | ATLAS — étape 26 après rebase : contrôle France 34/34 avec l’étape 23 | freebuff/5220083374105c0ee33de59c | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-17-atlas-etape-26-apres-rebase-controle-france-34-34-avec-l-eta]] |
 | 2026-12-17 | fait_verifie | ATLAS — étape 26 : territoire Wikidata, portails régionaux et permis étrangers chiffrés | freebuff/5220083374105c0ee33de59c | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-17-atlas-etape-26-territoire-wikidata-portails-regionaux-et-per]] |

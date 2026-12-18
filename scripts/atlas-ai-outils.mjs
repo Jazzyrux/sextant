@@ -598,7 +598,9 @@ const politiqueNormaliser = (texte) => String(texte ?? '')
 
 /**
  * Caractéristiques creuses et déterministes d’une demande : unigrammes et
- * bigrammes de mots, projetés dans un espace de dimension fixe par hachage.
+ * bigrammes de mots, plus n-grammes de caractères (4-grammes des mots de 5
+ * lettres ou plus) pour partager des traits entre variantes lexicales, fautes
+ * légères et pluriels. Projection dans un espace de dimension fixe par hachage.
  * Aucun lexique de réponses n’est écrit ici : les poids viennent du modèle.
  */
 export function aiFeaturesPolitique(demande, dimension = POLITIQUE_DIM_DEFAUT) {
@@ -612,8 +614,12 @@ export function aiFeaturesPolitique(demande, dimension = POLITIQUE_DIM_DEFAUT) {
     sac.set(index, (sac.get(index) || 0) + signe * poids);
   };
   for (let i = 0; i < tokens.length; i += 1) {
-    ajouter(`m:${tokens[i]}`, 1);
-    if (i + 1 < tokens.length) ajouter(`b:${tokens[i]}|${tokens[i + 1]}`, 0.7);
+    const mot = tokens[i];
+    ajouter(`m:${mot}`, 1);
+    if (i + 1 < tokens.length) ajouter(`b:${mot}|${tokens[i + 1]}`, 0.7);
+    if (mot.length >= 5) {
+      for (let j = 0; j + 4 <= mot.length; j += 1) ajouter(`c:${mot.slice(j, j + 4)}`, 0.35);
+    }
   }
   let norme = 0;
   for (const valeur of sac.values()) norme += valeur * valeur;

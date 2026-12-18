@@ -24,14 +24,19 @@ import {
   aiPolitiqueDemander,
 } from './atlas-ai-outils.mjs';
 import { DATASET_SEED_DEFAUT, genererDatasetAtlas } from './atlas-modele-dataset.mjs';
+import {
+  genererValidationHorsGabarits,
+  HORS_GABARITS_CHEMIN,
+  HORS_GABARITS_VERSION,
+} from './atlas-modele-hors-gabarits.mjs';
 
 export const MODELE_NOM = 'atlas-policy';
-export const MODELE_VERSION = 'atlas-policy-1.0.0';
+export const MODELE_VERSION = 'atlas-policy-1.1.0';
 export const MODELE_CHEMIN = 'public/data/atlas-policy/policy-model.json';
 export const RAPPORT_CHEMIN = 'public/data/atlas-policy/training-report.json';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-const DIM_DEFAUT = 384;
+const DIM_DEFAUT = 512;
 const EPOCHS_DEFAUT = 30;
 const LR_DEFAUT = 0.8;
 const SEUIL_DEFAUT = 0.45;
@@ -146,7 +151,7 @@ function copierModelePourInference(tetes, dim) {
 const egalJson = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const trierParams = (params) => Object.fromEntries(Object.entries(params || {}).sort(([a], [b]) => a.localeCompare(b)));
 
-function evaluerModele(modele, lignes, seuil = SEUIL_DEFAUT) {
+export function evaluerModele(modele, lignes, seuil = SEUIL_DEFAUT) {
   let n = 0;
   let outilOk = 0;
   let coucheTotal = 0;
@@ -330,8 +335,11 @@ export async function entrainerModeleAtlas({
     return aiFeaturesPolitiqueContexte(features, cible.outil, cible.gabarit, dimension);
   });
 
+  const horsGabarits = await genererValidationHorsGabarits({ root, seed });
+  const horsLignes = horsGabarits.rows;
   const modeleZero = { version: MODELE_VERSION, nom: MODELE_NOM, dimension, tetes: Object.fromEntries(Object.entries(tetes).map(([nom, tete]) => [nom, teteZero(tete)])) };
   const avant = evaluerModele(modeleZero, validation, seuil);
+  const avantHors = evaluerModele(modeleZero, horsLignes, seuil);
   const baseline = baselineMajoritaire(validation);
   const random = prng(seed);
   const ordre = train.map((_, index) => index);
@@ -376,11 +384,43 @@ export async function entrainerModeleAtlas({
   const tetesSerialisees = Object.fromEntries(Object.entries(tetes).map(([nom, tete]) => [nom, serialiserTete(tete)]));
   const modeleJson = { nom: MODELE_NOM, version: MODELE_VERSION, dimension, tetes: tetesSerialisees };
   const apres = evaluerModele(JSON.parse(JSON.stringify(modeleJson)), validation, seuil);
+  const apresHors = evaluerModele(JSON.parse(JSON.stringify(modeleJson)), horsLignes, seuil);
+  const pctGain = (avantVal, apresVal) => Number((apresVal - avantVal).toFixed(2));
+  const horsGabaritsMetriques = {
+    fichier: HORS_GABARITS_CHEMIN,
+    version: HORS_GABARITS_VERSION,
+    seed: horsGabarits.manifest.seed,
+    exemples: horsLignes.length,
+    familles: horsGabarits.manifest.familles,
+    sha256: horsGabarits.manifest.sha256,
+    avant: {
+      outil: avantHors.outil.exactitude,
+      couche: avantHors.couche.exactitude,
+      gabarit: avantHors.gabarit.exactitude,
+      parametres: avantHors.parametres.exactitude,
+      combine: avantHors.combine.exactitude,
+    },
+    apres: {
+      outil: apresHors.outil.exactitude,
+      couche: apresHors.couche.exactitude,
+      gabarit: apresHors.gabarit.exactitude,
+      parametres: apresHors.parametres.exactitude,
+      combine: apresHors.combine.exactitude,
+    },
+    gain: {
+      outil: pctGain(avantHors.outil.exactitude, apresHors.outil.exactitude),
+      couche: pctGain(avantHors.couche.exactitude, apresHors.couche.exactitude),
+      gabarit: pctGain(avantHors.gabarit.exactitude, apresHors.gabarit.exactitude),
+      parametres: pctGain(avantHors.parametres.exactitude, apresHors.parametres.exactitude),
+      combine: pctGain(avantHors.combine.exactitude, apresHors.combine.exactitude),
+    },
+    validation: { exemples: horsLignes.length, replis: apresHors.replis, parFamille: apresHors.parFamille, erreurs: apresHors.erreurs },
+  };
   const model = {
     nom: MODELE_NOM,
     version: MODELE_VERSION,
     entraineLe: new Date().toISOString(),
-    architecture: 'cinq têtes linéaires softmax sur traits creux hachés (unigrammes + bigrammes), SGD, copie lexicale pour les cibles',
+    architecture: 'cinq têtes linéaires softmax sur traits creux hachés (unigrammes + bigrammes + 4-grammes de caractères), SGD, copie lexicale pour les cibles',
     dimension,
     hyperparametres: { seed, epochs, lrInitial: lr, seuilConfiance: seuil, l2: 0 },
     source: {
@@ -390,6 +430,12 @@ export async function entrainerModeleAtlas({
       validation: manifest.validation,
       sha256: manifest.sha256,
       corpusSupplementaires: manifest.sources.corpusSupplementaires,
+      horsGabarits: {
+        fichier: HORS_GABARITS_CHEMIN,
+        version: HORS_GABARITS_VERSION,
+        exemples: horsLignes.length,
+        sha256: horsGabarits.manifest.sha256,
+      },
     },
     tetes: tetesSerialisees,
     metriques: {
@@ -415,12 +461,14 @@ export async function entrainerModeleAtlas({
         combine: Number((apres.combine.exactitude - avant.combine.exactitude).toFixed(2)),
       },
       validation: { exemples: validation.length, replis: apres.replis, parFamille: apres.parFamille, erreurs: apres.erreurs },
+      horsGabarits: horsGabaritsMetriques,
       courbe: historique,
     },
     limites: [
       'Modèle compact de politique d’appel d’outils, pas un grand modèle de langage : il choisit outil, couche et gabarit de paramètres à partir de la demande.',
       'Les identifiants de cas (ATL-xxxxx) sont recopiés depuis la demande (mécanisme de copie) ; les autres cibles viennent du vocabulaire appris sur le train.',
       'Entraîné sur CPU sans PyTorch ni numpy (absents de la machine) ; poids JSON reproductibles par script.',
+      'La validation i.i.d. mesure des formulations issues des mêmes générateurs que le train ; la validation hors gabarits (formulations libres, jamais dans le train) est la référence de généralisation.',
     ],
   };
   if (ecrire) {
@@ -442,6 +490,14 @@ export async function entrainerModeleAtlas({
         familles: manifest.familles,
         compteurs: manifest.compteurs,
         corpusSupplementaires: manifest.sources.corpusSupplementaires,
+        horsGabarits: {
+          fichier: HORS_GABARITS_CHEMIN,
+          version: HORS_GABARITS_VERSION,
+          seed: horsGabarits.manifest.seed,
+          exemples: horsLignes.length,
+          familles: horsGabarits.manifest.familles,
+          sha256: horsGabarits.manifest.sha256,
+        },
       },
       hyperparametres: model.hyperparametres,
       classes: Object.fromEntries(Object.entries(tetes).map(([nom, tete]) => [nom, tete.classes ?? Object.fromEntries(Object.entries(tete.parOutil || {}).map(([outil, enfant]) => [outil, enfant.classes]))])),
@@ -450,7 +506,13 @@ export async function entrainerModeleAtlas({
     mkdirSync(path.dirname(rapport), { recursive: true });
     writeFileSync(rapport, `${JSON.stringify(rapportJson, null, 2)}\n`);
   }
-  return { model, rapport: { avant, apres, baseline, historique }, manifest, sortie, rapportChemin: rapport };
+  return {
+    model,
+    rapport: { avant, apres, baseline, historique, horsGabarits: { avant: avantHors, apres: apresHors } },
+    manifest,
+    sortie,
+    rapportChemin: rapport,
+  };
 }
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
@@ -477,5 +539,6 @@ if (isMain) {
     avant: resultat.rapport.avant,
     apres: resultat.rapport.apres,
     baseline: resultat.rapport.baseline,
+    horsGabarits: resultat.rapport.horsGabarits,
   }, null, 2));
 }

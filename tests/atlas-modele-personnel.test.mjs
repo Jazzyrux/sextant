@@ -4,7 +4,10 @@ import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import worker from '../scripts/site-worker.mjs';
 import { genererDatasetAtlas, DATASET_SEED_DEFAUT } from '../scripts/atlas-modele-dataset.mjs';
-import { aiFicheModelePolitique, aiModelePolitiqueValide, aiPolitiqueDemander } from '../scripts/atlas-ai-outils.mjs';
+import { genererValidationHorsGabarits, HORS_GABARITS_CHEMIN, HORS_GABARITS_SEED } from '../scripts/atlas-modele-hors-gabarits.mjs';
+import { ZONE_REFERENTIAL_NAMES } from '../scripts/atlas-zone-flux.mjs';
+import { evaluerModele } from '../scripts/train-atlas-policy.mjs';
+import { aiChargerCatalogueCouches, aiFicheModelePolitique, aiModelePolitiqueValide, aiPolitiqueDemander } from '../scripts/atlas-ai-outils.mjs';
 
 const modele = JSON.parse(readFileSync(new URL('../public/data/atlas-policy/policy-model.json', import.meta.url), 'utf8'));
 const rapport = JSON.parse(readFileSync(new URL('../public/data/atlas-policy/training-report.json', import.meta.url), 'utf8'));
@@ -116,14 +119,14 @@ test('jeu de données : généré depuis les catalogues réels, graine reproduct
   assert.ok(a.manifest.familles.skill >= 1500, `skill varié : ${a.manifest.familles.skill}`);
   assert.ok(a.manifest.familles['lecture-couche'] >= 1500, `lecture-couche variée : ${a.manifest.familles['lecture-couche']}`);
   assert.ok(a.manifest.familles['recherche-couches'] >= 1000, `recherche-couches variée : ${a.manifest.familles['recherche-couches']}`);
-  assert.ok(a.manifest.familles['liste-couches'] >= 40, `liste-couches : ${a.manifest.familles['liste-couches']}`);
-  assert.ok(a.manifest.familles.referentiels >= 30, `référentiels : ${a.manifest.familles.referentiels}`);
+  assert.ok(a.manifest.familles['liste-couches'] >= 100, `liste-couches : ${a.manifest.familles['liste-couches']}`);
+  assert.ok(a.manifest.familles.referentiels >= 70, `référentiels : ${a.manifest.familles.referentiels}`);
   const famillesValidation = {};
   for (const row of a.validation) famillesValidation[row.famille] = (famillesValidation[row.famille] || 0) + 1;
   assert.ok((famillesValidation.skill || 0) >= 100, `validation skill : ${famillesValidation.skill}`);
   assert.ok((famillesValidation['lecture-couche'] || 0) >= 100, `validation lecture-couche : ${famillesValidation['lecture-couche']}`);
-  assert.ok((famillesValidation['liste-couches'] || 0) >= 5, `validation liste-couches : ${famillesValidation['liste-couches']}`);
-  assert.ok((famillesValidation.referentiels || 0) >= 5, `validation référentiels : ${famillesValidation.referentiels}`);
+  assert.ok((famillesValidation['liste-couches'] || 0) >= 18, `validation liste-couches : ${famillesValidation['liste-couches']}`);
+  assert.ok((famillesValidation.referentiels || 0) >= 10, `validation référentiels : ${famillesValidation.referentiels}`);
   const demandes = new Set();
   for (const row of [...a.train, ...a.validation]) {
     const cle = row.demande.toLowerCase().replace(/\s+/g, ' ').trim();
@@ -143,10 +146,58 @@ test('jeu de données : généré depuis les catalogues réels, graine reproduct
   assert.ok(casIds.has('ATL-00001') || casIds.has('ATL-00002'), 'les cas réels sont la source des exemples de simulation');
 });
 
+test('validation hors gabarits : jeu séparé dérivé des catalogues réels, jamais dans le train', async () => {
+  const hors = await genererValidationHorsGabarits({ seed: HORS_GABARITS_SEED });
+  const hors2 = await genererValidationHorsGabarits({ seed: HORS_GABARITS_SEED });
+  assert.equal(hors.texte, hors2.texte, 'même graine → même jeu hors gabarits');
+  const fichier = readFileSync(new URL('../' + HORS_GABARITS_CHEMIN, import.meta.url), 'utf8');
+  assert.equal(fichier, hors.texte, 'le fichier versionné correspond au générateur');
+  assert.ok(hors.rows.length >= 150, `hors gabarits : ${hors.rows.length}`);
+  assert.equal(hors.manifest.total, hors.rows.length);
+  for (const famille of ['simulation-invention', 'skill', 'lecture-couche', 'recherche-couches', 'liste-couches', 'referentiels', 'affichage-zone']) {
+    assert.ok((hors.manifest.familles[famille] || 0) >= 10, `hors gabarits couvre ${famille}`);
+  }
+  const catalogue = JSON.parse(readFileSync(new URL('../public/atlas/ai/catalog.json', import.meta.url), 'utf8'));
+  const couchesReelles = await aiChargerCatalogueCouches(assetEnv(), 'https://atlas.test', { catalogue });
+  const idsCouches = new Set(couchesReelles.layers.map((layer) => layer.id));
+  const idsSkills = new Set((catalogue.skills || []).map((skill) => skill.id));
+  const refs = new Set(ZONE_REFERENTIAL_NAMES);
+  const indexInvention = JSON.parse(readFileSync(new URL('../data/atlas/invention/index.json', import.meta.url), 'utf8'));
+  const corpus = indexInvention.passes.flatMap((passe) => readFileSync(new URL(`../data/atlas/invention/${passe.file}`, import.meta.url), 'utf8')
+    .trim().split('\n').filter(Boolean).map((ligne) => JSON.parse(ligne)));
+  const couplesCorpus = new Set(corpus.map((row) => `${row.type_calcul}|${row.zone}`));
+  for (const row of hors.rows) {
+    assert.ok(row.demande && row.attendu && typeof row.attendu.outil === 'string');
+    assert.ok(row.attendu.parametres && typeof row.attendu.parametres === 'object');
+    if (row.attendu.couche) assert.ok(idsCouches.has(row.attendu.couche), `couche réelle hors gabarits : ${row.attendu.couche}`);
+    if (row.attendu.outil === 'atlas_skill') assert.ok(idsSkills.has(row.attendu.parametres.id), `skill réel hors gabarits : ${row.attendu.parametres.id}`);
+    if (row.attendu.outil === 'atlas_zone_referentials') assert.ok(refs.has(row.attendu.parametres.name), `référentiel réel hors gabarits : ${row.attendu.parametres.name}`);
+    if (row.famille === 'simulation-invention') {
+      assert.ok(couplesCorpus.has(`${row.attendu.parametres.type}|${row.attendu.parametres.zone}`), 'type et zone réels du corpus pour l’invention hors gabarits');
+    }
+  }
+  const dataset = await genererDatasetAtlas({ seed: DATASET_SEED_DEFAUT, ecrire: false });
+  const norm = (texte) => String(texte || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const trainSet = new Set(dataset.train.map((row) => norm(row.demande)));
+  const valSet = new Set(dataset.validation.map((row) => norm(row.demande)));
+  for (const row of hors.rows) {
+    const cle = norm(row.demande);
+    assert.ok(!trainSet.has(cle), `hors gabarits jamais dans le train : ${row.demande}`);
+    assert.ok(!valSet.has(cle), `hors gabarits séparé de la validation i.i.d. : ${row.demande}`);
+  }
+  assert.equal(rapport.dataset.horsGabarits.fichier, HORS_GABARITS_CHEMIN);
+  assert.equal(rapport.dataset.horsGabarits.sha256, hors.manifest.sha256);
+  assert.equal(rapport.dataset.horsGabarits.exemples, hors.rows.length);
+  assert.equal(modele.source.horsGabarits.sha256, hors.manifest.sha256);
+  assert.equal(modele.source.horsGabarits.exemples, hors.rows.length);
+});
+
 test('modèle personnel : poids versionnés, avant/après mesurés, inférence réelle et repli propre', () => {
   assert.equal(modele.nom, 'atlas-policy');
-  assert.match(modele.version, /^atlas-policy-/);
+  assert.match(modele.version, /^atlas-policy-1\./);
   assert.ok(aiModelePolitiqueValide(modele));
+  assert.match(modele.architecture, /4-grammes de caractères/);
   assert.ok(modele.source.sha256.train && modele.source.sha256.validation);
   assert.equal(modele.source.train, rapport.dataset.train);
   assert.equal(modele.source.validation, rapport.dataset.validation);
@@ -159,6 +210,14 @@ test('modèle personnel : poids versionnés, avant/après mesurés, inférence r
   assert.ok(modele.metriques.apres.parametres >= 90, `paramètres entraînés ${modele.metriques.apres.parametres}`);
   assert.ok(modele.metriques.gain.combine > 50);
   assert.ok(modele.metriques.courbe.length === modele.hyperparametres.epochs);
+  assert.deepEqual(modele.metriques.horsGabarits, rapport.metriques.horsGabarits);
+  assert.equal(modele.metriques.horsGabarits.avant.combine, 0);
+  assert.ok(modele.metriques.horsGabarits.apres.outil >= 80, `hors gabarits outil ${modele.metriques.horsGabarits.apres.outil}`);
+  assert.ok(modele.metriques.horsGabarits.apres.combine >= 70, `hors gabarits combiné ${modele.metriques.horsGabarits.apres.combine}`);
+  assert.ok(modele.metriques.horsGabarits.gain.combine > 50);
+  const lignesHors = readFileSync(new URL('../' + HORS_GABARITS_CHEMIN, import.meta.url), 'utf8').trim().split('\n').map((ligne) => JSON.parse(ligne));
+  const essaiHors = evaluerModele(modele, lignesHors);
+  assert.equal(essaiHors.combine.exactitude, modele.metriques.horsGabarits.apres.combine, 'métriques hors gabarits relues depuis le fichier');
   const fiche = aiFicheModelePolitique(modele);
   assert.ok(fiche && fiche.classes.cible > 0 && fiche.metriques.apres.outil >= 95);
 
@@ -196,12 +255,28 @@ test('modèle personnel : poids versionnés, avant/après mesurés, inférence r
   assert.equal(invention.proposition.parametres.type, casInvention.type_calcul, 'type de calcul réel du corpus prédit');
   assert.equal(invention.proposition.parametres.zone, casInvention.zone, 'zone réelle du corpus prédite');
 
+  const indexInvention = JSON.parse(readFileSync(new URL('../data/atlas/invention/index.json', import.meta.url), 'utf8'));
+  const corpusInvention = indexInvention.passes.flatMap((passe) => readFileSync(new URL(`../data/atlas/invention/${passe.file}`, import.meta.url), 'utf8')
+    .trim().split('\n').filter(Boolean).map((ligne) => JSON.parse(ligne)));
+  const casStress = corpusInvention.find((row) => row.type_calcul === 'stress_foncier' && String(row.zone).includes('Aveyron'));
+  assert.ok(casStress, 'cas réel stress_foncier d’Aveyron présent dans le corpus');
+  const stress = aiPolitiqueDemander(modele, casStress.demande);
+  assert.equal(stress.proposition.outil, 'atlas_simulation');
+  assert.equal(stress.proposition.parametres.type, casStress.type_calcul, 'dernière erreur d’invention corrigée par les n-grammes et les variantes métier');
+  assert.equal(stress.proposition.parametres.zone, casStress.zone);
+  assert.equal(stress.repli, false);
+
   const catalogue = JSON.parse(readFileSync(new URL('../public/atlas/ai/catalog.json', import.meta.url), 'utf8'));
   const skillRepo = (catalogue.skills || []).find((skill) => String(skill.id).startsWith('repo:') && skill.name);
   assert.ok(skillRepo, 'skill repo réel présent dans le catalogue');
   const reponseSkill = aiPolitiqueDemander(modele, `Exécute le skill ${skillRepo.name}`);
   assert.equal(reponseSkill.proposition.outil, 'atlas_skill');
   assert.equal(reponseSkill.proposition.parametres.id, skillRepo.id, 'identifiant de skill copié génériquement depuis son nom');
+  const skillLibre = lignesHors.find((row) => row.attendu.outil === 'atlas_skill' && row.attendu.parametres.id.startsWith('repo:') && !/skill/i.test(row.demande));
+  assert.ok(skillLibre, 'formulation libre de skill sans le mot « skill »');
+  const reponseSkillLibre = aiPolitiqueDemander(modele, skillLibre.demande);
+  assert.equal(reponseSkillLibre.proposition.outil, 'atlas_skill');
+  assert.equal(reponseSkillLibre.proposition.parametres.id, skillLibre.attendu.parametres.id);
 
   const incertain = aiPolitiqueDemander(modele, 'bonjour', { seuilConfiance: 0.99 });
   assert.equal(incertain.disponible, true);
@@ -221,6 +296,7 @@ test('zéro réponse hardcodée : runtime, entraînement et MCP ne contiennent p
     '../scripts/train-atlas-policy.mjs',
     '../mcp/sextant-3d/modelePersonnel.mjs',
     '../scripts/atlas-modele-dataset.mjs',
+    '../scripts/atlas-modele-hors-gabarits.mjs',
   ];
   const interdits = ['lignes-france-roads', 'fr-entreprises', 'ATL-00001', 'Département des Landes (40)'];
   for (const fichier of fichiers) {
