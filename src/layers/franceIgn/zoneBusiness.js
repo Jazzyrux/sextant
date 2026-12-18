@@ -3395,7 +3395,13 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
   const byteLimit = Math.max(1, Number(maxBytes) || Number.MAX_SAFE_INTEGER);
   const geocodeLimit = Math.max(1, Number(maxGeocode) || DEFAULT_MAX_GEOCODE);
   const cacheKeyBrut = `permis|brut|${bbox.join(',')}|${forceRefresh ? '1' : '0'}`;
-  let brut = !forceRefresh ? cacheGet(cacheKeyBrut, clock) : null;
+  let brut = null;
+  if (!forceRefresh) {
+    const cachedRaw = cacheGet(cacheKeyBrut, clock);
+    if (typeof cachedRaw === 'string') {
+      try { brut = JSON.parse(cachedRaw); } catch { brut = null; }
+    }
+  }
   if (!brut) {
   const [resourcesInfo, resolved] = await Promise.all([
     discoverPermisResources({ fetchImpl, clock, forceRefresh }),
@@ -3606,7 +3612,7 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
     else for (const commune of targets) await processTarget(commune);
   }
   brut = { resourcesInfo, resolved, pages, bytes, latencyMs, rowsRead, totalRows, lastRequest, lastStatus, rows, requests, blockages, deptModeUsed };
-  cacheSet(cacheKeyBrut, brut, 5 * 60 * 1000, clock, 8);
+  cacheSet(cacheKeyBrut, JSON.stringify(brut), 5 * 60 * 1000, clock, 8);
   }
   let { resourcesInfo, resolved, pages, bytes, latencyMs, rowsRead, totalRows, lastRequest, lastStatus, rows, requests, deptModeUsed } = brut;
   let blockages = [...(brut.blockages || [])];
