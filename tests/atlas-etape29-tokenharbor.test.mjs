@@ -184,7 +184,7 @@ test('worker /api/ai/status signale une liste gratuite vide et retombe sur le re
   assert.ok(!JSON.stringify(body).includes('th-secret'));
 });
 
-test('worker chat : modèle gratuit choisi, 429 avec Retry-After sans boucle de retry', async (t) => {
+test('worker chat : modèle gratuit choisi, 429 puis repli keyless épuisé avec Retry-After', async (t) => {
   resetAiModelCaches();
   const calls = [];
   let mode = 'reussite';
@@ -239,15 +239,53 @@ test('worker chat : modèle gratuit choisi, 429 avec Retry-After sans boucle de 
   assert.equal(body.code, 'RATE_LIMITED');
   assert.equal(body.retryAfterSeconds, 7);
   assert.match(body.error, /7 s/);
+  assert.match(body.error, /Repli sans clé épuisé/);
   assert.ok(!JSON.stringify(body).includes('th-secret'));
+  assert.equal(body.fallback.mode, 'keyless');
+  assert.equal(body.fallback.exhausted, true);
+  assert.deepEqual(body.fallback.attempted, ['kilo-gateway', 'apiaifree']);
+  assert.equal(body.tentativesRepli.length, 2);
+  assert.equal(body.limitesFournisseur.freeRequestsPerMinute, 60);
   assert.equal(
     calls.filter((entry) => entry.url.endsWith('/chat/completions')).length,
-    1,
-    '429 ne doit pas déclencher de boucle de retry',
+    3,
+    '429 Token Harbor : un appel par fournisseur (clé + 2 sans clé), sans boucle de retry',
   );
 });
 
-test('worker analyse /api/ai : 429 avec Retry-After sans repli en boucle', async (t) => {
+test('worker chat : 429 Token Harbor puis succès du repli keyless', async (t) => {
+  resetAiModelCaches();
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async (url, options = {}) => {
+    const target = String(url);
+    calls.push({ url: target, auth: options.headers?.Authorization || options.headers?.authorization || null });
+    if (target.endsWith('/models')) return json(MODELES);
+    if (target.endsWith('/chat/completions')) {
+      if (target.startsWith('https://tokenharbor.ai/')) {
+        return json({ error: { message: 'rate limit' } }, 429, { 'Retry-After': '9' });
+      }
+      return json({
+        model: 'meta/muse-ember-1.1:free',
+        choices: [{ message: { role: 'assistant', content: 'Réponse sans clé.' } }],
+      });
+    }
+    return new Response('indisponible', { status: 500 });
+  });
+  const response = await worker.fetch(
+    post('/api/ai/chat', { messages: [{ role: 'user', content: 'Bonjour' }], context: {} }),
+    { TOKENHARBOR_API_KEY: 'th-secret' },
+  );
+  assert.equal(response.status, 200);
+  const text = await response.text();
+  assert.match(text, /"provider":"kilo-gateway"/);
+  assert.match(text, /"keyless":true/);
+  assert.match(text, /"fallback":\{"mode":"keyless","from":"tokenharbor"/);
+  assert.match(text, /Réponse sans clé\./);
+  assert.equal(calls.filter((entry) => entry.url.endsWith('/chat/completions')).length, 2);
+  assert.equal(calls.filter((entry) => entry.url.endsWith('/chat/completions'))[1].auth, null);
+});
+
+test('worker analyse /api/ai : 429 puis repli keyless épuisé avec Retry-After', async (t) => {
   resetAiModelCaches();
   const calls = [];
   t.mock.method(globalThis, 'fetch', async (url, options = {}) => {
@@ -273,7 +311,52 @@ test('worker analyse /api/ai : 429 avec Retry-After sans repli en boucle', async
   assert.equal(body.code, 'RATE_LIMITED');
   assert.equal(body.retryAfterSeconds, 5);
   assert.match(body.error, /5 s/);
-  assert.equal(calls.filter((entry) => entry.url.endsWith('/chat/completions')).length, 1);
+  assert.match(body.error, /Repli sans clé épuisé/);
+  assert.equal(body.fallback.mode, 'keyless');
+  assert.equal(body.fallback.exhausted, true);
+  assert.deepEqual(body.fallback.attempted, ['kilo-gateway', 'apiaifree']);
+  assert.equal(body.tentativesRepli.length, 2);
+  assert.equal(body.limitesFournisseur.freeRequestsPerHour, 1800);
+  assert.equal(calls.filter((entry) => entry.url.endsWith('/chat/completions')).length, 3);
+});
+
+test('worker analyse /api/ai : 429 Token Harbor puis succès keyless avec fallback:keyless', async (t) => {
+  resetAiModelCaches();
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async (url, options = {}) => {
+    const target = String(url);
+    calls.push({ url: target, auth: options.headers?.Authorization || options.headers?.authorization || null });
+    if (target.endsWith('/models')) return json(MODELES);
+    if (target.endsWith('/chat/completions')) {
+      if (target.startsWith('https://tokenharbor.ai/')) {
+        return json({ error: { message: 'rate limit' } }, 429, { 'Retry-After': '4' });
+      }
+      return json({
+        model: 'meta/muse-ember-1.1:free',
+        choices: [{ message: { role: 'assistant', content: JSON.stringify({
+          name: 'Paris', type: 'commune', lat: 48.8566, lon: 2.3522,
+          justification: 'Capitale de la France, repli sans clé.', confidence: 0.9,
+          source: 'connaissance générale', sourceUrl: 'https://www.openstreetmap.org/',
+        }) } }],
+      });
+    }
+    return new Response('indisponible', { status: 500 });
+  });
+  const response = await worker.fetch(
+    post('/api/ai', { prompt: 'Paris', context: {} }),
+    { TOKENHARBOR_API_KEY: 'th-secret' },
+  );
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.ok, true);
+  assert.equal(body.provider, 'kilo-gateway');
+  assert.equal(body.keyless, true);
+  assert.equal(body.fallback, 'keyless');
+  assert.equal(body.originalProvider, 'tokenharbor');
+  assert.equal(body.tentativesRepli.length, 1);
+  assert.equal(body.tentativesRepli[0].provider, 'kilo-gateway');
+  assert.equal(calls.filter((entry) => entry.url.endsWith('/chat/completions')).length, 2);
+  assert.equal(calls.filter((entry) => entry.url.endsWith('/chat/completions'))[1].auth, null);
 });
 
 test('modèle gratuit retiré : un seul nouvel essai sur model_not_found', async (t) => {

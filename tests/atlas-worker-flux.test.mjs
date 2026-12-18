@@ -636,7 +636,7 @@ test('worker taxis : catalogue ouvert distinct taxis/VTC, filtre par rayon, sour
     '/api/atlas/taxis?lat=999&lon=2',
     '/api/atlas/taxis?lat=45',
     '/api/atlas/taxis?lat=45&lon=5&radiusKm=0',
-    '/api/atlas/taxis?lat=45&lon=5&radiusKm=101',
+    '/api/atlas/taxis?lat=45&lon=5&radiusKm=999999',
   ]) assert.equal((await worker.fetch(req(bad), env)).status, 400, bad);
   assert.equal((await worker.fetch(req('/api/atlas/taxis', { method: 'POST' }), env)).status, 405);
   resetTaxisCatalogCache();

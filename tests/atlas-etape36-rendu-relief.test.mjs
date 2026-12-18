@@ -123,15 +123,18 @@ test('Sans animation continue autorisée, la cartographie ne redessine pas à vi
   coupe.api.tick(500);
   assert.equal(coupe.sandbox.dirty, false);
 
+  // Les types animés simulés (flux, itinéraires, vent, courants) ne sont plus
+  // dessinés par la cartographie : même avec l’animation autorisée, aucun
+  // rendu continu n’est demandé à vide.
   const anime = monter({ animation: true, motionMs: 33, tier: 'gpu' });
   anime.api.tick(101);
-  assert.equal(anime.sandbox.dirty, true);
+  assert.equal(anime.sandbox.dirty, false);
   anime.api.draw(context);
   anime.sandbox.dirty = false;
   anime.api.tick(110);
   assert.equal(anime.sandbox.dirty, false);
   anime.api.tick(140);
-  assert.equal(anime.sandbox.dirty, true);
+  assert.equal(anime.sandbox.dirty, false);
 });
 
 test('L’ombre du relief est mise en cache et ne relit pas les pixels à chaque render', () => {

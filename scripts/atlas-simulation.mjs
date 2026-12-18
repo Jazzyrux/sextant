@@ -852,6 +852,31 @@ function normerLibelleZone(value) {
   return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/['’]/g, ' ').replace(/\s+/g, ' ');
 }
 
+const MOTS_VIDES_ZONE = new Set([
+  'de', 'du', 'des', 'la', 'le', 'les', 'l', 'd', 'un', 'une', 'et', 'en', 'au', 'aux',
+  'departement', 'region', 'commune', 'ville', 'zone', 'lieu', 'adresse',
+]);
+
+/**
+ * Vérifie qu’un résultat de géocodage correspond réellement à la demande :
+ * score suffisant, pas de rue homonyme sans numéro, et au moins un mot
+ * significatif de la demande présent dans le libellé résolu. Un homonyme
+ * (« département de la Lune » → « Rue du Département 75018 Paris ») est refusé
+ * pour qu’aucune action carte ne parte sur une autre zone.
+ */
+export function zoneGeocodeCorrespond(zoneLabel, resolved) {
+  const label = normerLibelleZone(zoneLabel);
+  const cible = normerLibelleZone(resolved?.label || '');
+  if (!label || !cible) return false;
+  const score = Number(resolved?.score);
+  if (Number.isFinite(score) && score < 0.55) return false;
+  const type = String(resolved?.type || '').toLowerCase();
+  if (['street', 'housenumber'].includes(type) && !/\d/.test(label)) return false;
+  const tokens = label.split(/[^a-z0-9]+/).filter((token) => token.length >= 3 && !MOTS_VIDES_ZONE.has(token));
+  if (!tokens.length) return true;
+  return tokens.some((token) => cible.includes(token));
+}
+
 /**
  * Résout une zone lisible pour l’affichage carte (département ou lieu) :
  * un département est résolu par son nom officiel auprès de geo.api.gouv.fr
@@ -866,6 +891,10 @@ export async function resoudreZoneAffichage(zoneLabel, options = {}) {
     .replace(/\s*\([0-9]{2,3}[AB]?\)\s*$/i, '')
     .trim();
   const candidat = sansPrefixe || label;
+  const demandeDepartement = /^d[ée]partement\b/i.test(label)
+    || /\bd[ée]partement\s+(?:de\s+la\s+|de\s+l['’]|des\s+|du\s+|de\s+|d['’])/i.test(label);
+  let departementErreur = null;
+  let departementMatch = null;
   if (candidat) {
     try {
       const rows = await fetchGeoApiJson(`${GEO_API}/departements?nom=${encodeURIComponent(candidat)}&fields=nom,code,chefLieu`, options);
@@ -874,6 +903,7 @@ export async function resoudreZoneAffichage(zoneLabel, options = {}) {
       const match = list.find((row) => normerLibelleZone(row?.nom) === cible)
         || (list.length === 1 && normerLibelleZone(list[0]?.nom).includes(cible) ? list[0] : null);
       if (match?.code) {
+        departementMatch = match;
         let bbox = await chargerBboxDepartement(match.code, options);
         let lat = null;
         let lon = null;
@@ -902,10 +932,43 @@ export async function resoudreZoneAffichage(zoneLabel, options = {}) {
           };
         }
       }
-    } catch { /* repli sur la résolution existante */ }
+    } catch (error) {
+      departementErreur = error;
+    }
+  }
+  if (demandeDepartement) {
+    const raison = departementErreur
+      ? `Référentiel départemental indisponible (${String(departementErreur?.message || departementErreur).slice(0, 120)}) pour « ${candidat} ».`
+      : departementMatch
+        ? `Département « ${candidat} » trouvé dans geo.api.gouv.fr mais sans bbox exploitable.`
+        : `Département « ${candidat} » introuvable dans le référentiel officiel geo.api.gouv.fr : aucun département de ce nom.`;
+    const error = `${raison} Aucune zone homonyme n’est utilisée et aucune action carte n’est émise.`;
+    return {
+      ok: false,
+      error,
+      blocked: {
+        reason: raison, responseStatus: null, response: `geo.api.gouv.fr/departements?nom=${candidat}`,
+        objectsRead: 0, matched: 0, pages: 0, bytes: 0, latencyMs: 0,
+      },
+      status: 404,
+    };
   }
   const fallback = await resoudreBbox({ zoneLabel: label, niveau: 'commune', env: options.env || null, options: { fetchImpl: options.fetchImpl }, autoriserMonde: false, bboxDepartementale: false });
   if (fallback?.ok && Array.isArray(fallback.bbox)) {
+    if (!zoneGeocodeCorrespond(label, fallback.origine)) {
+      const homonyme = fallback.origine?.label || label;
+      const raison = `Zone « ${label} » non résolue : le géocodage ne rend qu’un homonyme « ${homonyme} » (score ${fallback.origine?.score ?? 'inconnu'}, type ${fallback.origine?.type || 'inconnu'}).`;
+      return {
+        ok: false,
+        error: `${raison} Aucune action carte n’est émise sur une autre zone.`,
+        blocked: {
+          ...(fallback.blocked || {}),
+          reason: raison, responseStatus: fallback.blocked?.responseStatus ?? null,
+          response: homonyme,
+        },
+        status: 404,
+      };
+    }
     const [west, south, east, north] = fallback.bbox;
     return {
       ok: true,
@@ -1126,7 +1189,11 @@ export async function resoudreBbox({ zoneLabel, niveau, env, options, etranger =
   return {
     ok: true,
     bbox,
-    origine: { lat, lon, label: res.body.label || zoneLabel, source: res.body.source || null },
+    origine: {
+      lat, lon, label: res.body.label || zoneLabel, source: res.body.source || null,
+      score: res.body.score ?? null, type: res.body.type ?? null,
+      citycode: res.body.citycode ?? null, postcode: res.body.postcode ?? null, city: res.body.city ?? null,
+    },
   };
 }
 

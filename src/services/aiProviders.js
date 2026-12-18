@@ -25,7 +25,7 @@ export const AI_TOKENHARBOR_LIMITS = Object.freeze({
 export const AI_KEYLESS_PROVIDERS = Object.freeze([
   Object.freeze({
     id: 'kilo-gateway',
-    label: 'Kilo Gateway (sans clé)',
+    label: 'Kilo Gateway (sans clé)', // i18n-ignore: libellé fournisseur sans clé
     baseUrl: 'https://ai-gateway.kilo.ai/api/v1',
     model: 'meta/muse-ember-1.1:free',
     reasoningEffort: 'low',
@@ -33,7 +33,7 @@ export const AI_KEYLESS_PROVIDERS = Object.freeze([
   }),
   Object.freeze({
     id: 'apiaifree',
-    label: 'APIAIFree (sans clé)',
+    label: 'APIAIFree (sans clé)', // i18n-ignore: libellé fournisseur sans clé
     baseUrl: 'https://api.apiaifree.com/v1',
     model: 'free-ai',
   }),

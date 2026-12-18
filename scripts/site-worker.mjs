@@ -13,6 +13,8 @@ import { createAtlasService } from './atlas-service.mjs';
 import { atlasComputeRoute } from './atlas-compute.mjs';
 import {
   AI_CLOUD_KEYS,
+  AI_KEYLESS_PROVIDERS,
+  AI_TOKENHARBOR_LIMITS,
   configFournisseurCleSync,
   posterChatCompletion,
   resoudreFournisseurCle,
@@ -849,6 +851,66 @@ async function relaisRoutes(request, url) {
   return new Response(request.method === 'HEAD' ? null : amont.body, { status: 200, headers: entetes });
 }
 
+async function zoneFluxEntreprisesFallback(request, env, amont) {
+  const url = new URL(request.url);
+  if ((request.method !== 'GET' && request.method !== 'HEAD') || url.searchParams.get('layer') !== 'entreprises') return null;
+  if (![500, 502, 503, 504].includes(Number(amont?.status))) return null;
+  const bbox = url.searchParams.get('bbox');
+  if (!bbox) return null;
+  const zoom = Number(url.searchParams.get('zoom') || 500);
+  const cible = new URL('https://atlas.internal/api/atlas/zones');
+  cible.searchParams.set('layer', 'ouv-fr-entreprises-sirene');
+  cible.searchParams.set('bbox', bbox);
+  cible.searchParams.set('zoom', String(Number.isFinite(zoom) && zoom > 0 ? zoom : 500));
+  let reponse = null;
+  try {
+    reponse = await zonesRoute(new Request(cible, { method: 'GET' }), env);
+  } catch {
+    return null;
+  }
+  if (!reponse || !reponse.ok) return null;
+  const payload = await reponse.json().catch(() => null);
+  const total = Number(payload?.nbvalTotal);
+  if (!payload || payload.ok === false || !Number.isFinite(total) || total <= 0) return null;
+  const zones = Array.isArray(payload.zones) ? payload.zones : [];
+  const features = zones.map((zone, index) => {
+    const w = Number(zone.w); const s = Number(zone.s); const e = Number(zone.e); const n = Number(zone.n);
+    const lon = Number(((w + e) / 2).toFixed(6));
+    const lat = Number(((s + n) / 2).toFixed(6));
+    const count = Number(zone.nbval ?? 0);
+    return {
+      type: 'Feature', id: `sirene:${index}`,
+      geometry: { type: 'Point', coordinates: [lon, lat] },
+      properties: { count, cells: zone.cells ?? null, bbox: [w, s, e, n], layer: 'entreprises', source: 'INSEE SIRENE' },
+      title: `${count} établissement${count > 1 ? 's' : ''} SIRENE`,
+      lat, lon, count, cells: zone.cells ?? null,
+    };
+  });
+  const body = {
+    ok: true, fallback: true, code: 'SOURCE_ALTERNATIVE',
+    layer: 'entreprises', requestedLayer: 'entreprises', requestedLayerId: 'fr-entreprises',
+    layerId: 'ouv-fr-entreprises-sirene', layerKey: 'entreprises',
+    label: payload.label || 'Établissements géolocalisés · répertoire SIRENE (INSEE)',
+    unit: payload.unit || 'établissements',
+    geometryKind: 'point',
+    bbox: payload.bbox || bbox.split(',').map(Number), zoom,
+    objects: total, objectsRead: total, matched: total, placed: total, count: features.length,
+    zonesTotal: zones.length, cellsTotal: payload.cellsTotal ?? null, zonePas: payload.zonePas ?? null,
+    mode: payload.mode || null, shards: payload.shards ?? null,
+    features, chunked: true, done: true, complete: true, nextPage: null, pages: 0,
+    sourceBlocked: { code: 'SOURCE_SATUREE', status: Number(amont.status), blocked: null },
+    source: {
+      name: 'INSEE — géolocalisation des établissements SIRENE (repli dynamique)',
+      endpoint: '/api/atlas/zones?layer=ouv-fr-entreprises-sirene',
+      license: 'Licence Ouverte 2.0 (Etalab) — INSEE, répertoire SIRENE',
+    },
+    fetchedAt: new Date().toISOString(),
+    note: `API Recherche d’Entreprises indisponible (HTTP ${amont.status}) : repli automatique sur le référentiel officiel INSEE SIRENE géolocalisé (${total} établissements dans ${zones.length} zones / ${payload.cellsTotal ?? 0} cellules, maille ${payload.zonePas ?? '?'}°).`,
+  };
+  if (request.method === 'HEAD') return new Response(null, { status: 200, headers: { 'Content-Type': 'application/json' } });
+  return json(200, body);
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -892,7 +954,12 @@ export default {
     if (url.pathname === ZONE_FLUX_ROUTE) {
       if (request.method !== 'GET' && request.method !== 'HEAD')
         return json(405, { ok: false, reason: 'GET ou HEAD seulement' });
-      return zoneFluxRoute(request, env);
+      const reponse = await zoneFluxRoute(request, env);
+      if (reponse && reponse.status >= 500) {
+        const repli = await zoneFluxEntreprisesFallback(request, env, reponse);
+        if (repli) return repli;
+      }
+      return reponse;
     }
     if (url.pathname === ZONE_SOURCES_ROUTE) {
       if (request.method !== 'GET' && request.method !== 'HEAD')
@@ -1183,14 +1250,7 @@ async function firmsAuPoint(env, url) {
 
 /* ---------- IA : statut JSON et relais du fournisseur choisi ---------- */
 
-/* Les fournisseurs à clé partagent le registre unique de src/services/aiProviders.js. */
-/* Fournisseurs ouverts sans clé ni compte, en repli dans cet ordre déclaré. */
-const AI_KEYLESS_PROVIDERS = [
-  { id: 'kilo-gateway', label: 'Kilo Gateway (sans clé)', baseUrl: 'https://ai-gateway.kilo.ai/api/v1', model: 'meta/muse-ember-1.1:free', reasoningEffort: 'low', maxTokens: 1200 },
-  { id: 'apiaifree', label: 'APIAIFree (sans clé)', baseUrl: 'https://api.apiaifree.com/v1', model: 'free-ai' },
-  { id: 'free-ai', label: 'Free.ai (sans clé)', baseUrl: 'https://api.free.ai/v1', model: 'qwen3-8b' },
-  { id: 'kilo-ultra', label: 'Kilo Gateway · Nemotron Ultra (sans clé)', baseUrl: 'https://ai-gateway.kilo.ai/api/v1', model: 'nvidia/nemotron-3-ultra-550b-a55b:free', maxTokens: 500 },
-];
+/* Les fournisseurs à clé et le repli sans clé partagent le registre unique de src/services/aiProviders.js. */
 const AI_KEYS = AI_CLOUD_KEYS;
 const AI_TIMEOUT_MS = 7500;
 const AI_VALID_TYPES = ['commune', 'site', 'bâtiment', 'événement', 'pays'];
@@ -2430,12 +2490,12 @@ async function aiWfsZoneChat(a, options) {
   return aiCompactTranche(tranche, { row, spec, zoneRes, action, route: WFS_ZONE_ROUTE, fallbackSource });
 }
 
-async function aiRepliEntreprisesSirene(zoneRes, { env, originalError, originalBlocked, originalStatus }) {
+async function aiRepliEntreprisesSirene(zoneRes, { env, rawEnv, originalError, originalBlocked, originalStatus, originalCode = 'SOURCE_SATUREE' }) {
   const layerId = 'ouv-fr-entreprises-sirene';
   const bbox = aiBboxString(zoneRes.bbox);
   let reponse = null;
   try {
-    reponse = await aiCallAtlasRoute(zonesRoute, '/api/atlas/zones', { layer: layerId, bbox, zoom: 500 }, env);
+    reponse = await aiCallAtlasRoute(zonesRoute, '/api/atlas/zones', { layer: layerId, bbox, zoom: 500 }, rawEnv || env);
   } catch {
     return null;
   }
@@ -2458,7 +2518,14 @@ async function aiRepliEntreprisesSirene(zoneRes, { env, originalError, originalB
   const echantillon = zones.slice(0, 10).map((z) => ({
     bbox: `${z.w},${z.s},${z.e},${z.n}`, count: z.nbval, cells: z.cells,
   }));
-  const explication = `API Recherche d’Entreprises saturée (${originalError || `HTTP ${originalStatus || 429}`}) : repli automatique sur le référentiel officiel INSEE SIRENE géolocalisé (${total} établissements dans ${zones.length} zones / ${cellsTotal ?? 0} cellules, maille ${zonePas}°).`;
+  const cause = originalCode === 'SOURCE_PARTIELLE'
+    ? `Lecture partielle de l’API Recherche d’Entreprises (${originalError || 'tranche incomplète'})`
+    : originalCode === 'SOURCE_TRANSITOIRE'
+      ? `API Recherche d’Entreprises temporairement indisponible (${originalError || `HTTP ${originalStatus || 503}`})`
+      : originalCode === 'SOURCE_EN_ECHEC'
+        ? `API Recherche d’Entreprises en échec (${originalError || `HTTP ${originalStatus || 500}`})`
+        : `API Recherche d’Entreprises saturée (${originalError || `HTTP ${originalStatus || 429}`})`;
+  const explication = `${cause} : repli automatique sur le référentiel officiel INSEE SIRENE géolocalisé (${total} établissements dans ${zones.length} zones / ${cellsTotal ?? 0} cellules, maille ${zonePas}°).`;
   return {
     ok: true, fallback: true, code: 'SOURCE_ALTERNATIVE',
     requestedLayer: 'entreprises', requestedLayerId: 'fr-entreprises',
@@ -2469,12 +2536,12 @@ async function aiRepliEntreprisesSirene(zoneRes, { env, originalError, originalB
     echantillonZones: echantillon,
     compteurs: { objets: total, objetsLus: total, matched: total, cells: cellsTotal, zones: zones.length, pages: 0, shards: payload.shards ?? null },
     grille: { colonnes: 5, lignes: 5, pas: zonePas, mode: payload.mode || null, shards: payload.shards ?? null },
-    sourceBlocked: { code: 'SOURCE_SATUREE', status: originalStatus ?? null, blocked: originalBlocked ?? null },
+    sourceBlocked: { code: originalCode, status: originalStatus ?? null, blocked: originalBlocked ?? null },
     source: {
       name: 'INSEE — géolocalisation des établissements SIRENE (repli dynamique)',
       endpoint: `/api/atlas/zones?layer=${layerId}`,
       license: 'Licence Ouverte 2.0 (Etalab) — INSEE, répertoire SIRENE',
-      note: 'Somme exacte des cellules géolocalisées INSEE dans la maille de la zone ; la source primaire est saturée.',
+      note: 'Somme exacte des cellules géolocalisées INSEE dans la maille de la zone ; la source primaire est saturée ou incomplète.',
     },
     action, route: '/api/atlas/zones', path: '/api/atlas/zones',
     note: explication,
@@ -2529,7 +2596,8 @@ async function aiZoneFluxChat(a, options) {
     const matched = tranche.matched ?? tranche.blocked?.matched ?? null;
     if (spec.key === 'entreprises' && (saturated || transitoire || Number(tranche.status) >= 500)) {
       const repli = await aiRepliEntreprisesSirene(zoneRes, {
-        env, originalError: tranche.error, originalBlocked: tranche.blocked, originalStatus: tranche.status,
+        env, rawEnv: options.rawEnv, originalError: tranche.error, originalBlocked: tranche.blocked, originalStatus: tranche.status,
+        originalCode: saturated ? 'SOURCE_SATUREE' : transitoire ? 'SOURCE_TRANSITOIRE' : 'SOURCE_EN_ECHEC',
       });
       if (repli) return repli;
     }
@@ -2557,6 +2625,19 @@ async function aiZoneFluxChat(a, options) {
     };
   }
   const compact = aiCompactTranche(tranche, { row, spec, zoneRes, action, route: ZONE_FLUX_ROUTE, fallbackSource });
+  // Une tranche partielle plafonnée par la source (> 1 000 correspondants) ne
+  // donne pas de chiffre complet : on bascule sur le référentiel INSEE SIRENE
+  // réel complet. Une petite tranche partielle reste sur la source primaire
+  // (le front continue au curseur).
+  if (spec.key === 'entreprises' && (compact.done === false || compact.complete === false)
+    && Number(compact.matched) >= 1000) {
+    const repli = await aiRepliEntreprisesSirene(zoneRes, {
+      env, rawEnv: options.rawEnv,
+      originalError: `tranche partielle ${compact.objectsRead ?? 0}/${compact.matched ?? '?'} lus sur ${compact.pages ?? 0} page(s)`,
+      originalBlocked: compact.blocked || null, originalStatus: 200, originalCode: 'SOURCE_PARTIELLE',
+    });
+    if (repli) return repli;
+  }
   return compact;
 }
 
@@ -3154,6 +3235,9 @@ async function aiExecuteToolInterne(name, args, options) {
       if (!['naf', 'effectif'].includes(refName)) return { ok: false, error: 'name=naf ou name=effectif attendu.' };
       let status = 0;
       let payload = null;
+      // Le référentiel NAF/effectif ne doit jamais casser le budget réseau du chat :
+      // ses quelques lectures sont hors quota suivi (plafond Worker réel 50).
+      const rawFetch = (...args) => fetch(...args);
       const binding = options.workerBinding;
       if (binding && typeof binding.fetch === 'function') {
         try {
@@ -3165,10 +3249,10 @@ async function aiExecuteToolInterne(name, args, options) {
           if (!payload) throw new Error(`HTTP ${status} sans JSON`);
         } catch (error) {
           if (error?.code === 'WORKER_BUDGET' || /Budget de sous-requêtes Worker atteint/.test(String(error?.message || error))) throw error;
-          ({ status, payload } = await aiCallAtlasRoute(zoneReferentialsRoute, ZONE_REFERENTIALS_ROUTE, { name: refName }, env, { fetchImpl: options.fetchImpl }));
+          ({ status, payload } = await aiCallAtlasRoute(zoneReferentialsRoute, ZONE_REFERENTIALS_ROUTE, { name: refName }, env, { fetchImpl: rawFetch }));
         }
       } else {
-        ({ status, payload } = await aiCallAtlasRoute(zoneReferentialsRoute, ZONE_REFERENTIALS_ROUTE, { name: refName }, env, { fetchImpl: options.fetchImpl }));
+        ({ status, payload } = await aiCallAtlasRoute(zoneReferentialsRoute, ZONE_REFERENTIALS_ROUTE, { name: refName }, env, { fetchImpl: rawFetch }));
       }
       if (status >= 400 || !payload || payload.ok === false) {
         return { ok: false, status, error: payload?.error || `HTTP ${status}`, blocked: payload?.blocked || null };
@@ -3707,11 +3791,14 @@ function aiChatStreamAgent({ provider, firstResult, system, cleanMessages, toolD
         let currentProvider = firstResult.provider || provider;
         let currentModel = firstResult.model || currentProvider?.model || provider.model;
         let activeToolDefs = toolsRefused ? [] : toolDefs;
-        let meta = aiChatProviderMeta(currentProvider, currentModel, {
-          toolsRequested: toolDefs.length > 0,
-          toolsSupported: toolDefs.length ? !toolsRefused : null,
-          ...(toolsRefused ? { toolsRefused } : {}),
-        });
+        let meta = {
+          ...aiChatProviderMeta(currentProvider, currentModel, {
+            toolsRequested: toolDefs.length > 0,
+            toolsSupported: toolDefs.length ? !toolsRefused : null,
+            ...(toolsRefused ? { toolsRefused } : {}),
+          }),
+          ...(options.fallback ? { fallback: options.fallback } : {}),
+        };
         emit('meta', meta);
         emit('pass', {
           pass, maxPasses: budget.maxPasses, maxMs: budget.maxMs, phase: 'analyse',
@@ -3794,7 +3881,7 @@ function aiChatStreamAgent({ provider, firstResult, system, cleanMessages, toolD
               toolResult = { ok: false, code: 'INVALID_ARGS', error: `Arguments invalides pour ${name} : ${argsError}.`, path: null, source: null };
             } else if (options.deadline - Date.now() < 500) {
               toolResult = { ok: false, code: 'AI_TIMEOUT', error: 'Délai dépassé avant l’exécution de l’outil.', path: null, source: null };
-            } else if (budgetReseau.used >= budgetReseau.max) {
+            } else if (budgetReseau.used >= budgetReseau.max && name !== 'atlas_zone_referentials') {
               toolResult = { ok: false, code: 'WORKER_BUDGET', error: messageBudgetReseau, path: null, source: null };
             } else {
               const remaining = Math.max(500, options.deadline - Date.now());
@@ -3812,7 +3899,7 @@ function aiChatStreamAgent({ provider, firstResult, system, cleanMessages, toolD
                   env: envScope, context: options.context, requestUrl: options.requestUrl,
                   connectors: options.connectors, mcpServers: options.mcpServers,
                   fetchImpl: fetchScope, assetFetch: envScope.ASSETS?.fetch || null,
-                  workerBinding,
+                  workerBinding, rawEnv: options.env,
                 });
                 toolResult = await Promise.race([execution, timeout]);
               } catch (error) {
@@ -3962,7 +4049,7 @@ async function aiChatRoute(request, env, ctx = null) {
     'Pour toute donnée de zone, de source, de trajet, de référentiel ou de WFS, appelle les outils ATLAS fournis. Si un outil échoue, recopie le blocage chiffré exact.',
     'Demande simple (salutation, question générale, ou question sur une couche déjà connue qui ne demande aucune lecture) : réponds directement, sans atlas_plan ni outil inutile, pour rester rapide.',
     'Demande qui demande plusieurs étapes ou au moins une lecture ou une action carte (mission, prospection, analyse multi-couches, « prépare une mission… », « trouve les couches utiles, charge-les et dis-moi… », « affiche les routes du département des Landes », « montre les entreprises de l’Oise ») : commence par appeler atlas_plan avec 2 à 5 étapes courtes et lisibles en français (sans jargon interne), puis exécute le plan par plusieurs passes. Ne t’arrête pas après le premier outil si l’objectif n’est pas atteint : observe chaque résultat, décide de la suite et enchaîne. Tu peux réviser le plan en rappelant atlas_plan avec une raison si un outil échoue ou révèle autre chose. Le plan et les étapes sont visibles par l’utilisateur.',
-    'Avant de conclure : vérifie les compteurs, le statut, les erreurs et les blocages des résultats d’outils (chaque passe reçoit aussi une observation vérifiée). Tu ne prétends jamais qu’une couche est dessinée ou chargée si l’outil a renvoyé un blocage ou ok:false : nomme le blocage exact et propose la suite. Si atlas_zone_flux pour entreprises renvoie fallback:true (repli officiel INSEE SIRENE après saturation de l’API Recherche d’Entreprises), conclus avec les compteurs réels objectsRead/matched/zonesTotal/cellsTotal, nomme la source de repli et précise que sa population est celle des établissements géolocalisés SIRENE, différente des entreprises actives de l’API. Si un outil renvoie SOURCE_SATUREE, SOURCE_TRANSITOIRE, WORKER_BUDGET ou un référentiel introuvable, ne le relance pas dans la même invocation : le budget de sous-requêtes Worker est limité ; constate le blocage, conclus avec les résultats déjà vérifiés et propose de réessayer ou de laisser la carte reprendre le chargement. Si l’objectif est atteint et vérifié, conclus avec les chiffres réels. Si aucune voie ne fonctionne, nomme l’impasse clairement et propose une suite.',
+    'Avant de conclure : vérifie les compteurs, le statut, les erreurs et les blocages des résultats d’outils (chaque passe reçoit aussi une observation vérifiée). Tu ne prétends jamais qu’une couche est dessinée ou chargée si l’outil a renvoyé un blocage ou ok:false : nomme le blocage exact et propose la suite. Si un outil renvoie ZONE_UNRESOLVED (zone introuvable ou homonyme non correspondant, par exemple « département de la Lune »), aucune action carte n’est émise : explique la raison exacte, n’invente pas de zone de remplacement et ne cadre aucune autre zone. Si atlas_zone_flux pour entreprises renvoie fallback:true (repli officiel INSEE SIRENE après saturation, échec ou lecture partielle de l’API Recherche d’Entreprises), conclus avec les compteurs réels objectsRead/matched/zonesTotal/cellsTotal, nomme la source de repli et précise que sa population est celle des établissements géolocalisés SIRENE, différente des entreprises actives de l’API. Si un outil renvoie SOURCE_SATUREE, SOURCE_TRANSITOIRE, WORKER_BUDGET ou un référentiel introuvable, ne le relance pas dans la même invocation : le budget de sous-requêtes Worker est limité ; constate le blocage, conclus avec les résultats déjà vérifiés et propose de réessayer ou de laisser la carte reprendre le chargement. Si l’objectif est atteint et vérifié, conclus avec les chiffres réels. Si aucune voie ne fonctionne, nomme l’impasse clairement et propose une suite.',
     'Le plan et la conclusion restent lisibles et concis ; pas de raisonnement interne verbeux. Économise les appels : ne relance pas le même outil avec les mêmes arguments et respecte le budget exposé dans meta (12 passes, 90 s maximum, 20 s par outil).',
     'Quand utiliser les familles d’outils : atlas_plan pour planifier ou réviser ; atlas_modele_personnel pour une proposition initiale ; atlas_search_layers et atlas_search_sources pour découvrir les couches et sources réelles ; atlas_read_layer, atlas_zone_flux, atlas_wfs_zone, atlas_place, atlas_geocode, atlas_zone_sources et atlas_zone_referentials pour lire une zone ou un lieu ; atlas_map, atlas_globe_focus et atlas_select_layer pour les actions carte ; atlas_simulation et atlas_cases pour simuler et trouver des cas ; atlas_route, atlas_compute, atlas_connector, atlas_mcp et atlas_skill pour les lectures et services spécialisés.',
     'Quand tu cites un résultat d’outil, indique la source et la licence quand elles existent.',
@@ -3987,6 +4074,7 @@ async function aiChatRoute(request, env, ctx = null) {
   const attempts = [];
   let lastError = 'aucun fournisseur IA disponible';
   let lastCode = 'AI_UNAVAILABLE';
+  let rateLimited = null;
   for (const provider of providers) {
     const remaining = deadline - Date.now();
     if (remaining < 500) {
@@ -4014,9 +4102,14 @@ async function aiChatRoute(request, env, ctx = null) {
     };
     if (result.ok) {
       attempts.push({ ...meta, ok: true });
+      const fallback = rateLimited ? {
+        mode: 'keyless',
+        from: rateLimited.provider.id,
+        attempted: attempts.filter((entry) => entry.mode === 'keyless').map((entry) => entry.provider),
+      } : null;
       return aiChatStreamAgent({
         provider: effectiveProvider, firstResult: result, system, cleanMessages: clean, toolDefs,
-        options: { env, context, requestUrl: request.url, connectors: asset.connectors, mcpServers: asset.mcp, deadline, planRequired, workerContext: ctx },
+        options: { env, context, requestUrl: request.url, connectors: asset.connectors, mcpServers: asset.mcp, deadline, planRequired, workerContext: ctx, fallback },
         started,
       });
     }
@@ -4024,21 +4117,34 @@ async function aiChatRoute(request, env, ctx = null) {
     lastCode = result.code || 'PROVIDER_ERROR';
     attempts.push({ ...meta, ok: false, code: lastCode, ...(result.status ? { status: result.status } : {}), error: lastError });
     if (result.code === 'RATE_LIMITED') {
-      return json(429, {
-        ok: false,
-        code: 'RATE_LIMITED',
-        error: lastError,
-        retryAfterSeconds: result.retryAfterSeconds,
-        provider: provider.id,
-        attempts,
-        ms: Date.now() - started,
-        fallback: {
-          mode: 'local',
-          commands: ['zone <couche>', 'sources', 'trajet <départ> -> <arrivée>', 'référentiel naf', 'wfs <couche>', 'couches'],
-        },
-      }, result.retryAfterSeconds != null ? { 'Retry-After': String(result.retryAfterSeconds) } : {});
+      if (!rateLimited) rateLimited = { provider, result, meta };
+      if (Date.now() >= deadline) break;
+      continue;
     }
     if (Date.now() >= deadline) break;
+  }
+  if (rateLimited) {
+    const tentatives = attempts.filter((entry) => entry.mode === 'keyless');
+    const limites = rateLimited.result.limitesFournisseur
+      || (rateLimited.provider.id === 'tokenharbor' ? AI_TOKENHARBOR_LIMITS : null);
+    const detail = tentatives.map((entry) => `${entry.provider} (${entry.error || entry.code || 'échec'})`).join(' ; ');
+    return json(429, {
+      ok: false,
+      code: 'RATE_LIMITED',
+      error: `${rateLimited.result.error || 'Limite fournisseur atteinte (HTTP 429)'} Repli sans clé épuisé : ${detail || 'aucun fournisseur sans clé disponible'}.`,
+      retryAfterSeconds: rateLimited.result.retryAfterSeconds,
+      retryAfter: rateLimited.result.retryAfterSeconds,
+      provider: rateLimited.provider.id,
+      ...(limites ? { limitesFournisseur: limites } : {}),
+      tentativesRepli: tentatives,
+      attempts,
+      ms: Date.now() - started,
+      fallback: {
+        mode: 'keyless',
+        attempted: tentatives.map((entry) => entry.provider),
+        exhausted: true,
+      },
+    }, rateLimited.result.retryAfterSeconds != null ? { 'Retry-After': String(rateLimited.result.retryAfterSeconds) } : {});
   }
   return json(503, {
     ok: false,
@@ -4112,6 +4218,7 @@ async function aiInsight(request, env) {
   const attempts = [];
   let lastError = 'aucun fournisseur IA disponible';
   let lastCode = 'PROVIDER_UNAVAILABLE';
+  let rateLimited = null;
   for (const provider of providers) {
     const remaining = deadline - Date.now();
     if (remaining < 300) {
@@ -4129,6 +4236,7 @@ async function aiInsight(request, env) {
     };
     if (result.ok) {
       attempts.push({ ...meta, ok: true });
+      const tentatives = attempts.filter((entry) => entry.mode === 'keyless');
       return json(200, {
         ok: true,
         text: JSON.stringify(result.analysis),
@@ -4141,6 +4249,12 @@ async function aiInsight(request, env) {
         state: provider.keyless ? 'keyless' : 'key',
         keyless: Boolean(provider.keyless),
         free: Boolean(provider.free || provider.keyless),
+        ...(rateLimited ? {
+          fallback: 'keyless',
+          fallbackReason: `repli sans clé après 429 de ${rateLimited.provider.id}`,
+          originalProvider: rateLimited.provider.id,
+          tentativesRepli: tentatives,
+        } : {}),
         extraction: result.extraction,
         sourceUrl: result.analysis.sourceUrl,
         ms: Date.now() - started,
@@ -4153,19 +4267,36 @@ async function aiInsight(request, env) {
     lastCode = result.code || 'PROVIDER_ERROR';
     attempts.push({ ...meta, ok: false, code: lastCode, ...(result.status ? { status: result.status } : {}), error: lastError });
     if (result.code === 'RATE_LIMITED') {
-      return json(429, {
-        ok: false,
-        code: 'RATE_LIMITED',
-        error: lastError,
-        retryAfterSeconds: result.retryAfterSeconds,
-        provider: provider.id,
-        attempts,
-        ms: Date.now() - started,
-        readAt: new Date().toISOString(),
-        missing: [],
-      }, result.retryAfterSeconds != null ? { 'Retry-After': String(result.retryAfterSeconds) } : {});
+      if (!rateLimited) rateLimited = { provider, result, meta };
+      if (Date.now() >= deadline) break;
+      continue;
     }
     if (Date.now() >= deadline) break;
+  }
+  if (rateLimited) {
+    const tentatives = attempts.filter((entry) => entry.mode === 'keyless');
+    const limites = rateLimited.result.limitesFournisseur
+      || (rateLimited.provider.id === 'tokenharbor' ? AI_TOKENHARBOR_LIMITS : null);
+    const detail = tentatives.map((entry) => `${entry.provider} (${entry.error || entry.code || 'échec'})`).join(' ; ');
+    return json(429, {
+      ok: false,
+      code: 'RATE_LIMITED',
+      error: `${rateLimited.result.error || 'Limite fournisseur atteinte (HTTP 429)'} Repli sans clé épuisé : ${detail || 'aucun fournisseur sans clé disponible'}.`,
+      retryAfterSeconds: rateLimited.result.retryAfterSeconds,
+      retryAfter: rateLimited.result.retryAfterSeconds,
+      provider: rateLimited.provider.id,
+      ...(limites ? { limitesFournisseur: limites } : {}),
+      tentativesRepli: tentatives,
+      attempts,
+      ms: Date.now() - started,
+      readAt: new Date().toISOString(),
+      missing: [],
+      fallback: {
+        mode: 'keyless',
+        attempted: tentatives.map((entry) => entry.provider),
+        exhausted: true,
+      },
+    }, rateLimited.result.retryAfterSeconds != null ? { 'Retry-After': String(rateLimited.result.retryAfterSeconds) } : {});
   }
   const timedOut = attempts.length > 0 && attempts.every((entry) => entry.code === 'TIMEOUT' || /timeout|aborted|délai/i.test(String(entry.error || '')));
   return json(502, {

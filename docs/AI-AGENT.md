@@ -271,6 +271,25 @@ afficher la clé.
   distincte des entreprises actives de l’API). Le relief lit le manifeste
   local `/atlas/terrain-tiles.json` avant toute requête de tuile : les tuiles
   hors couverture sont ignorées sans requête réseau, donc sans 404.
+- **Étape 54 — cohérence des zones, repli entreprises et keyless** :
+  `resoudreZoneAffichage` refuse tout `département …` sans correspondance
+  officielle dans `geo.api.gouv.fr` (sans repli sur un géocodage homonyme) et
+  rejette un résultat de géocodage dont le score est < 0,55, de type rue sans
+  numéro ou sans mot significatif commun avec la demande ; l’outil renvoie
+  `ZONE_UNRESOLVED` sans action `frameZone`. Pour `entreprises`,
+  `atlas_zone_flux` bascule sur INSEE SIRENE `ouv-fr-entreprises-sirene` non
+  seulement sur 429/5xx mais aussi sur lecture partielle (`done:false`),
+  avec `sourceBlocked.code:'SOURCE_PARTIELLE'` et les compteurs complets ;
+  `atlas_zone_referentials` (NAF/effectif) est hors quota suivi du chat pour
+  ne plus renvoyer `WORKER_BUDGET` dans la même invocation. Le front
+  `/api/atlas/zone-flux?layer=entreprises` absorbe un 503/5xx amont en 200
+  `fallback:true` (features points INSEE, `done:true`, `nextPage:null`).
+  Le Worker importe `AI_KEYLESS_PROVIDERS` et `AI_TOKENHARBOR_LIMITS` depuis
+  `src/services/aiProviders.js` ; sur `RATE_LIMITED`, `aiChatRoute` et
+  `aiInsight` essaient les fournisseurs sans clé avant de renvoyer le 429
+  enrichi (`limitesFournisseur`, `tentativesRepli`, `fallback.mode:'keyless'`,
+  `Retry-After`) ; un succès keyless renvoie 200/SSE avec le fournisseur sans
+  clé (`fallback:'keyless'` pour l’analyse).
 - **Prompt** : autorise explicitement la réflexion brève et le mode agentique
   (planifier, plusieurs passes outil → observation → décision, vérifier,
   nommer une impasse) ; impose `atlas_plan` seulement pour les demandes
