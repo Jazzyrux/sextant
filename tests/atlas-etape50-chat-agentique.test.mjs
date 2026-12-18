@@ -136,6 +136,7 @@ test('étape 50 — plan visible, budget exposé dans meta, observation vérifi�
   assert.match(prompt, /plusieurs passes/i);
   assert.match(prompt, /vérifie/i);
   assert.deepEqual(firstCall.tools.map((tool) => tool.function.name), ['atlas_plan', 'atlas_list_layers']);
+  assert.deepEqual(firstCall.tool_choice, { type: 'function', function: { name: 'atlas_plan' } });
   const secondCall = chat.calls[1].body;
   assert.ok(secondCall.messages.some((message) => message.role === 'system' && /Observation outil vérifiée \(passe 1\)/.test(message.content)));
 
@@ -231,6 +232,59 @@ test('étape 50 — révision du plan, vérification d’un blocage et arrêt pr
   assert.equal(done.data.passes, 4);
   assert.equal(done.data.planRevisions, 2);
   assert.equal(done.data.plan.steps[0], 'Constater que la couche ne peut pas être lue');
+});
+
+test('étape 50 — plan garanti pour une demande carte : repli si le fournisseur ignore tool_choice', async (t) => {
+  const chat = chatHandler([
+    chatReply({
+      role: 'assistant', content: null,
+      tool_calls: [toolCall('s1', 'atlas_search_layers', { q: 'routes' })],
+    }),
+    chatReply({
+      role: 'assistant', content: null,
+      tool_calls: [toolCall('p1', 'atlas_plan', { objectif: 'Afficher les routes', steps: ['Chercher la couche réelle', 'Lire la zone et vérifier'] })],
+    }),
+    chatReply({ role: 'assistant', content: 'Routes des Landes affichées, 1 action carte.' }),
+  ]);
+  t.mock.method(globalThis, 'fetch', chat.fetch);
+  const response = await worker.fetch(post('/api/ai/chat', {
+    messages: [{ role: 'user', content: 'affiche les routes du département des Landes' }],
+    context: {},
+    enabledTools: ['atlas_plan', 'atlas_search_layers'],
+  }), { ...assetEnv(), DEEPSEEK_API_KEY: 'test-key' });
+  assert.equal(response.status, 200);
+  const events = parseSse(await response.text());
+  assert.equal(chat.calls.length, 3);
+  assert.deepEqual(chat.calls[0].body.tool_choice, { type: 'function', function: { name: 'atlas_plan' } });
+  assert.deepEqual(chat.calls[1].body.tools.map((tool) => tool.function.name), ['atlas_plan']);
+  assert.deepEqual(chat.calls[1].body.tool_choice, { type: 'function', function: { name: 'atlas_plan' } });
+  const calls = events.filter((entry) => entry.event === 'tool_call').map((entry) => entry.data.name);
+  assert.deepEqual(calls, ['atlas_plan', 'atlas_search_layers']);
+  assert.equal(events.filter((entry) => entry.event === 'plan').length, 1);
+  assert.equal(events.find((entry) => entry.event === 'plan').data.revision, 1);
+  const done = events[events.length - 1];
+  assert.equal(done.data.ok, true);
+  assert.equal(done.data.passes, 2);
+  assert.equal(done.data.plan.revision, 1);
+});
+
+test('étape 50 — « bonjour » reste direct et rapide, sans plan ni outil', async (t) => {
+  const chat = chatHandler([chatReply({ role: 'assistant', content: 'Bonjour ! Posez-moi une demande géographique.' })]);
+  t.mock.method(globalThis, 'fetch', chat.fetch);
+  const response = await worker.fetch(post('/api/ai/chat', {
+    messages: [{ role: 'user', content: 'bonjour' }],
+    context: {},
+    enabledTools: ['atlas_plan', 'atlas_list_layers'],
+  }), { ...assetEnv(), DEEPSEEK_API_KEY: 'test-key' });
+  assert.equal(response.status, 200);
+  const events = parseSse(await response.text());
+  assert.equal(chat.calls.length, 1);
+  assert.equal(chat.calls[0].body.tool_choice, 'auto');
+  assert.equal(events.filter((entry) => entry.event === 'plan').length, 0);
+  assert.equal(events.filter((entry) => entry.event === 'tool_call').length, 0);
+  const done = events[events.length - 1];
+  assert.equal(done.data.ok, true);
+  assert.equal(done.data.passes, 1);
 });
 
 test('étape 50 — plan refusé si moins de 2 étapes, sans casser la boucle', async (t) => {

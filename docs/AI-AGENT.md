@@ -175,10 +175,12 @@ afficher la clé.
   erreur d’outil / arguments invalides / outil inconnu renvoyés au modèle,
   fournisseur sans `tools` (422 → repli sans outils, `toolsSupported:false`),
   budget de 12 passes (`TOOL_LOOP_LIMIT`, `maxPasses:12`, arrêt propre).
-- `tests/atlas-etape50-chat-agentique.test.mjs` (4 tests) : plan + `meta.agent`
+- `tests/atlas-etape50-chat-agentique.test.mjs` (6 tests) : plan + `meta.agent`
   + observation vérifiée, mission de 9 passes au-delà de l’ancienne limite de
   6 tours, révision de plan + vérification d’un blocage + impasse nommée,
-  plan invalide refusé sans casser la boucle.
+  plan garanti par `tool_choice` et repli si le fournisseur l’ignore,
+  « bonjour » direct sans plan ni outil, plan invalide refusé sans casser la
+  boucle.
 - Tests IA existants : `tests/atlas-ai-chat.test.mjs`,
   `tests/atlas-etape29-tokenharbor.test.mjs`, `tests/atlas-etape17.test.mjs`,
   `tests/atlas-ai-workspace.test.mjs` (dont 4 tests étape 42 : rendu SSE des
@@ -230,7 +232,13 @@ afficher la clé.
   existantes (version de stockage 3).
 - **Boucle multi-passes** : `AI_AGENT_MAX_PASSES = 12`, délai total 90 s,
   délai par outil 20 s, `AI_CHAT_HEARTBEAT_MS = 8000` ; `meta.agent` et `done`
-  exposent le budget et le nombre de passes. Chaque résultat d’outil reçoit
+  exposent le budget et le nombre de passes. Pour les demandes d’action ou de
+  mission (verbes comme afficher, charger, préparer, trouver, analyser,
+  prospection…), le premier appel force `tool_choice` sur `atlas_plan` puis
+  retombe sur `auto` si le fournisseur refuse, avec un repli qui demande le
+  plan avec le seul outil `atlas_plan` si le modèle a appelé un autre outil
+  sans planifier ; les salutations (« bonjour ») et questions simples restent
+  sans plan ni outil forcé. Chaque résultat d’outil reçoit
   un événement `verification` calculé par le serveur (`ok`, `checks`,
   `blockers`, `counters`, `action`) et le modèle reçoit après chaque passe un
   message système « Observation outil vérifiée (passe N) » avant de décider.

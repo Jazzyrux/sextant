@@ -1580,6 +1580,15 @@ function aiChatAgentBudget() {
     toolTimeoutMs: AI_TOOL_TIMEOUT_MS, keepaliveMs: AI_CHAT_HEARTBEAT_MS,
   };
 }
+
+function aiChatPlanRequis(cleanMessages, toolDefs) {
+  if (!Array.isArray(toolDefs) || !toolDefs.some((tool) => tool.name === 'atlas_plan')) return false;
+  const lastUser = [...cleanMessages].reverse().find((message) => message.role === 'user')?.content || '';
+  const norm = String(lastUser).normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+  if (!norm) return false;
+  if (/^[!?.,;:\s]*(bonjour|bonsoir|salut|hello|hi|coucou|merci|thanks|ok|d'accord|ca va|comment vas[- ]tu|comment allez[- ]vous|qui es[- ]tu|que peux[- ]tu faire|aide|help)[!?.,;:\s]*$/.test(norm)) return false;
+  return /\b(affiche|afficher|montre|montrer|charge|charger|prepare|preparer|trouve|trouver|cherche|chercher|liste|lister|analyse|analyser|calcule|calculer|compare|comparer|simule|simuler|localise|localiser|explore|explorer|execute|executer|lance|lancer|mission|prospection|itineraire|trajet|parcours|exporte|exporter|lis|lire|lit|cartographie|cartographier)\b/.test(norm);
+}
 const AI_CHAT_MAX_BODY = 96 * 1024;
 const AI_CHAT_MAX_MESSAGES = 32;
 const AI_SESSIONS_MAX_BODY = 512 * 1024;
@@ -1600,7 +1609,7 @@ function aiWfsLayers() {
 
 function aiToolCatalog() {
   return [
-    { id: 'atlas_plan', label: 'Planifier la mission', description: 'Déclare ou révise le plan court (2 à 5 étapes en langage naturel) visible dans le chat pour une demande multi-étapes.', route: null, params: ['objectif', 'steps', 'raison'] },
+    { id: 'atlas_plan', label: 'Planifier la mission', description: 'Mode agentique : déclare ou révise le plan court (2 à 5 étapes en langage naturel) visible dans le chat pour une mission ou demande multi-étapes, puis enchaîne plusieurs passes en vérifiant les compteurs.', route: null, params: ['objectif', 'steps', 'raison'] },
     { id: 'atlas_zone_flux', label: 'Flux par zone', description: 'Lit une tranche bornée agrégée de /api/atlas/zone-flux (layer + place ou bbox) et émet une action carte frameZone pour charger la couche complète.', route: ZONE_FLUX_ROUTE, params: ['layer', 'place', 'bbox', 'zoom', 'naf', 'effectif', 'label'] },
     { id: 'atlas_zone_sources', label: 'Sources d’une zone', description: 'Interroge /api/atlas/zone-sources pour découvrir les services interrogeables.', route: ZONE_SOURCES_ROUTE, params: ['country', 'bbox'] },
     { id: 'atlas_zone_travel', label: 'Trajet réel', description: 'Interroge /api/atlas/zone-travel pour un itinéraire ou un géocodage.', route: ZONE_TRAVEL_ROUTE, params: ['from', 'to', 'q', 'profile'] },
@@ -3193,7 +3202,7 @@ function aiChatToolDefinitions({ enabledTools, connectors, mcpServers = [] }) {
   const tools = [
     {
       name: 'atlas_plan',
-      description: 'Déclare ou révise le plan court et lisible (2 à 5 étapes en langage naturel, sans jargon interne) affiché dans le chat. À appeler au début d’une demande qui demande plusieurs étapes (mission, prospection, analyse multi-couches) avant les outils de données. Rappelle-le avec raison pour réviser le plan si un outil échoue ou révèle autre chose. Ne l’appelle pas pour une demande simple ou une salutation.',
+      description: 'Mode agentique : déclare ou révise le plan court et lisible (2 à 5 étapes en langage naturel, sans jargon interne) affiché dans le chat pour une mission ou une demande multi-étapes (prospection, analyse multi-couches, affichage carte). L’agent enchaîne ensuite plusieurs passes outil → observation → décision et vérifie compteurs, statuts et blocages avant de conclure. Rappelle-le avec raison pour réviser le plan si un outil échoue ou révèle autre chose. Ne l’appelle pas pour une salutation ou une question simple.',
       parameters: { type: 'object', properties: {
         objectif: { type: 'string', description: 'Résultat visé en une phrase.' },
         steps: { type: 'array', minItems: 2, maxItems: 5, items: { type: 'string' }, description: '2 à 5 étapes courtes et lisibles en français.' },
@@ -3210,7 +3219,7 @@ function aiChatToolDefinitions({ enabledTools, connectors, mcpServers = [] }) {
     },
     {
       name: 'atlas_search_layers',
-      description: 'Cherche les couches réelles du catalogue (inventaire, index, connecteurs natifs, flux zone/WFS, MCP) par mot-clé, thème, pays, type de géométrie ou catalogue. Rend les compteurs, les attributs et les routes/chemins réels. Aucun identifiant n’est codé en dur : utilise toujours les identifiants rendus.',
+      description: 'Cherche les couches réelles du catalogue (inventaire, index, connecteurs natifs, flux zone/WFS, MCP) par mot-clé, thème, pays, type de géométrie ou catalogue. Rend les compteurs, les attributs et les routes/chemins réels. S’utilise dans une mission multi-passes : après chaque lecture, vérifie compteurs, statut et blocages avant de décider de la suite. Aucun identifiant n’est codé en dur : utilise toujours les identifiants rendus.',
       parameters: { type: 'object', properties: {
         q: { type: 'string', description: 'Mot-clé (nom, thème, identifiant, unité).' },
         theme: { type: 'string', description: 'Thème ou catégorie.' },
@@ -3411,7 +3420,7 @@ function aiChatToolDefinitions({ enabledTools, connectors, mcpServers = [] }) {
   return tools.filter((tool) => !allowed || allowed.has(tool.name));
 }
 
-async function aiChatCompletion(provider, messages, tools, timeoutMs) {
+async function aiChatCompletion(provider, messages, tools, timeoutMs, toolChoice = 'auto') {
   const payloadBase = {
     temperature: 0.2,
     max_tokens: provider.maxTokens || 1200,
@@ -3419,22 +3428,27 @@ async function aiChatCompletion(provider, messages, tools, timeoutMs) {
     messages,
     ...(tools.length ? {
       tools: tools.map((tool) => ({ type: 'function', function: { name: tool.name, description: tool.description, parameters: tool.parameters, strict: false } })),
-      tool_choice: 'auto',
+      tool_choice: toolChoice || 'auto',
     } : {}),
   };
   let result = await posterChatCompletion(provider, payloadBase, { timeoutMs });
   let toolsRefused = null;
   if (!result.ok && result.code === 'PROVIDER_ERROR' && tools.length && [400, 422].includes(result.status)) {
-    const refused = {
-      status: result.status,
-      error: result.error || `HTTP ${result.status}`,
-      model: provider.model || null,
-    };
-    const sansOutils = { ...payloadBase };
-    delete sansOutils.tools;
-    delete sansOutils.tool_choice;
-    result = await posterChatCompletion(provider, sansOutils, { timeoutMs });
-    if (result.ok) toolsRefused = refused;
+    if (toolChoice && toolChoice !== 'auto') {
+      result = await posterChatCompletion(provider, { ...payloadBase, tool_choice: 'auto' }, { timeoutMs });
+    }
+    if (!result.ok && result.code === 'PROVIDER_ERROR' && tools.length && [400, 422].includes(result.status)) {
+      const refused = {
+        status: result.status,
+        error: result.error || `HTTP ${result.status}`,
+        model: provider.model || null,
+      };
+      const sansOutils = { ...payloadBase };
+      delete sansOutils.tools;
+      delete sansOutils.tool_choice;
+      result = await posterChatCompletion(provider, sansOutils, { timeoutMs });
+      if (result.ok) toolsRefused = refused;
+    }
   }
   if (!result.ok) return result;
   const payload = result.data && typeof result.data === 'object' ? result.data : null;
@@ -3579,7 +3593,7 @@ function aiChatStreamAgent({ provider, firstResult, system, cleanMessages, toolD
         ];
         let message = firstResult.message;
         while (!cancelled) {
-          const calls = Array.isArray(message.tool_calls) ? message.tool_calls : [];
+          const calls = Array.isArray(message.tool_calls) ? [...message.tool_calls] : [];
           if (!calls.length) {
             const content = String(message.content || '').trim();
             if (!content) {
@@ -3595,6 +3609,19 @@ function aiChatStreamAgent({ provider, firstResult, system, cleanMessages, toolD
             }
             close({ ok: true, passes: pass, maxPasses: budget.maxPasses, plan, planRevisions: planRevision, ms: Date.now() - started, ...meta });
             return;
+          }
+          if (pass === 1 && !plan && options.planRequired && calls.length && !calls.some((call) => call?.function?.name === 'atlas_plan')) {
+            const planTool = activeToolDefs.find((tool) => tool.name === 'atlas_plan');
+            const remainingPlan = options.deadline - Date.now();
+            if (planTool && remainingPlan > 1500) {
+              attente = 'plan';
+              try {
+                const planned = await aiChatCompletion(currentProvider, wire, [planTool], Math.min(remainingPlan, 20000), { type: 'function', function: { name: 'atlas_plan' } });
+                const planCall = planned.ok && Array.isArray(planned.message?.tool_calls)
+                  ? planned.message.tool_calls.find((call) => call?.function?.name === 'atlas_plan') : null;
+                if (planCall) calls.unshift(planCall);
+              } catch { /* plan facultatif si le fournisseur refuse */ }
+            }
           }
           if (pass >= budget.maxPasses) {
             const error = `Budget de ${budget.maxPasses} passes atteint sans conclusion vérifiée. Précisez la demande ou réduisez le périmètre de la mission.`;
@@ -3807,6 +3834,7 @@ async function aiChatRoute(request, env) {
     'Outils étendus : atlas_plan pour le plan et ses révisions, atlas_route pour les lectures ATLAS, atlas_cases pour les 10 000 cas d’usage B2B, atlas_simulation pour exécuter un cas ou des paramètres libres (score, rendu, exports), atlas_compute pour les calculs, atlas_mcp pour les serveurs MCP publics réels, atlas_skill pour exécuter un skill.',
   ].filter(Boolean).join('\n');
   const toolDefs = aiChatToolDefinitions({ enabledTools, connectors: asset.connectors, mcpServers: asset.mcp });
+  const planRequired = aiChatPlanRequis(clean, toolDefs);
   const providers = await aiProviderList(env);
   const started = Date.now();
   const deadline = started + AI_CHAT_TIMEOUT_MS;
@@ -3825,7 +3853,7 @@ async function aiChatRoute(request, env) {
       { role: 'system', content: system },
       ...clean.map((message) => ({ role: message.role, content: message.content })),
     ];
-    const result = await aiChatCompletion(provider, wire, toolDefs, remaining);
+    const result = await aiChatCompletion(provider, wire, toolDefs, remaining, planRequired ? { type: 'function', function: { name: 'atlas_plan' } } : 'auto');
     const effectiveProvider = result.provider || provider;
     const meta = {
       provider: provider.id,
@@ -3842,7 +3870,7 @@ async function aiChatRoute(request, env) {
       attempts.push({ ...meta, ok: true });
       return aiChatStreamAgent({
         provider: effectiveProvider, firstResult: result, system, cleanMessages: clean, toolDefs,
-        options: { env, context, requestUrl: request.url, connectors: asset.connectors, mcpServers: asset.mcp, deadline },
+        options: { env, context, requestUrl: request.url, connectors: asset.connectors, mcpServers: asset.mcp, deadline, planRequired },
         started,
       });
     }
