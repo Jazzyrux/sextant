@@ -2241,7 +2241,7 @@ function aiZoomDepuisBbox(bbox) {
   return Math.max(4, Math.min(500, Math.floor(Math.min(zoomLat, zoomLon))));
 }
 
-function aiActionCadrageZone(row, zone, zoomExplicit) {
+function aiActionCadrageZone(row, zone) {
   if (!row?.id || !zone) return null;
   const bbox = Array.isArray(zone.bbox) ? zone.bbox.map(Number) : aiBboxParse(zone.bbox);
   if (!bbox) return null;
@@ -2249,8 +2249,10 @@ function aiActionCadrageZone(row, zone, zoomExplicit) {
   const lat = Number.isFinite(Number(zone.lat)) ? Number(Number(zone.lat).toFixed(6)) : centre.lat;
   const lon = Number.isFinite(Number(zone.lon)) ? Number(Number(zone.lon).toFixed(6)) : centre.lon;
   if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
-  const zoomRaw = Number(zoomExplicit);
-  const zoom = Number.isFinite(zoomRaw) && zoomRaw > 0 ? Math.min(5000, zoomRaw) : aiZoomDepuisBbox(bbox);
+  // Le zoom fourni par le modèle ou le contexte n'est pas fiable pour une
+  // zone résolue : on le déduit toujours de la bbox pour que le front charge
+  // réellement le département demandé (pas une vue continent).
+  const zoom = aiZoomDepuisBbox(bbox);
   return {
     type: 'map', action: 'frameZone', layerId: row.id, lat, lon, zoom, bbox: bbox.join(','),
     label: aiTexteArg(zone.label, 160) || row.label || null,
@@ -2382,7 +2384,7 @@ async function aiWfsZoneChat(a, options) {
   // source : elle évite de relire les gros assets du catalogue dans
   // l'invocation du chat, dont le budget de sous-requêtes est compté.
   const row = aiRowCoucheFallback(spec, `${WFS_ZONE_ROUTE}?layer=${encodeURIComponent(spec.key)}`, 'src/layers/franceIgn/wfsFlux.js');
-  const action = aiActionCadrageZone(row, zoneRes.zone, a.zoom);
+  const action = aiActionCadrageZone(row, zoneRes.zone);
   const zoomRaw = Number(a.zoom ?? context.zoom ?? context.camera?.zoom ?? 500);
   const zoom = Number.isFinite(zoomRaw) && zoomRaw > 0 ? zoomRaw : 500;
   const tranche = await trancheWfsAgregee({ layer: spec.key, bbox: zoneRes.bbox, zoom, startIndex: 0, slicePages: 4, colonnes: 5 });
@@ -2416,7 +2418,7 @@ async function aiZoneFluxChat(a, options) {
     provenance: ['src/layers/franceIgn/zoneFlux.js'],
     source: spec.source?.name || 'Flux par zone ATLAS', license: spec.source?.license || 'Licence Ouverte 2.0',
   };
-  const action = aiActionCadrageZone(row, zoneRes.zone, a.zoom);
+  const action = aiActionCadrageZone(row, zoneRes.zone);
   const zoomRaw = Number(a.zoom ?? context.zoom ?? context.camera?.zoom ?? 500);
   const zoom = Number.isFinite(zoomRaw) && zoomRaw > 0 ? zoomRaw : 500;
   // Une seule page source dans le chat : la découverte du service entreprises
@@ -2519,7 +2521,7 @@ async function aiLireCoucheGenerique(a, options) {
       source: { name: bboxDerivee ? 'Zone dérivée du point focus' : 'Zone fournie (bbox)' },
     };
   }
-  const actionCarte = aiActionCadrageZone(row, zoneCarte, a.zoom);
+  const actionCarte = aiActionCadrageZone(row, zoneCarte);
   const layerInfo = {
     layer: row.id, label: row.label, key: row.key || null,
     sourcePaths: row.provenance, routes: row.routes,

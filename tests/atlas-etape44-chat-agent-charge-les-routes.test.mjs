@@ -308,7 +308,7 @@ for (const scenario of [
   {
     name: 'affiche les entreprises des Landes',
     sequence: [
-      chatReply({ role: 'assistant', content: null, tool_calls: [toolCall('z1', 'atlas_zone_flux', { layer: 'entreprises', place: 'Landes' })] }),
+      chatReply({ role: 'assistant', content: null, tool_calls: [toolCall('z1', 'atlas_zone_flux', { layer: 'entreprises', place: 'Landes', zoom: 9 })] }),
       chatReply({ role: 'assistant', content: 'Les entreprises des Landes sont chargées sur la carte.' }),
     ],
     matched: null,
