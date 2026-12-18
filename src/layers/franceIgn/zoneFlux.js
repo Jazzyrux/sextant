@@ -240,6 +240,9 @@ function blockage(reason, fields = {}) {
     layer: fields.layer ?? null,
     provider: fields.provider ?? null,
     typeName: fields.typeName ?? null,
+    ...(fields.saturated ? { saturated: true } : {}),
+    ...(fields.retryAfterSeconds != null ? { retryAfterSeconds: fields.retryAfterSeconds } : {}),
+    ...(fields.attempts != null ? { attempts: fields.attempts } : {}),
     ...(fields.sourceUrl ? { sourceUrl: fields.sourceUrl } : {}),
     ...(fields.explication ? { explication: fields.explication } : {}),
     ...(fields.sourcesTestees ? { sourcesTestees: fields.sourcesTestees } : {}),
@@ -314,7 +317,10 @@ export async function requestText(url, fetchImpl, clock, {
   try {
     let lastResponse = null;
     let lastText = '';
+    let lastRetryAfterSeconds = null;
+    let attemptsUsed = 0;
     for (let attempt = 0; attempt <= maxRetry; attempt += 1) {
+      attemptsUsed = attempt + 1;
       let response;
       try {
         response = await fetchImpl(url, {
@@ -333,20 +339,44 @@ export async function requestText(url, fetchImpl, clock, {
       lastText = text;
       const status = Number.isFinite(Number(response?.status)) ? Number(response.status) : null;
       const retryable = status === 429 || status === 502 || status === 503 || status === 504;
+      const retryAfterRaw = response?.headers?.get?.('retry-after');
+      const retryAfterNumber = Number(retryAfterRaw);
+      let retryAfterSeconds = null;
+      if (retryAfterRaw != null && retryAfterRaw !== '') {
+        if (Number.isFinite(retryAfterNumber) && retryAfterNumber > 0) retryAfterSeconds = Math.ceil(retryAfterNumber);
+        else {
+          const at = Date.parse(String(retryAfterRaw));
+          if (Number.isFinite(at)) {
+            const secs = Math.ceil((at - nowMs(clock)) / 1000);
+            if (secs > 0) retryAfterSeconds = secs;
+          }
+        }
+      }
+      if (retryAfterSeconds != null) lastRetryAfterSeconds = retryAfterSeconds;
       if (!retryable || attempt >= maxRetry) break;
-      const retryAfter = Number(response?.headers?.get?.('retry-after'));
-      const wait = Number.isFinite(retryAfter) && retryAfter > 0
-        ? Math.min(6000, retryAfter * 1000)
+      // Un Retry-After long ne doit pas bloquer une invocation Worker : on
+      // renvoie l'état saturé avec le délai à respecter, le front réessaie.
+      if (status === 429 && retryAfterSeconds != null && retryAfterSeconds * 1000 > 8000) break;
+      const wait = retryAfterSeconds != null
+        ? Math.min(8000, retryAfterSeconds * 1000)
         : Math.min(4000, (Number(retryBaseMs) || 150) * 2 ** attempt);
       await new Promise((resolve) => setTimeout(resolve, wait));
     }
+    const finalStatus = Number.isFinite(Number(lastResponse?.status)) ? Number(lastResponse.status) : null;
+    const saturated = finalStatus === 429;
+    const retryAfterSeconds = saturated
+      ? (lastRetryAfterSeconds ?? Math.max(1, Math.min(15, Math.ceil(((Number(retryBaseMs) || 150) * 2 ** Math.max(0, maxRetry)) / 1000))))
+      : lastRetryAfterSeconds;
     return {
       ok: Boolean(lastResponse?.ok),
-      status: Number.isFinite(Number(lastResponse?.status)) ? Number(lastResponse.status) : null,
+      status: finalStatus,
       text: String(lastText ?? ''),
       bytes: byteLength(lastText),
       latencyMs: Math.max(0, Math.round(nowMs(clock) - started)),
       url,
+      saturated,
+      retryAfterSeconds,
+      attempts: attemptsUsed,
     };
   } catch (error) {
     const elapsed = Math.max(0, Math.round(nowMs(clock) - started));
@@ -3023,8 +3053,14 @@ export async function queryZoneFlux({
   const key = zoneKey(spec.key, zone, filters);
   const startedAt = nowMs(clock);
   const enTranche = slicePages != null || Number(startIndex) > 0 || Number(startPage) > 1;
-  if (!enTranche && !forceRefresh && cache) {
-    const cached = cacheGet(cache, key, clock);
+  // Cache court des tranches : un réessai du front ou deux onglets sur la même
+  // zone réutilisent la tranche déjà lue sans relire la source amont.
+  const trancheSuffix = enTranche
+    ? `|slice:${slicePages == null ? '' : Math.trunc(Number(slicePages))}:${Math.max(1, Math.trunc(Number(startPage) || 1))}:${Math.max(0, Math.trunc(Number(startIndex) || 0))}`
+    : '';
+  const cacheKey = key + trancheSuffix;
+  if (!forceRefresh && cache) {
+    const cached = cacheGet(cache, cacheKey, clock);
     if (cached) {
       return {
         ...cached,
@@ -3118,7 +3154,10 @@ export async function queryZoneFlux({
       'cacheTtlMs', 'fallback', 'source', 'bbox', 'zone', 'ok',
     ].includes(k))),
   };
-  if (!enTranche && cache) cacheSet(cache, key, body, cacheTtlMs, ZONE_FLUX_MAX_CACHE_ENTRIES, clock);
+  if (cache) {
+    const ttl = enTranche ? Math.min(Number(cacheTtlMs) || 0, 45_000) : cacheTtlMs;
+    cacheSet(cache, cacheKey, body, ttl, ZONE_FLUX_MAX_CACHE_ENTRIES, clock);
+  }
   return body;
 }
 

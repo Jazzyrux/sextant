@@ -30,16 +30,14 @@ const CACHE_MAX = 512;
 const CACHE_TTL_MS = 30 * 60 * 1000;
 const NATURAL_EARTH_CACHE = new WeakMap();
 
-let nominatimChaine = Promise.resolve();
-let nominatimDernierAppel = 0;
+let nominatimProchainCreneau = 0;
 
 export function resetGeocodageMondeCaches() {
   CACHE_LIEUX.clear();
   CACHE_PAYS.clear();
   CACHE_WIKIDATA_TERRITOIRE.clear();
   CACHE_WIKIDATA_PAYS.clear();
-  nominatimDernierAppel = 0;
-  nominatimChaine = Promise.resolve();
+  nominatimProchainCreneau = 0;
 }
 
 const arrondir = (value, digits = 6) => {
@@ -133,16 +131,15 @@ async function fetchJson(url, { fetchImpl, timeoutMs = 10000, method = 'GET', he
   }
 }
 
+// Réservation synchrone d'un créneau : chaque requête attend son propre
+// minuteur, sans jamais attendre une promesse née dans une autre requête.
 async function attendreNominatim(intervalleMs) {
   if (!Number.isFinite(intervalleMs) || intervalleMs <= 0) return;
-  const previous = nominatimChaine;
-  let release;
-  nominatimChaine = new Promise((resolve) => { release = resolve; });
-  await previous;
-  const wait = Math.max(0, nominatimDernierAppel + intervalleMs - Date.now());
+  const now = Date.now();
+  const creneau = Math.max(now, nominatimProchainCreneau);
+  nominatimProchainCreneau = creneau + intervalleMs;
+  const wait = creneau - now;
   if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
-  nominatimDernierAppel = Date.now();
-  release();
 }
 
 function libellePhoton(props) {

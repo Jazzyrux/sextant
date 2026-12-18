@@ -326,13 +326,31 @@ export async function zoneFluxRoute(request, env, options = {}) {
       };
       return json(200, request.method === 'HEAD' ? {} : body, { 'Cache-Control': 'no-store' });
     }
-    return json(503, {
+    const saturated = details.saturated === true || Number(details.responseStatus) === 429;
+    const retryAfterSeconds = saturated
+      ? Math.max(1, Math.ceil(Number(details.retryAfterSeconds) || 5))
+      : null;
+    const objectsRead = Number(details.objectsRead ?? 0);
+    const blocked = saturated
+      ? { ...details, saturated: true, retryAfterSeconds, objectsRead }
+      : details;
+    const body = {
       ok: false,
-      error: summary(details),
-      blocked: details,
+      saturated,
+      ...(retryAfterSeconds != null ? { retryAfterSeconds } : {}),
+      objectsRead,
+      matched: details.matched ?? null,
+      error: saturated
+        ? `Source saturée, réessai dans ${retryAfterSeconds} s · objets déjà lus ${objectsRead}${details.matched != null ? `/${details.matched}` : ''}`
+        : summary(blocked),
+      blocked,
       layer: spec.key,
       layerId: spec.id,
       fallbackLayer: spec.fallbackLayer || null,
+    };
+    return json(503, request.method === 'HEAD' ? {} : body, {
+      'Cache-Control': 'no-store',
+      ...(retryAfterSeconds != null ? { 'Retry-After': String(retryAfterSeconds) } : {}),
     });
   }
 }

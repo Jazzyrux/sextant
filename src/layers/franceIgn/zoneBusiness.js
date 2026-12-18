@@ -259,14 +259,17 @@ async function fetchChecked(url, fetchImpl, clock, {
     });
   } catch (error) {
     if (error instanceof ZoneFluxError) {
+      const status = error.details?.responseStatus ?? null;
       return {
         ok: false,
-        status: error.details?.responseStatus ?? null,
+        status,
         text: '',
         bytes: error.details?.bytes ?? 0,
         latencyMs: error.details?.latencyMs ?? 0,
         url,
         error: String(error.details?.response || error.message || error),
+        saturated: Number(status) === 429 || error.details?.saturated === true,
+        retryAfterSeconds: error.details?.retryAfterSeconds ?? null,
       };
     }
     throw error;
@@ -275,17 +278,32 @@ async function fetchChecked(url, fetchImpl, clock, {
 
 function parseJsonResult(res, { url, layer, provider, fields = {} }) {
   if (!res.ok) {
-    throw new ZoneFluxError('Source par zone en échec', blockage('Source par zone en échec', {
+    const objectsRead = fields.objectsRead ?? 0;
+    const matched = fields.matched ?? null;
+    const saturated = Number(res.status) === 429 || res.saturated === true;
+    const retryAfterSeconds = saturated
+      ? Math.max(1, Math.ceil(Number(res.retryAfterSeconds) || 5))
+      : null;
+    const reason = saturated
+      ? `Source saturée, réessai dans ${retryAfterSeconds} s`
+      : 'Source par zone en échec';
+    const responseText = saturated
+      ? `HTTP 429 · Retry-After ${retryAfterSeconds} s · objets déjà lus ${objectsRead}${matched != null ? `/${matched}` : ''}`
+      : (res.error || String(res.text || '').slice(0, 300));
+    throw new ZoneFluxError(reason, blockage(reason, {
       request: url,
       responseStatus: res.status,
-      response: res.error || String(res.text || '').slice(0, 300),
-      objectsRead: fields.objectsRead ?? 0,
-      matched: fields.matched ?? null,
+      response: responseText,
+      objectsRead,
+      matched,
       pages: fields.pages ?? 1,
       bytes: (fields.bytes ?? 0) + (res.bytes ?? 0),
       latencyMs: (fields.latencyMs ?? 0) + (res.latencyMs ?? 0),
       layer,
       provider,
+      saturated,
+      retryAfterSeconds,
+      attempts: res.attempts ?? null,
     }));
   }
   try {
@@ -739,14 +757,28 @@ async function discoverEntreprisesService({ fetchImpl, clock, forceRefresh = fal
     if (staleEntreprisesService && [429, 500, 502, 503, 504].includes(Number(res.status))) {
       return { ...staleEntreprisesService, cached: true, stale: true };
     }
-    throw new ZoneFluxError('OpenAPI entreprises en échec', blockage('OpenAPI entreprises en échec', {
+    const saturated = Number(res.status) === 429 || res.saturated === true;
+    const retryAfterSeconds = saturated
+      ? Math.max(1, Math.ceil(Number(res.retryAfterSeconds) || 5))
+      : null;
+    const reason = saturated
+      ? `Source saturée, réessai dans ${retryAfterSeconds} s`
+      : 'OpenAPI entreprises en échec';
+    throw new ZoneFluxError(reason, blockage(reason, {
       request: openapiUrl,
       responseStatus: res.status,
-      response: res.error || String(res.text || '').slice(0, 300),
+      response: saturated
+        ? `HTTP 429 sur openapi · Retry-After ${retryAfterSeconds} s · objets déjà lus 0`
+        : (res.error || String(res.text || '').slice(0, 300)),
+      objectsRead: 0,
+      matched: null,
       bytes: res.bytes,
       latencyMs: res.latencyMs,
       layer: 'entreprises',
       provider: 'entreprises',
+      saturated,
+      retryAfterSeconds,
+      attempts: res.attempts ?? null,
     }));
   }
   const openapi = parseJsonResult(res, { url: openapiUrl, layer: 'entreprises', provider: 'entreprises' });

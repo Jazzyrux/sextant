@@ -339,7 +339,7 @@ test('worker ADS-B : tous candidats en échec rend un 504 chiffré avec la liste
   assert.equal(body.lastSuccessAt, null);
 });
 
-test('worker ADS-B : cache 45 s partagé par zone, déduplication des requêtes simultanées et âge des positions', async (t) => {
+test('worker ADS-B : cache 45 s partagé par zone, requêtes simultanées indépendantes et âge des positions', async (t) => {
   resetAdsbState();
   let calls = 0;
   t.mock.method(globalThis, 'fetch', async () => {
@@ -373,8 +373,9 @@ test('worker ADS-B : cache 45 s partagé par zone, déduplication des requêtes 
   assert.equal(a.status, 200);
   assert.equal(b.status, 200);
   const bBody = await b.json();
-  assert.equal(bBody.deduped, true);
-  assert.equal(calls, 2);
+  assert.equal(bBody.provider.id, 'adsb.lol');
+  assert.equal(bBody.deduped, undefined, 'aucune promesse inter-requêtes : pas de réponse dédupliquée');
+  assert.equal(calls, 3, 'deux requêtes simultanées appellent chacune la source, sans partager de promesse');
 });
 
 test('worker ADS-B : quarantaine 429/403, dernier succès conservé avec âge et diagnostic des sources', async (t) => {

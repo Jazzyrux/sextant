@@ -23,6 +23,7 @@
     weights: new Map(),
     zones: new Map(),
     fluxLoads: new Map(),
+    fluxRetries: new Map(),
     zoneFilters: new Map(), // id -> { naf, effectif } pour les flux par zone
     enabled: new Set(),
     loading: new Map(),
@@ -118,6 +119,78 @@
     return { kind, records };
   }
 
+  function publishFluxProgress(id, desc, p, key) {
+    if (!state.enabled.has(id)) return;
+    const prev = state.layers.get(id);
+    const rawRecords = Array.isArray(p.records) ? p.records : [];
+    // Les grands tracés (routes : 440 703 objets) ne sont pas redessinés à
+    // chaque tranche : le compteur avance, le tracé complet arrive à la fin.
+    const heavyLines = (p.kind === 'lines' || p.kind === 'polygons') && rawRecords.length > 20000;
+    const records = heavyLines ? (prev?.streaming ? [] : rawRecords) : rawRecords;
+    const expectedRaw = p.expected ?? p.matched;
+    const expected = expectedRaw != null && Number.isFinite(Number(expectedRaw))
+      ? Number(expectedRaw)
+      : (prev?.expected ?? null);
+    const count = Number(p.count ?? p.objectsRead ?? rawRecords.length ?? 0);
+    const objectsRead = Number(p.objectsRead ?? count);
+    const streaming = p.done !== true;
+    const entry = {
+      id,
+      desc: desc || prev?.desc || state.catalog.find((d) => d.id === id) || { id, label: id },
+      kind: p.kind || prev?.kind || 'points',
+      readAt: p.readAt || p.meta?.fetchedAt || prev?.readAt || desc?.readAt || null,
+      provider: p.provider || prev?.provider || desc?.provider || 'Flux par zone',
+      sourceUrl: p.sourceUrl || prev?.sourceUrl || desc?.sourceUrl || '',
+      license: p.license || prev?.license || desc?.license || 'Licence Ouverte 2.0',
+      attribution: p.attribution || prev?.attribution || desc?.attribution || '',
+      derived: prev?.derived || null,
+      records,
+      count,
+      objectsRead,
+      expected,
+      loadedAt: Date.now(),
+      status: 'chargée',
+      streaming,
+      saturated: p.saturated === true,
+      retryAfterSeconds: p.retryAfterSeconds ?? prev?.retryAfterSeconds ?? null,
+      message: p.message || null,
+      error: p.saturated ? (p.message || 'source saturée') : null,
+      flux: true,
+      zoneFlux: Boolean(p.zoneFlux ?? prev?.zoneFlux),
+      fluxMeta: p.meta || prev?.fluxMeta || null,
+      fluxKey: key || prev?.fluxKey || null,
+      resumePage: p.resumePage ?? prev?.resumePage ?? 1,
+    };
+    state.layers.set(id, entry);
+    if (!heavyLines) {
+      state.caches.delete(id);
+      if (entry.kind === 'points' || entry.kind === 'mixed' || p.done === true) window.render?.();
+    }
+    refreshTray();
+    setStatus();
+    if (p.done === true || p.saturated === true) window.ATLAS_ZONE_RESULTS?.entryChanged?.(id);
+  }
+
+  function scheduleFluxRetry(id) {
+    if (state.fluxRetries.has(id)) return;
+    const entry = state.layers.get(id);
+    const waitSec = Math.max(1, Math.min(60, Math.ceil(Number(entry?.retryAfterSeconds) || 5)));
+    const timer = setTimeout(() => {
+      state.fluxRetries.delete(id);
+      if (!state.enabled.has(id)) return;
+      const live = state.layers.get(id);
+      if (!live) return;
+      // On garde saturated jusqu'à la première tranche réussie : load() lit
+      // resumePage et les objets déjà lus pour reprendre au bon endroit.
+      live.streaming = true;
+      live.error = null;
+      state.layers.set(id, live);
+      load(id).catch(() => {});
+      if (state.enabled.has(id)) { refreshTray(); setStatus(); }
+    }, waitSec * 1000);
+    state.fluxRetries.set(id, timer);
+  }
+
   async function load(id,{descriptor,signal}={}) {
     signal?.throwIfAborted();
     if (state.loading.has(id)) {
@@ -156,7 +229,11 @@
       const flux = window.ATLAS_WFS_FLUX;
       if (flux?.has?.(id)) {
         const cam = camera();
-        const snapshot = await flux.read(id, cam, { signal });
+        const fluxKey = flux.viewKey(id, cam);
+        const snapshot = await flux.read(id, cam, {
+          signal,
+          onProgress: (p) => publishFluxProgress(id, desc, p, fluxKey),
+        });
         const entry = {
           id,
           desc,
@@ -169,12 +246,17 @@
           derived: snapshot.derived || null,
           records: snapshot.records || [],
           count: snapshot.count ?? snapshot.records?.length ?? 0,
+          expected: snapshot.meta?.matched ?? snapshot.count ?? snapshot.records?.length ?? 0,
+          objectsRead: snapshot.meta?.objectsRead ?? snapshot.count ?? snapshot.records?.length ?? 0,
           loadedAt: Date.now(),
           status: 'chargée',
+          streaming: false,
+          saturated: false,
+          message: null,
           error: null,
           flux: true,
           fluxMeta: snapshot.meta || null,
-          fluxKey: flux.viewKey(id, cam),
+          fluxKey,
         };
         return commit(entry);
       }
@@ -182,7 +264,21 @@
       const zoneFlux = window.ATLAS_ZONE_FLUX;
       if (zoneFlux?.has?.(id) && zoneFlux.use?.(id, camera())) {
         const cam = camera();
-        const snapshot = await zoneFlux.read(id, cam, { signal, filters: state.zoneFilters?.get?.(id) });
+        const fluxKey = zoneFlux.viewKey(id, cam, state.zoneFilters?.get?.(id));
+        const resume = previous?.saturated && previous?.zoneFlux && previous?.resumePage
+          ? {
+            startPage: previous.resumePage,
+            initialRecords: previous.records || [],
+            initialObjectsRead: previous.objectsRead ?? 0,
+            initialMatched: previous.expected ?? null,
+          }
+          : {};
+        const snapshot = await zoneFlux.read(id, cam, {
+          signal,
+          filters: state.zoneFilters?.get?.(id),
+          ...resume,
+          onProgress: (p) => publishFluxProgress(id, desc, p, fluxKey),
+        });
         const entry = {
           id,
           desc,
@@ -195,8 +291,13 @@
           derived: snapshot.derived || null,
           records: snapshot.records || [],
           count: snapshot.count ?? snapshot.records?.length ?? 0,
+          expected: snapshot.meta?.matched ?? snapshot.count ?? snapshot.records?.length ?? 0,
+          objectsRead: snapshot.meta?.objectsRead ?? snapshot.count ?? snapshot.records?.length ?? 0,
           loadedAt: Date.now(),
           status: 'chargée',
+          streaming: false,
+          saturated: false,
+          message: null,
           error: null,
           flux: true,
           zoneFlux: true,
@@ -276,7 +377,51 @@
       return commit(entry);
     })().catch((error) => {
       if(signal?.aborted)throw error;
-      if(previous?.status==='chargée')previous.error=String(error.message||error);
+      const blocked = error.blocked || {};
+      const current = state.layers.get(id);
+      const saturated = error.saturated === true || blocked.saturated === true || /satur/i.test(String(error.message || ''));
+      if (saturated && state.enabled.has(id)) {
+        const delay = Math.max(1, Math.ceil(Number(blocked.retryAfterSeconds ?? current?.retryAfterSeconds) || 5));
+        const partial = error.partial || null;
+        const entry = {
+          ...(current?.status === 'chargée' ? current : {}),
+          id,
+          desc,
+          kind: current?.kind || 'points',
+          readAt: current?.readAt ?? desc.readAt,
+          provider: current?.provider ?? desc.provider,
+          sourceUrl: current?.sourceUrl ?? desc.sourceUrl,
+          license: current?.license ?? desc.license,
+          attribution: current?.attribution ?? desc.attribution,
+          derived: current?.derived ?? null,
+          records: partial?.records || current?.records || [],
+          count: partial?.records?.length ?? current?.records?.length ?? current?.count ?? 0,
+          objectsRead: partial?.objectsRead ?? current?.objectsRead ?? 0,
+          expected: partial?.matched ?? current?.expected ?? blocked.matched ?? null,
+          loadedAt: Date.now(),
+          status: 'chargée',
+          streaming: true,
+          saturated: true,
+          retryAfterSeconds: delay,
+          message: `source saturée, réessai dans ${delay} s`,
+          error: String(error.message || error),
+          flux: true,
+          zoneFlux: current?.zoneFlux === true || Boolean(window.ATLAS_ZONE_FLUX?.has?.(id)),
+          fluxMeta: { ...(current?.fluxMeta || {}), blocked },
+          fluxKey: current?.fluxKey || null,
+          resumePage: blocked.resumePage ?? partial?.resumePage ?? current?.resumePage ?? 1,
+        };
+        state.layers.set(id, entry);
+        scheduleFluxRetry(id);
+        refreshTray(); setStatus(); window.render?.();
+        throw error;
+      }
+      if (current?.status === 'chargée') {
+        current.error = String(error.message || error);
+        current.streaming = false;
+        current.fluxMeta = { ...(current.fluxMeta || {}), blocked: error.blocked || null };
+        state.layers.set(id, current);
+      } else if(previous?.status==='chargée')previous.error=String(error.message||error);
       if (state.layers.get(id)?.status !== "chargée") state.layers.set(id, {
         id,
         desc,
@@ -1109,26 +1254,62 @@
     slot.timer = setTimeout(async () => {
       if (state.fluxLoads.get(id) !== slot) return;
       try {
-        const snapshot = await flux.read(id, cam, flux === zoneFlux ? { filters: zoneFilters } : undefined);
+        const before = state.layers.get(id);
+        const desc = before?.desc || state.catalog.find((d) => d.id === id) || { id, label: id };
+        const resume = flux === zoneFlux && before?.saturated && before?.resumePage
+          ? {
+            startPage: before.resumePage,
+            initialRecords: before.records || [],
+            initialObjectsRead: before.objectsRead ?? 0,
+            initialMatched: before.expected ?? null,
+          }
+          : {};
+        const snapshot = await flux.read(id, cam, {
+          ...(flux === zoneFlux ? { filters: zoneFilters } : {}),
+          ...resume,
+          onProgress: (p) => publishFluxProgress(id, desc, p, key),
+        });
         if (!state.enabled.has(id) || state.fluxLoads.get(id) !== slot) return;
         const live = state.layers.get(id);
         if (live) {
           live.records = snapshot.records || [];
           live.count = snapshot.count ?? live.records.length;
+          live.expected = snapshot.meta?.matched ?? live.count;
+          live.objectsRead = snapshot.meta?.objectsRead ?? live.count;
           live.kind = snapshot.kind || live.kind;
           live.fluxMeta = snapshot.meta || null;
           live.fluxKey = key;
+          live.streaming = false;
+          live.saturated = false;
+          live.message = null;
           live.error = null;
           live.loadedAt = Date.now();
           state.layers.set(id, live);
+          state.caches.delete(id);
           release(id);
         }
       } catch (error) {
         const live = state.layers.get(id);
+        const blocked = error.blocked || {};
+        const saturated = error.saturated === true || blocked.saturated === true || /satur/i.test(String(error.message || ''));
         if (live) {
           live.fluxKey = key;
           live.error = String(error.message || error);
-          live.fluxMeta = { ...(live.fluxMeta || {}), blocked: error.blocked || null };
+          live.fluxMeta = { ...(live.fluxMeta || {}), blocked };
+          if (saturated && state.enabled.has(id)) {
+            live.saturated = true;
+            live.streaming = true;
+            live.retryAfterSeconds = Math.max(1, Math.ceil(Number(blocked.retryAfterSeconds ?? live.retryAfterSeconds) || 5));
+            live.message = `source saturée, réessai dans ${live.retryAfterSeconds} s`;
+            live.resumePage = blocked.resumePage ?? error.partial?.resumePage ?? live.resumePage ?? 1;
+            if (error.partial?.records?.length > (live.records?.length || 0)) {
+              live.records = error.partial.records;
+              live.count = live.records.length;
+              live.objectsRead = error.partial.objectsRead ?? live.objectsRead;
+            }
+            state.layers.set(id, live);
+            scheduleFluxRetry(id);
+          }
         }
       } finally {
         if (state.fluxLoads.get(id) === slot) {
@@ -1493,7 +1674,17 @@
       const e = state.layers.get(id);
       const on = state.enabled.has(id);
       const zoneText = e?.zone ? (e.zoneStats ? `${nf.format(e.zoneStats.nbvalTotal)} nbval · ${e.zoneStats.mode === 'heatmap' ? 'zones' : 'détail'}` : (state.zones.get(id)?.error ? 'échec zones' : 'zones…')) : null;
-      const stateText = e ? (e.status === 'chargée' ? (e.missing?'partiel':(zoneText || nf.format(e.count))) : e.status === 'échec' ? 'échec' : 'chargement…') : (on ? 'chargement…' : '—');
+      const stateText = e ? (e.status === 'chargée'
+        ? (e.saturated
+            ? `${e.message || 'source saturée'} · ${nf.format(e.objectsRead ?? e.count ?? 0)} lus${e.expected != null ? ` / ${nf.format(e.expected)}` : ''}`
+            : e.streaming
+              ? (e.expected != null
+                  ? `${nf.format(e.objectsRead ?? e.count ?? 0)} / ${nf.format(e.expected)} lus`
+                  : `chargement… ${nf.format(e.objectsRead ?? e.count ?? 0)} lus`)
+              : (e.missing ? 'partiel' : (zoneText || nf.format(e.count))))
+        : e.status === 'échec' ? (e.error ? `échec · ${e.error}` : 'échec')
+        : e.status === 'attente' ? (e.message || `réessai dans ${e.retryAfterSeconds || 5} s`)
+        : 'chargement…') : (on ? 'chargement…' : '—');
       const swatch = window.ATLAS_ZONE_FLUX?.color?.(id) || window.ATLAS_WFS_FLUX?.color?.(id) || window.ATLAS_OPEN_BASES?.color?.(id) || (id === 'fr-dvf-sales' ? '#dcf587' : id === 'france-georisques' || id === 'fr-georisques-risks' ? '#e26b5c' : '#7ee0c8');
       const row = `<label class="layer"><input type="checkbox" data-live="${id}" ${on ? 'checked' : ''}><i class="swatch" style="background:${esc(swatch)}"></i>${esc(d.label || id)}<small>${stateText}</small></label>`;
       if (!window.ATLAS_ZONE_FLUX?.has?.(id) && !e?.zone) return row;
@@ -1517,6 +1708,8 @@
   async function toggle(id, fromUser = false) {
     if (state.enabled.has(id)) {
       state.enabled.delete(id); release(id);
+      const retryTimer = state.fluxRetries.get(id);
+      if (retryTimer) { clearTimeout(retryTimer); state.fluxRetries.delete(id); }
       refreshTray();
       setStatus();
       window.render?.();

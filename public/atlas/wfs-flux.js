@@ -326,12 +326,17 @@
     let firstPayload = null;
     let response = null;
     const features = [];
+    const records = [];
     let pages = 0;
     let bytes = 0;
     let latencyMs = 0;
     let chunks = 0;
     let cursor = 0;
     let lastUrl = baseUrl;
+    options.onProgress?.({
+      kind: 'lines', records, count: 0, objectsRead: 0, matched: null, expected: null,
+      done: false, pages: 0, chunks: 0, bytes: 0, latencyMs: 0,
+    });
     for (;;) {
       const url = `${baseUrl}&startIndex=${encodeURIComponent(cursor)}`;
       lastUrl = url;
@@ -383,8 +388,35 @@
       bytes += Number(payload.bytes || 0);
       latencyMs += Number(payload.latencyMs || 0);
       chunks += 1;
+      // Normalisation par tranche : la progression et le dessin disposent des
+      // objets déjà lus sans attendre la fin du curseur.
+      {
+        let limite = maintenant() + SLICE_MS;
+        for (let i = 0; i < chunk.length; i++) {
+          records.push(normalizeRecord(chunk[i]));
+          if ((i & 255) === 0 && maintenant() > limite) { await laisserMain(); limite = maintenant() + SLICE_MS; }
+        }
+      }
       const next = payload.nextStartIndex;
       const done = payload.done === true || next == null;
+      const matchedProgress = firstPayload.matched != null && Number.isFinite(Number(firstPayload.matched))
+        ? Number(firstPayload.matched)
+        : null;
+      const kindProgress = (firstPayload.geometryKind === 'surface' && !firstPayload.asLines) ? 'polygons' : 'lines';
+      options.onProgress?.({
+        kind: kindProgress, records, count: records.length,
+        objectsRead: features.length, matched: matchedProgress, expected: matchedProgress,
+        done, pages, chunks, bytes, latencyMs,
+        meta: {
+          ...firstPayload,
+          features: undefined,
+          objects: features.length,
+          objectsRead: features.length,
+          matched: matchedProgress,
+          pages, bytes, latencyMs, chunks, done,
+          ...(firstPayload.rawRelay === true && matchedProgress != null ? { complete: done } : {}),
+        },
+      });
       if (done) break;
       if (!(Number(next) > cursor)) {
         throw raiseBlocked({
@@ -431,14 +463,6 @@
       ...(firstPayload.rawRelay === true && matched != null ? { complete: true } : {}),
     };
     const kind = (payload.geometryKind === 'surface' && !payload.asLines) ? 'polygons' : 'lines';
-    const records = [];
-    {
-      let limite = maintenant() + SLICE_MS;
-      for (let i = 0; i < features.length; i++) {
-        records.push(normalizeRecord(features[i]));
-        if ((i & 255) === 0 && maintenant() > limite) { await laisserMain(); limite = maintenant() + SLICE_MS; }
-      }
-    }
     return {
       kind,
       records,

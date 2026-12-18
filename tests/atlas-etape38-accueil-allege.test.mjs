@@ -138,7 +138,7 @@ test('étape 38 : le HTML précharge la police, versions à jour', () => {
   assert.equal(html.includes('rel="preload" href="/atlas/assets/globe-texture.jpg"'), false);
   assert.ok(html.includes('/atlas/boot-deferred.js?v=20261217b'));
   assert.ok(html.includes('/atlas/app.js?v=20261217c'));
-  assert.ok(html.includes('/atlas/live-layers.js?v=20261217c'));
+  assert.ok(html.includes('/atlas/live-layers.js?v=20261218a'));
   assert.ok(html.includes('/atlas/taxis-live.js?v=20261217b'));
   assert.ok(boot.includes('/atlas/buildings3d.js?v=20261217a'));
 });

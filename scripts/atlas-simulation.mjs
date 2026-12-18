@@ -423,9 +423,23 @@ export async function trancheZoneFluxAgregee({ layer, bbox, zoom = 500, startInd
   const result = await callAtlasRoute(zoneFluxRoute, ZONE_FLUX_ROUTE, params, env, options);
   const body = result.body;
   if (result.status >= 400 || !body || body.ok === false) {
+    const blocked = body?.blocked || null;
+    const saturated = body?.saturated === true || blocked?.saturated === true || /satur/i.test(String(body?.error || ''));
+    const retryAfterSeconds = saturated
+      ? Math.max(1, Math.ceil(Number(body?.retryAfterSeconds ?? blocked?.retryAfterSeconds) || 5))
+      : null;
+    const objectsRead = Number(body?.objectsRead ?? blocked?.objectsRead ?? 0);
     return {
       ok: false, status: result.status, unite: 'zone-flux', tranche: true,
-      error: body?.error || `HTTP ${result.status}`, blocked: body?.blocked || null,
+      code: saturated ? 'SOURCE_SATUREE' : undefined,
+      saturated,
+      ...(retryAfterSeconds != null ? { retryAfterSeconds } : {}),
+      objectsRead,
+      matched: body?.matched ?? blocked?.matched ?? null,
+      error: body?.error || (saturated
+        ? `Source saturée, réessai dans ${retryAfterSeconds} s · objets déjà lus ${objectsRead}`
+        : `HTTP ${result.status}`),
+      blocked,
       layer: body?.layer || key, layerId: body?.layerId || spec?.id || null, bbox: zone,
       blockages: Array.isArray(body?.blockages) ? body.blockages.slice(0, 3) : [],
     };

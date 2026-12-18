@@ -333,13 +333,11 @@ export const ADSB_SOURCES = [
   },
 ];
 const adsbCache = new Map();
-const adsbInflight = new Map();
 const adsbSourceState = new Map();
 let openskyToken = { token: '', expiresAt: 0, key: '' };
-/** Vide le cache, les requêtes en vol et les quarantaines (tests locaux). */
+/** Vide le cache, les quarantaines et le jeton (tests locaux). */
 export function resetAdsbState() {
   adsbCache.clear();
-  adsbInflight.clear();
   adsbSourceState.clear();
   openskyToken = { token: '', expiresAt: 0, key: '' };
 }
@@ -616,19 +614,10 @@ async function relaisAdsb(url, env) {
       cache: { hit: true, ttlSeconds: Math.round(ADSB_CACHE_TTL_MS / 1000) },
     });
   }
-  let inflight = adsbInflight.get(cacheKey);
-  const shared = Boolean(inflight);
-  if (!inflight) {
-    inflight = computeAdsbResult({ ...p, radiusNm }, radiusNm, env);
-    adsbInflight.set(cacheKey, inflight);
-    inflight.finally(() => { if (adsbInflight.get(cacheKey) === inflight) adsbInflight.delete(cacheKey); }).catch(() => {});
-  }
-  const result = await inflight;
-  if (shared && result.status === 200 && result.body.ok) {
-    const baseAt = Date.parse(result.body.fetchedAt || '');
-    const ageSeconds = Number.isFinite(baseAt) ? Math.max(0, Math.floor((Date.now() - baseAt) / 1000)) : (result.body.ageSeconds || 0);
-    return json(200, { ...result.body, cached: true, deduped: true, ageSeconds, sources: adsbSourcesSnapshot() });
-  }
+  // Aucune promesse module-level partagée entre requêtes Worker : chaque
+  // invocation calcule sa réponse, puis les données résolues alimentent
+  // adsbCache pour les requêtes suivantes.
+  const result = await computeAdsbResult({ ...p, radiusNm }, radiusNm, env);
   return json(result.status, result.body);
 }
 
@@ -2431,9 +2420,23 @@ async function aiZoneFluxChat(a, options) {
   });
   const fallbackSource = { name: row.source || 'Flux par zone ATLAS', endpoint: ZONE_FLUX_ROUTE, license: row.license || 'Licence Ouverte 2.0' };
   if (!tranche.ok) {
+    const saturated = tranche.saturated === true || /satur/i.test(String(tranche.error || ''));
+    const retryAfterSeconds = saturated
+      ? Math.max(1, Math.ceil(Number(tranche.retryAfterSeconds) || 5))
+      : null;
+    const objectsRead = Number(tranche.objectsRead ?? tranche.blocked?.objectsRead ?? 0);
     return {
-      ok: false, code: 'ZONE_FLUX_UNAVAILABLE', status: tranche.status ?? null,
-      error: tranche.error || 'Flux par zone indisponible.', blocked: tranche.blocked || null,
+      ok: false,
+      code: saturated ? 'SOURCE_SATUREE' : 'ZONE_FLUX_UNAVAILABLE',
+      status: tranche.status ?? null,
+      saturated,
+      ...(retryAfterSeconds != null ? { retryAfterSeconds } : {}),
+      objectsRead,
+      matched: tranche.matched ?? tranche.blocked?.matched ?? null,
+      error: saturated
+        ? `Source saturée, réessai dans ${retryAfterSeconds} s · objets déjà lus ${objectsRead}${tranche.matched != null ? `/${tranche.matched}` : ''}`
+        : (tranche.error || 'Flux par zone indisponible.'),
+      blocked: tranche.blocked || null,
       blockages: tranche.blockages || [], unite: 'zone-flux', tranche: true,
       layer: spec.key, layerId: row.id || spec.id, label: row.label || spec.label,
       bbox: aiBboxString(zoneRes.bbox), bornes: aiBornesBbox(zoneRes.bbox), zone: zoneRes.zone,
