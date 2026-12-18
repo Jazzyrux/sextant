@@ -9,7 +9,9 @@
  * Aucune réponse n’est écrite dans ce script : chaque exemple est construit à
  * partir des référentiels réels du dépôt (catalogue des couches, sources,
  * 10 000 cas et corpus de cas supplémentaires présents s’il y en a, routes et
- * outils exposés). La graine rend la génération reproductible.
+ * outils exposés). Le corpus d’invention v2 est lu via son index (passes JSONL),
+ * en français seulement, avec ses champs métier réels (acteur, contraintes,
+ * décision, zone, type de calcul). La graine rend la génération reproductible.
  *
  * Sortie :
  *   train.jsonl / validation.jsonl / manifest.json
@@ -189,11 +191,24 @@ export async function genererDatasetAtlas({
   for (const ligne of supplementaires.cas) {
     cas.push({
       id: ligne.id || ligne.caseId || ligne.cas || `EXTRA-${cas.length + 1}`,
+      langue: ligne.langue || ligne.language || null,
       famille: ligne.famille || ligne.family || '',
       secteur: ligne.secteur || ligne.sector || '',
+      acteur: ligne.acteur || ligne.actor || '',
       decision: ligne.decision || ligne.demande || ligne.request || ligne.prompt || ligne.intention || '',
       territoire: ligne.territoire || ligne.territory || ligne.zone || '',
       zone: ligne.zone || ligne.territoire || '',
+      zone_code: ligne.zone_code || '',
+      niveau: ligne.niveau || '',
+      scope: ligne.scope || '',
+      type_demande: ligne.type_demande || '',
+      contrainte_determinante: ligne.contrainte_determinante || '',
+      contraintes_metier: Array.isArray(ligne.contraintes_metier) ? ligne.contraintes_metier : [],
+      contraintes: Array.isArray(ligne.contraintes) ? ligne.contraintes : [],
+      sortie_attendue: ligne.sortie_attendue || '',
+      rendu: ligne.rendu || '',
+      sources: Array.isArray(ligne.sources) ? ligne.sources : [],
+      difficulte: ligne.difficulte || '',
       type_calcul: ligne.type_calcul || (ligne._invention ? ligne.type : null) || null,
       methode: ligne.methode || ligne.method || ligne.type_calcul || '',
       simulation: ligne.simulation || (ligne.type || ligne.type_calcul ? { type: ligne.type || ligne.type_calcul, parametres: { zone: ligne.zone || ligne.territoire || '' } } : null),
@@ -278,17 +293,35 @@ export async function genererDatasetAtlas({
   let nbCasRecherche = 0;
   let nbCasTypeZone = 0;
   let nbCasInvention = 0;
+  const languesInvention = new Set();
+  const typesInvention = new Set();
+  const decisionsInvention = new Set();
+  const secteursInvention = new Set();
+  const acteursInvention = new Set();
+  const contraintesInvention = new Set();
   for (let index = 0; index < cas.length; index += 1) {
     const entree = cas[index];
     if (!entree?.id) continue;
     const base = entree._corpus ? `corpus:${entree._corpus}` : 'public/atlas/catalogue-cas';
     if (entree._invention && entree.type_calcul) {
+      /* Corpus v2 : situations métier en français uniquement. On écarte toute
+       * autre langue si un corpus futur en contient ; la cible est le type de
+       * calcul et la zone réels du cas, jamais une table écrite en dur. */
+      if (entree.langue && entree.langue !== 'fr') continue;
       const texte = String(entree.demande || entree.decision || '').trim();
+      const params = { type: String(entree.type_calcul), zone: String(entree.zone || entree.territoire || '') };
       if (texte) {
-        ajouter('simulation-invention', base, texte, 'atlas_simulation', null, {
-          zone: String(entree.zone || entree.territoire || ''),
-        });
+        ajouter('simulation-invention', base, texte, 'atlas_simulation', null, params);
         nbCasInvention += 1;
+        languesInvention.add(String(entree.langue || 'fr'));
+        typesInvention.add(params.type);
+        if (entree.type_demande) decisionsInvention.add(String(entree.type_demande));
+        if (entree.secteur) secteursInvention.add(String(entree.secteur));
+        if (entree.acteur) acteursInvention.add(String(entree.acteur));
+        for (const contrainte of entree.contraintes_metier || []) {
+          const cle = String(contrainte?.libelle || contrainte?.code || '').trim();
+          if (cle) contraintesInvention.add(`${entree.secteur}|${cle}`);
+        }
       }
       continue;
     }
@@ -520,7 +553,23 @@ export async function genererDatasetAtlas({
     familles: compter(exemples, (row) => row.famille),
     outils: compter(exemples, (row) => row.attendu.outil),
     couches: new Set(exemples.map((row) => row.attendu.couche).filter(Boolean)).size,
-    compteurs: { cas: cas.length, casSimulation: nbCasSimulation, casRecherche: nbCasRecherche, casTypeZone: nbCasTypeZone, casInvention: nbCasInvention, couchesCatalogue: couches.length, sourcesCas: sourcesCas.length, liveSources: liveSources.length, skills: (catalog.skills || []).length },
+    compteurs: {
+      cas: cas.length,
+      casSimulation: nbCasSimulation,
+      casRecherche: nbCasRecherche,
+      casTypeZone: nbCasTypeZone,
+      casInvention: nbCasInvention,
+      languesInvention: [...languesInvention].sort(),
+      typesInvention: typesInvention.size,
+      decisionsInvention: decisionsInvention.size,
+      secteursInvention: secteursInvention.size,
+      acteursInvention: acteursInvention.size,
+      contraintesInvention: contraintesInvention.size,
+      couchesCatalogue: couches.length,
+      sourcesCas: sourcesCas.length,
+      liveSources: liveSources.length,
+      skills: (catalog.skills || []).length,
+    },
     sources: fichesSources,
     sha256: { train: sha256(texteTrain), validation: sha256(texteValidation) },
   };

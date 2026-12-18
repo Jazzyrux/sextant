@@ -80,12 +80,30 @@ test('jeu de données : généré depuis les catalogues réels, graine reproduct
   for (const outil of OUTILS_FAMILLES) {
     assert.ok(a.manifest.outils[outil] > 0, `famille d’outil couverte : ${outil}`);
   }
-  assert.ok(a.manifest.compteurs.casInvention >= 3000, 'les cas du corpus d’invention sont lus');
+  const indexInvention = JSON.parse(readFileSync(new URL('../data/atlas/invention/index.json', import.meta.url), 'utf8'));
+  const corpus = indexInvention.passes.flatMap((passe) => readFileSync(new URL(`../data/atlas/invention/${passe.file}`, import.meta.url), 'utf8')
+    .trim().split('\n').filter(Boolean).map((ligne) => JSON.parse(ligne)));
+  const corpusParDemande = new Map(corpus.map((row) => [row.demande, row]));
+  assert.ok(corpus.length >= 3000, `cas du corpus : ${corpus.length}`);
+  assert.ok(corpus.every((row) => row.langue === 'fr'), 'le corpus v2 est en français seulement');
+  assert.equal(a.manifest.compteurs.casInvention, corpus.length, 'tous les cas du corpus d’invention sont lus');
   assert.ok(a.manifest.familles['simulation-invention'] >= 3000, 'les cas d’invention alimentent la famille simulation-invention');
   assert.ok(a.manifest.sources.corpusSupplementaires.some((fichier) => fichier.startsWith('data/atlas/invention/')));
-  const invention = a.train.find((row) => row.famille === 'simulation-invention');
-  assert.equal(invention.attendu.outil, 'atlas_simulation');
-  assert.ok(invention.attendu.parametres.zone && Object.keys(invention.attendu.parametres).length === 1);
+  assert.deepEqual(a.manifest.compteurs.languesInvention, ['fr'], 'français seulement dans le jeu');
+  assert.equal(a.manifest.compteurs.typesInvention, new Set(corpus.map((row) => row.type_calcul)).size);
+  assert.equal(a.manifest.compteurs.decisionsInvention, new Set(corpus.map((row) => row.type_demande)).size);
+  assert.equal(a.manifest.compteurs.secteursInvention, new Set(corpus.map((row) => row.secteur)).size);
+  const contraintesCorpus = new Set(corpus.flatMap((row) => (row.contraintes_metier || []).map((contrainte) => `${row.secteur}|${contrainte.libelle}`)));
+  assert.ok(contraintesCorpus.size >= 400, `contraintes métier : ${contraintesCorpus.size}`);
+  assert.equal(a.manifest.compteurs.contraintesInvention, contraintesCorpus.size, 'les contraintes métier réelles sont couvertes');
+  const inventions = [...a.train, ...a.validation].filter((row) => row.famille === 'simulation-invention');
+  assert.equal(inventions.length, corpus.length, 'un exemple par cas d’invention, sans perte');
+  for (const row of inventions) {
+    const source = corpusParDemande.get(row.demande);
+    assert.ok(source, `demande issue du corpus : ${row.id}`);
+    assert.equal(row.attendu.outil, 'atlas_simulation');
+    assert.deepEqual(row.attendu.parametres, { type: source.type_calcul, zone: source.zone }, 'cible type de calcul + zone réels du cas');
+  }
   assert.ok(a.train.some((row) => row.famille === 'simulation-invention' && row.demande.includes('Contrainte structurante')) || a.validation.some((row) => row.famille === 'simulation-invention' && row.demande.includes('Contrainte structurante')), 'les situations métier du corpus sont conservées');
   const demandes = new Set();
   for (const row of [...a.train, ...a.validation]) {
@@ -150,6 +168,14 @@ test('modèle personnel : poids versionnés, avant/après mesurés, inférence r
   const simulation = aiPolitiqueDemander(modele, 'Lance la simulation du cas ATL-00001 : zones à cibler dans l’Ain');
   assert.equal(simulation.proposition.outil, 'atlas_simulation');
   assert.equal(simulation.proposition.parametres.cas, 'ATL-00001', 'copie de l’identifiant depuis la demande');
+
+  const casInvention = JSON.parse(readFileSync(new URL('../data/atlas/invention/cases-pass-01.jsonl', import.meta.url), 'utf8').trim().split('\n')[0]);
+  const invention = aiPolitiqueDemander(modele, casInvention.demande);
+  assert.equal(invention.disponible, true);
+  assert.equal(invention.repli, false);
+  assert.equal(invention.proposition.outil, 'atlas_simulation');
+  assert.equal(invention.proposition.parametres.type, casInvention.type_calcul, 'type de calcul réel du corpus prédit');
+  assert.equal(invention.proposition.parametres.zone, casInvention.zone, 'zone réelle du corpus prédite');
 
   const incertain = aiPolitiqueDemander(modele, 'bonjour', { seuilConfiance: 0.99 });
   assert.equal(incertain.disponible, true);

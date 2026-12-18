@@ -593,7 +593,8 @@ function politiqueHash(texte) {
 const politiqueNormaliser = (texte) => String(texte ?? '')
   .normalize('NFD')
   .replace(/[\u0300-\u036f]/g, '')
-  .toLowerCase();
+  .toLowerCase()
+  .replace(/_/g, ' ');
 
 /**
  * Caractéristiques creuses et déterministes d’une demande : unigrammes et
