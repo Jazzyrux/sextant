@@ -64,7 +64,7 @@
       fallback: 'fr-entreprises',
       color: 'rgba(255,186,107,.9)',
       geometry: 'points',
-      minZoom: 250,
+      minZoom: 120,
       cursor: true,
       filters: ['naf', 'effectif'],
       source: 'API Recherche d’Entreprises (SIRENE) — flux par zone, filtres NAF/effectif (Licence Ouverte 2.0)',

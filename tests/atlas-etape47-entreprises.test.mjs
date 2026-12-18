@@ -188,6 +188,7 @@ test('étape 47 — front entreprises : curseur slicePages/startPage, progressio
     throw new Error(`page inattendue ${startPage}`);
   };
   const flux = zoneFluxSandbox(fetchMock);
+  assert.equal(flux.use('fr-entreprises', { zoom: 134 }), true, 'le cadrage départemental du chat (zoom 134) utilise le flux par zone');
   const sandbox = flux;
   const cam = { lat: 44.84, lon: -0.5, zoom: 500, lens: 'Carte', CX: 500, CY: 400, W: 1000, H: 800 };
   const progress = [];
