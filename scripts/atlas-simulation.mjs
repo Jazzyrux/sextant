@@ -19,7 +19,8 @@ import {
 } from './atlas-zone-flux.mjs';
 import { WFS_ZONE_ROUTE, wfsZoneRoute } from './atlas-wfs-zone.mjs';
 import { zonesRoute } from './atlas-zones.mjs';
-import { parseBbox } from '../src/layers/franceIgn/wfsFlux.js';
+import { parseBbox, queryZoneRaw, WFS_RAW_SLICE_PAGES, FLUX_LAYERS } from '../src/layers/franceIgn/wfsFlux.js';
+import { ZONE_FLUX_LAYERS } from '../src/layers/franceIgn/zoneFlux.js';
 import {
   EXTRACTEURS,
   RENDER_MODES,
@@ -308,6 +309,175 @@ export function featuresDepuisAgregatWfs({ layer, cellules, horsBbox = 0, bbox, 
  * ses cellules compactes (jamais ses géométries brutes au parent), ce qui
  * garde le parent sous 128 Mo même pour 180 000 tronçons.
  */
+/**
+ * Une tranche WFS agrégée pour le chat : un seul curseur startIndex, au plus
+ * WFS_RAW_SLICE_PAGES pages source (découverte + pages ≤ 9 sous-requêtes),
+ * agrégat compact sans aucune géométrie rendue au modèle.
+ */
+export async function trancheWfsAgregee({ layer, bbox, zoom = 500, startIndex = 0, slicePages = 4, colonnes = 5, fetchImpl, clock } = {}) {
+  const zone = Array.isArray(bbox) ? bbox.map(Number) : parseBbox(bbox);
+  if (!Array.isArray(zone) || zone.length !== 4 || !zone.every(Number.isFinite) || zone[0] >= zone[2] || zone[1] >= zone[3]) {
+    return { ok: false, code: 'INVALID_ARGS', error: 'bbox invalide : w,s,e,n attendus.' };
+  }
+  const spec = Object.values(FLUX_LAYERS).find((entry) => entry.key === layer || entry.id === layer) || null;
+  const key = spec?.key || layer;
+  const cols = Math.max(1, Math.min(12, Math.trunc(Number(colonnes) || 5)));
+  const maxPages = Math.max(1, Math.min(WFS_RAW_SLICE_PAGES, Number.isFinite(Number(slicePages)) ? Math.trunc(Number(slicePages)) : 4));
+  const debut = Math.max(0, Math.trunc(Number(startIndex) || 0));
+  try {
+    const opened = await queryZoneRaw({
+      layerId: key, title: spec?.title || null, bbox: zone.join(','), zoom,
+      fetchImpl: typeof fetchImpl === 'function' ? fetchImpl : undefined,
+      clock: typeof clock === 'function' ? clock : undefined,
+      startIndex: debut, slicePages: maxPages,
+    });
+    const texte = await new Response(opened.stream).text();
+    let payload = null;
+    try { payload = JSON.parse(texte); } catch { payload = null; }
+    if (!payload || payload.ok === false) {
+      return {
+        ok: false, status: 503, unite: 'wfs', tranche: true,
+        error: payload?.error || 'Flux WFS brut illisible.',
+        blocked: payload?.blocked || null,
+        layer: payload?.layer || key, layerId: payload?.layerId || spec?.id || null,
+        bbox: zone,
+      };
+    }
+    const features = Array.isArray(payload.features) ? payload.features : [];
+    const agregat = agregerFeaturesWfs({ layer: key, features, bbox: zone, colonnes: cols });
+    const curseur = {
+      depart: Number(payload.startIndex ?? debut),
+      suivant: payload.nextStartIndex ?? null,
+      done: payload.done !== false,
+      pageSize: payload.pageSize ?? null,
+      totalPages: payload.totalPages ?? null,
+    };
+    const objetsLus = Number(payload.objectsRead ?? features.length);
+    const matched = payload.matched != null && Number.isFinite(Number(payload.matched)) ? Number(payload.matched) : null;
+    return {
+      ok: true, status: 200, unite: 'wfs', tranche: true, agregat: true,
+      layer: payload.layer || key,
+      layerId: payload.layerId || spec?.id || null,
+      label: payload.label || spec?.label || null,
+      unit: payload.unit || spec?.unit || null,
+      bbox: zone,
+      grille: { colonnes: cols, lignes: cols },
+      cellules: agregat.cellules,
+      cellulesTotal: agregat.cellules.length,
+      horsBbox: agregat.horsBbox,
+      compteurs: {
+        objets: Number(payload.objects ?? features.length),
+        objetsLus,
+        matched,
+        pages: Number(payload.pages ?? 0),
+        bytes: Number(payload.bytes ?? 0),
+        latencyMs: Number(payload.latencyMs ?? 0),
+        unplaced: Number(payload.unplaced ?? 0),
+      },
+      objects: Number(payload.objects ?? features.length),
+      objectsRead: objetsLus,
+      matched,
+      pages: Number(payload.pages ?? 0),
+      bytes: Number(payload.bytes ?? 0),
+      latencyMs: Number(payload.latencyMs ?? 0),
+      unplaced: Number(payload.unplaced ?? 0),
+      cached: false,
+      curseur,
+      nextCurseur: curseur.suivant,
+      done: curseur.done,
+      startIndex: curseur.depart,
+      nextStartIndex: curseur.suivant,
+      pageSize: curseur.pageSize,
+      totalPages: curseur.totalPages,
+      source: payload.source || null,
+    };
+  } catch (error) {
+    return {
+      ok: false, status: 503, unite: 'wfs', tranche: true,
+      error: String(error?.message || error).slice(0, 220),
+      blocked: error?.blocked || null,
+      layer: key, layerId: spec?.id || null, bbox: zone,
+    };
+  }
+}
+
+/**
+ * Une tranche zone-flux agrégée pour le chat : entreprises/BAN utilisent le
+ * curseur de l’étape 43, puis les features sont agrégées et jamais renvoyées.
+ */
+export async function trancheZoneFluxAgregee({ layer, bbox, zoom = 500, startIndex = 0, startPage = 1, slicePages = 4, colonnes = 5, naf, effectif, env, options = {} } = {}) {
+  const zone = Array.isArray(bbox) ? bbox.map(Number) : parseBbox(bbox);
+  if (!Array.isArray(zone) || zone.length !== 4 || !zone.every(Number.isFinite) || zone[0] >= zone[2] || zone[1] >= zone[3]) {
+    return { ok: false, code: 'INVALID_ARGS', error: 'bbox invalide : w,s,e,n attendus.' };
+  }
+  const spec = Object.values(ZONE_FLUX_LAYERS).find((entry) => entry.key === layer || entry.id === layer) || null;
+  const key = spec?.key || layer;
+  const cols = Math.max(1, Math.min(12, Math.trunc(Number(colonnes) || 5)));
+  const params = {
+    layer: key, bbox: zone.join(','), zoom,
+    ...(key === 'entreprises' ? { startPage: Math.max(1, Math.trunc(Number(startPage) || 1)), slicePages: Math.max(1, Math.min(20, Math.trunc(Number(slicePages) || 4))) } : {}),
+    ...(key === 'ban' ? { startIndex: Math.max(0, Math.trunc(Number(startIndex) || 0)), slicePages: Math.max(1, Math.min(4, Math.trunc(Number(slicePages) || 1))) } : {}),
+    ...(key === 'cadastre' ? { aggregate: '1' } : {}),
+    ...(naf ? { naf } : {}), ...(effectif ? { effectif } : {}),
+  };
+  const result = await callAtlasRoute(zoneFluxRoute, ZONE_FLUX_ROUTE, params, env, options);
+  const body = result.body;
+  if (result.status >= 400 || !body || body.ok === false) {
+    return {
+      ok: false, status: result.status, unite: 'zone-flux', tranche: true,
+      error: body?.error || `HTTP ${result.status}`, blocked: body?.blocked || null,
+      layer: body?.layer || key, layerId: body?.layerId || spec?.id || null, bbox: zone,
+      blockages: Array.isArray(body?.blockages) ? body.blockages.slice(0, 3) : [],
+    };
+  }
+  const features = Array.isArray(body.features) ? body.features : [];
+  const agregat = agregerFeaturesWfs({ layer: key, features, bbox: zone, colonnes: cols });
+  const chunked = body.chunked === true;
+  const depart = key === 'entreprises' ? Number(body.startPage ?? params.startPage ?? startPage ?? 1) : Number(body.startIndex ?? params.startIndex ?? startIndex ?? 0);
+  const done = chunked ? body.done === true : true;
+  const suivantBrut = !done ? (key === 'entreprises' ? (body.nextPage ?? null) : (body.nextStartIndex ?? null)) : null;
+  const suivant = Number.isFinite(Number(suivantBrut)) && Number(suivantBrut) > depart ? Number(suivantBrut) : null;
+  const curseur = { depart, suivant, done: done || suivant == null, pageSize: body.pageSize ?? null, totalPages: body.totalPages ?? null };
+  return {
+    ok: true, status: result.status, unite: 'zone-flux', tranche: true, agregat: true,
+    layer: body.layer || key, layerId: body.layerId || spec?.id || null,
+    label: body.label || spec?.label || null, unit: body.unit || spec?.unit || null,
+    bbox: zone,
+    grille: { colonnes: cols, lignes: cols },
+    cellules: agregat.cellules,
+    cellulesTotal: agregat.cellules.length,
+    horsBbox: agregat.horsBbox,
+    compteurs: {
+      objets: Number(body.objects ?? features.length),
+      objetsLus: Number(body.objectsRead ?? features.length),
+      matched: body.matched != null && Number.isFinite(Number(body.matched)) ? Number(body.matched) : null,
+      pages: Number(body.pages ?? 0),
+      bytes: Number(body.bytes ?? 0),
+      latencyMs: Number(body.latencyMs ?? 0),
+      unplaced: Number(body.unplaced ?? 0),
+    },
+    objects: Number(body.objects ?? features.length),
+    objectsRead: Number(body.objectsRead ?? features.length),
+    matched: body.matched != null && Number.isFinite(Number(body.matched)) ? Number(body.matched) : null,
+    placed: body.placed ?? null,
+    unplaced: Number(body.unplaced ?? 0),
+    pages: Number(body.pages ?? 0),
+    bytes: Number(body.bytes ?? 0),
+    latencyMs: Number(body.latencyMs ?? 0),
+    cached: Boolean(body.cached),
+    complete: body.complete !== false,
+    curseur,
+    nextCurseur: curseur.suivant,
+    done: curseur.done,
+    ...(key === 'entreprises' ? { startPage: depart, nextPage: curseur.suivant } : {}),
+    ...(key !== 'entreprises' ? { startIndex: depart, nextStartIndex: curseur.suivant, pageSize: curseur.pageSize, totalPages: curseur.totalPages } : {}),
+    filters: body.filters || null,
+    avertissements: Array.isArray(body.blockages) ? body.blockages.length : 0,
+    blocked: body.blocked || null,
+    source: body.source || null,
+  };
+}
+
 export async function chargerWfsZoneAgrege({ layer, bbox, colonnes = 5, env, options = {}, chargerTranche = null }) {
   const cellules = new Map();
   let horsBbox = 0;
@@ -580,6 +750,84 @@ async function chargerBboxDepartement(code, options) {
   } catch {
     return null;
   }
+}
+
+function normerLibelleZone(value) {
+  return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/['’]/g, ' ').replace(/\s+/g, ' ');
+}
+
+/**
+ * Résout une zone lisible pour l’affichage carte (département ou lieu) :
+ * un département est résolu par son nom officiel auprès de geo.api.gouv.fr
+ * (jamais par une rue homonyme), puis sa bbox vient des centres de communes.
+ * Un lieu non départemental retombe sur la résolution existante.
+ */
+export async function resoudreZoneAffichage(zoneLabel, options = {}) {
+  const label = String(zoneLabel || '').trim();
+  if (!label) return { ok: false, error: 'Libellé de zone vide.' };
+  const sansPrefixe = label
+    .replace(/^d[ée]partement\s+(?:de\s+l['’]|de\s+la\s+|des\s+|du\s+|de\s+|d['’])?/i, '')
+    .replace(/\s*\([0-9]{2,3}[AB]?\)\s*$/i, '')
+    .trim();
+  const candidat = sansPrefixe || label;
+  if (candidat) {
+    try {
+      const rows = await fetchGeoApiJson(`${GEO_API}/departements?nom=${encodeURIComponent(candidat)}&fields=nom,code,chefLieu`, options);
+      const list = Array.isArray(rows) ? rows : [];
+      const cible = normerLibelleZone(candidat);
+      const match = list.find((row) => normerLibelleZone(row?.nom) === cible)
+        || (list.length === 1 && normerLibelleZone(list[0]?.nom).includes(cible) ? list[0] : null);
+      if (match?.code) {
+        let bbox = await chargerBboxDepartement(match.code, options);
+        let lat = null;
+        let lon = null;
+        if (!bbox && match.chefLieu) {
+          try {
+            const commune = await fetchGeoApiJson(`${GEO_API}/communes/${encodeURIComponent(String(match.chefLieu))}?fields=nom,code,centre`, options);
+            const coords = commune?.centre?.coordinates;
+            if (Array.isArray(coords) && Number.isFinite(Number(coords[0])) && Number.isFinite(Number(coords[1]))) {
+              lat = Number(coords[1]); lon = Number(coords[0]);
+              const dLon = 0.35 / Math.max(0.2, Math.cos((lat * Math.PI) / 180));
+              bbox = [
+                Number((lon - dLon).toFixed(5)), Number((lat - 0.35).toFixed(5)),
+                Number((lon + dLon).toFixed(5)), Number((lat + 0.35).toFixed(5)),
+              ];
+            }
+          } catch { /* bbox indisponible : repli ci-dessous */ }
+        }
+        if (bbox) {
+          const centreLat = lat ?? Number(((bbox[1] + bbox[3]) / 2).toFixed(6));
+          const centreLon = lon ?? Number(((bbox[0] + bbox[2]) / 2).toFixed(6));
+          return {
+            ok: true, type: 'departement', label: match.nom || candidat, code: match.code,
+            bbox, lat: centreLat, lon: centreLon,
+            source: { name: 'geo.api.gouv.fr — découpage administratif', endpoints: ['/departements', '/departements/{code}/communes'], license: 'Licence Ouverte 2.0' },
+            origine: { label: match.nom || candidat, code: match.code, type: 'departement', bbox },
+          };
+        }
+      }
+    } catch { /* repli sur la résolution existante */ }
+  }
+  const fallback = await resoudreBbox({ zoneLabel: label, niveau: 'commune', env: options.env || null, options: { fetchImpl: options.fetchImpl }, autoriserMonde: false, bboxDepartementale: false });
+  if (fallback?.ok && Array.isArray(fallback.bbox)) {
+    const [west, south, east, north] = fallback.bbox;
+    return {
+      ok: true,
+      type: fallback.origine?.source?.includes?.('geo.api.gouv.fr') ? 'commune' : 'lieu',
+      label: fallback.origine?.label || label,
+      bbox: fallback.bbox,
+      lat: Number(((south + north) / 2).toFixed(6)),
+      lon: Number(((west + east) / 2).toFixed(6)),
+      source: fallback.origine?.source || null,
+      origine: fallback.origine || null,
+    };
+  }
+  return {
+    ok: false,
+    error: `Zone « ${label} » introuvable.`,
+    blocked: fallback?.blocked || null,
+    status: fallback?.status ?? 502,
+  };
 }
 
 async function fetchGeoApiJson(url, options) {

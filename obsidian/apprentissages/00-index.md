@@ -3,7 +3,7 @@
 > Fichier tenu à jour par une commande. Ne pas modifier à la main :
 > `node mcp/sextant-3d/apprentissages-index.mjs` le régénère, et `coffre_apprendre` l’appelle après chaque écriture.
 
-Entrées : 112. Types : decision (7), best_practice (24), piege (23), fait_verifie (55), fait_non_verifie (3).
+Entrées : 113. Types : decision (7), best_practice (25), piege (23), fait_verifie (55), fait_non_verifie (3).
 
 ## decision
 
@@ -21,6 +21,7 @@ Entrées : 112. Types : decision (7), best_practice (24), piege (23), fait_verif
 
 | Date | Type | Sujet | Session | Notes | Fichier |
 | --- | --- | --- | --- | --- | --- |
+| 2026-12-17 | best_practice | Chat ATLAS : afficher une couche sur une zone avec action carte et tranche agrégée | freebuff/5220083374105c0ee33de59c | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-17-chat-atlas-afficher-une-couche-sur-une-zone-avec-action-cart]] |
 | 2026-12-16 | best_practice | Actualités d’un lieu : preuve mesurée et désambiguïsation par le contexte du point | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-actualites-d-un-lieu-preuve-mesuree-et-desambiguisation-par-]] |
 | 2026-12-16 | best_practice | ATLAS — ADS-B : ne jamais remplacer le dernier état connu par 0 aéronef | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-ads-b-ne-jamais-remplacer-le-dernier-etat-connu-par-0-]] |
 | 2026-12-16 | best_practice | ATLAS — billet gare : dériver la page SNCF Connect de la gare précise depuis Wikidata | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-billet-gare-deriver-la-page-sncf-connect-de-la-gare-pr]] |

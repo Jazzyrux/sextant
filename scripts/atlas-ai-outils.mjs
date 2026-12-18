@@ -199,6 +199,10 @@ export async function aiChargerCatalogueCouches(env, requestUrl, options = {}) {
         zones: `/api/atlas/zones?layer=${encodeURIComponent(id)}`,
         zoneFlux: `/api/atlas/zone-flux?layer=${encodeURIComponent(spec.key)}`,
       },
+      affichage: {
+        outil: 'atlas_zone_flux', action: 'frameZone', params: ['layer', 'place'],
+        note: 'Pour afficher cette couche sur une zone : atlas_zone_flux avec cet identifiant et place (ou bbox) ; l’outil lit une tranche agrégée et émet l’action carte frameZone qui charge la couche complète.',
+      },
     }, 'zone-flux', 'src/layers/franceIgn/zoneFlux.js');
   }
 
@@ -212,6 +216,10 @@ export async function aiChargerCatalogueCouches(env, requestUrl, options = {}) {
       unit: texte(spec.unit, 80) || null,
       geometry: 'lines',
       routes: { wfsZone: `/api/atlas/wfs-zone?layer=${encodeURIComponent(spec.key)}` },
+      affichage: {
+        outil: 'atlas_wfs_zone', action: 'frameZone', params: ['layer', 'place'],
+        note: 'Pour afficher cette couche sur une zone : atlas_wfs_zone avec cet identifiant et place (ou bbox) ; l’outil lit une tranche agrégée et émet l’action carte frameZone qui charge la couche complète.',
+      },
     }, 'wfs-zone', 'src/layers/franceIgn/wfsFlux.js');
   }
 
