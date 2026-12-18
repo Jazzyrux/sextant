@@ -1331,19 +1331,17 @@ export async function queryBanIndex({
 
 async function resolveCommunesGeoApi({ bbox, fetchImpl, clock, maxCommunes }) {
   const [west, south, east, north] = bbox;
-  // Grille 3×3 : un échantillon central de 5 points peut tomber à l'étranger
-  // ou hors du département et en oublier un (Moselle 57 sur la bbox 5.85–7.65).
-  // On résout la région (pas le département) puis on filtre ses communes par
-  // centre : 9 reverses + 1 lecture par région restent sous la limite Worker.
-  const points = [];
-  for (let iy = 0; iy < 3; iy += 1) {
-    for (let ix = 0; ix < 3; ix += 1) {
-      points.push([
-        west + (east - west) * (ix / 2),
-        south + (north - south) * (iy / 2),
-      ]);
-    }
-  }
+  // Croix centre + milieux d'arêtes : un échantillon limité au centre et aux
+  // coins peut tomber à l'étranger et oublier un département (Moselle 57 sur
+  // la bbox 5.85–7.65). On résout la région (pas le département) puis on
+  // filtre ses communes par centre : 5 reverses + 1 lecture par région, soit
+  // ~13 sous-requêtes au total, avec une marge sous la limite Worker (~20).
+  const midX = (west + east) / 2;
+  const midY = (south + north) / 2;
+  const points = [
+    [midX, midY],
+    [midX, south], [midX, north], [west, midY], [east, midY],
+  ];
   let bytes = 0;
   let latencyMs = 0;
   let pages = 0;
