@@ -707,8 +707,9 @@ test('étape 50 — migration stockage v2 : atlas_plan ajouté aux outils exista
   window.document.getElementById('aiw-form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
   await wait(120);
   const saved = JSON.parse(window.localStorage.getItem('atlas.ai.workspace.v1'));
-  assert.equal(saved.version, 3);
-  assert.deepEqual(saved.enabledTools, ['atlas_list_layers', 'atlas_plan']);
+  assert.equal(saved.version, 5);
+  assert.ok(saved.enabledTools.includes('atlas_list_layers'));
+  assert.ok(saved.enabledTools.includes('atlas_plan'));
 });
 
 test('étape 55 — carte simulation avec cas objet : le bouton lance le vrai identifiant, jamais [object Object]', async () => {

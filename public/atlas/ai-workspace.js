@@ -60,7 +60,7 @@
 
   function defaultData(workspaceId = null) {
     return {
-      version: 4,
+      version: 5,
       workspaceId: validWorkspaceId(workspaceId) || newWorkspaceId(),
       projects: [],
       activeProjectId: null,
@@ -95,7 +95,7 @@
       return {
         ...base,
         ...parsed,
-        version: 4,
+        version: previousVersion < 5 ? previousVersion : 5,
         workspaceId: validWorkspaceId(parsed.workspaceId || linked) || base.workspaceId,
         projects: Array.isArray(parsed.projects) ? parsed.projects.filter((p) => p && p.id).slice(0, 40) : [],
         sessions: Array.isArray(parsed.sessions) ? parsed.sessions.filter((s) => s && s.id && Array.isArray(s.messages)).slice(0, 80) : [],
@@ -521,13 +521,13 @@
       const toolIds = (payload.tools || []).map((tool) => tool.id);
       if (!Array.isArray(state.data.enabledTools)) {
         state.data.enabledTools = toolIds;
-      } else if (Number(state.data.version) < 4) {
-        // Migration v4 : les outils ajoutés depuis l'ancien catalogue
+      } else if (Number(state.data.version) < 5) {
+        // Migration v5 : les outils ajoutés depuis l'ancien catalogue
         // (atlas_simulation, atlas_cases, etc.) rejoignent une sélection
         // enregistrée qui ne les connaissait pas encore.
         state.data.enabledTools = [...new Set([...state.data.enabledTools, ...toolIds])];
       }
-      state.data.version = 4;
+      state.data.version = 5;
       writeLocal();
     } catch (error) {
       state.catalogError = String(error?.message || error);

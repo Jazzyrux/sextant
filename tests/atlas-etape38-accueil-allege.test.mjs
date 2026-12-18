@@ -99,7 +99,7 @@ test('étape 38 : l’IA se charge à son ouverture, puis s’ouvre normalement'
   await wait(40);
   await window.ATLAS_EXPERIENCE.action('ai', 'chat');
   await wait(40);
-  assert.ok(loadedScripts.includes('/atlas/ai-workspace.js?v=20261217a'));
+  assert.ok(loadedScripts.includes('/atlas/ai-workspace.js?v=20261218b'));
   assert.ok(loadedStyles.includes('/atlas/ai-workspace.css?v=20261217a'));
   assert.deepEqual(calls.find((entry) => entry[0] === 'exp'), ['exp', 'ai', 'chat']);
   await window.aiPanel('chat');
@@ -136,7 +136,7 @@ test('étape 38 : taxis, état PLU et sources bâtiments ne partent plus au boot
 test('étape 38 : le HTML précharge la police, versions à jour', () => {
   assert.ok(html.includes('rel="preload" href="/atlas/assets/fonts/SpaceGrotesk_400Regular.ttf"'));
   assert.equal(html.includes('rel="preload" href="/atlas/assets/globe-texture.jpg"'), false);
-  assert.ok(html.includes('/atlas/boot-deferred.js?v=20261218a'));
+  assert.ok(html.includes('/atlas/boot-deferred.js?v=20261218b'));
   assert.ok(html.includes('/atlas/app.js?v=20261217c'));
   assert.ok(html.includes('/atlas/live-layers.js?v=20261218a'));
   assert.ok(html.includes('/atlas/taxis-live.js?v=20261217b'));
