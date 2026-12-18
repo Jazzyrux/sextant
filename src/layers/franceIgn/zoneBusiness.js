@@ -3562,11 +3562,7 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
   const requests = [];
   const blockages = [...(resourcesInfo.blockages || [])];
   let deptModeUsed = false;
-  let rowsMatched = 0;
-  const keepPageRow = (entry) => {
-    if (rowsMatched >= chunkStart && rowsMatched < chunkStart + chunkPageSize) rows.push(entry);
-    rowsMatched += 1;
-  };
+  let matchedSoFar = 0;
 
   for (const resource of resourcesInfo.resources) {
     const communeByCode = new Map(resolved.communes.map((c) => [String(c.code), c]));
@@ -3574,10 +3570,19 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
     const deptMode = resolved.communes.length > 12 && Boolean(depColumn);
     if (deptMode) deptModeUsed = true;
     const departments = deptMode
-      ? [...new Set(resolved.communes.map((c) => c.department).filter(Boolean))].map((dept) => ({ __dept: dept, code: null }))
+      ? [...new Set(resolved.communes.map((c) => c.department).filter(Boolean))].sort().map((dept) => ({ __dept: dept, code: null }))
       : [];
     const targets = deptMode ? departments : resolved.communes;
-    const processTarget = async (commune) => {
+    const targetBuffers = [];
+    const processTarget = async (commune, targetIndex) => {
+      const bucket = { rows: [], count: 0 };
+      targetBuffers[targetIndex] = bucket;
+      const keepPageRow = (entry) => {
+        // On ne garde que le début de chaque département jusqu'à la fin de la
+        // tranche demandée : mémoire bornée, fusion déterministe ensuite.
+        if (bucket.rows.length < chunkStart + chunkPageSize) bucket.rows.push(entry);
+        bucket.count += 1;
+      };
       const isDept = Boolean(commune.__dept);
       const targetByteLimit = isDept ? Math.max(byteLimit, 768 * 1024 * 1024) : byteLimit;
       const targetObjectLimit = isDept ? Math.max(objectLimit, 500000) : objectLimit;
@@ -3740,9 +3745,21 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
         page += 1;
       }
     };
-    if (deptMode) await Promise.all(targets.map((commune) => processTarget(commune)));
-    else for (const commune of targets) await processTarget(commune);
+    // Lecture parallèle mais fusion déterministe (départements triés) : la
+    // tranche garde les mêmes lignes et compteurs à chaque appel, sans garder
+    // les 26 000 lignes hors tranche en mémoire.
+    if (deptMode) await Promise.all(targets.map((commune, index) => processTarget(commune, index)));
+    else for (let index = 0; index < targets.length; index += 1) await processTarget(targets[index], index);
+    for (const bucket of targetBuffers) {
+      if (!bucket) continue;
+      for (let index = 0; index < bucket.rows.length; index += 1) {
+        const globalIndex = matchedSoFar + index;
+        if (globalIndex >= chunkStart && globalIndex < chunkStart + chunkPageSize) rows.push(bucket.rows[index]);
+      }
+      matchedSoFar += bucket.count;
+    }
   }
+  const rowsMatched = matchedSoFar;
   brut = { resourcesInfo, resolved, pages, bytes, latencyMs, rowsRead, totalRows, rowsMatched, lastRequest, lastStatus, rows, requests, blockages, deptModeUsed, rowsArePageOnly: true };
   // Une réponse volumineuse (> 2000 lignes) n'est pas gardée en mémoire
   // Worker : le curseur startPage relit la source pour la tranche suivante.
