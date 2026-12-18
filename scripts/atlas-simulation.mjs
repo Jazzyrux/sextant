@@ -20,7 +20,7 @@ import {
 import { WFS_ZONE_ROUTE, wfsZoneRoute } from './atlas-wfs-zone.mjs';
 import { zonesRoute } from './atlas-zones.mjs';
 import { estStatutWfsTransitoire, parseBbox, queryZoneRaw, WFS_RAW_SLICE_PAGES, FLUX_LAYERS } from '../src/layers/franceIgn/wfsFlux.js';
-import { ZONE_FLUX_LAYERS, estStatutTransitoire } from '../src/layers/franceIgn/zoneFlux.js';
+import { ZONE_FLUX_LAYERS, estStatutTransitoire, queryZoneFlux } from '../src/layers/franceIgn/zoneFlux.js';
 import {
   EXTRACTEURS,
   RENDER_MODES,
@@ -800,6 +800,46 @@ async function fetchViaBinding(binding, path, params = {}) {
       return { status: Number(response?.status) || 503, body: { ok: false, error: reason, blocked: blockedDetails(null, reason) } };
     }
     return { status: response.status, body };
+  } catch (error) {
+    const reason = String(error?.message || error).slice(0, 200);
+    return { status: 503, body: { ok: false, error: reason, blocked: blockedDetails(null, reason) } };
+  }
+}
+
+async function appelZoneFluxSimulation(params, env, options = {}) {
+  // En test ou avec un fetchImpl injecté, conserver le chemin de route complet
+  // (repli local compris). En production Worker, lire la source directement
+  // évite la sérialisation JSON d’un lot DVF de plusieurs milliers d’objets.
+  if (typeof options?.fetchImpl === 'function') {
+    return callAtlasRoute(zoneFluxRoute, ZONE_FLUX_ROUTE, params, env, options);
+  }
+  const bbox = parseBbox(params?.bbox);
+  if (!bbox) {
+    return { status: 400, body: { ok: false, error: 'bbox invalide : w,s,e,n attendus' } };
+  }
+  const fetchImpl = typeof options?.fetchImpl === 'function' ? options.fetchImpl : (...args) => fetch(...args);
+  try {
+    const body = await queryZoneFlux({
+      layerId: String(params?.layer || ''),
+      bbox,
+      zoom: Number(params?.zoom) || 1,
+      naf: params?.naf,
+      effectif: params?.effectif,
+      fetchImpl,
+      clock: options?.clock,
+      cache: null,
+      maxObjects: Number.MAX_SAFE_INTEGER,
+      maxPages: Number.MAX_SAFE_INTEGER,
+      maxBytes: Number.MAX_SAFE_INTEGER,
+      maxCommunes: Number.MAX_SAFE_INTEGER,
+      maxGeocode: Number.MAX_SAFE_INTEGER,
+      melodiMinIntervalMs: options?.melodiMinIntervalMs,
+      aggregate: params?.aggregate === '1' || params?.aggregate === true,
+      startIndex: Number(params?.startIndex) || 0,
+      slicePages: params?.slicePages != null ? Number(params.slicePages) : null,
+      startPage: Number(params?.startPage) || 1,
+    });
+    return { status: 200, body };
   } catch (error) {
     const reason = String(error?.message || error).slice(0, 200);
     return { status: 503, body: { ok: false, error: reason, blocked: blockedDetails(null, reason) } };
@@ -1942,7 +1982,7 @@ async function simulationRouteInterne(request, env, options = {}) {
       ...(couche === 'entreprises' && nafCode ? { naf: nafCode } : {}),
       ...(sp.get('effectif') ? { effectif: sp.get('effectif') } : {}),
     };
-    const result = await callAtlasRoute(zoneFluxRoute, ZONE_FLUX_ROUTE, paramsRoute, env, options);
+    const result = await appelZoneFluxSimulation(paramsRoute, env, options);
     if (result.status >= 400 || !result.body || result.body.ok === false) {
       const blocked = blockedDetails(result.body, `Unité zone-flux ${couche} indisponible`);
       return json(503, {
@@ -2159,7 +2199,7 @@ async function simulationRouteInterne(request, env, options = {}) {
     // parallèle (au lieu de cumuler leurs délais amont) sans changer le calcul.
     await Promise.all([
       ...recipe.couches.map(async (layer) => {
-        const result = await appelInterne(zoneFluxRoute, ZONE_FLUX_ROUTE, {
+        const result = await appelZoneFluxSimulation({
           layer,
           bbox: bbox ? bbox.join(',') : '',
           zoom: 500,

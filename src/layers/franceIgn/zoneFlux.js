@@ -48,6 +48,15 @@ const DVF_BASE = 'https://files.data.gouv.fr/geo-dvf/latest/csv/';
 // Origine finale découverte après la redirection officielle de files.data.gouv.fr :
 // les fichiers suivants évitent un sous-requête de redirection dans le Worker.
 let DVF_DIRECT_BASE = null;
+const DVF_STRING_POOL = new Map();
+function internDvfString(value) {
+  if (typeof value !== 'string' || value.length > 64) return value;
+  const existant = DVF_STRING_POOL.get(value);
+  if (existant !== undefined) return existant;
+  if (DVF_STRING_POOL.size >= 8000) return value;
+  DVF_STRING_POOL.set(value, value);
+  return value;
+}
 const DVF_OFFICIAL_DATASET = 'https://www.data.gouv.fr/fr/datasets/demandes-de-valeurs-foncieres/';
 const DVF_ABSENCE_NOTE = 'source officielle DVF (DGFiP via data.gouv.fr) : l’Alsace, la Moselle et Mayotte ne sont pas publiées (Livre foncier ou régime local)';
 const DVF_ABSENCE_SOURCES = Object.freeze([
@@ -2290,7 +2299,7 @@ async function fetchDvfDepartmentYear({ year, department, bbox, fetchImpl, clock
     }
     const r = rows;
     rows += 1;
-    const row = readerLigne(line, delimiter);
+    const row = line.includes('"') ? readerLigne(line, delimiter) : line.split(delimiter);
     const lon = lonIdx == null ? null : dvfNumber(row[lonIdx]);
     const lat = latIdx == null ? null : dvfNumber(row[latIdx]);
     if (lon == null || lat == null || !Number.isFinite(lon) || !Number.isFinite(lat)
@@ -2310,8 +2319,8 @@ async function fetchDvfDepartmentYear({ year, department, bbox, fetchImpl, clock
       if (rawValue === '') continue;
       if (['valeur_fonciere', 'surface_reelle_bati', 'surface_terrain', 'nombre_pieces_principales', 'nombre_lots', 'longitude', 'latitude'].includes(key)) {
         const num = dvfNumber(rawValue);
-        props[key] = num ?? rawValue;
-      } else props[key] = rawValue;
+        props[key] = num ?? internDvfString(rawValue);
+      } else props[key] = internDvfString(rawValue);
     }
     const valeur = Number(props.valeur_fonciere);
     const surface = Number(props.surface_reelle_bati);
