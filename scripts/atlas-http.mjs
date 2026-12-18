@@ -3,6 +3,7 @@ import {readFile,stat} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {Readable} from 'node:stream';
 import site from './site-worker.mjs';
+import {liveProxy} from './atlas-live-proxy.mjs';
 import {readReceipt} from '../services/starnet/api/services/mandates.mjs';
 
 function reply(res,code,value){
@@ -36,6 +37,16 @@ async function asset(req){
 export async function atlasHttp(req,res,next){
   const url=new URL(req.url,'http://localhost');
   const path=url.pathname;
+  if(path.startsWith('/api/atlas/live/')){
+    try{
+      const result=await liveProxy(new Request(url,{method:req.method}),{},url);
+      if(result){
+        res.writeHead(result.status,Object.fromEntries(result.headers));
+        if(result.body)return Readable.fromWeb(result.body).on('error',()=>res.destroy()).pipe(res);
+        return res.end();
+      }
+    }catch{return reply(res,503,{error:'Relais live indisponible'});}
+  }
   if(['/api/ai/catalog','/api/ai/sessions','/api/ai/chat','/api/ai/mcp'].includes(path)){
     try{
       const env={ASSETS:{fetch:asset}};

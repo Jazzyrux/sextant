@@ -2,17 +2,18 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
-import { liveProxy } from '../scripts/atlas-live-proxy.mjs';
+import { liveProxy, clearLiveProxyCache } from '../scripts/atlas-live-proxy.mjs';
 
 const source = readFileSync(new URL('../public/atlas/live-world.js', import.meta.url), 'utf8');
+const nhcArchive = JSON.parse(readFileSync(new URL('./fixtures/nhc-currentstorms-2025-07-07.json', import.meta.url), 'utf8'));
 
-function loadWorld(fetchImpl) {
+function loadWorld(fetchImpl, camera = { lat: 48.86, lon: 2.35, zoom: 1, lens: 'Globe', W: 1000, H: 700, CX: 500, CY: 343, R: 301 }) {
   const storage = new Map();
   const window = {
     document: { body: null, addEventListener() {} },
     localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) },
     setInterval: () => 1,
-    ATLAS_LIVE_CAMERA: () => ({ lat: 48.86, lon: 2.35, zoom: 1, lens: 'Globe', W: 1000, H: 700, CX: 500, CY: 343, R: 301 }),
+    ATLAS_LIVE_CAMERA: () => ({ ...camera }),
     ATLAS_REDRAW() {},
   };
   const sandbox = vm.createContext({
@@ -39,6 +40,8 @@ test('ADS-B : positions réelles, source, heure et compteur ; erreur explicite s
   assert.equal(parsed.sourceLabel, 'adsb.lol');
   assert.equal(parsed.time, '2026-12-18T08:59:53.000Z');
   assert.match(parsed.note, /rayon 250 km/);
+  assert.equal(parsed.items[0].source, 'adsb.lol');
+  assert.equal(parsed.items[0].time, '2026-12-18T08:59:53.000Z');
   assert.throws(() => api.parsers.parseAdsb({ ok: false, reason: '0 source ADS-B joignable' }), /0 source ADS-B joignable/);
 });
 
@@ -82,6 +85,14 @@ test('AIS, séismes, incendies, lancements, NHC, NOAA, radar, caméras et trains
   const nhc = api.parsers.parseNhc({ ok: true, fetchedAt: '2026-12-18T09:00:00Z', activeStorms: [{ name: 'Test', latitude: '25.4N', longitude: '80.1W', classification: 'HU', intensity: 80 }] });
   assert.equal(nhc.items[0].lat, 25.4);
   assert.equal(nhc.items[0].lon, -80.1);
+  const nhcReal = api.parsers.parseNhc({ ok: true, fetchedAt: '2026-12-18T09:00:00Z', activeStorms: nhcArchive.activeStorms });
+  assert.equal(nhcReal.count, 1);
+  assert.equal(nhcReal.items[0].name, 'Chantal');
+  assert.equal(nhcReal.items[0].lat, 34.9);
+  assert.equal(nhcReal.items[0].lon, -79);
+  assert.equal(nhcReal.items[0].classification, 'TD');
+  assert.equal(nhcReal.items[0].intensity, 25);
+  assert.equal(nhcReal.items[0].pressure, 1007);
 
   const nws = api.parsers.parseNws({
     updated: '2026-12-18T09:03:43+00:00',
@@ -190,6 +201,229 @@ test('le relais NHC est allowlisté, renvoie les tempêtes réelles et échoue p
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+test('AIS monde, éclairs individuels et transports France : parseurs réels sans invention', () => {
+  const api = loadWorld();
+  const ais = api.parsers.parseAisWorld([
+    { features: [
+      { id: 311001913, geometry: { type: 'Point', coordinates: [1.186, 50.934] }, properties: { name: 'GREENSEA ARACENA', sog: 13.7, cog: 222, heading: 223, seen: '2026-12-18T09:23:44Z', source: 'aishub' } },
+      { id: 311001913, geometry: { type: 'Point', coordinates: [1.2, 50.94] }, properties: { name: 'GREENSEA ARACENA', seen: '2026-12-18T09:24:44Z' } },
+    ] },
+    { features: [
+      { id: 244740279, geometry: { type: 'Point', coordinates: [3.856, 51.759] }, properties: { name: 'ARGENAUT', sog: 0, seen: '2026-12-18T09:12:32Z', source: 'aisstream' } },
+    ] },
+  ], { boxes: [[50.5, 1, 51.5, 2.5], [51.5, 3.5, 52.5, 5]], tiles: 2, failed: 0 });
+  assert.equal(ais.count, 2);
+  assert.equal(ais.items[0].name, 'GREENSEA ARACENA');
+  assert.equal(ais.items[0].source, 'aishub');
+  assert.equal(ais.time, '2026-12-18T09:23:44.000Z');
+  assert.match(ais.note, /boîte 50\.5°\.\.52\.5°/);
+  assert.match(ais.note, /2 tuile\(s\)/);
+  assert.equal(api.parsers.parseAisWorld([{ features: [] }], { boxes: [[50, 1, 51, 2]], tiles: 1 }).count, 0);
+
+  const strikes = api.parsers.parseLightningStrikes([
+    { features: [
+      { geometry: { type: 'Point', coordinates: [-28.67, 21.31] }, properties: { utc: '2026-12-18T09:24:39+00:00', energy: 1.5e-14, satellite: 'goes19' } },
+      { geometry: { type: 'Point', coordinates: [-28.67, 21.31] }, properties: { utc: '2026-12-18T09:24:39+00:00', energy: 1.5e-14, satellite: 'goes19' } },
+    ] },
+    { features: [
+      { geometry: { type: 'Point', coordinates: [12.3, 45.6] }, properties: { utc: '2026-12-18T09:20:00+00:00', energy: 0.2, satellite: 'meteosat12' } },
+    ] },
+  ], { failed: 0 });
+  assert.equal(strikes.count, 2);
+  assert.equal(strikes.items[0].satellite, 'goes19');
+  assert.equal(strikes.time, '2026-12-18T09:24:39.000Z');
+  assert.match(strikes.note, /goes19/);
+  assert.match(strikes.note, /meteosat12/);
+  assert.equal(api.parsers.parseLightningStrikes([{ features: [] }]).count, 0);
+
+  const transit = api.parsers.parseTransitFrance([
+    { name: 'Réseau urbain et scolaire TBM', feed: { header: { timestamp: 1797585843 }, vehicles: [
+      { position: { lat: 44.8626, lon: -0.5314, bearing: 0, speed: 5.55 }, timestamp: 1797585828, trip: { routeId: 'TBM-1' } },
+      { position: null, timestamp: 1797585828 },
+    ] } },
+    { name: 'RLV Mobilités', feed: { header: { timestamp: 1797585843 }, vehicles: [
+      { position: { lat: 45.8673, lon: 3.1341, bearing: 0 }, timestamp: 1797585840, label: '42' },
+    ] } },
+  ], { failed: 0 });
+  assert.equal(transit.count, 2);
+  assert.equal(transit.items[0].gps, true);
+  assert.equal(transit.items[0].network, 'Réseau urbain et scolaire TBM');
+  assert.equal(transit.time, '2026-12-18T09:24:03.000Z');
+  assert.match(transit.note, /2 position\(s\) GPS sur 2 flux/);
+  assert.equal(api.parsers.parseTransitFrance([{ name: 'Vide', feed: { vehicles: [] } }]).count, 0);
+});
+
+test('tuiles ADS-B, boîtes AIS, zones FIRMS et sélection GTFS sont bornées et dynamiques', () => {
+  const api = loadWorld();
+  assert.equal(api.__test.tileCenters(48.86, 2.35, 1).length, 9);
+  assert.equal(api.__test.tileCenters(48.86, 2.35, 8).length, 25);
+  const boxes = api.__test.aisBoxes(48.86, 2.35, 1);
+  assert.equal(boxes.length, 9);
+  for (const [minLat, minLon, maxLat, maxLon] of boxes) {
+    assert.ok((maxLat - minLat) * (maxLon - minLon) <= 100.001);
+    assert.ok(minLat >= -90 && maxLat <= 90 && minLon >= -180 && maxLon <= 180);
+  }
+  assert.equal(api.__test.firmsPoints(48.86, 2.35, 1).length, 5);
+  assert.equal(api.__test.firmsPoints(48.86, 2.35, 4).length, 1);
+  const picked = api.__test.pickFrenchGtfsFeeds([
+    { title: 'Réseau TBM', resources: [{ title: 'GTFS-RT VehiclePositions', format: 'gtfs-rt', url: 'https://proxy.transport.data.gouv.fr/resource/tbm' }] },
+    { title: 'Autre', resources: [{ title: 'GTFS-RT TripUpdates', format: 'gtfs-rt', url: 'https://proxy.transport.data.gouv.fr/resource/trips' }] },
+    { title: 'Sans CORS', resources: [{ title: 'Vehicle positions', format: 'gtfs-rt', url: 'https://example.test/vehicle.pb' }] },
+  ]);
+  assert.equal(picked.length, 1);
+  assert.equal(picked[0].name, 'Réseau TBM');
+  const bbox = api.__test.viewBbox({ lat: 48.86, lon: 2.35, zoom: 4, lens: 'Globe', W: 1000, H: 700, CX: 500, CY: 343, R: 1204 });
+  assert.ok(bbox && bbox[2] > bbox[0] && bbox[3] > bbox[1]);
+});
+
+test('ADS-B : OpenSky monde à faible zoom, tuiles autour de la vue à fort zoom, erreurs nommées', async () => {
+  clearLiveProxyCache();
+  const originalFetch = globalThis.fetch;
+  try {
+    const calls = [];
+    globalThis.fetch = async url => {
+      calls.push(String(url));
+      if (String(url).includes('opensky-network.org')) {
+        return new Response(JSON.stringify({ time: 1797585926, states: [['39de4e', 'TVF54NZ', 'France', 1797585926, 1797585926, 5.2266, 46.011, 11308, false, 229.98, 322.36, -5.53, null, 11178.54, '1000', false, 0]] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      if (String(url).includes('api.adsb.lol')) return new Response('indisponible', { status: 503 });
+      if (String(url).includes('opendata.adsb.fi')) {
+        return new Response(JSON.stringify({ now: 1797585932, aircraft: [{ hex: '4caeb3', flight: 'ITY641', lat: 48.86, lon: 2.35, alt_geom: 39000, track: 90, seen_pos: 2 }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      return new Response('non', { status: 404 });
+    };
+    const globalUrl = new URL('https://atlas.test/api/atlas/live/adsb?mode=global');
+    const globalRes = await liveProxy(new Request(globalUrl), {}, globalUrl);
+    assert.equal(globalRes.status, 200);
+    const globalBody = await globalRes.json();
+    assert.equal(globalBody.source, 'OpenSky Network');
+    assert.equal(globalBody.count, 1);
+    assert.equal(globalBody.aircraft[0].source, 'OpenSky Network');
+    assert.equal(globalBody.aircraft[0].time, '2026-12-18T09:25:26.000Z');
+    assert.equal(calls[0], 'https://opensky-network.org/api/states/all');
+
+    const pointUrl = new URL('https://atlas.test/api/atlas/live/adsb?lat=48.86&lon=2.35&radiusNm=250');
+    const pointRes = await liveProxy(new Request(pointUrl), {}, pointUrl);
+    assert.equal(pointRes.status, 200);
+    const pointBody = await pointRes.json();
+    assert.equal(pointBody.source, 'adsb.fi');
+    assert.equal(pointBody.aircraft[0].callsign, 'ITY641');
+    assert.equal(pointBody.aircraft[0].source, 'adsb.fi');
+    assert.equal(pointBody.attempts[0].source, 'adsb.lol');
+    assert.match(pointBody.attempts[0].error, /HTTP 503/);
+
+    const badUrl = new URL('https://atlas.test/api/atlas/live/adsb?lat=999&lon=2&radiusNm=250');
+    const badRes = await liveProxy(new Request(badUrl), {}, badUrl);
+    assert.equal(badRes.status, 400);
+    assert.equal((await badRes.json()).error, 'parametres_invalides');
+
+    clearLiveProxyCache();
+    globalThis.fetch = async () => new Response('indisponible', { status: 503 });
+    const failUrl = new URL('https://atlas.test/api/atlas/live/adsb?lat=48.86&lon=2.35&radiusNm=250');
+    const failRes = await liveProxy(new Request(failUrl), {}, failUrl);
+    assert.equal(failRes.status, 502);
+    const failBody = await failRes.json();
+    assert.equal(failBody.ok, false);
+    assert.equal(failBody.attempts.length, 3);
+    assert.match(failBody.reason, /0 source ADS-B joignable/);
+  } finally {
+    globalThis.fetch = originalFetch;
+    clearLiveProxyCache();
+  }
+});
+
+test('NHC : réponse réelle archivée du 7 juillet 2025 (Chantal) affichée par le relais', async () => {
+  const originalFetch = globalThis.fetch;
+  try {
+    globalThis.fetch = async () => new Response(JSON.stringify(nhcArchive), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    const url = new URL('https://atlas.test/api/atlas/live/nhc');
+    const res = await liveProxy(new Request(url), {}, url);
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.activeStorms.length, 1);
+    assert.equal(body.activeStorms[0].name, 'Chantal');
+    const api = loadWorld();
+    const parsed = api.parsers.parseNhc(body);
+    assert.equal(parsed.count, 1);
+    assert.equal(parsed.items[0].lat, 34.9);
+    assert.equal(parsed.items[0].lon, -79);
+    assert.match(parsed.note, /1 tempête\(s\) localisée\(s\)/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('chargeurs : ADS-B monde/tuiles, AIS monde, FIRMS multi-zones et éclairs réels', async () => {
+  const calls = [];
+  const fetchImpl = async (url, options) => {
+    const u = String(url);
+    calls.push(u);
+    if (u.startsWith('/api/atlas/live/adsb?mode=global')) {
+      return new Response(JSON.stringify({ ok: true, mode: 'global', source: 'OpenSky Network', fetchedAt: '2026-12-18T09:25:00Z', time: '2026-12-18T09:25:00Z', count: 1, aircraft: [{ icao24: 'abc', callsign: 'AFR1', lat: 48, lon: 2, heading: 90, source: 'OpenSky Network', time: '2026-12-18T09:25:00Z' }] }), { status: 200 });
+    }
+    if (u.startsWith('/api/atlas/live/adsb?lat=')) {
+      return new Response(JSON.stringify({ ok: true, mode: 'point', source: 'adsb.lol', fetchedAt: '2026-12-18T09:25:00Z', time: '2026-12-18T09:25:00Z', count: 1, aircraft: [{ icao24: 'def', callsign: 'AFR2', lat: 48.8, lon: 2.3, heading: 180, source: 'adsb.lol', time: '2026-12-18T09:25:00Z' }] }), { status: 200 });
+    }
+    if (u.startsWith('https://ais.openwaters.io/v1/vessels?bbox=')) {
+      return new Response(JSON.stringify({ type: 'FeatureCollection', features: [{ id: 123, geometry: { type: 'Point', coordinates: [2.1, 48.9] }, properties: { name: 'BATEAU', sog: 5, heading: 90, seen: '2026-12-18T09:24:00Z' } }] }), { status: 200 });
+    }
+    if (u.startsWith('/api/firms?lat=')) {
+      const params = new URL(u, 'https://local.test').searchParams;
+      const lat = Number(params.get('lat')), lon = Number(params.get('lon'));
+      return new Response(JSON.stringify({ fetchedAt: '2026-12-18T09:20:00Z', readAt: '2026-12-18T09:20:01Z', radiusKm: 500, count: 1, readCount: 1, truncated: false, fires: [{ latitude: lat, longitude: lon, acq_date: '2026-12-18', acq_time: '0800', source: 'VIIRS_NOAA20_NRT', frp: 2 }] }), { status: 200 });
+    }
+    if (u.startsWith('https://api.librewxr.net/v2/lightning')) {
+      return new Response(JSON.stringify({ type: 'FeatureCollection', features: [{ geometry: { type: 'Point', coordinates: [-28.6, 21.3] }, properties: { utc: '2026-12-18T09:24:39+00:00', satellite: 'goes19', energy: 1e-14 } }] }), { status: 200 });
+    }
+    throw new Error('URL inattendue ' + u);
+  };
+  const api = loadWorld(fetchImpl);
+  api.setEnabled('flights', true);
+  const globalEntry = await api.refresh('flights');
+  assert.equal(globalEntry.status, 'ready');
+  assert.equal(globalEntry.count, 1);
+  assert.equal(globalEntry.refreshMs, 900000);
+  assert.match(globalEntry.note, /monde/);
+  assert.ok(calls.some(u => u.includes('mode=global')));
+
+  const zoomed = loadWorld(fetchImpl, { lat: 48.86, lon: 2.35, zoom: 3, lens: 'Globe', W: 1000, H: 700, CX: 500, CY: 343, R: 903 });
+  zoomed.setEnabled('flights', true);
+  await new Promise(resolve => setTimeout(resolve, 0));
+  calls.length = 0;
+  const tileEntry = await zoomed.refresh('flights');
+  assert.equal(tileEntry.status, 'ready');
+  assert.equal(tileEntry.count, 1);
+  assert.equal(calls.filter(u => u.startsWith('/api/atlas/live/adsb?lat=')).length, 9);
+  assert.match(tileEntry.note, /9 tuiles × 250 NM/);
+
+  api.setEnabled('vesselsWorld', true);
+  await new Promise(resolve => setTimeout(resolve, 0));
+  calls.length = 0;
+  const aisEntry = await api.refresh('vesselsWorld');
+  assert.equal(aisEntry.status, 'ready');
+  assert.equal(aisEntry.count, 1);
+  assert.equal(calls.filter(u => u.startsWith('https://ais.openwaters.io/')).length, 9);
+  assert.match(aisEntry.note, /boîte/);
+
+  api.setEnabled('fires', true);
+  await new Promise(resolve => setTimeout(resolve, 0));
+  calls.length = 0;
+  const firesEntry = await api.refresh('fires');
+  assert.equal(firesEntry.status, 'ready');
+  assert.equal(firesEntry.count, 5);
+  assert.equal(calls.filter(u => u.startsWith('/api/firms?')).length, 5);
+  assert.match(firesEntry.note, /5 zones × rayon 500 km/);
+
+  api.setEnabled('lightningStrikes', true);
+  await new Promise(resolve => setTimeout(resolve, 0));
+  calls.length = 0;
+  const lightningEntry = await api.refresh('lightningStrikes');
+  assert.equal(lightningEntry.status, 'ready');
+  assert.equal(lightningEntry.count, 1);
+  assert.equal(calls.filter(u => u.startsWith('https://api.librewxr.net/v2/lightning')).length, 3);
+  assert.match(lightningEntry.note, /goes19/);
 });
 
 test('le Worker public importe le relais et le manifeste le déploie', () => {

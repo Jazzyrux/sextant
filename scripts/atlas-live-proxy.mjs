@@ -1,8 +1,19 @@
 /* Relais serveur allowlisté pour les sources live sans CORS.
- * Seule la route NHC CurrentStorms est relayée ; aucune URL arbitraire.
+ * Routes : /api/atlas/live/nhc (NHC CurrentStorms) et
+ * /api/atlas/live/adsb (adsb.lol, adsb.fi, OpenSky — tuile ou monde).
+ * Aucune URL arbitraire : seules ces sources et ces paramètres sont acceptés.
  */
 const NHC_URL = 'https://www.nhc.noaa.gov/CurrentStorms.json';
+const ADSB_LOL_URL = 'https://api.adsb.lol/v2/point';
+const ADSB_FI_URL = 'https://opendata.adsb.fi/api/v2/lat';
+const OPENSKY_URL = 'https://opensky-network.org/api/states/all';
 const UA = 'SextantAtlas/1.0 (https://github.com/Jazzyrux/sextant)';
+const RAD = Math.PI / 180;
+const adsbCache = new Map();
+
+export function clearLiveProxyCache() {
+  adsbCache.clear();
+}
 
 function json(status, body) {
   return new Response(JSON.stringify(body), {
@@ -14,8 +25,212 @@ function json(status, body) {
   });
 }
 
-export async function liveProxy(request, env, url) {
-  if (url.pathname !== '/api/atlas/live/nhc') return null;
+function num(value) {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+}
+function iso(ms) {
+  const date = new Date(ms);
+  return Number.isFinite(date.getTime()) ? date.toISOString() : null;
+}
+function clamp(value, min, max) {
+  return Math.max(min, Math.min(max, value));
+}
+function wrapLon(lon) {
+  return ((lon + 540) % 360) - 180;
+}
+
+async function fetchJsonUpstream(url, timeoutMs = 12000) {
+  let res;
+  try {
+    res = await fetch(url, {
+      headers: { Accept: 'application/json', 'User-Agent': UA },
+      redirect: 'follow',
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+  } catch (error) {
+    const timedOut = error?.name === 'TimeoutError' || error?.name === 'AbortError';
+    throw new Error(timedOut ? `délai dépassé (${Math.round(timeoutMs / 1000)} s)` : `injoignable : ${String(error?.message || error).slice(0, 100)}`);
+  }
+  const text = await res.text();
+  let body = null;
+  try { body = JSON.parse(text); } catch { /* corps non JSON */ }
+  if (!res.ok) {
+    const detail = body?.message || body?.error || text.slice(0, 100).replace(/\s+/g, ' ');
+    throw new Error(`HTTP ${res.status}${detail ? ' — ' + detail : ''}`);
+  }
+  if (!body || typeof body !== 'object') throw new Error('réponse non JSON');
+  return body;
+}
+
+function normalizeAdsbLol(data, fetchedAt) {
+  const rows = Array.isArray(data?.ac) ? data.ac : [];
+  const now = Date.parse(fetchedAt);
+  const aircraft = [];
+  for (const row of rows) {
+    const lat = num(row?.lat), lon = num(row?.lon);
+    if (lat == null || lon == null || Math.abs(lat) > 90 || Math.abs(lon) > 180) continue;
+    const altFt = num(row.alt_geom) ?? num(row.alt_baro);
+    const seen = num(row.seen_pos) ?? num(row.seen);
+    aircraft.push({
+      icao24: String(row.hex || '').trim(),
+      callsign: String(row.flight || '').trim(),
+      lat, lon,
+      heading: num(row.track) ?? num(row.true_heading) ?? num(row.heading) ?? 0,
+      altitudeM: altFt != null ? altFt * 0.3048 : null,
+      onGround: row.alt_baro === 'ground' || row.ground === true,
+      time: seen != null ? iso(now - seen * 1000) : fetchedAt,
+      source: 'adsb.lol',
+    });
+  }
+  return { source: 'adsb.lol', time: fetchedAt, aircraft };
+}
+
+function normalizeAdsbFi(data, fetchedAt) {
+  const rows = Array.isArray(data?.aircraft) ? data.aircraft : [];
+  const now = Date.parse(fetchedAt);
+  const aircraft = [];
+  for (const row of rows) {
+    const lat = num(row?.lat), lon = num(row?.lon);
+    if (lat == null || lon == null || Math.abs(lat) > 90 || Math.abs(lon) > 180) continue;
+    const altFt = num(row.alt_geom) ?? num(row.alt_baro);
+    const seen = num(row.seen_pos) ?? num(row.seen);
+    aircraft.push({
+      icao24: String(row.hex || '').trim(),
+      callsign: String(row.flight || '').trim(),
+      lat, lon,
+      heading: num(row.track) ?? num(row.true_heading) ?? num(row.heading) ?? 0,
+      altitudeM: altFt != null ? altFt * 0.3048 : null,
+      onGround: row.alt_baro === 'ground' || row.ground === true,
+      time: seen != null ? iso(now - seen * 1000) : fetchedAt,
+      source: 'adsb.fi',
+    });
+  }
+  return { source: 'adsb.fi', time: fetchedAt, aircraft };
+}
+
+function normalizeOpenSky(data, fetchedAt, source = 'OpenSky Network') {
+  const rows = Array.isArray(data?.states) ? data.states : [];
+  const aircraft = [];
+  for (const state of rows) {
+    if (!Array.isArray(state)) continue;
+    const lon = num(state[5]), lat = num(state[6]);
+    if (lat == null || lon == null || Math.abs(lat) > 90 || Math.abs(lon) > 180) continue;
+    const timeSec = num(state[3]) ?? num(state[4]);
+    aircraft.push({
+      icao24: String(state[0] || '').trim(),
+      callsign: String(state[1] || '').trim(),
+      lat, lon,
+      heading: num(state[10]) ?? 0,
+      altitudeM: num(state[13]) ?? num(state[7]),
+      onGround: state[8] === true,
+      time: timeSec != null ? iso(timeSec * 1000) : fetchedAt,
+      source,
+    });
+  }
+  const timeSec = num(data?.time);
+  return { source, time: timeSec != null ? iso(timeSec * 1000) : fetchedAt, aircraft };
+}
+
+function cached(key, ttlMs, load) {
+  const hit = adsbCache.get(key);
+  if (hit && Date.now() - hit.at < ttlMs) return hit.value;
+  return load().then((value) => {
+    adsbCache.set(key, { at: Date.now(), value });
+    return value;
+  });
+}
+
+async function adsbPoint(lat, lon, radiusNm) {
+  const key = `point:${lat.toFixed(3)},${lon.toFixed(3)},${radiusNm}`;
+  return cached(key, 15000, async () => {
+    const fetchedAt = new Date().toISOString();
+    const attempts = [];
+    const trySource = async (source, url, normalize) => {
+      try {
+        const data = await fetchJsonUpstream(url);
+        const normalized = normalize(data, fetchedAt);
+        return {
+          ok: true, mode: 'point', source: normalized.source, fetchedAt, time: normalized.time,
+          count: normalized.aircraft.length, aircraft: normalized.aircraft, radiusNm, attempts,
+        };
+      } catch (error) {
+        attempts.push({ source, error: String(error?.message || error).slice(0, 140) });
+        return null;
+      }
+    };
+    const lol = await trySource('adsb.lol', `${ADSB_LOL_URL}/${lat}/${lon}/${radiusNm}`, normalizeAdsbLol);
+    if (lol) return lol;
+    const fi = await trySource('adsb.fi', `${ADSB_FI_URL}/${lat}/lon/${lon}/dist/${radiusNm}`, normalizeAdsbFi);
+    if (fi) return fi;
+    const dLat = radiusNm / 60;
+    const dLon = radiusNm / (60 * Math.max(0.2, Math.cos(lat * RAD)));
+    const lamin = clamp(lat - dLat, -90, 90).toFixed(4);
+    const lamax = clamp(lat + dLat, -90, 90).toFixed(4);
+    const lomin = clamp(lon - dLon, -180, 180).toFixed(4);
+    const lomax = clamp(lon + dLon, -180, 180).toFixed(4);
+    const sky = await trySource('OpenSky Network', `${OPENSKY_URL}?lamin=${lamin}&lomin=${lomin}&lamax=${lamax}&lomax=${lomax}`, normalizeOpenSky);
+    if (sky) return sky;
+    const error = new Error(`0 source ADS-B joignable (${attempts.map(a => `${a.source} ${a.error}`).join(' ; ')})`);
+    error.attempts = attempts;
+    throw error;
+  });
+}
+
+async function adsbGlobal() {
+  return cached('global', 600000, async () => {
+    const fetchedAt = new Date().toISOString();
+    const attempts = [];
+    try {
+      const data = await fetchJsonUpstream(OPENSKY_URL, 20000);
+      const normalized = normalizeOpenSky(data, fetchedAt);
+      return {
+        ok: true, mode: 'global', source: normalized.source, fetchedAt, time: normalized.time,
+        count: normalized.aircraft.length, aircraft: normalized.aircraft, attempts,
+      };
+    } catch (error) {
+      attempts.push({ source: 'OpenSky Network', error: String(error?.message || error).slice(0, 140) });
+      const failure = new Error(`0 source ADS-B mondiale joignable (${attempts[0].error})`);
+      failure.attempts = attempts;
+      throw failure;
+    }
+  });
+}
+
+async function handleAdsb(request, url) {
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    return json(405, { ok: false, error: 'methode_refusee', reason: 'GET ou HEAD seulement' });
+  }
+  const mode = url.searchParams.get('mode') || 'point';
+  const readAt = new Date().toISOString();
+  try {
+    let body;
+    if (mode === 'global') {
+      body = await adsbGlobal();
+    } else if (mode === 'point') {
+      const lat = Number(url.searchParams.get('lat'));
+      const lon = Number(url.searchParams.get('lon'));
+      const radiusNm = Number(url.searchParams.get('radiusNm') || 250);
+      if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180 || !Number.isFinite(radiusNm) || radiusNm < 1 || radiusNm > 250) {
+        return json(400, { ok: false, error: 'parametres_invalides', reason: 'lat, lon et radiusNm (1 à 250 NM) requis', readAt });
+      }
+      body = await adsbPoint(lat, lon, radiusNm);
+    } else {
+      return json(400, { ok: false, error: 'mode_invalide', reason: 'mode=global ou mode=point', readAt });
+    }
+    return new Response(request.method === 'HEAD' ? null : JSON.stringify(body), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
+    });
+  } catch (error) {
+    return json(502, {
+      ok: false, error: 'adsb_indisponible', reason: String(error?.message || error).slice(0, 220),
+      source: 'adsb.lol · adsb.fi · OpenSky', readAt, attempts: error?.attempts || [],
+    });
+  }
+}
+
+async function handleNhc(request) {
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     return json(405, { ok: false, error: 'methode_refusee', reason: 'GET ou HEAD seulement' });
   }
@@ -82,4 +297,10 @@ export async function liveProxy(request, env, url) {
       'Cache-Control': 'no-store',
     },
   });
+}
+
+export async function liveProxy(request, env, url) {
+  if (url.pathname === '/api/atlas/live/nhc') return handleNhc(request);
+  if (url.pathname === '/api/atlas/live/adsb') return handleAdsb(request, url);
+  return null;
 }
