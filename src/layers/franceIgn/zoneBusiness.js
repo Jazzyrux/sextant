@@ -3271,6 +3271,14 @@ function parsePermisCsvRows(text, resource, depColumn, strict = false) {
   if (delimiter === ';') {
     const lines = clean.split(/\r?\n/);
     const fastRows = [];
+    const stringPool = new Map();
+    const intern = (value) => {
+      if (value.length > 64) return value;
+      const known = stringPool.get(value);
+      if (known !== undefined) return known;
+      stringPool.set(value, value);
+      return value;
+    };
     let fastOk = true;
     for (let li = 1; li < lines.length; li += 1) {
       const line = lines[li];
@@ -3301,7 +3309,7 @@ function parsePermisCsvRows(text, resource, depColumn, strict = false) {
         if (value.length >= 2 && value[0] === '"' && value[value.length - 1] === '"') {
           value = value.slice(1, -1).replace(/""/g, '"');
         }
-        if (value !== '') { fastObj[header] = value; fastHas = true; }
+        if (value !== '') { fastObj[header] = intern(value); fastHas = true; }
       }
       if (fastHas) fastRows.push(fastObj);
     }

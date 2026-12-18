@@ -3373,7 +3373,7 @@ async function aiExecuteToolInterne(name, args, options) {
         if (a[key] === undefined || a[key] === null || a[key] === '') continue;
         params[key] = typeof a[key] === 'object' ? JSON.stringify(a[key]) : a[key];
       }
-      const { status, payload } = await aiCallAtlasRoute(simulationRoute, SIMULATION_ROUTE, params, env, { fetchImpl: options.fetchImpl });
+      const { status, payload } = await aiCallAtlasRoute(simulationRoute, SIMULATION_ROUTE, params, env, { fetchImpl: options.fetchImpl, workerContext: options.workerContext });
       if (!payload) return { ok: false, status, route: SIMULATION_ROUTE, error: `HTTP ${status}` };
       const ok = status < 400 && payload.ok !== false;
       const mode = payload.rendu?.mode || null;

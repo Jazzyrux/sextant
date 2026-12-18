@@ -116,7 +116,7 @@ export async function relayStarnet(request, env) {
   return service.fetch(new Request(request, { headers, redirect: 'manual' }));
 }
 
-async function handleRequest(request, env, ctx) {
+async function executerRequete(request, env, ctx) {
   const url = new URL(request.url);
   if (url.pathname === CATALOGUE_ASSET_ROUTE) {
     if (request.method !== 'GET' && request.method !== 'HEAD')
@@ -128,6 +128,28 @@ async function handleRequest(request, env, ctx) {
   if (!isStarnetPublicRoute(url.pathname))
     return baseWorker.fetch(request, env, ctx);
   return relayStarnet(request, env);
+}
+
+async function handleRequest(request, env, ctx) {
+  try {
+    return await executerRequete(request, env, ctx);
+  } catch (error) {
+    const raison = String(error?.message || error || 'Erreur interne Worker').slice(0, 240);
+    return new Response(JSON.stringify({
+      ok: false,
+      code: 'WORKER_ERROR',
+      error: `Erreur interne Worker : ${raison}`,
+      blocked: {
+        code: 'worker_error',
+        source: 'worker',
+        raison,
+        chiffres: { exceptionNonRattrapee: 1 },
+      },
+    }), {
+      status: 503,
+      headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
+    });
+  }
 }
 
 // Entrée nommée exposée par le runtime comme binding automatique

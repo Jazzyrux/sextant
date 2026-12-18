@@ -8,7 +8,7 @@
  * le calcul vient du moteur partagé `src/layers/atlas/simulationEngine.js`.
  * Formats : `json` (défaut), `csv`, `texte`.
  */
-import { loadCaseCatalogue } from './atlas-case-catalogue.mjs';
+import { loadCaseById } from './atlas-case-catalogue.mjs';
 import {
   ZONE_FLUX_ROUTE,
   ZONE_REFERENTIALS_ROUTE,
@@ -86,6 +86,8 @@ export function resoudreBindingSoi(env, options = {}) {
   const ctx = options?.workerContext;
   const loopback = ctx?.exports?.default;
   if (loopback && typeof loopback.fetch === 'function') return loopback;
+  const named = ctx?.exports?.AtlasSiteLoopback;
+  if (named && typeof named.fetch === 'function') return named;
   const self = env?.WORKER_SELF_REFERENCE;
   if (self && typeof self.fetch === 'function') return self;
   return null;
@@ -785,6 +787,25 @@ export async function chargerWfsZoneComplet({ layer, bbox, env, options = {}, ch
   return { status: 200, body };
 }
 
+async function fetchViaBinding(binding, path, params = {}) {
+  const url = new URL(`https://atlas.internal${path}`);
+  for (const [key, value] of Object.entries(params || {})) {
+    if (value !== undefined && value !== null && value !== '') url.searchParams.set(key, String(value));
+  }
+  try {
+    const response = await binding.fetch(new Request(url.href, { method: 'GET', headers: { Accept: 'application/json' } }));
+    const body = await response.json().catch(() => null);
+    if (!body || typeof body !== 'object') {
+      const reason = `Réponse HTTP ${Number(response?.status) || 0} non JSON du sous-appel Worker`;
+      return { status: Number(response?.status) || 503, body: { ok: false, error: reason, blocked: blockedDetails(null, reason) } };
+    }
+    return { status: response.status, body };
+  } catch (error) {
+    const reason = String(error?.message || error).slice(0, 200);
+    return { status: 503, body: { ok: false, error: reason, blocked: blockedDetails(null, reason) } };
+  }
+}
+
 async function callAtlasRoute(routeFn, path, params, env, options) {
   const url = new URL(`https://atlas.internal${path}`);
   for (const [key, value] of Object.entries(params || {})) {
@@ -1274,8 +1295,10 @@ function scoreCategorieNaf(label, tokens) {
   return score;
 }
 
-async function resoudreNaf(activite, env, options) {
-  const res = await callAtlasRoute(zoneReferentialsRoute, ZONE_REFERENTIALS_ROUTE, { name: 'naf' }, env, options);
+async function resoudreNaf(activite, env, options, binding = null) {
+  const res = binding
+    ? await fetchViaBinding(binding, ZONE_REFERENTIALS_ROUTE, { name: 'naf' })
+    : await callAtlasRoute(zoneReferentialsRoute, ZONE_REFERENTIALS_ROUTE, { name: 'naf' }, env, options);
   const categories = Array.isArray(res.body?.categories) ? res.body.categories : [];
   if (res.status >= 400 || !res.body?.ok) {
     return {
@@ -1376,7 +1399,7 @@ function reponseBloqueeZone({ cas, type, recipe, rendu, parms, bbox, blocked, st
   };
 }
 
-export async function simulationRoute(request, env, options = {}) {
+async function simulationRouteInterne(request, env, options = {}) {
   const url = new URL(request.url);
   if (url.pathname !== SIMULATION_ROUTE) return null;
   const unite = String(url.searchParams.get('unite') || '').trim().toLowerCase();
@@ -1434,9 +1457,9 @@ export async function simulationRoute(request, env, options = {}) {
   let caseData = null;
   let catalogueMeta = null;
   if (casId) {
-    let catalogue;
+    let loaded;
     try {
-      catalogue = await loadCaseCatalogue(env);
+      loaded = await loadCaseById(env, casId);
     } catch (error) {
       const blocked = error?.blocked || { reason: error?.message || 'catalogue_indisponible' };
       return json(503, {
@@ -1456,7 +1479,7 @@ export async function simulationRoute(request, env, options = {}) {
         },
       });
     }
-    const found = catalogue.cases.find((entry) => String(entry?.id || '').toUpperCase() === casId);
+    const found = loaded.found;
     if (!found) {
       return json(404, {
         ok: false,
@@ -1465,7 +1488,7 @@ export async function simulationRoute(request, env, options = {}) {
           code: 'cas_inconnu',
           source: 'catalogue-cas',
           raison: `Aucun cas ne porte l’identifiant ${casId}.`,
-          chiffres: { casLus: catalogue.cases.length, correspondances: 0 },
+          chiffres: { casLus: loaded.total, correspondances: 0 },
         },
       });
     }
@@ -1483,7 +1506,7 @@ export async function simulationRoute(request, env, options = {}) {
       methode: found.methode || null,
       sources: Array.isArray(found.sources) ? found.sources : [],
     };
-    catalogueMeta = { total: catalogue.cases.length, shardsRead: catalogue.shardsRead };
+    catalogueMeta = { total: loaded.total, shardsRead: loaded.shardsRead };
     caseData = found;
   }
 
@@ -1590,6 +1613,13 @@ export async function simulationRoute(request, env, options = {}) {
     monde = Boolean(resolved.monde);
   }
 
+  const bindingSoi = !monde && !estAssemblage ? resoudreBindingSoi(env, options) : null;
+  const appelInterne = (routeFn, path, params) => (
+    bindingSoi
+      ? fetchViaBinding(bindingSoi, path, params)
+      : callAtlasRoute(routeFn, path, params, env, options)
+  );
+
   if (estPlan) {
     const zonesPublies = Array.isArray(recipe.zones) ? recipe.zones.filter(Boolean) : [];
     const primitivesVoyage = recipe.primitives.includes('isochrone') || recipe.primitives.includes('tournee');
@@ -1617,7 +1647,7 @@ export async function simulationRoute(request, env, options = {}) {
     }
     let nafPlan = null;
     if (recipe.couches.includes('entreprises') && filtres.activite) {
-      nafPlan = await resoudreNaf(filtres.activite, env, options);
+      nafPlan = await resoudreNaf(filtres.activite, env, options, bindingSoi);
       if (!nafPlan?.code) {
         return json(200, {
           ok: true,
@@ -1999,7 +2029,6 @@ export async function simulationRoute(request, env, options = {}) {
     });
   }
 
-  const bindingSoi = !monde && !estAssemblage ? resoudreBindingSoi(env, options) : null;
   const agregerTranchesWfs = Boolean(bindingSoi) && typeof options.chargerTrancheWfs !== 'function';
   const transportTrancheWfs = !monde && !estAssemblage
     ? (typeof options.chargerTrancheWfs === 'function'
@@ -2125,13 +2154,13 @@ export async function simulationRoute(request, env, options = {}) {
     Object.assign(zones, collecteMonde.zones || {});
   } else {
     if (recipe.couches.includes('entreprises') && filtres.activite) {
-      nafInfo = await resoudreNaf(filtres.activite, env, options);
+      nafInfo = await resoudreNaf(filtres.activite, env, options, bindingSoi);
     }
     // Les sources d'un même cas sont indépendantes : on les interroge en
     // parallèle (au lieu de cumuler leurs délais amont) sans changer le calcul.
     await Promise.all([
       ...recipe.couches.map(async (layer) => {
-        const result = await callAtlasRoute(zoneFluxRoute, ZONE_FLUX_ROUTE, {
+        const result = await appelInterne(zoneFluxRoute, ZONE_FLUX_ROUTE, {
           layer,
           bbox: bbox ? bbox.join(',') : '',
           zoom: 500,
@@ -2173,7 +2202,7 @@ export async function simulationRoute(request, env, options = {}) {
         }
       }),
       ...(recipe.zones || []).map(async (layer) => {
-        const result = await callAtlasRoute(zonesRoute, ZONES_ROUTE, {
+        const result = await appelInterne(zonesRoute, ZONES_ROUTE, {
           layer,
           bbox: bbox ? bbox.join(',') : '',
           zoom: 8,
@@ -2189,7 +2218,7 @@ export async function simulationRoute(request, env, options = {}) {
 
   const chargerVoyage = async (points) => {
     const pointsParam = points.map((point) => `${point.lon},${point.lat}`).join(';');
-    const result = await callAtlasRoute(zoneTravelRoute, ZONE_TRAVEL_ROUTE, {
+    const result = await appelInterne(zoneTravelRoute, ZONE_TRAVEL_ROUTE, {
       points: pointsParam,
       maxPoints: points.length,
       profile: url.searchParams.get('profile') || undefined,
@@ -2269,6 +2298,32 @@ export async function simulationRoute(request, env, options = {}) {
     status: result.ok ? 200 : 503,
     headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
   });
+}
+
+export async function simulationRoute(request, env, options = {}) {
+  try {
+    return await simulationRouteInterne(request, env, options);
+  } catch (error) {
+    const reason = String(error?.message || error || 'Erreur interne simulation').slice(0, 240);
+    return json(503, {
+      ok: false,
+      statut: 'bloque',
+      error: `Erreur interne simulation : ${reason}`,
+      blocked: {
+        code: 'simulation_erreur_interne',
+        source: 'simulation',
+        raison: reason,
+        chiffres: { erreurInterne: 1 },
+      },
+      blocages: [{
+        rang: 1,
+        code: 'simulation_erreur_interne',
+        source: 'simulation',
+        raison: reason,
+        chiffres: { erreurInterne: 1 },
+      }],
+    });
+  }
 }
 
 export default simulationRoute;

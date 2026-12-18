@@ -27,10 +27,14 @@ const INDEX_PATH = '/atlas/catalogue-cas/index.json';
 const SHARD_PATH = '/atlas/catalogue-cas/';
 
 let cache = new WeakMap();
+let indexCache = new WeakMap();
+let shardCache = new WeakMap();
 
 /** Vide le cache de lecture (tests ou changement de déploiement). */
 export function resetCaseCatalogueCache() {
   cache = new WeakMap();
+  indexCache = new WeakMap();
+  shardCache = new WeakMap();
 }
 
 const json = (status, body) => new Response(JSON.stringify(body), {
@@ -81,6 +85,101 @@ async function readJsonAsset(assets, path, state) {
       erreur: `JSON invalide dans ${path} : ${String(error?.message || error).slice(0, 180)}`,
     });
   }
+}
+
+async function loadCatalogueIndex(assets) {
+  const cached = indexCache.get(assets);
+  if (cached) return cached;
+  const state = { shardsRead: 0, shardsTotal: 0, bytes: 0 };
+  const index = await readJsonAsset(assets, INDEX_PATH, state);
+  if (!index || typeof index !== 'object' || !Array.isArray(index.shards) || !index.shards.length) {
+    throw blockedError('index_incomplet', { ...state, erreur: 'index.json sans liste de shards' });
+  }
+  for (const shard of index.shards) {
+    const file = String(shard?.file || '');
+    if (!/^[a-zA-Z0-9_.-]+\.json$/.test(file)) {
+      throw blockedError('shard_invalide', {
+        ...state,
+        chemin: SHARD_PATH + file,
+        erreur: `Nom de shard refusé : ${file || '(vide)'}`,
+      });
+    }
+  }
+  const value = { index, bytes: state.bytes };
+  indexCache.set(assets, value);
+  return value;
+}
+
+async function loadCatalogueShard(assets, file) {
+  let byFile = shardCache.get(assets);
+  if (!byFile) {
+    byFile = new Map();
+    shardCache.set(assets, byFile);
+  }
+  if (byFile.has(file)) return byFile.get(file);
+  const state = { shardsRead: 0, shardsTotal: 0, bytes: 0 };
+  const rows = await readJsonAsset(assets, SHARD_PATH + file, state);
+  if (!Array.isArray(rows)) {
+    throw blockedError('shard_invalide', {
+      ...state,
+      chemin: SHARD_PATH + file,
+      erreur: `Le shard ${file} n'est pas une liste de cas`,
+    });
+  }
+  const value = { rows, bytes: state.bytes };
+  byFile.set(file, value);
+  return value;
+}
+
+function numeroCas(id) {
+  const match = /^ATL-(\d+)$/.exec(String(id || '').toUpperCase());
+  return match ? Number(match[1]) : null;
+}
+
+/**
+ * Lit un seul cas : index (1 asset) puis uniquement le shard qui contient sa
+ * plage d'identifiants (1 asset). Réduit la lecture froide de 11 à 2 assets
+ * pour rester sous la limite de sous-requêtes Worker.
+ */
+export async function loadCaseById(env, caseId) {
+  const assets = env?.ASSETS;
+  if (!assets || typeof assets.fetch !== 'function') {
+    throw blockedError('assets_non_relies', {
+      erreur: 'env.ASSETS.fetch absent : le catalogue ne peut pas être lu',
+    });
+  }
+  const id = String(caseId || '').trim().toUpperCase();
+  const loadedIndex = await loadCatalogueIndex(assets);
+  const index = loadedIndex.index;
+  const total = Number(index.total) || 0;
+  const num = numeroCas(id);
+  const shard = num != null
+    ? index.shards.find((entry) => {
+      const first = numeroCas(entry?.first);
+      const last = numeroCas(entry?.last);
+      return first != null && last != null && num >= first && num <= last;
+    })
+    : null;
+  if (shard) {
+    const file = String(shard.file);
+    const loadedShard = await loadCatalogueShard(assets, file);
+    const found = loadedShard.rows.find((entry) => String(entry?.id || '').toUpperCase() === id) || null;
+    return {
+      found,
+      total,
+      shardsRead: 1,
+      bytes: loadedIndex.bytes + loadedShard.bytes,
+      index,
+    };
+  }
+  const catalogue = await loadCaseCatalogue(env);
+  return {
+    found: catalogue.cases.find((entry) => String(entry?.id || '').toUpperCase() === id) || null,
+    total: catalogue.cases.length,
+    shardsRead: catalogue.shardsRead,
+    bytes: catalogue.bytes,
+    index: catalogue.index,
+  };
 }
 
 /**
