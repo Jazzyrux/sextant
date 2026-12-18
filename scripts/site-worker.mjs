@@ -2490,7 +2490,7 @@ async function aiWfsZoneChat(a, options) {
   return aiCompactTranche(tranche, { row, spec, zoneRes, action, route: WFS_ZONE_ROUTE, fallbackSource });
 }
 
-async function aiRepliEntreprisesSirene(zoneRes, { env, rawEnv, originalError, originalBlocked, originalStatus, originalCode = 'SOURCE_SATUREE' }) {
+async function aiRepliEntreprisesSirene(zoneRes, { env, rawEnv, originalError, originalBlocked, originalStatus, originalCode = 'SOURCE_SATUREE', memo = null, memoKey = null }) {
   const layerId = 'ouv-fr-entreprises-sirene';
   const bbox = aiBboxString(zoneRes.bbox);
   let reponse = null;
@@ -2526,7 +2526,7 @@ async function aiRepliEntreprisesSirene(zoneRes, { env, rawEnv, originalError, o
         ? `API Recherche d’Entreprises en échec (${originalError || `HTTP ${originalStatus || 500}`})`
         : `API Recherche d’Entreprises saturée (${originalError || `HTTP ${originalStatus || 429}`})`;
   const explication = `${cause} : repli automatique sur le référentiel officiel INSEE SIRENE géolocalisé (${total} établissements dans ${zones.length} zones / ${cellsTotal ?? 0} cellules, maille ${zonePas}°).`;
-  return {
+  const resultat = {
     ok: true, fallback: true, code: 'SOURCE_ALTERNATIVE',
     requestedLayer: 'entreprises', requestedLayerId: 'fr-entreprises',
     layer: layerId, layerId, label, unit, bbox, bornes: aiBornesBbox(zoneRes.bbox), zone: zoneRes.zone,
@@ -2548,12 +2548,15 @@ async function aiRepliEntreprisesSirene(zoneRes, { env, rawEnv, originalError, o
     avertissements: [
       explication,
       'Population de repli : établissements géolocalisés SIRENE (INSEE), différente des entreprises actives de l’API Recherche d’Entreprises.',
+      'Chiffre déjà complet pour la zone : ne relance pas atlas_zone_flux avec un filtre NAF/effectif, le référentiel INSEE n’est pas filtrable par NAF ; conclus avec ce total.',
     ],
     globe: {
       type: 'focus', bbox, layerId, label: zoneRes.zone.label || label,
       lat: zoneRes.zone.lat, lon: zoneRes.zone.lon, zoom: action?.zoom ?? null,
     },
   };
+  if (memo && memoKey) memo.set(memoKey, resultat);
+  return resultat;
 }
 
 async function aiZoneFluxChat(a, options) {
@@ -2575,6 +2578,16 @@ async function aiZoneFluxChat(a, options) {
   const action = aiActionCadrageZone(row, zoneRes.zone);
   const zoomRaw = Number(a.zoom ?? context.zoom ?? context.camera?.zoom ?? 500);
   const zoom = Number.isFinite(zoomRaw) && zoomRaw > 0 ? zoomRaw : 500;
+  const memoKey = `${spec.key}:${aiBboxString(zoneRes.bbox)}`;
+  if (spec.key === 'entreprises' && options.repliMemo?.has(memoKey)) {
+    const memo = options.repliMemo.get(memoKey);
+    const filtre = a.naf || a.effectif ? ' Le filtre NAF/effectif demandé ne s’applique pas au référentiel INSEE complet ; le total complet est conservé.' : '';
+    const note = `${memo.note} Repli INSEE déjà lu dans cette invocation : résultat complet réutilisé sans nouvelle lecture.${filtre}`;
+    return {
+      ...memo, reutilise: true, note,
+      avertissements: [...(memo.avertissements || []), `Réutilisation du repli complet dans la même invocation.${filtre}`],
+    };
+  }
   // Une seule page source dans le chat : la découverte du service entreprises
   // et les retries amont consomment déjà une partie du quota de sous-requêtes
   // d'une invocation Worker. Le front charge ensuite la couche complète par
@@ -2598,6 +2611,7 @@ async function aiZoneFluxChat(a, options) {
       const repli = await aiRepliEntreprisesSirene(zoneRes, {
         env, rawEnv: options.rawEnv, originalError: tranche.error, originalBlocked: tranche.blocked, originalStatus: tranche.status,
         originalCode: saturated ? 'SOURCE_SATUREE' : transitoire ? 'SOURCE_TRANSITOIRE' : 'SOURCE_EN_ECHEC',
+        memo: options.repliMemo, memoKey,
       });
       if (repli) return repli;
     }
@@ -2635,6 +2649,7 @@ async function aiZoneFluxChat(a, options) {
       env, rawEnv: options.rawEnv,
       originalError: `tranche partielle ${compact.objectsRead ?? 0}/${compact.matched ?? '?'} lus sur ${compact.pages ?? 0} page(s)`,
       originalBlocked: compact.blocked || null, originalStatus: 200, originalCode: 'SOURCE_PARTIELLE',
+      memo: options.repliMemo, memoKey,
     });
     if (repli) return repli;
   }
@@ -3783,6 +3798,7 @@ function aiChatStreamAgent({ provider, firstResult, system, cleanMessages, toolD
         ? { fetch: (...args) => { compterReseau(); return bindingBrut.fetch(...args); } }
         : null;
       const planHistory = [];
+      const repliMemo = new Map();
       let plan = null;
       let planRevision = 0;
       let pass = 1;
@@ -3899,7 +3915,7 @@ function aiChatStreamAgent({ provider, firstResult, system, cleanMessages, toolD
                   env: envScope, context: options.context, requestUrl: options.requestUrl,
                   connectors: options.connectors, mcpServers: options.mcpServers,
                   fetchImpl: fetchScope, assetFetch: envScope.ASSETS?.fetch || null,
-                  workerBinding, rawEnv: options.env,
+                  workerBinding, rawEnv: options.env, repliMemo,
                 });
                 toolResult = await Promise.race([execution, timeout]);
               } catch (error) {
@@ -4049,7 +4065,7 @@ async function aiChatRoute(request, env, ctx = null) {
     'Pour toute donnée de zone, de source, de trajet, de référentiel ou de WFS, appelle les outils ATLAS fournis. Si un outil échoue, recopie le blocage chiffré exact.',
     'Demande simple (salutation, question générale, ou question sur une couche déjà connue qui ne demande aucune lecture) : réponds directement, sans atlas_plan ni outil inutile, pour rester rapide.',
     'Demande qui demande plusieurs étapes ou au moins une lecture ou une action carte (mission, prospection, analyse multi-couches, « prépare une mission… », « trouve les couches utiles, charge-les et dis-moi… », « affiche les routes du département des Landes », « montre les entreprises de l’Oise ») : commence par appeler atlas_plan avec 2 à 5 étapes courtes et lisibles en français (sans jargon interne), puis exécute le plan par plusieurs passes. Ne t’arrête pas après le premier outil si l’objectif n’est pas atteint : observe chaque résultat, décide de la suite et enchaîne. Tu peux réviser le plan en rappelant atlas_plan avec une raison si un outil échoue ou révèle autre chose. Le plan et les étapes sont visibles par l’utilisateur.',
-    'Avant de conclure : vérifie les compteurs, le statut, les erreurs et les blocages des résultats d’outils (chaque passe reçoit aussi une observation vérifiée). Tu ne prétends jamais qu’une couche est dessinée ou chargée si l’outil a renvoyé un blocage ou ok:false : nomme le blocage exact et propose la suite. Si un outil renvoie ZONE_UNRESOLVED (zone introuvable ou homonyme non correspondant, par exemple « département de la Lune »), aucune action carte n’est émise : explique la raison exacte, n’invente pas de zone de remplacement et ne cadre aucune autre zone. Si atlas_zone_flux pour entreprises renvoie fallback:true (repli officiel INSEE SIRENE après saturation, échec ou lecture partielle de l’API Recherche d’Entreprises), conclus avec les compteurs réels objectsRead/matched/zonesTotal/cellsTotal, nomme la source de repli et précise que sa population est celle des établissements géolocalisés SIRENE, différente des entreprises actives de l’API. Si un outil renvoie SOURCE_SATUREE, SOURCE_TRANSITOIRE, WORKER_BUDGET ou un référentiel introuvable, ne le relance pas dans la même invocation : le budget de sous-requêtes Worker est limité ; constate le blocage, conclus avec les résultats déjà vérifiés et propose de réessayer ou de laisser la carte reprendre le chargement. Si l’objectif est atteint et vérifié, conclus avec les chiffres réels. Si aucune voie ne fonctionne, nomme l’impasse clairement et propose une suite.',
+    'Avant de conclure : vérifie les compteurs, le statut, les erreurs et les blocages des résultats d’outils (chaque passe reçoit aussi une observation vérifiée). Tu ne prétends jamais qu’une couche est dessinée ou chargée si l’outil a renvoyé un blocage ou ok:false : nomme le blocage exact et propose la suite. Si un outil renvoie ZONE_UNRESOLVED (zone introuvable ou homonyme non correspondant, par exemple « département de la Lune »), aucune action carte n’est émise : explique la raison exacte, n’invente pas de zone de remplacement et ne cadre aucune autre zone. Si atlas_zone_flux pour entreprises renvoie fallback:true (repli officiel INSEE SIRENE après saturation, échec ou lecture partielle de l’API Recherche d’Entreprises), le total est déjà complet pour la zone : ne rappelle plus atlas_zone_flux (surtout pas avec un filtre naf ou effectif, non applicable au référentiel INSEE), éventuellement vérifie atlas_zone_referentials puis conclus immédiatement avec les compteurs réels objectsRead/matched/zonesTotal/cellsTotal, nomme la source de repli et précise que sa population est celle des établissements géolocalisés SIRENE, différente des entreprises actives de l’API. Si un outil renvoie SOURCE_SATUREE, SOURCE_TRANSITOIRE, WORKER_BUDGET ou un référentiel introuvable, ne le relance pas dans la même invocation : le budget de sous-requêtes Worker est limité ; constate le blocage, conclus avec les résultats déjà vérifiés et propose de réessayer ou de laisser la carte reprendre le chargement. Si l’objectif est atteint et vérifié, conclus avec les chiffres réels. Si aucune voie ne fonctionne, nomme l’impasse clairement et propose une suite.',
     'Le plan et la conclusion restent lisibles et concis ; pas de raisonnement interne verbeux. Économise les appels : ne relance pas le même outil avec les mêmes arguments et respecte le budget exposé dans meta (12 passes, 90 s maximum, 20 s par outil).',
     'Quand utiliser les familles d’outils : atlas_plan pour planifier ou réviser ; atlas_modele_personnel pour une proposition initiale ; atlas_search_layers et atlas_search_sources pour découvrir les couches et sources réelles ; atlas_read_layer, atlas_zone_flux, atlas_wfs_zone, atlas_place, atlas_geocode, atlas_zone_sources et atlas_zone_referentials pour lire une zone ou un lieu ; atlas_map, atlas_globe_focus et atlas_select_layer pour les actions carte ; atlas_simulation et atlas_cases pour simuler et trouver des cas ; atlas_route, atlas_compute, atlas_connector, atlas_mcp et atlas_skill pour les lectures et services spécialisés.',
     'Quand tu cites un résultat d’outil, indique la source et la licence quand elles existent.',
