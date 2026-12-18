@@ -1400,10 +1400,13 @@ async function resolveCommunesGeoApi({ bbox, fetchImpl, clock, maxCommunes }) {
     }));
   }
   const communes = [];
-  for (const department of departments) {
+  const departmentRows = await Promise.all(departments.map(async (department) => {
     const url = `${GEO_API_COMMUNES}?codeDepartement=${encodeURIComponent(department)}&fields=code,nom,centre,codeDepartement&format=json`;
     const body = await getJson(url, 'Communes illisibles via geo.api.gouv.fr');
     const rows = Array.isArray(body) ? body : (Array.isArray(body?.communes) ? body.communes : []);
+    return { department, rows };
+  }));
+  for (const { department, rows } of departmentRows) {
     for (const row of rows) {
       const code = String(row?.code || '').trim();
       if (!code) continue;
@@ -1466,6 +1469,18 @@ async function resolveCommunesGeoApi({ bbox, fetchImpl, clock, maxCommunes }) {
 }
 
 export async function resolveCommunes(args) {
+  const { preferGeoApi = false, ...geoArgs } = args || {};
+  if (preferGeoApi) {
+    try {
+      return await resolveCommunesGeoApi(geoArgs);
+    } catch (geoError) {
+      try {
+        return await resolveCommunesWfs(args);
+      } catch {
+        throw geoError;
+      }
+    }
+  }
   try {
     return await resolveCommunesWfs(args);
   } catch (error) {

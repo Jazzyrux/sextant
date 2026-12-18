@@ -3533,10 +3533,15 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
   }
   let brut = !forceRefresh ? cacheGet(cacheKeyBrut, clock) : null;
   if (!brut) {
+  // Grande bbox : geo.api.gouv.fr (centre des communes) évite le WFS de
+  // plusieurs dizaines de Mo qui fait tomber le Worker. Petite bbox : le WFS
+  // intersecte les contours et garde les communes rurales limitrophes.
+  const preferGeoApi = (bbox[2] - bbox[0]) * (bbox[3] - bbox[1]) > 0.02;
   const [resourcesInfo, resolved] = await Promise.all([
     discoverPermisResources({ fetchImpl, clock, forceRefresh }),
     resolveCommunes({
       bbox, fetchImpl, clock,
+      preferGeoApi,
       maxCommunes: Number.isFinite(Number(maxCommunes)) && Number(maxCommunes) > 0 ? Number(maxCommunes) : Number.MAX_SAFE_INTEGER,
       maxPages: Number.MAX_SAFE_INTEGER,
       maxBytes: Number.MAX_SAFE_INTEGER,

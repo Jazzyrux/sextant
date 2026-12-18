@@ -3373,7 +3373,28 @@ async function aiExecuteToolInterne(name, args, options) {
         if (a[key] === undefined || a[key] === null || a[key] === '') continue;
         params[key] = typeof a[key] === 'object' ? JSON.stringify(a[key]) : a[key];
       }
-      const { status, payload } = await aiCallAtlasRoute(simulationRoute, SIMULATION_ROUTE, params, env, { fetchImpl: options.fetchImpl, workerContext: options.workerContext });
+      let status;
+      let payload;
+      if (options.workerBinding && typeof options.workerBinding.fetch === 'function') {
+        // En chat agentique, la simulation s'exécute dans une invocation Worker
+        // séparée via le binding de service : elle dispose de son propre quota
+        // de sous-requêtes et le parent ne compte qu'un appel.
+        try {
+          const url = new URL(`https://atlas.internal${SIMULATION_ROUTE}`);
+          for (const [key, value] of Object.entries(params)) {
+            if (value !== undefined && value !== null && value !== '') url.searchParams.set(key, String(value));
+          }
+          const response = await options.workerBinding.fetch(new Request(url.href, { method: 'GET', headers: { Accept: 'application/json' } }));
+          status = response.status;
+          payload = await response.json().catch(() => null);
+        } catch (error) {
+          if (error?.code === 'WORKER_BUDGET' || /Budget de sous-requêtes Worker atteint/.test(String(error?.message || error))) throw error;
+          payload = null;
+        }
+      }
+      if (!payload) {
+        ({ status, payload } = await aiCallAtlasRoute(simulationRoute, SIMULATION_ROUTE, params, env, { fetchImpl: options.fetchImpl, workerContext: options.workerContext }));
+      }
       if (!payload) return { ok: false, status, route: SIMULATION_ROUTE, error: `HTTP ${status}` };
       const ok = status < 400 && payload.ok !== false;
       const mode = payload.rendu?.mode || null;
@@ -3802,7 +3823,7 @@ function aiChatStreamAgent({ provider, firstResult, system, cleanMessages, toolD
       // Limite réelle constatée sur ce site : ~20 sous-requêtes par invocation.
       // On compte le catalogue, les assets, les fournisseurs et les outils, avec
       // une marge pour le catalogue initial et la découverte du modèle gratuit.
-      const budgetReseau = { used: 2, max: 18 };
+      const budgetReseau = { used: 3, max: 15 };
       const messageBudgetReseau = 'Budget de sous-requêtes Worker atteint : arrête les outils réseau, vérifie les résultats déjà lus et conclus avec les blocages exacts.';
       const compterReseau = () => {
         budgetReseau.used += 1;
