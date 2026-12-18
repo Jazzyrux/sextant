@@ -3392,6 +3392,26 @@ async function aiExecuteToolInterne(name, args, options) {
           payload = null;
         }
       }
+      if (!payload && options.requestUrl) {
+        // Repli production : appeler la route publique par HTTP crée une
+        // invocation séparée, donc un quota de sous-requêtes neuf, sans
+        // dépendre d'un binding de service que l'hébergeur n'expose pas.
+        try {
+          const origin = new URL(options.requestUrl);
+          if (origin.protocol === 'https:' && origin.hostname !== 'atlas.internal') {
+            const pub = new URL(SIMULATION_ROUTE, origin.origin);
+            for (const [key, value] of Object.entries(params)) {
+              if (value !== undefined && value !== null && value !== '') pub.searchParams.set(key, String(value));
+            }
+            const response = await fetch(pub.href, { method: 'GET', headers: { Accept: 'application/json' } });
+            const body = await response.json().catch(() => null);
+            if (body && typeof body === 'object') {
+              status = response.status;
+              payload = body;
+            }
+          }
+        } catch { /* repli direct ci-dessous */ }
+      }
       if (!payload) {
         ({ status, payload } = await aiCallAtlasRoute(simulationRoute, SIMULATION_ROUTE, params, env, { fetchImpl: options.fetchImpl, workerContext: options.workerContext }));
       }
