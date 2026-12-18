@@ -2588,6 +2588,20 @@ async function aiZoneFluxChat(a, options) {
       avertissements: [...(memo.avertissements || []), `Réutilisation du repli complet dans la même invocation.${filtre}`],
     };
   }
+  // Zone départementale large : l’API Recherche d’Entreprises est plafonnée
+  // (10 000 résultats) et sa découverte consomme trop de sous-requêtes Worker
+  // avant le repli. On lit directement le référentiel INSEE SIRENE complet.
+  const [wB, sB, eB, nB] = zoneRes.bbox;
+  const aireDeg2 = Math.max(0, Number(eB) - Number(wB)) * Math.max(0, Number(nB) - Number(sB));
+  if (spec.key === 'entreprises' && zoneRes.zone?.type === 'departement' && /^d[ée]partement\b/i.test(String(a.place || '')) && aireDeg2 > 0.2) {
+    const repli = await aiRepliEntreprisesSirene(zoneRes, {
+      env, rawEnv: options.rawEnv,
+      originalError: `zone départementale « ${zoneRes.zone.label} » : lecture API plafonnée à 10 000 résultats, repli complet direct`,
+      originalBlocked: null, originalStatus: 200, originalCode: 'SOURCE_PARTIELLE',
+      memo: options.repliMemo, memoKey,
+    });
+    if (repli) return repli;
+  }
   // Une seule page source dans le chat : la découverte du service entreprises
   // et les retries amont consomment déjà une partie du quota de sous-requêtes
   // d'une invocation Worker. Le front charge ensuite la couche complète par
