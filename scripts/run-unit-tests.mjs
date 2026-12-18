@@ -87,7 +87,7 @@ export function allocationTestArgs(file) {
   if (!ALLOCATION_TEST_FILES.includes(file)) {
     throw new Error(`Not an allocation microbenchmark: ${file}`);
   }
-  return ['--expose-gc', '--test', '--test-concurrency=1', file];
+  return ['--expose-gc', '--test', '--test-concurrency=1', '--test-force-exit', file];
 }
 
 /** Node flags every unit-test process receives. */

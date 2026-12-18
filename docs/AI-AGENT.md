@@ -34,7 +34,8 @@ OpenAI-compatibles, puis émet des actions carte que le front applique.
   appel d’outil, exécution, action et delta de texte est émis **pendant** la
   boucle, pas après.
 - Limites (étape 50, mode agent) : `AI_AGENT_MAX_PASSES = 12` passes de
-modèle (dont la première), délai total 90 s, délai par outil 20 s (borné par
+modèle (dont la première), délai total 90 s, délai par outil 20 s (45 s pour
+`atlas_wfs_zone` afin de couvrir le temps réel du WFS IGN, toujours borné par
 le délai restant), battement SSE `progress` toutes les 8 s (aucun silence
 pendant l’attente), corps 96 Ko, 32 messages max, résultat d’outil tronqué à
 12 000 caractères pour le modèle. Un budget épuisé s’arrête proprement
@@ -107,7 +108,7 @@ avec `ok: false`.
 
 | Événement | Données | Usage front |
 | --- | --- | --- |
-| `meta` | `provider, providerId, label, mode, keyless, free, model, toolsRequested, toolsSupported?, toolsRefused?, maxPasses, maxMs, agent {mode, multiPass, plan, verification, maxPasses, maxMs, toolTimeoutMs, keepaliveMs}` | Badge fournisseur/modèle et budget agent ; si `toolsSupported === false`, afficher l’avertissement chiffré (`toolsRefused.status`, `toolsRefused.error`) |
+| `meta` | `provider, providerId, label, mode, keyless, free, model, toolsRequested, toolsSupported?, toolsRefused?, maxPasses, maxMs, agent {mode, multiPass, plan, verification, maxPasses, maxMs, toolTimeoutMs, toolTimeoutMsWfs, keepaliveMs}` | Badge fournisseur/modèle et budget agent ; si `toolsSupported === false`, afficher l’avertissement chiffré (`toolsRefused.status`, `toolsRefused.error`) |
 | `tool_call` (nouveau) | `callId, name, args, step, argsError?` | Afficher l’outil en cours (état « appel ») ; `argsError` signale des arguments invalides |
 | `tool` | `name, args, result, callId, step, source, path` | Afficher le résultat et la provenance ; `result.ok === false` = échec clair ; `result.action` duplique l’action |
 | `action` | `type, ... , tool, callId` | Appliquer l’action carte (voir §5) |
@@ -255,6 +256,21 @@ afficher la clé.
   Une impasse nommée par le modèle dans sa conclusion termine proprement
   (`done.ok:true`), tandis que les budgets épuisés renvoient
   `TOOL_LOOP_LIMIT` (`maxPasses`) ou `AI_TIMEOUT` (`budget:'temps'`).
+- **Étape 51 — preuves en ligne et repli entreprises** : le délai de
+  `atlas_wfs_zone` passe à 45 s (`meta.agent.toolTimeoutMsWfs`) pour absorber
+  les tranches WFS IGN lentes sans casser le budget total de 90 s ni les
+  12 passes. Si l’API Recherche d’Entreprises renvoie 429/5xx, `atlas_zone_flux`
+  pour la couche `entreprises` bascule automatiquement sur le référentiel
+  officiel INSEE SIRENE géolocalisé désormais servi par `/api/atlas/zones`
+  (`ouv-fr-entreprises-sirene`, maille 0,04°, somme exacte des cellules) :
+  résultat `ok:true, fallback:true, code:'SOURCE_ALTERNATIVE'` avec les
+  compteurs réels `objectsRead`, `matched`, `zonesTotal`, `cellsTotal`, un
+  échantillon de zones localisées et l’action `frameZone` sur la couche de
+  repli ; `sourceBlocked` conserve le 429 initial. La conclusion doit nommer
+  la source de repli et sa population (établissements SIRENE géolocalisés,
+  distincte des entreprises actives de l’API). Le relief lit le manifeste
+  local `/atlas/terrain-tiles.json` avant toute requête de tuile : les tuiles
+  hors couverture sont ignorées sans requête réseau, donc sans 404.
 - **Prompt** : autorise explicitement la réflexion brève et le mode agentique
   (planifier, plusieurs passes outil → observation → décision, vérifier,
   nommer une impasse) ; impose `atlas_plan` seulement pour les demandes

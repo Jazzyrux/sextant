@@ -54,7 +54,7 @@ test('unit runner serializes only GC-bracketed allocation microbenchmarks', () =
   assert.equal(plan.parallel.some((file) => ALLOCATION_TEST_FILES.includes(file)), false);
   for (const file of ALLOCATION_TEST_FILES) {
     assert.deepEqual(allocationTestArgs(file), [
-      '--expose-gc', '--test', '--test-concurrency=1', file,
+      '--expose-gc', '--test', '--test-concurrency=1', '--test-force-exit', file,
     ]);
   }
   assert.throws(

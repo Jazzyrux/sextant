@@ -18,6 +18,23 @@
   // raw.githubusercontent sert la branche terrain-data en image/png avec CORS,
   // sans la limite de 50 Mo du miroir jsDelivr.
   const BASE = 'https://raw.githubusercontent.com/Jazzyrux/sextant/cf3b49e6f86eefc30934c9d435e01701276c55a2';
+  // Manifeste local des tuiles réellement publiées : une tuile hors couverture
+  // (océan, bord de fenêtre) est ignorée sans requête réseau, donc sans 404.
+  let manifestePromesse = null;
+  function chargerManifeste() {
+    if (manifestePromesse) return manifestePromesse;
+    manifestePromesse = (async () => {
+      try {
+        const res = await fetch('/atlas/terrain-tiles.json');
+        if (!res || !res.ok || typeof res.text !== 'function') return null;
+        const json = JSON.parse(await res.text());
+        return json && json.zooms && typeof json.zooms === 'object' ? json.zooms : null;
+      } catch {
+        return null;
+      }
+    })();
+    return manifestePromesse;
+  }
   // Le CDN met une tuile en cache à la première demande : le premier appel
   // peut prendre plus de 3 s. Un abandon ne doit jamais rendre la tuile
   // définitivement nulle, sinon le relief reste vide jusqu'au rechargement.
@@ -102,6 +119,11 @@
     const url = `${BASE}/t${z}_${x}_${y}.png`;
     if (cache.has(url)) return cache.get(url);
     if (enCours.has(url)) return enCours.get(url);
+    const manifeste = await chargerManifeste();
+    if (manifeste && Array.isArray(manifeste[String(z)]) && !manifeste[String(z)].includes(`${x}_${y}`)) {
+      cache.set(url, null);
+      return null;
+    }
     const job = (async () => {
       for (let essai = 1; essai <= ESSAIS; essai++) {
         const debut = Date.now();

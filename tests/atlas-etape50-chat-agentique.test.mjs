@@ -104,6 +104,7 @@ test('étape 50 — plan visible, budget exposé dans meta, observation vérifi�
   assert.equal(meta.agent.maxPasses, 12);
   assert.equal(meta.agent.maxMs, 90000);
   assert.equal(meta.agent.toolTimeoutMs, 20000);
+  assert.equal(meta.agent.toolTimeoutMsWfs, 45000);
   assert.equal(meta.agent.plan, true);
   assert.equal(meta.agent.verification, true);
   assert.equal(meta.maxPasses, 12);
@@ -336,4 +337,55 @@ test('étape 50 — plan refusé si moins de 2 étapes, sans casser la boucle', 
   assert.equal(tools[0].data.result.code, 'INVALID_ARGS');
   assert.equal(events.filter((entry) => entry.event === 'plan').length, 0);
   assert.equal(events[events.length - 1].data.ok, true);
+});
+
+test('étape 51 — entreprises saturées : repli automatique INSEE SIRENE avec chiffres réels', async (t) => {
+  const chat = chatHandler([
+    chatReply({
+      role: 'assistant', content: null,
+      tool_calls: [toolCall('z1', 'atlas_zone_flux', { layer: 'entreprises', bbox: '1.7043,49.0709,3.1395,49.7555' })],
+    }),
+    chatReply({ role: 'assistant', content: 'Repli INSEE SIRENE : 544 717 établissements géolocalisés dans la zone Oise.' }),
+  ]);
+  t.mock.method(globalThis, 'fetch', chat.fetch);
+  const loopback = {
+    async fetch() {
+      return jsonRes({
+        ok: false, code: 'SOURCE_SATUREE', saturated: true, transitoire: false,
+        error: 'Source saturée, réessai dans 2 s · objets déjà lus 0',
+        objectsRead: 0, matched: null, retryAfterSeconds: 2,
+        layer: 'entreprises', layerId: 'fr-entreprises', bbox: [1.7043, 49.0709, 3.1395, 49.7555],
+      }, 503);
+    },
+  };
+  const response = await worker.fetch(post('/api/ai/chat', {
+    messages: [{ role: 'user', content: 'Prépare une mission de prospection des entreprises de l’Oise' }],
+    context: {},
+    enabledTools: ['atlas_zone_flux'],
+  }), { ...assetEnv(), DEEPSEEK_API_KEY: 'test-key' }, { exports: { AtlasSiteLoopback: loopback } });
+  assert.equal(response.status, 200);
+  const events = parseSse(await response.text());
+  const tool = events.find((entry) => entry.event === 'tool').data.result;
+  assert.equal(tool.ok, true);
+  assert.equal(tool.fallback, true);
+  assert.equal(tool.code, 'SOURCE_ALTERNATIVE');
+  assert.equal(tool.layerId, 'ouv-fr-entreprises-sirene');
+  assert.equal(tool.objectsRead, 544717);
+  assert.equal(tool.matched, 544717);
+  assert.ok(tool.zonesTotal > 0 && tool.cellsTotal > 0);
+  assert.ok(tool.echantillonZones.length > 0);
+  assert.equal(tool.sourceBlocked.code, 'SOURCE_SATUREE');
+  const verification = events.find((entry) => entry.event === 'verification').data;
+  assert.equal(verification.ok, true);
+  assert.equal(verification.blockers.length, 0);
+  assert.equal(verification.counters.objectsRead, 544717);
+  assert.equal(verification.action.layerId, 'ouv-fr-entreprises-sirene');
+  const actions = events.filter((entry) => entry.event === 'action');
+  assert.equal(actions.length, 1);
+  assert.equal(actions[0].data.layerId, 'ouv-fr-entreprises-sirene');
+  const observation = chat.calls[1].body.messages.find((message) => message.role === 'system' && /Observation outil vérifiée \(passe 1\)/.test(message.content));
+  assert.match(observation.content, /544717/);
+  const done = events[events.length - 1];
+  assert.equal(done.data.ok, true);
+  assert.equal(/Too many subrequests/i.test(events.map((entry) => JSON.stringify(entry.data)).join(' ')), false);
 });
