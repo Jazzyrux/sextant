@@ -80,6 +80,13 @@ test('jeu de données : généré depuis les catalogues réels, graine reproduct
   for (const outil of OUTILS_FAMILLES) {
     assert.ok(a.manifest.outils[outil] > 0, `famille d’outil couverte : ${outil}`);
   }
+  assert.ok(a.manifest.compteurs.casInvention >= 20000, 'les 20 000 cas du corpus d’invention sont lus');
+  assert.ok(a.manifest.familles['simulation-invention'] >= 15000, 'les cas d’invention alimentent la famille simulation-invention');
+  assert.ok(a.manifest.sources.corpusSupplementaires.some((fichier) => fichier.startsWith('data/atlas/invention/')));
+  const invention = a.train.find((row) => row.famille === 'simulation-invention');
+  assert.equal(invention.attendu.outil, 'atlas_simulation');
+  assert.ok(invention.attendu.parametres.zone && Object.keys(invention.attendu.parametres).length === 1);
+  assert.ok(a.train.some((row) => row.famille === 'simulation-invention' && row.demande.includes('Hjelp meg')) || a.validation.some((row) => row.famille === 'simulation-invention' && row.demande.includes('Hjelp meg')), 'les demandes multilingues du corpus sont conservées');
   const demandes = new Set();
   for (const row of [...a.train, ...a.validation]) {
     const cle = row.demande.toLowerCase().replace(/\s+/g, ' ').trim();

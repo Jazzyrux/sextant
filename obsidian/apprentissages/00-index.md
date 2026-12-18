@@ -3,7 +3,7 @@
 > Fichier tenu à jour par une commande. Ne pas modifier à la main :
 > `node mcp/sextant-3d/apprentissages-index.mjs` le régénère, et `coffre_apprendre` l’appelle après chaque écriture.
 
-Entrées : 114. Types : decision (7), best_practice (26), piege (23), fait_verifie (55), fait_non_verifie (3).
+Entrées : 115. Types : decision (7), best_practice (27), piege (23), fait_verifie (55), fait_non_verifie (3).
 
 ## decision
 
@@ -22,6 +22,7 @@ Entrées : 114. Types : decision (7), best_practice (26), piege (23), fait_verif
 | Date | Type | Sujet | Session | Notes | Fichier |
 | --- | --- | --- | --- | --- | --- |
 | 2026-12-18 | best_practice | Modèle personnel ATLAS : classifieur linéaire compact entraîné sur CPU, branché MCP et chat avec repli | freebuff/5220083374105c0ee33de59c | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-18-modele-personnel-atlas-classifieur-lineaire-compact-entraine]] |
+| 2026-12-18 | best_practice | Modèle personnel ATLAS : intégration du corpus d’invention (20 000 cas, 11 langues) et cible zone | freebuff/5220083374105c0ee33de59c | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-18-modele-personnel-atlas-integration-du-corpus-d-invention-20-]] |
 | 2026-12-17 | best_practice | Chat ATLAS : afficher une couche sur une zone avec action carte et tranche agrégée | freebuff/5220083374105c0ee33de59c | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-17-chat-atlas-afficher-une-couche-sur-une-zone-avec-action-cart]] |
 | 2026-12-16 | best_practice | Actualités d’un lieu : preuve mesurée et désambiguïsation par le contexte du point | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-actualites-d-un-lieu-preuve-mesuree-et-desambiguisation-par-]] |
 | 2026-12-16 | best_practice | ATLAS — ADS-B : ne jamais remplacer le dernier état connu par 0 aéronef | freebuff/edb911c78c67b5c114ce57c1 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-16-atlas-ads-b-ne-jamais-remplacer-le-dernier-etat-connu-par-0-]] |

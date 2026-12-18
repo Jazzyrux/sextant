@@ -1,20 +1,20 @@
 {
   "version": "atlas-policy-1.0.0",
-  "genereLe": "2026-12-18T01:29:18.178Z",
-  "dureeMs": 47310,
+  "genereLe": "2026-12-18T01:53:52.694Z",
+  "dureeMs": 231104,
   "modele": "public/data/atlas-policy/policy-model.json",
-  "tailleOctets": 6313321,
+  "tailleOctets": 6910187,
   "dataset": {
-    "total": 21469,
-    "train": 18327,
-    "validation": 3142,
+    "total": 41052,
+    "train": 34965,
+    "validation": 6087,
     "seed": 20261218,
     "sha256": {
-      "train": "584cea00d16c1e60d2bae88dc4387942a4b35ec99d8b14eb5f8a2f3012bd6525",
-      "validation": "a4c91cd535e357c21a9cae0486a2430cf88db74c5708667d56ed8b4b469bcd6b"
+      "train": "c688f89ec9d7762108a50168c3d9b2688b95da7ad1b54c57aed7e0b9382eec9c",
+      "validation": "c24f60a987f1ca7cfaf88c894bb31f4189496036c9f3b7ef51712904d58a29f2"
     },
     "outils": {
-      "atlas_simulation": 12195,
+      "atlas_simulation": 31778,
       "atlas_cases": 3334,
       "atlas_map": 836,
       "atlas_search_layers": 778,
@@ -37,6 +37,7 @@
       "atlas_zone_referentials": 4
     },
     "familles": {
+      "simulation-invention": 19583,
       "simulation-cas": 10000,
       "cas-recherche": 3334,
       "simulation-parametres": 2195,
@@ -60,16 +61,22 @@
       "referentiels": 4
     },
     "compteurs": {
-      "cas": 10000,
+      "cas": 30000,
       "casSimulation": 10000,
       "casRecherche": 3334,
       "casTypeZone": 2500,
+      "casInvention": 20000,
       "couchesCatalogue": 207,
       "sourcesCas": 52,
       "liveSources": 90,
       "skills": 239
     },
-    "corpusSupplementaires": []
+    "corpusSupplementaires": [
+      "data/atlas/invention/cases-pass-01.jsonl",
+      "data/atlas/invention/cases-pass-02.jsonl",
+      "data/atlas/invention/cases-pass-03.jsonl",
+      "data/atlas/invention/cases-pass-04.jsonl"
+    ]
   },
   "hyperparametres": {
     "seed": 20261218,
@@ -81,7 +88,7 @@
   "classes": {
     "outil": 21,
     "couche": 207,
-    "parametres": 19,
+    "parametres": 20,
     "cible": {
       "atlas_cases": 100,
       "atlas_compute": 4,
@@ -95,7 +102,7 @@
       "atlas_route": 18,
       "atlas_search_layers": 211,
       "atlas_search_sources": 147,
-      "atlas_simulation": 42,
+      "atlas_simulation": 247,
       "atlas_skill": 239,
       "atlas_wfs_zone": 101,
       "atlas_zone_flux": 101,
@@ -111,45 +118,45 @@
   },
   "metriques": {
     "avant": {
-      "outil": 15.75,
+      "outil": 8.13,
       "couche": 0.22,
-      "gabarit": 0.03,
-      "parametres": 0.03,
+      "gabarit": 0.02,
+      "parametres": 0.02,
       "combine": 0
     },
     "baselineMajoritaire": {
       "outil": {
         "label": "atlas_simulation",
-        "count": 1817,
-        "exactitude": 57.83
+        "count": 4762,
+        "exactitude": 78.23
       },
       "couche": {
         "label": "lignes-france-lakes",
         "count": 26,
-        "exactitude": 0.83
+        "exactitude": 0.43
       },
       "gabarit": {
-        "label": "cas",
-        "count": 1534,
-        "exactitude": 48.82
+        "label": "zone",
+        "count": 2945,
+        "exactitude": 48.38
       }
     },
     "apres": {
-      "outil": 99.94,
+      "outil": 99.95,
       "couche": 99.34,
       "gabarit": 99.97,
-      "parametres": 99.27,
-      "combine": 99.27
+      "parametres": 99.47,
+      "combine": 99.47
     },
     "gain": {
-      "outil": 84.19,
+      "outil": 91.82,
       "couche": 99.12,
-      "parametres": 99.24,
-      "combine": 99.27
+      "parametres": 99.45,
+      "combine": 99.47
     },
     "validation": {
-      "exemples": 3142,
-      "replis": 111,
+      "exemples": 6087,
+      "replis": 118,
       "parFamille": {
         "action-carte": {
           "n": 67,
@@ -159,9 +166,9 @@
         },
         "affichage-zone": {
           "n": 228,
-          "outil": 100,
-          "parametres": 100,
-          "combine": 100
+          "outil": 99.56,
+          "parametres": 99.56,
+          "combine": 99.56
         },
         "cadrage": {
           "n": 104,
@@ -213,9 +220,9 @@
         },
         "referentiels": {
           "n": 1,
-          "outil": 0,
-          "parametres": 0,
-          "combine": 0
+          "outil": 100,
+          "parametres": 100,
+          "combine": 100
         },
         "selection-couche": {
           "n": 32,
@@ -229,6 +236,12 @@
           "parametres": 100,
           "combine": 100
         },
+        "simulation-invention": {
+          "n": 2945,
+          "outil": 99.97,
+          "parametres": 99.9,
+          "combine": 99.9
+        },
         "simulation-parametres": {
           "n": 283,
           "outil": 100,
@@ -238,11 +251,65 @@
         "skill": {
           "n": 66,
           "outil": 100,
-          "parametres": 74.24,
-          "combine": 74.24
+          "parametres": 65.15,
+          "combine": 65.15
         }
       },
       "erreurs": [
+        {
+          "demande": "Bonjour, je cherche à améliorer l'accès aux services de intercommunalité et epci sur Renne Métropole. Donne-moi une sortie exploitable pour ",
+          "attendu": {
+            "outil": "atlas_simulation",
+            "couche": null,
+            "parametres": {
+              "zone": "Rennes Métropole"
+            }
+          },
+          "predit": {
+            "outil": "atlas_simulation",
+            "couche": "rivers",
+            "parametres": {
+              "zone": "Brest Métropole"
+            },
+            "repli": true
+          }
+        },
+        {
+          "demande": "Podes verificar as restrições regulamentares para Coopérative agricole na zona Portuga — Lisbonne? Obrigado.",
+          "attendu": {
+            "outil": "atlas_simulation",
+            "couche": null,
+            "parametres": {
+              "zone": "Portugal — Lisbonne"
+            }
+          },
+          "predit": {
+            "outil": "atlas_search_layers",
+            "couche": "disease-outbreaks",
+            "parametres": {
+              "zone": "Nuclear"
+            },
+            "repli": true
+          }
+        },
+        {
+          "demande": "Salut, j'ai besoin de trouver le meilleur emplacement pour un point de vente de methanisation et énergies renouvelables sur Bres Métropole, ",
+          "attendu": {
+            "outil": "atlas_simulation",
+            "couche": null,
+            "parametres": {
+              "zone": "Brest Métropole"
+            }
+          },
+          "predit": {
+            "outil": "atlas_simulation",
+            "couche": "rivers",
+            "parametres": {
+              "zone": "Nantes Métropole"
+            },
+            "repli": true
+          }
+        },
         {
           "demande": "Charge le jeu de données Sanctions",
           "attendu": {
@@ -322,21 +389,22 @@
           }
         },
         {
-          "demande": "Affiche le référentiel effectif",
+          "demande": "Montre Population légale par commune (INSEE Melodi — flux par zone) sur Département de la Haute-Saône (70)",
           "attendu": {
-            "outil": "atlas_zone_referentials",
-            "couche": null,
+            "outil": "atlas_zone_flux",
+            "couche": "fr-population-communes",
             "parametres": {
-              "name": "effectif"
+              "layer": "fr-population-communes",
+              "place": "Département de la Haute-Saône (70)"
             }
           },
           "predit": {
-            "outil": "atlas_map",
-            "couche": "ie-dlr-bike-parking",
+            "outil": "atlas_simulation",
+            "couche": "fr-population-communes",
             "parametres": {
-              "name": "loadDataset"
+              "zone": "Département de la Haute-Saône (70)"
             },
-            "repli": true
+            "repli": false
           }
         },
         {
@@ -353,6 +421,24 @@
             "couche": "dechets-dechetteries",
             "parametres": {
               "id": "repo:reparer-centar-the-operation-was-aborted-due-to-timeout"
+            },
+            "repli": true
+          }
+        },
+        {
+          "demande": "Lance le skill reparer-bart-n-the-operation-was-aborted-due-to-timeout",
+          "attendu": {
+            "outil": "atlas_skill",
+            "couche": null,
+            "parametres": {
+              "id": "repo:reparer-bart-n-the-operation-was-aborted-due-to-timeout"
+            }
+          },
+          "predit": {
+            "outil": "atlas_skill",
+            "couche": "dechets-dechetteries",
+            "parametres": {
+              "id": "repo:reparer-obwalden-the-operation-was-aborted-due-to-timeout"
             },
             "repli": true
           }
@@ -392,410 +478,338 @@
             },
             "repli": true
           }
-        },
-        {
-          "demande": "Exécute le skill reparer-fetch-failed-etimedout",
-          "attendu": {
-            "outil": "atlas_skill",
-            "couche": null,
-            "parametres": {
-              "id": "repo:reparer-fetch-failed-etimedout"
-            }
-          },
-          "predit": {
-            "outil": "atlas_skill",
-            "couche": "au-cities",
-            "parametres": {
-              "id": "repo:reparer-fetch-failed"
-            },
-            "repli": true
-          }
-        },
-        {
-          "demande": "Exécute le skill reparer-gleif-the-operation-was-aborted-due-to-timeout",
-          "attendu": {
-            "outil": "atlas_skill",
-            "couche": null,
-            "parametres": {
-              "id": "repo:reparer-gleif-the-operation-was-aborted-due-to-timeout"
-            }
-          },
-          "predit": {
-            "outil": "atlas_skill",
-            "couche": "dechets-dechetteries",
-            "parametres": {
-              "id": "repo:reparer-gleif-the-operation-was-aborted-due-to-timeout-gleif"
-            },
-            "repli": true
-          }
-        },
-        {
-          "demande": "Lance le skill reparer-isfahan-the-operation-was-aborted-due-to-timeout",
-          "attendu": {
-            "outil": "atlas_skill",
-            "couche": null,
-            "parametres": {
-              "id": "repo:reparer-isfahan-the-operation-was-aborted-due-to-timeout"
-            }
-          },
-          "predit": {
-            "outil": "atlas_skill",
-            "couche": "dechets-dechetteries",
-            "parametres": {
-              "id": "repo:reparer-tsuen-wan-the-operation-was-aborted-due-to-timeout"
-            },
-            "repli": true
-          }
-        },
-        {
-          "demande": "Lance le skill reparer-likoma-the-operation-was-aborted-due-to-timeout",
-          "attendu": {
-            "outil": "atlas_skill",
-            "couche": null,
-            "parametres": {
-              "id": "repo:reparer-likoma-the-operation-was-aborted-due-to-timeout"
-            }
-          },
-          "predit": {
-            "outil": "atlas_skill",
-            "couche": "dechets-dechetteries",
-            "parametres": {
-              "id": "repo:reparer-ismailia-the-operation-was-aborted-due-to-timeout"
-            },
-            "repli": true
-          }
         }
       ]
     },
     "courbe": [
       {
         "epoque": 1,
-        "perteMoyenne": 2.769,
+        "perteMoyenne": 2.6588,
         "lr": 0.768,
         "validation": {
-          "outil": 99.87,
-          "couche": 70.58,
-          "parametres": 90.01,
-          "combine": 88.38
+          "outil": 99.85,
+          "couche": 65.04,
+          "parametres": 93.71,
+          "combine": 92.8
         }
       },
       {
         "epoque": 2,
-        "perteMoyenne": 1.5865,
+        "perteMoyenne": 1.0346,
         "lr": 0.7373,
         "validation": {
-          "outil": 99.9,
-          "couche": 88.94,
-          "parametres": 94.49,
-          "combine": 93.92
+          "outil": 99.87,
+          "couche": 86.73,
+          "parametres": 96.67,
+          "combine": 96.3
         }
       },
       {
         "epoque": 3,
-        "perteMoyenne": 1.1,
+        "perteMoyenne": 0.6663,
         "lr": 0.7078,
         "validation": {
-          "outil": 99.94,
-          "couche": 94.47,
-          "parametres": 96.5,
-          "combine": 96.28
+          "outil": 99.93,
+          "couche": 94.69,
+          "parametres": 97.52,
+          "combine": 97.45
         }
       },
       {
         "epoque": 4,
-        "perteMoyenne": 0.8226,
+        "perteMoyenne": 0.4886,
         "lr": 0.6795,
         "validation": {
-          "outil": 99.87,
-          "couche": 95.35,
-          "parametres": 96.85,
-          "combine": 96.66
+          "outil": 99.93,
+          "couche": 95.8,
+          "parametres": 98.01,
+          "combine": 97.95
         }
       },
       {
         "epoque": 5,
-        "perteMoyenne": 0.6487,
+        "perteMoyenne": 0.3822,
         "lr": 0.6523,
         "validation": {
-          "outil": 99.94,
-          "couche": 97.57,
-          "parametres": 97.17,
-          "combine": 97.14
+          "outil": 99.95,
+          "couche": 96.68,
+          "parametres": 98.23,
+          "combine": 98.14
         }
       },
       {
         "epoque": 6,
-        "perteMoyenne": 0.5303,
+        "perteMoyenne": 0.3122,
         "lr": 0.6262,
         "validation": {
-          "outil": 99.94,
-          "couche": 98.01,
-          "parametres": 97.2,
-          "combine": 97.2
+          "outil": 99.95,
+          "couche": 97.57,
+          "parametres": 98.36,
+          "combine": 98.32
         }
       },
       {
         "epoque": 7,
-        "perteMoyenne": 0.4429,
+        "perteMoyenne": 0.2614,
         "lr": 0.6012,
         "validation": {
-          "outil": 99.94,
-          "couche": 98.23,
-          "parametres": 97.71,
-          "combine": 97.68
+          "outil": 99.97,
+          "couche": 97.79,
+          "parametres": 98.6,
+          "combine": 98.59
         }
       },
       {
         "epoque": 8,
-        "perteMoyenne": 0.3783,
+        "perteMoyenne": 0.2232,
         "lr": 0.5771,
         "validation": {
-          "outil": 99.94,
-          "couche": 98.23,
-          "parametres": 97.77,
-          "combine": 97.74
+          "outil": 99.97,
+          "couche": 98.67,
+          "parametres": 98.67,
+          "combine": 98.65
         }
       },
       {
         "epoque": 9,
-        "perteMoyenne": 0.3284,
+        "perteMoyenne": 0.1945,
         "lr": 0.554,
         "validation": {
-          "outil": 99.94,
-          "couche": 98.45,
-          "parametres": 97.77,
-          "combine": 97.77
+          "outil": 99.98,
+          "couche": 99.12,
+          "parametres": 98.77,
+          "combine": 98.75
         }
       },
       {
         "epoque": 10,
-        "perteMoyenne": 0.289,
+        "perteMoyenne": 0.1712,
         "lr": 0.5319,
         "validation": {
-          "outil": 99.94,
+          "outil": 99.95,
           "couche": 99.12,
-          "parametres": 97.9,
-          "combine": 97.9
+          "parametres": 98.85,
+          "combine": 98.85
         }
       },
       {
         "epoque": 11,
-        "perteMoyenne": 0.2567,
+        "perteMoyenne": 0.1528,
         "lr": 0.5106,
         "validation": {
-          "outil": 99.94,
-          "couche": 98.67,
-          "parametres": 98.06,
-          "combine": 98.06
+          "outil": 99.95,
+          "couche": 99.12,
+          "parametres": 98.85,
+          "combine": 98.85
         }
       },
       {
         "epoque": 12,
-        "perteMoyenne": 0.2311,
+        "perteMoyenne": 0.1378,
         "lr": 0.4902,
         "validation": {
-          "outil": 99.94,
-          "couche": 99.12,
-          "parametres": 98.09,
-          "combine": 98.09
+          "outil": 99.95,
+          "couche": 99.34,
+          "parametres": 99.01,
+          "combine": 99.01
         }
       },
       {
         "epoque": 13,
-        "perteMoyenne": 0.2095,
+        "perteMoyenne": 0.1254,
         "lr": 0.4706,
         "validation": {
-          "outil": 99.94,
-          "couche": 99.34,
-          "parametres": 98.22,
-          "combine": 98.22
+          "outil": 99.97,
+          "couche": 98.89,
+          "parametres": 99,
+          "combine": 99
         }
       },
       {
         "epoque": 14,
-        "perteMoyenne": 0.1916,
+        "perteMoyenne": 0.1153,
         "lr": 0.4517,
         "validation": {
-          "outil": 99.94,
-          "couche": 99.34,
-          "parametres": 98.28,
-          "combine": 98.28
+          "outil": 99.95,
+          "couche": 98.89,
+          "parametres": 98.98,
+          "combine": 98.98
         }
       },
       {
         "epoque": 15,
-        "perteMoyenne": 0.1767,
+        "perteMoyenne": 0.1066,
         "lr": 0.4337,
         "validation": {
-          "outil": 99.94,
+          "outil": 99.95,
           "couche": 99.12,
-          "parametres": 98.35,
-          "combine": 98.35
+          "parametres": 99.05,
+          "combine": 99.05
         }
       },
       {
         "epoque": 16,
-        "perteMoyenne": 0.164,
+        "perteMoyenne": 0.099,
         "lr": 0.4163,
         "validation": {
-          "outil": 99.94,
-          "couche": 99.12,
-          "parametres": 98.31,
-          "combine": 98.31
+          "outil": 99.95,
+          "couche": 99.34,
+          "parametres": 99.13,
+          "combine": 99.13
         }
       },
       {
         "epoque": 17,
-        "perteMoyenne": 0.1528,
+        "perteMoyenne": 0.0926,
         "lr": 0.3997,
         "validation": {
-          "outil": 99.94,
+          "outil": 99.95,
           "couche": 99.34,
-          "parametres": 98.6,
-          "combine": 98.6
+          "parametres": 99.16,
+          "combine": 99.16
         }
       },
       {
         "epoque": 18,
-        "perteMoyenne": 0.1433,
+        "perteMoyenne": 0.0872,
         "lr": 0.3837,
         "validation": {
-          "outil": 99.94,
-          "couche": 99.56,
-          "parametres": 98.41,
-          "combine": 98.41
+          "outil": 99.97,
+          "couche": 99.34,
+          "parametres": 99.23,
+          "combine": 99.23
         }
       },
       {
         "epoque": 19,
-        "perteMoyenne": 0.1352,
+        "perteMoyenne": 0.0825,
         "lr": 0.3683,
         "validation": {
-          "outil": 99.94,
-          "couche": 99.56,
-          "parametres": 98.66,
-          "combine": 98.66
+          "outil": 99.95,
+          "couche": 99.34,
+          "parametres": 99.21,
+          "combine": 99.21
         }
       },
       {
         "epoque": 20,
-        "perteMoyenne": 0.128,
+        "perteMoyenne": 0.0782,
         "lr": 0.3536,
         "validation": {
-          "outil": 99.94,
+          "outil": 99.95,
           "couche": 99.56,
-          "parametres": 98.63,
-          "combine": 98.63
+          "parametres": 99.23,
+          "combine": 99.23
         }
       },
       {
         "epoque": 21,
-        "perteMoyenne": 0.1215,
+        "perteMoyenne": 0.0745,
         "lr": 0.3395,
         "validation": {
-          "outil": 99.94,
-          "couche": 99.12,
-          "parametres": 98.63,
-          "combine": 98.63
+          "outil": 99.95,
+          "couche": 99.34,
+          "parametres": 99.24,
+          "combine": 99.24
         }
       },
       {
         "epoque": 22,
-        "perteMoyenne": 0.116,
+        "perteMoyenne": 0.0712,
         "lr": 0.3259,
         "validation": {
-          "outil": 99.94,
-          "couche": 99.56,
-          "parametres": 98.7,
-          "combine": 98.7
+          "outil": 99.95,
+          "couche": 99.12,
+          "parametres": 99.23,
+          "combine": 99.23
         }
       },
       {
         "epoque": 23,
-        "perteMoyenne": 0.1108,
+        "perteMoyenne": 0.0682,
         "lr": 0.3128,
         "validation": {
-          "outil": 99.94,
-          "couche": 99.56,
-          "parametres": 98.76,
-          "combine": 98.76
+          "outil": 99.95,
+          "couche": 99.12,
+          "parametres": 99.33,
+          "combine": 99.33
         }
       },
       {
         "epoque": 24,
-        "perteMoyenne": 0.1064,
+        "perteMoyenne": 0.0656,
         "lr": 0.3003,
         "validation": {
-          "outil": 99.94,
-          "couche": 99.34,
-          "parametres": 98.7,
-          "combine": 98.7
+          "outil": 99.95,
+          "couche": 99.12,
+          "parametres": 99.29,
+          "combine": 99.29
         }
       },
       {
         "epoque": 25,
-        "perteMoyenne": 0.1023,
+        "perteMoyenne": 0.0632,
         "lr": 0.2883,
         "validation": {
-          "outil": 99.94,
-          "couche": 99.34,
-          "parametres": 98.95,
-          "combine": 98.95
+          "outil": 99.95,
+          "couche": 99.12,
+          "parametres": 99.33,
+          "combine": 99.33
         }
       },
       {
         "epoque": 26,
-        "perteMoyenne": 0.0986,
+        "perteMoyenne": 0.061,
         "lr": 0.2768,
         "validation": {
-          "outil": 99.94,
-          "couche": 99.34,
-          "parametres": 98.82,
-          "combine": 98.82
+          "outil": 99.95,
+          "couche": 99.56,
+          "parametres": 99.39,
+          "combine": 99.39
         }
       },
       {
         "epoque": 27,
-        "perteMoyenne": 0.0951,
+        "perteMoyenne": 0.0591,
         "lr": 0.2657,
         "validation": {
-          "outil": 99.94,
+          "outil": 99.95,
           "couche": 99.34,
-          "parametres": 99.08,
-          "combine": 99.08
+          "parametres": 99.44,
+          "combine": 99.44
         }
       },
       {
         "epoque": 28,
-        "perteMoyenne": 0.0922,
+        "perteMoyenne": 0.0572,
         "lr": 0.2551,
         "validation": {
-          "outil": 99.94,
-          "couche": 99.56,
-          "parametres": 99.17,
-          "combine": 99.17
+          "outil": 99.95,
+          "couche": 99.34,
+          "parametres": 99.33,
+          "combine": 99.33
         }
       },
       {
         "epoque": 29,
-        "perteMoyenne": 0.0893,
+        "perteMoyenne": 0.0557,
         "lr": 0.2449,
         "validation": {
-          "outil": 99.94,
-          "couche": 99.56,
-          "parametres": 99.27,
-          "combine": 99.27
+          "outil": 99.95,
+          "couche": 99.34,
+          "parametres": 99.44,
+          "combine": 99.44
         }
       },
       {
         "epoque": 30,
-        "perteMoyenne": 0.0868,
+        "perteMoyenne": 0.0541,
         "lr": 0.2351,
         "validation": {
-          "outil": 99.94,
+          "outil": 99.95,
           "couche": 99.34,
-          "parametres": 99.27,
-          "combine": 99.27
+          "parametres": 99.47,
+          "combine": 99.47
         }
       }
     ]

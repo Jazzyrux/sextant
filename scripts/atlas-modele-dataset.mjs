@@ -70,8 +70,7 @@ function chargerCorpusSupplementaires(root, exclus) {
   const dossierAtlas = path.join(root, 'public/atlas');
   const fichiers = [];
   const cas = [];
-  if (!existsSync(dossierAtlas)) return { fichiers, cas };
-  for (const entree of readdirSync(dossierAtlas)) {
+  if (existsSync(dossierAtlas)) for (const entree of readdirSync(dossierAtlas)) {
     const complet = path.join(dossierAtlas, entree);
     let candidats = [];
     if (statSync(complet).isDirectory()) {
@@ -94,6 +93,35 @@ function chargerCorpusSupplementaires(root, exclus) {
         for (const ligne of valides) cas.push({ ...ligne, _corpus: path.basename(fichier) });
       } catch {
         // un fichier non JSON ou d’un autre format n’est pas un corpus de cas
+      }
+    }
+  }
+  /* Corpus d’invention ATLAS (JSONL, ex. chat 96ab2fe4) sous data/atlas/invention. */
+  const dossierInvention = path.join(root, 'data/atlas/invention');
+  if (existsSync(dossierInvention)) {
+    let fichiersInvention = [];
+    try {
+      const index = lireJson(path.join(dossierInvention, 'index.json'));
+      fichiersInvention = (Array.isArray(index?.passes) ? index.passes : [])
+        .map((passe) => String(passe?.file || '').trim())
+        .filter((nom) => /^[a-zA-Z0-9._-]+\.jsonl$/.test(nom));
+    } catch {
+      fichiersInvention = [];
+    }
+    if (!fichiersInvention.length) {
+      fichiersInvention = readdirSync(dossierInvention).filter((nom) => /\.jsonl$/i.test(nom)).sort();
+    }
+    for (const nom of fichiersInvention) {
+      const fichier = path.join(dossierInvention, nom);
+      if (!existsSync(fichier)) continue;
+      const lignes = readFileSync(fichier, 'utf8').split('\n').map((ligne) => ligne.trim()).filter(Boolean).map((ligne) => {
+        try { return JSON.parse(ligne); } catch { return null; }
+      }).filter((ligne) => ligne && typeof ligne === 'object' && (ligne.demande || ligne.decision || ligne.request));
+      if (!lignes.length) continue;
+      const relatif = path.relative(root, fichier).split(path.sep).join('/');
+      fichiers.push(relatif);
+      for (const ligne of lignes) {
+        cas.push({ ...ligne, _corpus: relatif, _invention: Boolean(ligne.type_calcul) });
       }
     }
   }
@@ -165,9 +193,12 @@ export async function genererDatasetAtlas({
       secteur: ligne.secteur || ligne.sector || '',
       decision: ligne.decision || ligne.demande || ligne.request || ligne.prompt || ligne.intention || '',
       territoire: ligne.territoire || ligne.territory || ligne.zone || '',
-      methode: ligne.methode || ligne.method || '',
-      simulation: ligne.simulation || (ligne.type ? { type: ligne.type, parametres: { zone: ligne.zone || ligne.territoire || '' } } : null),
+      zone: ligne.zone || ligne.territoire || '',
+      type_calcul: ligne.type_calcul || (ligne._invention ? ligne.type : null) || null,
+      methode: ligne.methode || ligne.method || ligne.type_calcul || '',
+      simulation: ligne.simulation || (ligne.type || ligne.type_calcul ? { type: ligne.type || ligne.type_calcul, parametres: { zone: ligne.zone || ligne.territoire || '' } } : null),
       _corpus: ligne._corpus,
+      _invention: Boolean(ligne._invention || ligne.type_calcul),
     });
   }
 
@@ -246,10 +277,21 @@ export async function genererDatasetAtlas({
   let nbCasSimulation = 0;
   let nbCasRecherche = 0;
   let nbCasTypeZone = 0;
+  let nbCasInvention = 0;
   for (let index = 0; index < cas.length; index += 1) {
     const entree = cas[index];
     if (!entree?.id) continue;
     const base = entree._corpus ? `corpus:${entree._corpus}` : 'public/atlas/catalogue-cas';
+    if (entree._invention && entree.type_calcul) {
+      const texte = String(entree.demande || entree.decision || '').trim();
+      if (texte) {
+        ajouter('simulation-invention', base, texte, 'atlas_simulation', null, {
+          zone: String(entree.zone || entree.territoire || ''),
+        });
+        nbCasInvention += 1;
+      }
+      continue;
+    }
     const decision = String(entree.decision || `Cas ${entree.id}`).slice(0, 240);
     if (decision) {
       ajouter('simulation-cas', base, `Lance la simulation du cas ${entree.id} : ${decision}`, 'atlas_simulation', null, { cas: entree.id });
@@ -457,7 +499,7 @@ export async function genererDatasetAtlas({
   const sha256 = (texte) => createHash('sha256').update(texte).digest('hex');
   const fichesSources = {
     couches: 'public/data/atlas-zones/inventory.json + public/data/layers/index.json + public/atlas/ai/catalog.json + flux zone/WFS',
-    cas: 'public/atlas/catalogue-cas/index.json + shards',
+    cas: 'public/atlas/catalogue-cas/index.json + shards + data/atlas/invention/index.json + passes JSONL',
     corpusSupplementaires: supplementaires.fichiers,
     casSupplementaires: supplementaires.cas.length,
     liveSources: 'public/data/live-sources/index.json + shards échantillonnés',
@@ -478,7 +520,7 @@ export async function genererDatasetAtlas({
     familles: compter(exemples, (row) => row.famille),
     outils: compter(exemples, (row) => row.attendu.outil),
     couches: new Set(exemples.map((row) => row.attendu.couche).filter(Boolean)).size,
-    compteurs: { cas: cas.length, casSimulation: nbCasSimulation, casRecherche: nbCasRecherche, casTypeZone: nbCasTypeZone, couchesCatalogue: couches.length, sourcesCas: sourcesCas.length, liveSources: liveSources.length, skills: (catalog.skills || []).length },
+    compteurs: { cas: cas.length, casSimulation: nbCasSimulation, casRecherche: nbCasRecherche, casTypeZone: nbCasTypeZone, casInvention: nbCasInvention, couchesCatalogue: couches.length, sourcesCas: sourcesCas.length, liveSources: liveSources.length, skills: (catalog.skills || []).length },
     sources: fichesSources,
     sha256: { train: sha256(texteTrain), validation: sha256(texteValidation) },
   };
