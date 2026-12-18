@@ -1,6 +1,13 @@
 # ATLAS — invention continue de nouveaux cas d'usage B2B
 
-Les 10 000 cas `ATL-*` du catalogue sont des **exemples** pour l'outil de simulation et le futur modèle personnel d'ATLAS. Ce mécanisme produit en plus des milliers de nouveaux cas réalistes, à chaque passe, sans jamais écrire de réponse.
+Les 10 000 cas `ATL-*` du catalogue sont des **exemples** pour l'outil de simulation et le modèle personnel d'ATLAS. Ce mécanisme produit en plus des milliers de nouveaux cas réalistes, à chaque passe, sans jamais écrire de réponse.
+
+## Chiffres actuels
+
+- **25 000 nouveaux cas** `ATLX-000001` à `ATLX-025000`, sur **5 passes** de 5 000 cas (`cases-pass-01.jsonl` à `cases-pass-05.jsonl`).
+- **0 doublon** entre les nouveaux cas, **0 doublon** avec les 10 000 cas `ATL-*` ; 571 candidats refusés à la passe 05 parce que leur clé existait déjà.
+- 11 langues (dont 18 302 cas en français), 80 secteurs, 42 types de calcul, 21 pays, 205 zones, 7 rendus, 3 difficultés.
+- Passe 05 : `ATLX-020001` à `ATLX-025000`, SHA-256 `99e353d33a1c0401c6ed464fafac34202f30aabfdfc36fd9af47b7386a555329`.
 
 ## Ce que contient un cas
 
@@ -26,7 +33,7 @@ Aucun champ de réponse n'existe : pas de résultat, de score, de seuil calculé
 ## Stockage
 
 - `data/atlas/invention/index.json` : version, graine, total, langues, empreinte SHA-256 et taille de chaque passe.
-- `data/atlas/invention/cases-pass-01.jsonl` … : un fichier JSONL par passe (5 000 cas par passe par défaut).
+- `data/atlas/invention/cases-pass-01.jsonl` à `cases-pass-05.jsonl` : un fichier JSONL par passe (5 000 cas par passe par défaut).
 - Les 10 000 cas existants dans `public/atlas/catalogue-cas/` ne sont ni modifiés ni utilisés comme base de réponse : ils servent seulement au contrôle de déduplication.
 
 Déduplication stricte : clé `secteur + type de calcul + code zone`. Un nouveau cas ne peut pas réutiliser une clé des 10 000 `ATL-*` ni d'un lot précédent. Les identifiants et les demandes textuelles sont aussi uniques.
