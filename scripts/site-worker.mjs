@@ -4014,6 +4014,15 @@ function aiChatStreamAgent({ provider, firstResult, system, cleanMessages, toolD
             emit('verification', verification);
             passVerifications.push(verification);
             wire.push({ role: 'tool', tool_call_id: call?.id || callId, content: JSON.stringify(toolResult).slice(0, 12000) });
+            if (name === 'atlas_simulation' && toolResult?.ok === true) {
+              // La simulation a rendu son résultat complet (carte, score,
+              // exports) : inutile de rappeler le fournisseur, ce qui éviterait
+              // de consommer des sous-requêtes supplémentaires après le quota.
+              const content = `Simulation ${toolResult.cas || toolResult.type || 'ATLAS'} terminée${toolResult.score?.global != null ? ` : score ${toolResult.score.global}/100` : ''}.`;
+              emit('delta', { text: content });
+              close({ ok: true, passes: pass, maxPasses: budget.maxPasses, plan, planRevisions: planRevision, ms: Date.now() - started, ...meta });
+              return;
+            }
           }
           if (passVerifications.length) wire.push({ role: 'system', content: aiChatObservationTexte(pass, passVerifications) });
           const remaining = options.deadline - Date.now();
