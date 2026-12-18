@@ -934,7 +934,7 @@ export default {
       return url.pathname === '/api/firms/status' ? firmsStatus(env) : firmsAuPoint(env, url);
     }
     if (url.pathname === '/api/ai' || url.pathname.startsWith('/api/ai/')) {
-      return aiRoute(request, env, url);
+      return aiRoute(request, env, url, ctx);
     }
     if (url.pathname === '/api/atlas/news') {
       if (request.method !== 'GET') return json(405, { ok: false, reason: 'GET seulement' });
@@ -2446,10 +2446,10 @@ async function aiZoneFluxChat(a, options) {
   // et les retries amont consomment déjà une partie du quota de sous-requêtes
   // d'une invocation Worker. Le front charge ensuite la couche complète par
   // curseur après l'action frameZone.
-  const tranche = await trancheZoneFluxAgregee({
+    const tranche = await trancheZoneFluxAgregee({
     layer: spec.key, bbox: zoneRes.bbox, zoom, startPage: 1, slicePages: 1, colonnes: 5,
     naf: a.naf, effectif: a.effectif, env,
-    options: { fetchImpl: options.fetchImpl, assetFetch: options.assetFetch },
+    options: { fetchImpl: options.fetchImpl, assetFetch: options.assetFetch, binding: options.workerBinding },
   });
   const fallbackSource = { name: row.source || 'Flux par zone ATLAS', endpoint: ZONE_FLUX_ROUTE, license: row.license || 'Licence Ouverte 2.0' };
   if (!tranche.ok) {
@@ -2577,7 +2577,7 @@ async function aiLireCoucheGenerique(a, options) {
           const tranche = await trancheZoneFluxAgregee({
       layer: key, bbox: bboxForFlux, zoom, startPage: 1, slicePages: 4, colonnes: 5,
       naf: a.naf, effectif: a.effectif, env,
-      options: { fetchImpl: options.fetchImpl, assetFetch: options.assetFetch },
+      options: { fetchImpl: options.fetchImpl, assetFetch: options.assetFetch, binding: options.workerBinding },
     });
     if (!tranche.ok) {
       return {
@@ -3567,7 +3567,10 @@ function aiChatStreamAgent({ provider, firstResult, system, cleanMessages, toolD
       const emittedActionSignatures = new Set();
       const emittedFrameLayers = new Set();
       const budget = aiChatAgentBudget();
-      const budgetReseau = { used: 2, max: 30 };
+      // Limite réelle constatée sur ce site : ~20 sous-requêtes par invocation.
+      // On compte le catalogue, les assets, les fournisseurs et les outils, avec
+      // une marge pour le catalogue initial et la découverte du modèle gratuit.
+      const budgetReseau = { used: 2, max: 18 };
       const messageBudgetReseau = 'Budget de sous-requêtes Worker atteint : arrête les outils réseau, vérifie les résultats déjà lus et conclus avec les blocages exacts.';
       const compterReseau = () => {
         budgetReseau.used += 1;
@@ -3583,6 +3586,11 @@ function aiChatStreamAgent({ provider, firstResult, system, cleanMessages, toolD
         envScope.ASSETS = { fetch: (...args) => { compterReseau(); return assetsFetch(...args); } };
       }
       const fetchScope = (...args) => { compterReseau(); return fetch(...args); };
+      const bindingBrut = options.workerContext?.exports?.AtlasSiteLoopback
+        || options.workerContext?.exports?.default || options.env?.WORKER_SELF_REFERENCE || null;
+      const workerBinding = bindingBrut && typeof bindingBrut.fetch === 'function'
+        ? { fetch: (...args) => { compterReseau(); return bindingBrut.fetch(...args); } }
+        : null;
       const planHistory = [];
       let plan = null;
       let planRevision = 0;
@@ -3697,6 +3705,7 @@ function aiChatStreamAgent({ provider, firstResult, system, cleanMessages, toolD
                   env: envScope, context: options.context, requestUrl: options.requestUrl,
                   connectors: options.connectors, mcpServers: options.mcpServers,
                   fetchImpl: fetchScope, assetFetch: envScope.ASSETS?.fetch || null,
+                  workerBinding,
                 });
                 toolResult = await Promise.race([execution, timeout]);
               } catch (error) {
@@ -3808,7 +3817,7 @@ function aiChatStreamAgent({ provider, firstResult, system, cleanMessages, toolD
   });
 }
 
-async function aiChatRoute(request, env) {
+async function aiChatRoute(request, env, ctx = null) {
   const origin = request.headers.get('Origin');
   if (origin && origin !== new URL(request.url).origin)
     return json(403, { error: 'Origine refusée', code: 'ORIGIN_DENIED' });
@@ -3900,7 +3909,7 @@ async function aiChatRoute(request, env) {
       attempts.push({ ...meta, ok: true });
       return aiChatStreamAgent({
         provider: effectiveProvider, firstResult: result, system, cleanMessages: clean, toolDefs,
-        options: { env, context, requestUrl: request.url, connectors: asset.connectors, mcpServers: asset.mcp, deadline, planRequired },
+        options: { env, context, requestUrl: request.url, connectors: asset.connectors, mcpServers: asset.mcp, deadline, planRequired, workerContext: ctx },
         started,
       });
     }
@@ -3940,7 +3949,7 @@ async function aiChatRoute(request, env) {
   });
 }
 
-async function aiRoute(request, env, url) {
+async function aiRoute(request, env, url, ctx = null) {
   const sub = url.pathname === '/api/ai' ? '/' : url.pathname.slice('/api/ai'.length).replace(/\/+$/, '') || '/';
   const method = request.method;
   if (sub === '/status') {
@@ -3959,7 +3968,7 @@ async function aiRoute(request, env, url) {
   }
   if (sub === '/chat') {
     if (method !== 'POST') return json(405, { error: 'POST seulement', code: 'METHOD_NOT_ALLOWED' });
-    return aiChatRoute(request, env);
+    return aiChatRoute(request, env, ctx);
   }
   if (sub === '/' || sub === '/insight') {
     if (method === 'GET' && sub === '/') return json(200, await aiStatusJson(env));

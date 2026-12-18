@@ -465,7 +465,28 @@ export async function trancheZoneFluxAgregee({ layer, bbox, zoom = 500, startInd
     ...(key === 'cadastre' ? { aggregate: '1' } : {}),
     ...(naf ? { naf } : {}), ...(effectif ? { effectif } : {}),
   };
-  const result = await callAtlasRoute(zoneFluxRoute, ZONE_FLUX_ROUTE, params, env, options);
+  let result;
+  const binding = options?.binding;
+  if (binding && typeof binding.fetch === 'function') {
+    // Invocation Worker séparée via le binding de service : la lecture
+    // zone-flux dispose de son propre quota de sous-requêtes, le parent ne
+    // compte qu'un appel. Repli direct si le binding échoue hors budget.
+    try {
+      const url = new URL(`https://atlas.internal${ZONE_FLUX_ROUTE}`);
+      for (const [key, value] of Object.entries(params || {})) {
+        if (value !== undefined && value !== null && value !== '') url.searchParams.set(key, String(value));
+      }
+      const response = await binding.fetch(new Request(url.href, { method: 'GET', headers: { Accept: 'application/json' } }));
+      const body = await response.json().catch(() => null);
+      if (!body) throw new Error(`Réponse HTTP ${response.status} non JSON de la lecture zone-flux`);
+      result = { status: response.status, body };
+    } catch (error) {
+      if (error?.code === 'WORKER_BUDGET' || /Budget de sous-requêtes Worker atteint/.test(String(error?.message || error))) throw error;
+      result = await callAtlasRoute(zoneFluxRoute, ZONE_FLUX_ROUTE, params, env, options);
+    }
+  } else {
+    result = await callAtlasRoute(zoneFluxRoute, ZONE_FLUX_ROUTE, params, env, options);
+  }
   const body = result.body;
   if (result.status >= 400 || !body || body.ok === false) {
     const blocked = body?.blocked || null;
