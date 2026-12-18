@@ -3228,7 +3228,7 @@ const PERMIS_DEPT_COLUMNS = new Set([
   'COMM', 'DEP_CODE', 'DEP', 'TYPE_DAU', 'NUM_DAU', 'ETAT_DAU', 'DENOM_DEM',
   'DATE_REELLE_AUTORISATION', 'NB_LGT_TOT_CREES', 'NB_LGT_IND_CREES', 'NB_LGT_COL_CREES',
   'DESTINATION_PRINCIPALE', 'ADR_NUM_TER', 'ADR_LIBVOIE_TER', 'ADR_LIEUDIT_TER',
-  'ADR_LOCALITE_TER', 'ADR_CODPOST_TER',
+  'ADR_LOCALITE_TER', 'ADR_CODPOST_TER', 'SEC_CADASTRE1', 'NUM_CADASTRE1', 'SEC_CADASTRE2', 'NUM_CADASTRE2',
 ]);
 
 function shouldKeepPermisColumn(name, resource, depColumn, strict = false) {
@@ -3947,8 +3947,16 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
         nextChunk += 1;
         if (index >= chunks.length) break;
         const chunk = chunks[index];
-        try {
-          const bulk = await geocodeBanCsvBatch(chunk, { fetchImpl, clock });
+        let bulk = null;
+        let bulkError = null;
+        for (let attempt = 0; attempt < 2 && !bulk; attempt += 1) {
+          try {
+            bulk = await geocodeBanCsvBatch(chunk, { fetchImpl, clock });
+          } catch (error) {
+            bulkError = error;
+          }
+        }
+        if (bulk) {
           banCsvBatches += 1;
           bytes += bulk.bytes;
           latencyMs += bulk.latencyMs;
@@ -3965,7 +3973,7 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
             }
             geocodeResults.set(address.toLowerCase(), outcome);
           }
-        } catch {
+        } else if (chunk.length <= 40) {
           let fallbackIndex = 0;
           const fallbackWorker = async () => {
             for (;;) {
@@ -3988,6 +3996,20 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
             }
           };
           await Promise.all(Array.from({ length: Math.min(CONCURRENCY, chunk.length) }, fallbackWorker));
+        } else {
+          const details = bulkError?.details || {};
+          throw new ZoneFluxError('Géocodage BAN par lot en échec', blockage('Géocodage BAN par lot en échec', {
+            request: BAN_CSV_GEOCODE_URL,
+            responseStatus: details.responseStatus ?? null,
+            response: String(details.response || bulkError?.message || 'échec après 2 essais').slice(0, 300),
+            objectsRead: pageRowsRead,
+            matched: totalRows || totalRowsCount,
+            pages,
+            bytes,
+            latencyMs,
+            layer: 'geocodage',
+            provider: 'geocodage',
+          }));
         }
       }
     };
