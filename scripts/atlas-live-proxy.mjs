@@ -117,6 +117,7 @@ function normalizeOpenSky(data, fetchedAt, source = 'OpenSky Network') {
     if (!Array.isArray(state)) continue;
     const lon = num(state[5]), lat = num(state[6]);
     if (lat == null || lon == null || Math.abs(lat) > 90 || Math.abs(lon) > 180) continue;
+    if (lat === 0 && lon === 0) continue;
     const timeSec = num(state[3]) ?? num(state[4]);
     aircraft.push({
       icao24: String(state[0] || '').trim(),
@@ -228,11 +229,25 @@ async function handleAdsb(request, url) {
     if (mode === 'global') {
       body = await adsbGlobal();
     } else if (mode === 'point') {
-      const lat = Number(url.searchParams.get('lat'));
-      const lon = Number(url.searchParams.get('lon'));
-      const radiusNm = Number(url.searchParams.get('radiusNm') || 250);
+      let lat = url.searchParams.get('lat') != null ? Number(url.searchParams.get('lat')) : NaN;
+      let lon = url.searchParams.get('lon') != null ? Number(url.searchParams.get('lon')) : NaN;
+      let radiusNm = Number(url.searchParams.get('radiusNm') || 250);
+      const bboxRaw = url.searchParams.get('bbox');
+      if (bboxRaw && (!Number.isFinite(lat) || !Number.isFinite(lon))) {
+        const parts = bboxRaw.split(',').map(Number);
+        if (parts.length === 4 && parts.every(Number.isFinite)) {
+          const [west, south, east, north] = parts;
+          if (west >= -180 && east <= 180 && south >= -90 && north <= 90 && west < east && south < north) {
+            lat = (south + north) / 2;
+            lon = (west + east) / 2;
+            const dLatKm = (north - south) / 2 * 111.32;
+            const dLonKm = (east - west) / 2 * 111.32 * Math.max(0.2, Math.cos(lat * RAD));
+            radiusNm = clamp(Math.ceil(Math.hypot(dLatKm, dLonKm) / 1.852), 1, 250);
+          }
+        }
+      }
       if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180 || !Number.isFinite(radiusNm) || radiusNm < 1 || radiusNm > 250) {
-        return json(400, { ok: false, error: 'parametres_invalides', reason: 'lat, lon et radiusNm (1 à 250 NM) requis', readAt });
+        return json(400, { ok: false, error: 'parametres_invalides', reason: 'lat, lon et radiusNm (1 à 250 NM) requis, ou bbox=ouest,sud,est,nord', readAt });
       }
       body = await adsbPoint(lat, lon, radiusNm);
     } else {

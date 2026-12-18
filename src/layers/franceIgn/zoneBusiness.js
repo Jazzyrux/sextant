@@ -3224,9 +3224,20 @@ function lieuDitKeys(value) {
 
 const BAN_CSV_GEOCODE_URL = 'https://api-adresse.data.gouv.fr/search/csv/';
 
-function shouldKeepPermisColumn(name, resource, depColumn) {
+const PERMIS_DEPT_COLUMNS = new Set([
+  'COMM', 'DEP_CODE', 'DEP', 'TYPE_DAU', 'NUM_DAU', 'ETAT_DAU', 'DENOM_DEM',
+  'DATE_REELLE_AUTORISATION', 'NB_LGT_TOT_CREES', 'NB_LGT_IND_CREES', 'NB_LGT_COL_CREES',
+  'DESTINATION_PRINCIPALE', 'ADR_NUM_TER', 'ADR_LIBVOIE_TER', 'ADR_LIEUDIT_TER',
+  'ADR_LOCALITE_TER', 'ADR_CODPOST_TER',
+]);
+
+function shouldKeepPermisColumn(name, resource, depColumn, strict = false) {
   const column = String(name || '');
   if (depColumn && column.toLowerCase() === String(depColumn).toLowerCase()) return true;
+  if (strict) {
+    if (resource?.communeColumn && column.toLowerCase() === String(resource.communeColumn).toLowerCase()) return true;
+    return PERMIS_DEPT_COLUMNS.has(column.toUpperCase());
+  }
   if ((resource?.selectedColumns || []).some((entry) => String(entry).toLowerCase() === column.toLowerCase())) return true;
   return /^comm$|commune|insee|dep.*code|^dep$/i.test(column)
     || /^adr_|adr_.*ter|num.*ter|num.*voie|libvoie|lieu.*dit|localite.*ter|codpost/i.test(column)
@@ -3235,7 +3246,7 @@ function shouldKeepPermisColumn(name, resource, depColumn) {
 }
 
 /** Lecture CSV ciblée : ne conserve que les colonnes utiles (mémoire Worker bornée). */
-function parsePermisCsvRows(text, resource, depColumn) {
+function parsePermisCsvRows(text, resource, depColumn, strict = false) {
   const clean = String(text || '').replace(/^\uFEFF/, '');
   if (!clean.trim()) return null;
   const firstEnd = clean.search(/\r?\n/);
@@ -3245,7 +3256,7 @@ function parsePermisCsvRows(text, resource, depColumn) {
   if (!headers.length) return null;
   const wanted = new Map();
   headers.forEach((header, index) => {
-    if (shouldKeepPermisColumn(header, resource, depColumn)) wanted.set(index, header);
+    if (shouldKeepPermisColumn(header, resource, depColumn, strict)) wanted.set(index, header);
   });
   if (!wanted.size) return null;
   if (firstEnd < 0) return [];
@@ -3271,8 +3282,8 @@ function parsePermisCsvRows(text, resource, depColumn) {
     const ch = clean[i];
     if (quoted) {
       if (ch === '"') {
-        if (clean[i + 1] === '"') { field += '"'; i += 1; } else quoted = false;
-      } else field += ch;
+        if (clean[i + 1] === '"') { if (wanted.has(col)) field += '"'; i += 1; } else quoted = false;
+      } else if (wanted.has(col)) field += ch;
       continue;
     }
     if (ch === '"') { quoted = true; continue; }
@@ -3284,7 +3295,7 @@ function parsePermisCsvRows(text, resource, depColumn) {
       obj = {}; col = 0; hasValue = false;
       continue;
     }
-    field += ch;
+    if (wanted.has(col)) field += ch;
   }
   if (field.length || col > 0) {
     pushField();
@@ -3386,13 +3397,15 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
   const cacheKeyBrut = `permis|brut|${bbox.join(',')}|${forceRefresh ? '1' : '0'}`;
   let brut = !forceRefresh ? cacheGet(cacheKeyBrut, clock) : null;
   if (!brut) {
-  const resourcesInfo = await discoverPermisResources({ fetchImpl, clock, forceRefresh });
-  const resolved = await resolveCommunes({
-    bbox, fetchImpl, clock,
-    maxCommunes: Number.isFinite(Number(maxCommunes)) && Number(maxCommunes) > 0 ? Number(maxCommunes) : Number.MAX_SAFE_INTEGER,
-    maxPages: Number.MAX_SAFE_INTEGER,
-    maxBytes: Number.MAX_SAFE_INTEGER,
-  });
+  const [resourcesInfo, resolved] = await Promise.all([
+    discoverPermisResources({ fetchImpl, clock, forceRefresh }),
+    resolveCommunes({
+      bbox, fetchImpl, clock,
+      maxCommunes: Number.isFinite(Number(maxCommunes)) && Number(maxCommunes) > 0 ? Number(maxCommunes) : Number.MAX_SAFE_INTEGER,
+      maxPages: Number.MAX_SAFE_INTEGER,
+      maxBytes: Number.MAX_SAFE_INTEGER,
+    }),
+  ]);
   let pages = 0;
   let bytes = 0;
   let latencyMs = 0;
@@ -3462,7 +3475,7 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
         }
         const csvText = String(csvRes.text || '').trim();
         if (csvRes.ok && csvText && !/^[<{]/.test(csvText)) {
-          const dataParsed = parsePermisCsvRows(csvText, resource, depColumn);
+          const dataParsed = parsePermisCsvRows(csvText, resource, depColumn, isDept);
           if (dataParsed) {
             pages += 1;
             let data = dataParsed;
