@@ -2226,11 +2226,19 @@ function aiBornesBbox(bbox) {
 }
 
 function aiZoomDepuisBbox(bbox) {
-  const [w, s, e, n] = Array.isArray(bbox) ? bbox.map(Number) : [];
-  if (![w, s, e, n].every(Number.isFinite) || w >= e || s >= n) return 9;
-  const span = Math.max(e - w, n - s);
-  if (!Number.isFinite(span) || span <= 0) return 9;
-  return Math.max(4, Math.min(500, Math.round(15 / span)));
+  const bornes = aiBboxParse(bbox);
+  if (!bornes) return 9;
+  const [w, s, e, n] = bornes;
+  const spanLat = n - s;
+  const spanLon = e - w;
+  if (!(spanLat > 0) || !(spanLon > 0)) return 9;
+  // Échelle du globe (public/atlas/wfs-flux.js viewBBox) : à zoom z, la vue
+  // couvre ~133/z degrés de latitude et ~213/(z·cos(lat)) degrés de longitude.
+  // On prend le plus grand zoom qui contient encore toute la bbox demandée.
+  const cosLat = Math.max(0.2, Math.cos(((s + n) / 2) * Math.PI / 180));
+  const zoomLat = 133 / spanLat;
+  const zoomLon = 213 / (spanLon * cosLat);
+  return Math.max(4, Math.min(500, Math.floor(Math.min(zoomLat, zoomLon))));
 }
 
 function aiActionCadrageZone(row, zone, zoomExplicit) {

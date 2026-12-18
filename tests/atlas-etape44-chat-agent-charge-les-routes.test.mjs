@@ -281,6 +281,7 @@ for (const scenario of [
     ],
     matched: () => 25005,
     expectedBbox: '-1.4817,43.5003,0.0943,44.4876',
+    expectedZoom: 134,
     expectedCursors: true,
     toolName: 'atlas_wfs_zone',
     expectedLayerId: 'lignes-france-roads',
@@ -298,6 +299,7 @@ for (const scenario of [
     ],
     matched: () => 5,
     expectedBbox: '1.7043,49.0709,3.1395,49.7555',
+    expectedZoom: 194,
     expectedCursors: false,
     toolName: 'atlas_wfs_zone',
     expectedLayerId: 'lignes-france-roads',
@@ -311,6 +313,7 @@ for (const scenario of [
     ],
     matched: null,
     expectedBbox: '-1.4817,43.5003,0.0943,44.4876',
+    expectedZoom: 134,
     expectedCursors: false,
     toolName: 'atlas_zone_flux',
     expectedLayerId: 'fr-entreprises',
@@ -367,13 +370,14 @@ for (const scenario of [
     assert.equal(actions[0].layerId, scenario.expectedLayerId);
     assert.equal(actions[0].bbox, scenario.expectedBbox);
     assert.equal(actions[0].tool, scenario.toolName);
-    assert.ok(actions[0].zoom > 1, 'le cadrage départemental n’hérite pas du zoom monde 1');
+    assert.equal(actions[0].zoom, scenario.expectedZoom, 'zoom cadré sur la bbox départementale (vue globe, pas zoom monde)');
     const main = tools.find((entry) => entry.data.name === scenario.toolName).data.result;
     assert.equal(main.ok, true, JSON.stringify(main).slice(0, 900));
     assert.equal(main.layerId, scenario.expectedLayerId);
     assert.equal(main.bbox, scenario.expectedBbox);
     assert.equal(main.action.action, 'frameZone');
     assert.equal(main.action.layerId, scenario.expectedLayerId);
+    assert.equal(main.action.zoom, scenario.expectedZoom);
     assert.equal(Object.prototype.hasOwnProperty.call(main, 'features'), false);
     assert.ok(Array.isArray(main.cellules) && main.cellules.length > 0);
     assert.ok(main.objectsRead > 0);
@@ -439,6 +443,7 @@ test('étape 44 — atlas_read_layer sur une couche WFS passe aussi par la tranc
   assert.equal(tool.layerId, 'lignes-france-roads');
   assert.equal(tool.action.layerId, 'lignes-france-roads');
   assert.equal(tool.action.bbox, '1.7043,49.0709,3.1395,49.7555');
+  assert.equal(tool.action.zoom, 194);
   assert.equal(tool.curseur.done, true);
   assert.equal(Object.prototype.hasOwnProperty.call(tool, 'features'), false);
   assert.equal(actions.length, 1);
