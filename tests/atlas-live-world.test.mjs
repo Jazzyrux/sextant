@@ -326,7 +326,7 @@ test('ADS-B : OpenSky monde à faible zoom, tuiles autour de la vue à fort zoom
     assert.equal(failRes.status, 502);
     const failBody = await failRes.json();
     assert.equal(failBody.ok, false);
-    assert.equal(failBody.attempts.length, 3);
+    assert.equal(failBody.attempts.length, 4);
     assert.match(failBody.reason, /0 source ADS-B joignable/);
   } finally {
     globalThis.fetch = originalFetch;
@@ -432,4 +432,49 @@ test('le Worker public importe le relais et le manifeste le déploie', () => {
   assert.match(entry, /atlas-live-proxy\.mjs/);
   assert.match(entry, /liveProxy\(request, env, url\)/);
   assert.ok(deploy.modules.some(mod => mod.path === 'scripts/atlas-live-proxy.mjs'));
+});
+
+test('étape 55 — ADS-B repli Planedata mondial et point, en-têtes navigateur, filtre de rayon réel', async () => {
+  clearLiveProxyCache();
+  const originalFetch = globalThis.fetch;
+  try {
+    const requests = [];
+    const states = [
+      ['39de4e', 'TVF54NZ', 'France', 1797585926, 1797585926, 2.35, 48.86, 11308, false, 229.98, 322.36, -5.53, null, 11178.54, '1000', false, 0],
+      ['4caeb3', 'ITY641', 'Italy', 1797585926, 1797585926, -74.0, 40.7, 39000, false, 250, 90, 0, null, 11887, '1000', false, 0],
+    ];
+    globalThis.fetch = async (url, init = {}) => {
+      requests.push({ url: String(url), headers: init.headers || {} });
+      if (String(url).includes('opensky-network.org')) return new Response('timeout', { status: 503 });
+      if (String(url).includes('planedata.io/api/states/all')) {
+        return new Response(JSON.stringify({ time: 1797585926, states }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      if (String(url).includes('api.adsb.lol')) return new Response('bloque', { status: 503 });
+      if (String(url).includes('opendata.adsb.fi')) return new Response('bloque', { status: 503 });
+      return new Response('non', { status: 404 });
+    };
+    const globalUrl = new URL('https://atlas.test/api/atlas/live/adsb?mode=global');
+    const globalRes = await liveProxy(new Request(globalUrl), {}, globalUrl);
+    assert.equal(globalRes.status, 200);
+    const globalBody = await globalRes.json();
+    assert.equal(globalBody.source, 'Planedata');
+    assert.equal(globalBody.count, 2);
+    assert.equal(globalBody.aircraft[0].source, 'Planedata');
+    assert.equal(globalBody.attempts[0].source, 'OpenSky Network');
+    assert.match(String(requests.find((r) => r.url.includes('planedata')).headers['User-Agent']), /Mozilla/);
+    assert.equal(requests.find((r) => r.url.includes('planedata')).headers['Accept-Language'], 'fr-FR,fr;q=0.9,en;q=0.8');
+
+    clearLiveProxyCache();
+    const pointUrl = new URL('https://atlas.test/api/atlas/live/adsb?lat=48.86&lon=2.35&radiusNm=25');
+    const pointRes = await liveProxy(new Request(pointUrl), {}, pointUrl);
+    assert.equal(pointRes.status, 200);
+    const pointBody = await pointRes.json();
+    assert.equal(pointBody.source, 'Planedata');
+    assert.equal(pointBody.count, 1);
+    assert.equal(pointBody.aircraft[0].callsign, 'TVF54NZ');
+    assert.equal(pointBody.attempts.length, 3);
+  } finally {
+    globalThis.fetch = originalFetch;
+    clearLiveProxyCache();
+  }
 });

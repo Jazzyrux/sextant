@@ -178,10 +178,10 @@ export async function wfsZoneRoute(request, env, options = {}) {
         },
       });
     }
-    if (request.method === 'GET' && spec?.key === 'roads') {
-      // Routes : relais brut multi-pages, sans plafond applicatif d'objets ni
-      // de pages ; le comptage source (resultType=hits) et les features lues
-      // sont vérifiés par l'appelant (simulation) avant tout rendu.
+    if (request.method === 'GET' && ['roads', 'waterways'].includes(spec?.key)) {
+      // Routes et cours d'eau : relais brut multi-pages, sans plafond applicatif
+      // d'objets, de pages ni d'octets ; le comptage source (resultType=hits) et
+      // les features lues sont vérifiés avant tout rendu.
       const opened = await queryZoneRaw({
         layerId: layer || undefined,
         title: title || null,

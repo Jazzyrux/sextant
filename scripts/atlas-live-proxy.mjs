@@ -1,13 +1,14 @@
 /* Relais serveur allowlisté pour les sources live sans CORS.
  * Routes : /api/atlas/live/nhc (NHC CurrentStorms) et
- * /api/atlas/live/adsb (adsb.lol, adsb.fi, OpenSky — tuile ou monde).
+ * /api/atlas/live/adsb (adsb.lol, adsb.fi, OpenSky, Planedata — tuile ou monde).
  * Aucune URL arbitraire : seules ces sources et ces paramètres sont acceptés.
  */
 const NHC_URL = 'https://www.nhc.noaa.gov/CurrentStorms.json';
 const ADSB_LOL_URL = 'https://api.adsb.lol/v2/point';
 const ADSB_FI_URL = 'https://opendata.adsb.fi/api/v2/lat';
 const OPENSKY_URL = 'https://opensky-network.org/api/states/all';
-const UA = 'SextantAtlas/1.0 (https://github.com/Jazzyrux/sextant)';
+const PLANEDATA_URL = 'https://planedata.io/api/states/all';
+const UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36 SextantAtlas/1.0';
 const RAD = Math.PI / 180;
 const adsbCache = new Map();
 
@@ -44,7 +45,7 @@ async function fetchJsonUpstream(url, timeoutMs = 12000) {
   let res;
   try {
     res = await fetch(url, {
-      headers: { Accept: 'application/json', 'User-Agent': UA },
+      headers: { Accept: 'application/json', 'User-Agent': UA, 'Accept-Language': 'fr-FR,fr;q=0.9,en;q=0.8' },
       redirect: 'follow',
       signal: AbortSignal.timeout(timeoutMs),
     });
@@ -146,9 +147,9 @@ async function adsbPoint(lat, lon, radiusNm) {
   return cached(key, 15000, async () => {
     const fetchedAt = new Date().toISOString();
     const attempts = [];
-    const trySource = async (source, url, normalize) => {
+    const trySource = async (source, url, normalize, timeoutMs = 7000) => {
       try {
-        const data = await fetchJsonUpstream(url);
+        const data = await fetchJsonUpstream(url, timeoutMs);
         const normalized = normalize(data, fetchedAt);
         return {
           ok: true, mode: 'point', source: normalized.source, fetchedAt, time: normalized.time,
@@ -171,6 +172,18 @@ async function adsbPoint(lat, lon, radiusNm) {
     const lomax = clamp(lon + dLon, -180, 180).toFixed(4);
     const sky = await trySource('OpenSky Network', `${OPENSKY_URL}?lamin=${lamin}&lomin=${lomin}&lamax=${lamax}&lomax=${lomax}`, normalizeOpenSky);
     if (sky) return sky;
+    const plan = await trySource('Planedata', PLANEDATA_URL, (data, at) => normalizeOpenSky(data, at, 'Planedata'));
+    if (plan) {
+      const maxKm = radiusNm * 1.852;
+      const kept = plan.aircraft.filter((ac) => {
+        const dLatKm = (ac.lat - lat) * 111.32;
+        const dLonKm = (ac.lon - lon) * 111.32 * Math.max(0.2, Math.cos(lat * RAD));
+        return Math.hypot(dLatKm, dLonKm) <= maxKm;
+      });
+      plan.aircraft = kept;
+      plan.count = kept.length;
+      return plan;
+    }
     const error = new Error(`0 source ADS-B joignable (${attempts.map(a => `${a.source} ${a.error}`).join(' ; ')})`);
     error.attempts = attempts;
     throw error;
@@ -178,22 +191,29 @@ async function adsbPoint(lat, lon, radiusNm) {
 }
 
 async function adsbGlobal() {
-  return cached('global', 600000, async () => {
+  return cached('global', 300000, async () => {
     const fetchedAt = new Date().toISOString();
     const attempts = [];
-    try {
-      const data = await fetchJsonUpstream(OPENSKY_URL, 20000);
-      const normalized = normalizeOpenSky(data, fetchedAt);
-      return {
-        ok: true, mode: 'global', source: normalized.source, fetchedAt, time: normalized.time,
-        count: normalized.aircraft.length, aircraft: normalized.aircraft, attempts,
-      };
-    } catch (error) {
-      attempts.push({ source: 'OpenSky Network', error: String(error?.message || error).slice(0, 140) });
-      const failure = new Error(`0 source ADS-B mondiale joignable (${attempts[0].error})`);
-      failure.attempts = attempts;
-      throw failure;
-    }
+    const trySource = async (source, url, normalize, timeoutMs = 10000) => {
+      try {
+        const data = await fetchJsonUpstream(url, timeoutMs);
+        const normalized = normalize(data, fetchedAt);
+        return {
+          ok: true, mode: 'global', source: normalized.source, fetchedAt, time: normalized.time,
+          count: normalized.aircraft.length, aircraft: normalized.aircraft, attempts,
+        };
+      } catch (error) {
+        attempts.push({ source, error: String(error?.message || error).slice(0, 140) });
+        return null;
+      }
+    };
+    const sky = await trySource('OpenSky Network', OPENSKY_URL, normalizeOpenSky);
+    if (sky) return sky;
+    const plan = await trySource('Planedata', PLANEDATA_URL, (data, at) => normalizeOpenSky(data, at, 'Planedata'));
+    if (plan) return plan;
+    const failure = new Error(`0 source ADS-B mondiale joignable (${attempts.map(a => `${a.source} ${a.error}`).join(' ; ')})`);
+    failure.attempts = attempts;
+    throw failure;
   });
 }
 
@@ -225,7 +245,7 @@ async function handleAdsb(request, url) {
   } catch (error) {
     return json(502, {
       ok: false, error: 'adsb_indisponible', reason: String(error?.message || error).slice(0, 220),
-      source: 'adsb.lol · adsb.fi · OpenSky', readAt, attempts: error?.attempts || [],
+      source: 'adsb.lol · adsb.fi · OpenSky · Planedata', readAt, attempts: error?.attempts || [],
     });
   }
 }

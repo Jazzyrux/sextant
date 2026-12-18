@@ -2864,7 +2864,7 @@ async function aiMapAction(a, options) {
     let geocode = null;
     let zonePlace = null;
     if ((!Number.isFinite(lat) || !Number.isFinite(lon)) && aiTexteArg(a.place, 200)) {
-      const resolved = await resoudreZoneAffichage(a.place);
+      const resolved = await resoudreZoneAffichage(a.place, options);
       if (!resolved.ok) {
         return {
           ok: false, code: 'ZONE_UNRESOLVED', error: resolved.error || `Zone « ${a.place} » introuvable.`,
@@ -2950,10 +2950,26 @@ async function aiFicheLieu(a, options) {
   let geocode = null;
   let lat = Number(a.lat), lon = Number(a.lon);
   const placeName = aiTexteArg(a.place || a.q || a.name, 200);
-  if (placeName) {
-    geocode = await aiGeocoderLieu(placeName, env);
-    if (!geocode.ok) return geocode;
-    lat = geocode.lat; lon = geocode.lon;
+      if (placeName) {
+    const estZoneAdmin = /^d[ée]partement\b|\b(?:d[ée]partement|r[ée]gion)\s+/i.test(placeName);
+    if (estZoneAdmin) {
+      const zone = await resoudreZoneAffichage(placeName, options);
+      if (zone?.ok) {
+        lat = Number(zone.lat); lon = Number(zone.lon);
+        const zb = aiBboxParse(zone.bbox);
+        geocode = {
+          ok: true, path: ZONE_TRAVEL_ROUTE, label: zone.label || placeName, lat, lon,
+          bbox: zb ? zb.join(',') : null, type: zone.type || null, code: zone.code || null,
+          source: zone.source || null, query: placeName,
+        };
+        if (!a.bbox && zb) a = { ...a, bbox: zb.join(',') };
+      }
+    }
+    if (!geocode) {
+      geocode = await aiGeocoderLieu(placeName, env, options);
+      if (!geocode.ok) return geocode;
+      lat = geocode.lat; lon = geocode.lon;
+    }
   }
   if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
     return { ok: false, code: 'INVALID_ARGS', error: 'place (nom) ou lat/lon valides requis.', path: null, source: null };
@@ -3172,7 +3188,7 @@ async function aiExecuteToolInterne(name, args, options) {
       let geocode = null;
       let zonePlace = null;
       if ((!Number.isFinite(lat) || !Number.isFinite(lon)) && aiTexteArg(a.place, 200)) {
-        const resolved = await resoudreZoneAffichage(a.place);
+        const resolved = await resoudreZoneAffichage(a.place, options);
         if (!resolved.ok) {
           return {
             ok: false, code: 'ZONE_UNRESOLVED', error: resolved.error || `Zone « ${a.place} » introuvable.`,
@@ -3223,24 +3239,37 @@ async function aiExecuteToolInterne(name, args, options) {
     }
     if (name === 'atlas_zone_sources') {
       const country = String(a.country || 'fr').trim() || 'fr';
-      // Découverte bornée dans le chat : chaque sonde consomme plusieurs
-      // sous-requêtes Worker ; le budget réseau de l'invocation est compté via fetchImpl.
-      const { status, payload } = await aiCallAtlasRoute(zoneSourcesRoute, ZONE_SOURCES_ROUTE, { country, bbox, limit: 8, maxProbes: 2 }, env, { fetchImpl: options.fetchImpl, limit: 8, maxProbes: 2 });
+      const memoKey = `zone-sources|${country}`;
+      if (options.repliMemo?.has(memoKey) && !a.bbox && !a.place) {
+        return { ...options.repliMemo.get(memoKey), reutilise: true };
+      }
+      let bboxZone = bbox;
+      const placeZone = aiTexteArg(a.place, 200);
+      if (placeZone) {
+        const resolved = await resoudreZoneAffichage(placeZone, options);
+        if (resolved.ok && aiBboxParse(resolved.bbox)) bboxZone = aiBboxString(resolved.bbox);
+      }
+      // Découverte WFS bornée dans le chat : moins de sous-requêtes Worker ;
+      // le budget réseau de l'invocation est compté via fetchImpl.
+      const { status, payload } = await aiCallAtlasRoute(zoneSourcesRoute, ZONE_SOURCES_ROUTE, { country, bbox: bboxZone, q: 'WFS', limit: 8, maxProbes: 2 }, env, { fetchImpl: options.fetchImpl, limit: 8, maxProbes: 2 });
       if (status >= 400 || !payload || payload.ok === false) {
         return { ok: false, status, error: payload?.error || `HTTP ${status}`, blocked: payload?.blocked || null };
       }
       const sources = Array.isArray(payload.sources) ? payload.sources : [];
-      return {
-        ok: true, country: payload.country || country, bbox: payload.bbox || bbox || null,
+      const resultat = {
+        ok: true, country: payload.country || country, bbox: payload.bbox || bboxZone || null,
         counts: payload.counts || { sources: sources.length },
         sources: sources.slice(0, 10).map((source) => ({
           title: source.title || source.id, protocol: source.protocol || null,
           endpoint: source.endpoint || source.url || null, layers: Array.isArray(source.layers) ? source.layers.length : 0,
           bytes: source.bytes ?? null, latencyMs: source.latencyMs ?? null,
+          license: 'Licence Ouverte 2.0', family: 'Service géographique WFS',
         })),
         blocked: Array.isArray(payload.blocked) ? payload.blocked.slice(0, 5) : [],
         complete: payload.complete !== false, cached: Boolean(payload.cached), latencyMs: payload.latencyMs ?? null,
       };
+      options.repliMemo?.set(memoKey, resultat);
+      return resultat;
     }
     if (name === 'atlas_zone_travel') {
       const params = { from: a.from, to: a.to, q: a.q, profile: a.profile };
@@ -3516,6 +3545,7 @@ function aiChatToolDefinitions({ enabledTools, connectors, mcpServers = [] }) {
       description: 'Interroge la vraie route /api/atlas/zone-sources pour découvrir les sources interrogeables sur une zone. Dans le chat, la découverte est bornée à 8 sources et 2 sondes pour respecter le budget de sous-requêtes Worker.',
       parameters: { type: 'object', properties: {
         country: { type: 'string', description: 'Code ou nom du pays, défaut fr.' },
+        place: { type: 'string', description: 'Département ou zone à résoudre pour la découverte (ex. département de la Seine-Saint-Denis).' },
         bbox: { type: 'string', description: 'w,s,e,n facultatif.' },
       }, required: [] },
     },

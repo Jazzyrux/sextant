@@ -883,9 +883,21 @@ export function zoneGeocodeCorrespond(zoneLabel, resolved) {
  * (jamais par une rue homonyme), puis sa bbox vient des centres de communes.
  * Un lieu non départemental retombe sur la résolution existante.
  */
+const ZONE_AFFICHAGE_CACHE = new Map();
+const ZONE_AFFICHAGE_CACHE_TTL_MS = 5 * 60 * 1000;
+
 export async function resoudreZoneAffichage(zoneLabel, options = {}) {
   const label = String(zoneLabel || '').trim();
   if (!label) return { ok: false, error: 'Libellé de zone vide.' };
+  const cacheKey = label.toLowerCase();
+  const cached = ZONE_AFFICHAGE_CACHE.get(cacheKey);
+  if (cached && Date.now() - cached.at < ZONE_AFFICHAGE_CACHE_TTL_MS) return { ...cached.value, cached: true };
+  const value = await resoudreZoneAffichageBrut(label, options);
+  if (value?.ok) ZONE_AFFICHAGE_CACHE.set(cacheKey, { at: Date.now(), value });
+  return value;
+}
+
+async function resoudreZoneAffichageBrut(label, options = {}) {
   const sansPrefixe = label
     .replace(/^d[ée]partement\s+(?:de\s+l['’]|de\s+la\s+|des\s+|du\s+|de\s+|d['’])?/i, '')
     .replace(/\s*\([0-9]{2,3}[AB]?\)\s*$/i, '')

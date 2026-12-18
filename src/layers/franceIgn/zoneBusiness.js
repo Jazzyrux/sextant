@@ -3222,12 +3222,170 @@ function lieuDitKeys(value) {
   return [...keys];
 }
 
-async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBytes, maxCommunes, maxGeocode, forceRefresh = false }) {
+const BAN_CSV_GEOCODE_URL = 'https://api-adresse.data.gouv.fr/search/csv/';
+
+function shouldKeepPermisColumn(name, resource, depColumn) {
+  const column = String(name || '');
+  if (depColumn && column.toLowerCase() === String(depColumn).toLowerCase()) return true;
+  if ((resource?.selectedColumns || []).some((entry) => String(entry).toLowerCase() === column.toLowerCase())) return true;
+  return /^comm$|commune|insee|dep.*code|^dep$/i.test(column)
+    || /^adr_|adr_.*ter|num.*ter|num.*voie|libvoie|lieu.*dit|localite.*ter|codpost/i.test(column)
+    || /type.*dau|num.*dau|etat.*dau|denom|date.*autor|siret|destinationprincipale|destination/i.test(column)
+    || /cadastre[12]$|nb.*lgt|surface|surf/i.test(column);
+}
+
+/** Lecture CSV ciblée : ne conserve que les colonnes utiles (mémoire Worker bornée). */
+function parsePermisCsvRows(text, resource, depColumn) {
+  const clean = String(text || '').replace(/^\uFEFF/, '');
+  if (!clean.trim()) return null;
+  const firstEnd = clean.search(/\r?\n/);
+  const firstLine = firstEnd < 0 ? clean : clean.slice(0, firstEnd);
+  const delimiter = firstLine.includes(';') ? ';' : ',';
+  const headers = firstLine.split(delimiter).map((h) => h.trim().replace(/^"|"$/g, ''));
+  if (!headers.length) return null;
+  const wanted = new Map();
+  headers.forEach((header, index) => {
+    if (shouldKeepPermisColumn(header, resource, depColumn)) wanted.set(index, header);
+  });
+  if (!wanted.size) return null;
+  if (firstEnd < 0) return [];
+  let i = firstEnd;
+  if (clean[i] === '\r') i += 1;
+  if (clean[i] === '\n') i += 1;
+  const rows = [];
+  let col = 0;
+  let field = '';
+  let quoted = false;
+  let obj = {};
+  let hasValue = false;
+  const pushField = () => {
+    if (wanted.has(col)) {
+      const key = wanted.get(col);
+      obj[key] = field;
+      if (field !== '') hasValue = true;
+    }
+    field = '';
+    col += 1;
+  };
+  for (; i < clean.length; i += 1) {
+    const ch = clean[i];
+    if (quoted) {
+      if (ch === '"') {
+        if (clean[i + 1] === '"') { field += '"'; i += 1; } else quoted = false;
+      } else field += ch;
+      continue;
+    }
+    if (ch === '"') { quoted = true; continue; }
+    if (ch === delimiter) { pushField(); continue; }
+    if (ch === '\n' || ch === '\r') {
+      if (ch === '\r' && clean[i + 1] === '\n') i += 1;
+      pushField();
+      if (hasValue) rows.push(obj);
+      obj = {}; col = 0; hasValue = false;
+      continue;
+    }
+    field += ch;
+  }
+  if (field.length || col > 0) {
+    pushField();
+    if (hasValue) rows.push(obj);
+  }
+  return rows;
+}
+
+function permisRowColumn(row, column) {
+  if (!row || !column) return '';
+  if (column in row) return row[column];
+  const lower = String(column).toLowerCase();
+  const key = Object.keys(row).find((name) => name.toLowerCase() === lower);
+  return key ? row[key] : '';
+}
+
+/** Géocodage par lot officiel BAN (CSV) pour les zones départementales. */
+async function geocodeBanCsvBatch(addresses, { fetchImpl, clock }) {
+  const started = nowMs(clock);
+  const csv = ['adresse', ...addresses.map((address) => `"${String(address).replace(/"/g, '""')}"`)].join('\n');
+  const form = new FormData();
+  form.set('data', new Blob([csv], { type: 'text/csv' }), 'adresses.csv');
+  form.set('columns', 'adresse');
+  form.set('postcode', '');
+  const response = await fetchImpl(BAN_CSV_GEOCODE_URL, {
+    method: 'POST',
+    body: form,
+    signal: typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+      ? AbortSignal.timeout(30000)
+      : undefined,
+  });
+  const text = await response.text();
+  const latencyMs = Math.max(0, Math.round(nowMs(clock) - started));
+  const bytes = new TextEncoder().encode(text).byteLength;
+  if (!response?.ok) {
+    throw new ZoneFluxError('Géocodage en échec', blockage('Géocodage en échec', {
+      request: BAN_CSV_GEOCODE_URL,
+      responseStatus: response?.status ?? null,
+      response: text.slice(0, 300),
+      pages: 1,
+      bytes,
+      latencyMs,
+      layer: 'geocodage',
+      provider: 'geocodage',
+    }));
+  }
+  const parsed = parseCsv(text);
+  const addressIndex = parsed.headers.indexOf('adresse');
+  const latIndex = parsed.headers.indexOf('latitude');
+  const lonIndex = parsed.headers.indexOf('longitude');
+  if (addressIndex < 0 || latIndex < 0 || lonIndex < 0) {
+    throw new ZoneFluxError('Réponse de géocodage en lot illisible', blockage('Réponse de géocodage en lot illisible', {
+      request: BAN_CSV_GEOCODE_URL,
+      responseStatus: response.status,
+      response: text.slice(0, 300),
+      pages: 1,
+      bytes,
+      latencyMs,
+      layer: 'geocodage',
+      provider: 'geocodage',
+    }));
+  }
+  const typeIndex = parsed.headers.indexOf('result_type');
+  const labelIndex = parsed.headers.indexOf('result_label');
+  const scoreIndex = parsed.headers.indexOf('result_score');
+  const map = new Map();
+  for (const row of parsed.rows) {
+    const key = normalizeAddressText(row[addressIndex]);
+    if (!key) continue;
+    const lat = Number(row[latIndex]);
+    const lon = Number(row[lonIndex]);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
+      map.set(key, { ok: false, notFound: true, bytes: 0, latencyMs: 0 });
+      continue;
+    }
+    const score = scoreIndex >= 0 ? Number(row[scoreIndex]) : NaN;
+    map.set(key, {
+      ok: true,
+      geocode: {
+        lat, lon,
+        label: labelIndex >= 0 ? String(row[labelIndex] || '') : null,
+        type: typeIndex >= 0 ? String(row[typeIndex] || '') : '',
+        score: Number.isFinite(score) ? score : null,
+        cached: false,
+        bytes: 0,
+        latencyMs: 0,
+      },
+    });
+  }
+  return { map, bytes, latencyMs };
+}
+
+async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBytes, maxCommunes, maxGeocode, forceRefresh = false, startPage = 1, slicePages: _slicePages = null }) {
   const spec = ZONE_FLUX_LAYERS.permis;
   const objectLimit = Math.max(1, Number(maxObjects) || Number.MAX_SAFE_INTEGER);
   const pageLimit = Math.max(1, Number(maxPages) || Number.MAX_SAFE_INTEGER);
   const byteLimit = Math.max(1, Number(maxBytes) || Number.MAX_SAFE_INTEGER);
   const geocodeLimit = Math.max(1, Number(maxGeocode) || DEFAULT_MAX_GEOCODE);
+  const cacheKeyBrut = `permis|brut|${bbox.join(',')}|${forceRefresh ? '1' : '0'}`;
+  let brut = !forceRefresh ? cacheGet(cacheKeyBrut, clock) : null;
+  if (!brut) {
   const resourcesInfo = await discoverPermisResources({ fetchImpl, clock, forceRefresh });
   const resolved = await resolveCommunes({
     bbox, fetchImpl, clock,
@@ -3235,7 +3393,6 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
     maxPages: Number.MAX_SAFE_INTEGER,
     maxBytes: Number.MAX_SAFE_INTEGER,
   });
-  const [west, south, east, north] = bbox;
   let pages = 0;
   let bytes = 0;
   let latencyMs = 0;
@@ -3257,20 +3414,21 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
       ? [...new Set(resolved.communes.map((c) => c.department).filter(Boolean))].map((dept) => ({ __dept: dept, code: null }))
       : [];
     const targets = deptMode ? departments : resolved.communes;
-    for (const commune of targets) {
+    const processTarget = async (commune) => {
       const isDept = Boolean(commune.__dept);
       const targetByteLimit = isDept ? Math.max(byteLimit, 768 * 1024 * 1024) : byteLimit;
       const targetObjectLimit = isDept ? Math.max(objectLimit, 500000) : objectLimit;
       const filterColumn = isDept ? depColumn : resource.communeColumn;
       const filterValue = isDept ? commune.__dept : commune.code;
       // 1) Fichier CSV filtré par commune ou par département : sans
-      // pagination (le fichier national reste sur le serveur).
+      // pagination (le fichier national reste sur le serveur). En mode
+      // département, les CSV des départements voisins sont lus en parallèle.
       if (resource.urls.csvUrl) {
         const csvUrl = new URL(resource.urls.csvUrl);
         csvUrl.searchParams.set('millesime', String(resource.millesime));
         csvUrl.searchParams.set(filterColumn, `eq:${filterValue}`);
         lastRequest = csvUrl.href;
-        const csvRes = await withDidoSlot(() => fetchChecked(csvUrl.href, fetchImpl, clock, {
+        const doCsvFetch = () => fetchChecked(csvUrl.href, fetchImpl, clock, {
           timeoutMs: 30000,
           accept: 'text/csv, */*',
           layer: spec.key,
@@ -3282,7 +3440,8 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
           latencyMs,
           retry: 4,
           retryBaseMs: 300,
-        }));
+        });
+        const csvRes = deptMode ? await doCsvFetch() : await withDidoSlot(doCsvFetch);
         bytes += csvRes.bytes;
         latencyMs += csvRes.latencyMs;
         lastStatus = csvRes.status;
@@ -3303,14 +3462,12 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
         }
         const csvText = String(csvRes.text || '').trim();
         if (csvRes.ok && csvText && !/^[<{]/.test(csvText)) {
-          const parsed = parseCsv(csvText);
-          if (parsed.headers.length) {
+          const dataParsed = parsePermisCsvRows(csvText, resource, depColumn);
+          if (dataParsed) {
             pages += 1;
-            const originalByLower = new Map((resource.columns || []).map((name) => [String(name).toLowerCase(), name]));
-            const keyFor = (header) => originalByLower.get(header) || header;
-            let data = parsed.rows.map((row) => Object.fromEntries(parsed.headers.map((h, i) => [keyFor(h), row[i] ?? ''])));
+            let data = dataParsed;
             if (isDept) {
-              data = data.filter((row) => communeByCode.has(String(row?.[resource.communeColumn] ?? '').trim()));
+              data = data.filter((row) => communeByCode.has(String(permisRowColumn(row, resource.communeColumn)).trim()));
             }
             requests.push({ url: csvUrl.href, status: csvRes.status, page: 1, bytes: csvRes.bytes, latencyMs: csvRes.latencyMs, rows: data.length, resource: resource.rid, commune: isDept ? null : commune.code, ...(isDept ? { department: commune.__dept } : {}), mode: 'csv' });
             rowsRead += data.length;
@@ -3330,10 +3487,10 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
               }));
             }
             for (const row of data) {
-              const owner = isDept ? communeByCode.get(String(row?.[resource.communeColumn] ?? '').trim()) : commune;
+              const owner = isDept ? communeByCode.get(String(permisRowColumn(row, resource.communeColumn)).trim()) : commune;
               if (owner) rows.push({ row, resource, commune: owner });
             }
-            continue;
+            return;
           }
         }
       }
@@ -3402,7 +3559,7 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
         if (Number.isFinite(pageTotal)) totalRows += handled === 0 ? pageTotal : 0;
         const data = Array.isArray(body?.data) ? body.data : [];
         const keptData = isDept
-          ? data.filter((row) => communeByCode.has(String(row?.[resource.communeColumn] ?? '').trim()))
+          ? data.filter((row) => communeByCode.has(String(permisRowColumn(row, resource.communeColumn)).trim()))
           : data;
         requests.push({ url: url.href, status: res.status, page, bytes: res.bytes, latencyMs: res.latencyMs, rows: keptData.length, resource: resource.rid, commune: isDept ? null : commune.code, ...(isDept ? { department: commune.__dept } : {}) });
         rowsRead += keptData.length;
@@ -3422,7 +3579,7 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
           }));
         }
         for (const row of keptData) {
-          const owner = isDept ? communeByCode.get(String(row?.[resource.communeColumn] ?? '').trim()) : commune;
+          const owner = isDept ? communeByCode.get(String(permisRowColumn(row, resource.communeColumn)).trim()) : commune;
           if (owner) rows.push({ row, resource, commune: owner });
         }
         handled += data.length;
@@ -3431,8 +3588,24 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
         if (!body?.nextPage && data.length < PERMIS_PAGE_SIZE) break;
         page += 1;
       }
-    }
+    };
+    if (deptMode) await Promise.all(targets.map((commune) => processTarget(commune)));
+    else for (const commune of targets) await processTarget(commune);
   }
+  brut = { resourcesInfo, resolved, pages, bytes, latencyMs, rowsRead, totalRows, lastRequest, lastStatus, rows, requests, blockages, deptModeUsed };
+  cacheSet(cacheKeyBrut, brut, 5 * 60 * 1000, clock, 8);
+  }
+  let { resourcesInfo, resolved, pages, bytes, latencyMs, rowsRead, totalRows, lastRequest, lastStatus, rows, requests, deptModeUsed } = brut;
+  let blockages = [...(brut.blockages || [])];
+  const [west, south, east, north] = bbox;
+  const totalRowsCount = rows.length;
+  const chunkPageSize = 2000;
+  const requestedPage = Math.max(1, Math.trunc(Number(startPage) || 1));
+  const chunkStart = (requestedPage - 1) * chunkPageSize;
+  const pageRows = rows.slice(chunkStart, chunkStart + chunkPageSize);
+  const chunked = totalRowsCount > chunkPageSize || requestedPage > 1;
+  const nextPage = chunkStart + chunkPageSize < totalRowsCount ? requestedPage + 1 : null;
+  const pageRowsRead = chunked ? pageRows.length : rowsRead;
   const records = [];
   const unplacedRecords = [];
   let unplaced = 0;
@@ -3442,6 +3615,7 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
   let outsideBbox = 0;
   let geocodeRequests = 0;
   let cachedGeocode = 0;
+  let banCsvBatches = 0;
   const resolvedByMethod = { source: 0, ban: 0, cadastre: 0, geocode: 0, derived: 0 };
   const placedByMethod = { source: 0, ban: 0, cadastre: 0, geocode: 0, derived: 0 };
   const cadastreMeta = { available: false, communes: 0, parcels: 0, lieuxDits: 0, matched: 0, pages: 0, bytes: 0, latencyMs: 0, source: null, error: null };
@@ -3469,8 +3643,8 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
   }
 
   const prepared = [];
-  for (let index = 0; index < rows.length; index += 1) {
-    const { row, resource, commune } = rows[index];
+  for (let index = 0; index < pageRows.length; index += 1) {
+    const { row, resource, commune } = pageRows[index];
     const parts = addressPartsOf(row);
     const address = parts.address;
     const typeKey = pickKey(row, [/type.*dau|type.*autor/i]);
@@ -3481,9 +3655,16 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
     const num = valueOf(row, numKey) != null ? String(valueOf(row, numKey)) : '';
     const denom = valueOf(row, denomKey) != null ? String(valueOf(row, denomKey)).trim() : '';
     const date = valueOf(row, dateKey) != null ? String(valueOf(row, dateKey)) : '';
-    const id = `${resource.rid}:${num || index}`;
+    const id = `${resource.rid}:${num || (chunkStart + index)}`;
+    const rowView = {};
+    for (const [key, value] of Object.entries(row || {})) {
+      if (value === '' || value == null) continue;
+      if (/^(COMM|TYPE_DAU|NUM_DAU|ETAT_DAU|DENOM_DEM|DATE_REELLE_AUTORISATION|NB_LGT_TOT_CREES|NB_LGT_IND_CREES|NB_LGT_COL_CREES|DESTINATION_PRINCIPALE|ADR_NUM_TER|ADR_LIBVOIE_TER|ADR_LIEUDIT_TER|ADR_LOCALITE_TER|ADR_CODPOST_TER)$/i.test(key)) {
+        rowView[key] = value;
+      }
+    }
     const properties = {
-      ...compactObject(row),
+      ...compactObject(rowView),
       commune_insee: commune.code,
       commune_nom: commune.name,
       departement: commune.department,
@@ -3534,7 +3715,7 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
   // 1) Coordonnées publiées par la source quand elles existent.
   // 2) Index d'adresses BAN limité à la bbox (aucun téléchargement global).
   let banMeta = { available: false, records: 0, keys: 0, pages: 0, bytes: 0, latencyMs: 0, matched: null, source: null, error: null, limit: null };
-  if (prepared.some((item) => !item.method)) {
+  if (!deptModeUsed && prepared.some((item) => !item.method)) {
     banMeta = await loadBanIndexForZone(bbox, { fetchImpl, clock, forceRefresh });
     if (banMeta.available) {
       for (const item of prepared) {
@@ -3605,7 +3786,7 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
       }
     }
   }
-  const lieuPending = prepared.filter((item) => !item.method && (item.parts.lieuDit || item.parts.street));
+  const lieuPending = deptModeUsed ? [] : prepared.filter((item) => !item.method && (item.parts.lieuDit || item.parts.street));
   if (lieuPending.length) {
     const byCommune = new Map();
     for (const item of lieuPending) {
@@ -3694,9 +3875,9 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
     throw new ZoneFluxError('Plafond technique de géocodage atteint', blockage('Plafond technique de géocodage atteint', {
       request: lastRequest,
       responseStatus: lastStatus,
-      response: `adresses_uniques=${uniqueAddresses.length} · autorisations=${rows.length} · maximum géocodable=${geocodeLimit}`,
-      objectsRead: rowsRead,
-      matched: totalRows || rows.length,
+      response: `adresses_uniques=${uniqueAddresses.length} · autorisations=${pageRows.length} · maximum géocodable=${geocodeLimit}`,
+      objectsRead: pageRowsRead,
+      matched: totalRows || totalRowsCount,
       pages,
       bytes,
       latencyMs,
@@ -3706,9 +3887,10 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
     }));
   }
   let geocodeSvc = null;
-  if (uniqueAddresses.length) geocodeSvc = await discoverGeocoding({ fetchImpl, clock, forceRefresh });
+  if (!deptModeUsed && uniqueAddresses.length) geocodeSvc = await discoverGeocoding({ fetchImpl, clock, forceRefresh });
   const geocodeResults = new Map();
   async function geocodeOne(address) {
+    if (!geocodeSvc) geocodeSvc = await discoverGeocoding({ fetchImpl, clock, forceRefresh });
     try {
       const geocode = await geocodeInternal(address, { fetchImpl, clock, service: geocodeSvc, allowCache: true });
       return { ok: true, geocode };
@@ -3727,23 +3909,95 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
       throw error;
     }
   }
-  for (let start = 0; start < uniqueAddresses.length; start += GEOCODE_BATCH_SIZE) {
-    const batch = uniqueAddresses.slice(start, start + GEOCODE_BATCH_SIZE);
-    const outcomes = await Promise.all(batch.map((address) => geocodeOne(address)));
-    for (let i = 0; i < batch.length; i += 1) {
-      const address = batch[i];
-      const outcome = outcomes[i];
-      if (outcome.ok) {
-        if (outcome.geocode.cached) cachedGeocode += 1;
-        else geocodeRequests += 1;
-        bytes += outcome.geocode.bytes || 0;
-        latencyMs += outcome.geocode.latencyMs || 0;
-      } else {
-        geocodeRequests += 1;
-        bytes += outcome.bytes || 0;
-        latencyMs += outcome.latencyMs || 0;
+  if (deptModeUsed && uniqueAddresses.length) {
+    // Zone départementale : géocodage par lots officiel BAN (CSV), sans
+    // plafond d'adresses et sans requête par adresse ; repli réel par adresse.
+    const pending = [];
+    for (const address of uniqueAddresses) {
+      const cached = cacheGet(`geocode|${address.toLowerCase()}`, clock);
+      if (cached) {
+        cachedGeocode += 1;
+        geocodeResults.set(address.toLowerCase(), {
+          ok: true,
+          geocode: { ...cached, cached: true, latencyMs: 0, bytes: 0 },
+        });
+      } else pending.push(address);
+    }
+    const CHUNK = 2500;
+    const CONCURRENCY = 6;
+    const chunks = [];
+    for (let start = 0; start < pending.length; start += CHUNK) chunks.push(pending.slice(start, start + CHUNK));
+    let nextChunk = 0;
+    const worker = async () => {
+      for (;;) {
+        const index = nextChunk;
+        nextChunk += 1;
+        if (index >= chunks.length) break;
+        const chunk = chunks[index];
+        try {
+          const bulk = await geocodeBanCsvBatch(chunk, { fetchImpl, clock });
+          banCsvBatches += 1;
+          bytes += bulk.bytes;
+          latencyMs += bulk.latencyMs;
+          geocodeRequests += chunk.length;
+          for (const address of chunk) {
+            const outcome = bulk.map.get(normalizeAddressText(address))
+              || { ok: false, notFound: true, bytes: 0, latencyMs: 0 };
+            if (outcome.ok) {
+              cacheSet(`geocode|${address.toLowerCase()}`, {
+                lat: outcome.geocode.lat, lon: outcome.geocode.lon,
+                label: outcome.geocode.label, type: outcome.geocode.type,
+                score: outcome.geocode.score, citycode: null, postcode: null,
+              }, GEOCODE_CACHE_TTL_MS, clock, 5000);
+            }
+            geocodeResults.set(address.toLowerCase(), outcome);
+          }
+        } catch {
+          let fallbackIndex = 0;
+          const fallbackWorker = async () => {
+            for (;;) {
+              const i = fallbackIndex;
+              fallbackIndex += 1;
+              if (i >= chunk.length) break;
+              const address = chunk[i];
+              const outcome = await geocodeOne(address);
+              if (outcome.ok) {
+                if (outcome.geocode.cached) cachedGeocode += 1;
+                else geocodeRequests += 1;
+                bytes += outcome.geocode.bytes || 0;
+                latencyMs += outcome.geocode.latencyMs || 0;
+              } else {
+                geocodeRequests += 1;
+                bytes += outcome.bytes || 0;
+                latencyMs += outcome.latencyMs || 0;
+              }
+              geocodeResults.set(address.toLowerCase(), outcome);
+            }
+          };
+          await Promise.all(Array.from({ length: Math.min(CONCURRENCY, chunk.length) }, fallbackWorker));
+        }
       }
-      geocodeResults.set(address.toLowerCase(), outcome);
+    };
+    await Promise.all(Array.from({ length: Math.min(CONCURRENCY, chunks.length) }, worker));
+  } else {
+    for (let start = 0; start < uniqueAddresses.length; start += GEOCODE_BATCH_SIZE) {
+      const batch = uniqueAddresses.slice(start, start + GEOCODE_BATCH_SIZE);
+      const outcomes = await Promise.all(batch.map((address) => geocodeOne(address)));
+      for (let i = 0; i < batch.length; i += 1) {
+        const address = batch[i];
+        const outcome = outcomes[i];
+        if (outcome.ok) {
+          if (outcome.geocode.cached) cachedGeocode += 1;
+          else geocodeRequests += 1;
+          bytes += outcome.geocode.bytes || 0;
+          latencyMs += outcome.geocode.latencyMs || 0;
+        } else {
+          geocodeRequests += 1;
+          bytes += outcome.bytes || 0;
+          latencyMs += outcome.latencyMs || 0;
+        }
+        geocodeResults.set(address.toLowerCase(), outcome);
+      }
     }
   }
 
@@ -3826,12 +4080,12 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
     }));
   }
   if (missingAddress || missingGeocode || coarseGeocode || outsideBbox) {
-    const detail = `adresses_absentes=${missingAddress}, non_géocodées=${missingGeocode}, retombées_centre=${coarseGeocode}, hors_bbox=${outsideBbox}, localisés=${records.length}/${rows.length} (source=${resolvedByMethod.source}, BAN=${resolvedByMethod.ban}, cadastre=${resolvedByMethod.cadastre}, géocodage=${resolvedByMethod.geocode}, dérivés=${resolvedByMethod.derived})`;
+    const detail = `adresses_absentes=${missingAddress}, non_géocodées=${missingGeocode}, retombées_centre=${coarseGeocode}, hors_bbox=${outsideBbox}, localisés=${records.length}/${pageRows.length} (source=${resolvedByMethod.source}, BAN=${resolvedByMethod.ban}, cadastre=${resolvedByMethod.cadastre}, géocodage=${resolvedByMethod.geocode}, dérivés=${resolvedByMethod.derived})`;
     blockages.push(exclusionBlockage('Permis non localisés dans la bbox', {
       request: lastRequest,
       responseStatus: lastStatus,
-      objectsRead: rowsRead,
-      matched: totalRows || rows.length,
+      objectsRead: pageRowsRead,
+      matched: totalRows || totalRowsCount,
       pages,
       bytes,
       latencyMs,
@@ -3843,26 +4097,30 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
     blockages.push(exclusionBlockage('Zone vide : aucune autorisation localisée dans la bbox', {
       request: lastRequest,
       responseStatus: lastStatus,
-      objectsRead: rowsRead,
-      matched: totalRows || rows.length,
+      objectsRead: pageRowsRead,
+      matched: totalRows || totalRowsCount,
       pages,
       bytes,
       latencyMs,
       layer: spec.key,
       provider: spec.key,
-    }, rows.length));
+    }, pageRows.length));
   }
   return {
     records,
     unplacedRecords,
     objects: records.length,
-    objectsRead: rowsRead,
+    objectsRead: pageRowsRead,
     unplaced,
-    matched: totalRows || rows.length,
+    matched: totalRows || totalRowsCount,
     pages,
     bytes,
     latencyMs: Math.round(latencyMs),
     complete: true,
+    chunked,
+    startPage: requestedPage,
+    nextPage,
+    done: nextPage == null,
     geometryKind: 'point',
     typeName: null,
     title: 'SDES DiDo / Sitadel — autorisations d’urbanisme par commune', // i18n-ignore: libellé ATLAS en français
@@ -3885,15 +4143,15 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
     requests,
     excluded: { missingAddress, missingGeocode, coarseGeocode, outsideBbox },
     localization: {
-      total: rows.length,
+      total: chunked ? pageRows.length : rows.length,
       localized: resolvedByMethod.source + resolvedByMethod.ban + resolvedByMethod.cadastre + resolvedByMethod.geocode + resolvedByMethod.derived,
       derived: resolvedByMethod.derived,
       nonLocalized: missingAddress + missingGeocode + coarseGeocode,
       nonLocalizedReasons: { missingAddress, missingGeocode, coarseGeocode },
       placed: records.length,
       outsideBbox,
-      rate: rows.length ? Math.round(((resolvedByMethod.source + resolvedByMethod.ban + resolvedByMethod.cadastre + resolvedByMethod.geocode + resolvedByMethod.derived) / rows.length) * 10000) / 10000 : null,
-      placedRate: rows.length ? Math.round((records.length / rows.length) * 10000) / 10000 : null,
+      rate: pageRows.length ? Math.round(((resolvedByMethod.source + resolvedByMethod.ban + resolvedByMethod.cadastre + resolvedByMethod.geocode + resolvedByMethod.derived) / pageRows.length) * 10000) / 10000 : null,
+      placedRate: pageRows.length ? Math.round((records.length / pageRows.length) * 10000) / 10000 : null,
       byMethod: { ...resolvedByMethod },
       placedByMethod: { ...placedByMethod },
       cadastre: {
@@ -3927,6 +4185,7 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
       uniqueAddresses: uniqueAddresses.length,
       limit: geocodeLimit,
       concurrency: GEOCODE_BATCH_SIZE,
+      bulk: deptModeUsed ? { endpoint: BAN_CSV_GEOCODE_URL, batches: banCsvBatches } : null,
       byMethod: { ...resolvedByMethod },
       banIndex: {
         available: banMeta.available,

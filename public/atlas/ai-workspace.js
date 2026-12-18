@@ -1914,8 +1914,9 @@
     if (name === 'atlas_simulation') {
       const blocked = Array.isArray(result.blocages) ? result.blocages : [];
       const score = Number(result.score?.global);
+      const casLabel = result.cas?.id || (typeof result.cas === 'string' ? result.cas : null);
       const facts = [
-        { label: 'Cas', value: result.cas || 'paramètres libres' },
+        { label: 'Cas', value: casLabel || 'paramètres libres' },
         { label: 'Type', value: result.type || '—' },
         { label: 'Score', value: Number.isFinite(score) ? `${fmt(score, 1)}/100` : '—' },
         { label: 'Rendu', value: result.rendu || '—' },
@@ -1924,13 +1925,13 @@
       if (blocked.length) facts.push({ label: 'Blocages', value: blocked.map((entry) => `${entry.rang}. ${entry.code} · ${entry.source}`).join(' · ') });
       return {
         kind: 'simulation',
-        title: `Simulation ${result.cas || result.type || 'ATLAS'}`,
+        title: `Simulation ${casLabel || result.type || 'ATLAS'}`,
         summary: result.ok === false
           ? `${blocked.length} blocage(s) chiffré(s)`
           : `Score ${fmt(score, 1)}/100 · ${fmt(result.tableau?.total ?? result.tableau?.lignes?.length)} maille(s)`,
         facts,
         source: '/api/atlas/simulation',
-        simulation: { casId: result.cas || null, result, exports: result.exports || null },
+        simulation: { casId: casLabel, result, exports: result.exports || null },
       };
     }
     return null;

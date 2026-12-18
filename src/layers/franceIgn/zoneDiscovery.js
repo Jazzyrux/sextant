@@ -447,9 +447,15 @@ export async function discoverZoneSources({
         const normalized = normalizeUrl(raw);
         if (!normalized) continue;
         if (seenUrls.has(normalized)) continue;
+        // Un fichier de données data.gouv n'est pas un service interrogeable.
+        if (/^https:\/\/www\.data\.gouv\.fr\/api\/1\/datasets\//i.test(normalized)) continue;
         seenUrls.add(normalized);
         const distTitle = localizedTitle(dist?.title) || '';
-        const score = /wfs|ogc|ows|geoserver|api|carto|service/i.test(`${normalized} ${distTitle} ${datasetTitle}`) ? 1 : 0;
+        const hay = `${normalized} ${distTitle}`;
+        let score = 0;
+        if (/\/wfs(?:[/?]|$)|[?&](?:service|request)=wfs|geoserver|mapserver|\/ows(?:[/?]|$)|\/ogc\b/i.test(hay)) score += 3;
+        else if (/wfs|ogc|ows|geoserver|api|carto|service/i.test(`${hay} ${datasetTitle}`)) score += 1;
+        if (/geopf\.fr|sextant\.ifremer\.fr|brgm\.fr|ign\.fr/i.test(normalized)) score += 2;
         candidates.push({ url: normalized, datasetTitle, distributionTitle: distTitle, score });
       }
     }
@@ -471,7 +477,7 @@ export async function discoverZoneSources({
       limit: { maxProbes: probeLimit },
     }));
   }
-  for (const candidate of toProbe) {
+  const runProbe = async (candidate) => {
     const probe = await probeCandidate(candidate.url, { bbox: zone, fetchImpl, clock, timeoutMs, maxProbeBytes });
     probes.push({
       url: candidate.url,
@@ -516,6 +522,10 @@ export async function discoverZoneSources({
         limit: probe.limit || null,
       }));
     }
+  }
+  for (const candidate of toProbe) await runProbe(candidate);
+  if (countryInfo.id === 'fr' && !sources.length && !probes.some((p) => /data\.geopf\.fr/i.test(p.url))) {
+    await runProbe({ url: 'https://data.geopf.fr/wfs', datasetTitle: 'Géoplateforme IGN — WFS', distributionTitle: 'WFS', score: 5 });
   }
   const fetchedAtMs = nowMs(clock);
   const body = {

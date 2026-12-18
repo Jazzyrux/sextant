@@ -710,3 +710,26 @@ test('étape 50 — migration stockage v2 : atlas_plan ajouté aux outils exista
   assert.equal(saved.version, 3);
   assert.deepEqual(saved.enabledTools, ['atlas_list_layers', 'atlas_plan']);
 });
+
+test('étape 55 — carte simulation avec cas objet : le bouton lance le vrai identifiant, jamais [object Object]', async () => {
+  const chat = () => sseResponse([
+    ['meta', { provider: 'test', label: 'Test', model: 'm', keyless: true }],
+    ['tool', { name: 'atlas_simulation', args: { cas: 'ATL-09178' }, result: { ok: true, status: 200, cas: { id: 'ATL-09178', libelle: 'Repli' }, type: 'dynamique_prix', statut: 'resultat', rendu: 'carte_choroplethe', score: { global: 100 }, tableau: { total: 1, lignes: [] }, blocages: [] } }],
+    ['delta', { text: 'Simulation exécutée pour ATL-09178.' }],
+    ['done', { ok: true, mode: 'keyless' }],
+  ]);
+  const app = createApp({ chat });
+  await wait();
+  const { window, calls } = app;
+  window.ATLAS_SIMULATION = { runCase: async (id) => { calls.simulationRun = id; return null; } };
+  window.document.getElementById('aiModeToggle').click();
+  window.document.getElementById('aiw-input').value = 'Exécute le cas ATL-09178';
+  window.document.getElementById('aiw-form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+  await wait(200);
+  const messages = window.document.getElementById('aiw-messages');
+  assert.match(messages.textContent, /Simulation ATL-09178/);
+  assert.doesNotMatch(messages.textContent, /object Object/);
+  window.document.querySelector('[data-card-action="simulation"]').click();
+  await wait(20);
+  assert.equal(calls.simulationRun, 'ATL-09178');
+});

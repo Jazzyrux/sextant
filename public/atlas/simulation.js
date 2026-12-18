@@ -342,7 +342,7 @@
           state.error = body.ok !== false ? null : (body.error || body.blocages?.[0]?.raison || 'Simulation bloquée');
           if (body.ok === false) state.globeActive = false;
           render();
-          if (state.result?.ok !== false) showOnGlobe();
+          showOnGlobe();
           return state.result;
         }
       }
@@ -360,7 +360,7 @@
       state.error = response.ok && body.ok !== false ? null : (body.error || body.blocages?.[0]?.raison || 'Simulation bloquée');
       if (body.ok === false) state.globeActive = false;
       render();
-      if (state.result?.ok !== false) showOnGlobe();
+      showOnGlobe();
       return state.result;
     } catch (error) {
       if (requestId !== state.requestId) return null;
@@ -571,9 +571,9 @@
 
   function showOnGlobe() {
     const result = state.result;
-    if (!result || result.ok === false) return false;
-    state.globeActive = true;
-    const bbox = bboxOf(result);
+    if (!result) return false;
+    state.globeActive = result.ok !== false;
+    const bbox = bboxOf(result) || (Array.isArray(result.parametres?.bbox) ? result.parametres.bbox.map(Number) : null);
     if (bbox) {
       const lat = (bbox[1] + bbox[3]) / 2;
       const lon = (bbox[0] + bbox[2]) / 2;
@@ -583,8 +583,8 @@
       const moved = window.ATLAS_EXPERIENCE?.focusZone?.(target);
       if (!moved && typeof window.ATLAS_SET_CAMERA === 'function') window.ATLAS_SET_CAMERA(target);
     }
-    window.toast?.('Simulation affichée sur le globe.');
-    return true;
+    window.toast?.(result.ok === false ? 'Zone de la simulation cadrée (simulation bloquée).' : 'Simulation affichée sur le globe.');
+    return result.ok !== false;
   }
 
   function showResult(result) {
@@ -597,7 +597,7 @@
     if (result.ok === false) state.globeActive = false;
     state.lastUrl = result.cas?.id ? apiUrl({ cas: result.cas.id }) : null;
     render();
-    if (result.ok !== false) showOnGlobe();
+    showOnGlobe();
     return result;
   }
 

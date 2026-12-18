@@ -82,6 +82,7 @@
     },
     'fr-permis-construire': {
       id: 'fr-permis-construire',
+      cursor: true,
       key: 'permis',
       label: 'Permis de construire et autorisations d’urbanisme (Sitadel / SDES — flux par commune)',
       unit: 'autorisations',
