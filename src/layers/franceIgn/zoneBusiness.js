@@ -3531,6 +3531,9 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
     CACHE.delete(`permis|brut|${bbox.join(',')}|0`);
     CACHE.delete(cacheKeyBrut);
   }
+  const chunkPageSize = 2000;
+  const requestedPage = Math.max(1, Math.trunc(Number(startPage) || 1));
+  const chunkStart = (requestedPage - 1) * chunkPageSize;
   let brut = !forceRefresh ? cacheGet(cacheKeyBrut, clock) : null;
   if (!brut) {
   // Grande bbox : geo.api.gouv.fr (centre des communes) évite le WFS de
@@ -3559,6 +3562,11 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
   const requests = [];
   const blockages = [...(resourcesInfo.blockages || [])];
   let deptModeUsed = false;
+  let rowsMatched = 0;
+  const keepPageRow = (entry) => {
+    if (rowsMatched >= chunkStart && rowsMatched < chunkStart + chunkPageSize) rows.push(entry);
+    rowsMatched += 1;
+  };
 
   for (const resource of resourcesInfo.resources) {
     const communeByCode = new Map(resolved.communes.map((c) => [String(c.code), c]));
@@ -3632,7 +3640,7 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
           }
           for (const row of data) {
             const owner = isDept ? communeByCode.get(String(permisRowColumn(row, resource.communeColumn)).trim()) : commune;
-            if (owner) rows.push({ row, resource, commune: owner });
+            if (owner) keepPageRow({ row, resource, commune: owner });
           }
           return;
         }
@@ -3723,7 +3731,7 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
         }
         for (const row of keptData) {
           const owner = isDept ? communeByCode.get(String(permisRowColumn(row, resource.communeColumn)).trim()) : commune;
-          if (owner) rows.push({ row, resource, commune: owner });
+          if (owner) keepPageRow({ row, resource, commune: owner });
         }
         handled += data.length;
         if (!data.length) break;
@@ -3735,17 +3743,16 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
     if (deptMode) await Promise.all(targets.map((commune) => processTarget(commune)));
     else for (const commune of targets) await processTarget(commune);
   }
-  brut = { resourcesInfo, resolved, pages, bytes, latencyMs, rowsRead, totalRows, lastRequest, lastStatus, rows, requests, blockages, deptModeUsed };
-  cacheSet(cacheKeyBrut, brut, 5 * 60 * 1000, clock, 8);
+  brut = { resourcesInfo, resolved, pages, bytes, latencyMs, rowsRead, totalRows, rowsMatched, lastRequest, lastStatus, rows, requests, blockages, deptModeUsed, rowsArePageOnly: true };
+  // Une réponse volumineuse (> 2000 lignes) n'est pas gardée en mémoire
+  // Worker : le curseur startPage relit la source pour la tranche suivante.
+  if (!forceRefresh && rowsMatched <= chunkPageSize) cacheSet(cacheKeyBrut, brut, 5 * 60 * 1000, clock, 8);
   }
-  let { resourcesInfo, resolved, pages, bytes, latencyMs, rowsRead, totalRows, lastRequest, lastStatus, rows, requests, deptModeUsed } = brut;
+  let { resourcesInfo, resolved, pages, bytes, latencyMs, rowsRead, totalRows, lastRequest, lastStatus, rows, requests, deptModeUsed, rowsMatched, rowsArePageOnly } = brut;
   let blockages = [...(brut.blockages || [])];
   const [west, south, east, north] = bbox;
-  const totalRowsCount = rows.length;
-  const chunkPageSize = 2000;
-  const requestedPage = Math.max(1, Math.trunc(Number(startPage) || 1));
-  const chunkStart = (requestedPage - 1) * chunkPageSize;
-  const pageRows = rows.slice(chunkStart, chunkStart + chunkPageSize);
+  const totalRowsCount = Number.isFinite(Number(rowsMatched)) ? Number(rowsMatched) : rows.length;
+  const pageRows = rowsArePageOnly === true ? rows : rows.slice(chunkStart, chunkStart + chunkPageSize);
   const chunked = totalRowsCount > chunkPageSize || requestedPage > 1;
   const nextPage = chunkStart + chunkPageSize < totalRowsCount ? requestedPage + 1 : null;
   const pageRowsRead = chunked ? pageRows.length : rowsRead;
