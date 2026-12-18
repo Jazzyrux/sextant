@@ -178,7 +178,7 @@
     '/atlas/reconstruction.js?v=2',
   ];
 
-  const LAZY_AI = ['/atlas/ai-workspace.js?v=20261217a'];
+  const LAZY_AI = ['/atlas/ai-workspace.js?v=20261218a'];
 
   const OPEN_BASES = [
     'open-bases.js?v=20261215e',
