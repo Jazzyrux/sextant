@@ -3378,7 +3378,7 @@ async function aiExecuteToolInterne(name, args, options) {
       let payload;
       // Exécution directe dans l'invocation Worker courante : ni second appel
       // HTTP public ni binding de service qui recompteraient les sous-requêtes.
-      ({ status, payload } = await aiCallAtlasRoute(simulationRoute, SIMULATION_ROUTE, params, env, { fetchImpl: options.fetchImpl, workerContext: options.workerContext }));
+      ({ status, payload } = await aiCallAtlasRoute(simulationRoute, SIMULATION_ROUTE, params, env, { fetchImpl: options.fetchImpl, workerContext: options.workerContext, preferDirect: true }));
       if (!payload) return { ok: false, status, route: SIMULATION_ROUTE, error: `HTTP ${status}` };
       const ok = status < 400 && payload.ok !== false;
       const mode = payload.rendu?.mode || null;
@@ -3807,7 +3807,7 @@ function aiChatStreamAgent({ provider, firstResult, system, cleanMessages, toolD
       // Limite réelle constatée sur ce site : ~20 sous-requêtes par invocation.
       // On compte le catalogue, les assets, les fournisseurs et les outils, avec
       // une marge pour le catalogue initial et la découverte du modèle gratuit.
-      const budgetReseau = { used: 1, max: 18 };
+      const budgetReseau = { used: 1, max: 16 };
       const messageBudgetReseau = 'Budget de sous-requêtes Worker atteint : arrête les outils réseau, vérifie les résultats déjà lus et conclus avec les blocages exacts.';
       const compterReseau = () => {
         budgetReseau.used += 1;

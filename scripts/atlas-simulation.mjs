@@ -810,7 +810,7 @@ async function appelZoneFluxSimulation(params, env, options = {}) {
   // En test ou avec un fetchImpl injecté, conserver le chemin de route complet
   // (repli local compris). En production Worker, lire la source directement
   // évite la sérialisation JSON d’un lot DVF de plusieurs milliers d’objets.
-  if (typeof options?.fetchImpl === 'function') {
+  if (typeof options?.fetchImpl === 'function' && !options?.preferDirect) {
     return callAtlasRoute(zoneFluxRoute, ZONE_FLUX_ROUTE, params, env, options);
   }
   const bbox = parseBbox(params?.bbox);
