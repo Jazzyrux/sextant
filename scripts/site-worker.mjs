@@ -3080,7 +3080,24 @@ async function aiExecuteToolInterne(name, args, options) {
     if (name === 'atlas_zone_referentials') {
       const refName = String(a.name || 'naf').trim().toLowerCase();
       if (!['naf', 'effectif'].includes(refName)) return { ok: false, error: 'name=naf ou name=effectif attendu.' };
-      const { status, payload } = await aiCallAtlasRoute(zoneReferentialsRoute, ZONE_REFERENTIALS_ROUTE, { name: refName }, env, { fetchImpl: options.fetchImpl });
+      let status = 0;
+      let payload = null;
+      const binding = options.workerBinding;
+      if (binding && typeof binding.fetch === 'function') {
+        try {
+          const url = new URL(`https://atlas.internal${ZONE_REFERENTIALS_ROUTE}`);
+          url.searchParams.set('name', refName);
+          const response = await binding.fetch(new Request(url.href, { method: 'GET', headers: { Accept: 'application/json' } }));
+          status = response?.status ?? 0;
+          payload = await response?.json().catch(() => null);
+          if (!payload) throw new Error(`HTTP ${status} sans JSON`);
+        } catch (error) {
+          if (error?.code === 'WORKER_BUDGET' || /Budget de sous-requêtes Worker atteint/.test(String(error?.message || error))) throw error;
+          ({ status, payload } = await aiCallAtlasRoute(zoneReferentialsRoute, ZONE_REFERENTIALS_ROUTE, { name: refName }, env, { fetchImpl: options.fetchImpl }));
+        }
+      } else {
+        ({ status, payload } = await aiCallAtlasRoute(zoneReferentialsRoute, ZONE_REFERENTIALS_ROUTE, { name: refName }, env, { fetchImpl: options.fetchImpl }));
+      }
       if (status >= 400 || !payload || payload.ok === false) {
         return { ok: false, status, error: payload?.error || `HTTP ${status}`, blocked: payload?.blocked || null };
       }
