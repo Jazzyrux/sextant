@@ -1331,14 +1331,16 @@ export async function queryBanIndex({
 
 async function resolveCommunesGeoApi({ bbox, fetchImpl, clock, maxCommunes }) {
   const [west, south, east, north] = bbox;
-  // Grille 4×4 : un échantillon central de 5 points peut tomber à l'étranger
+  // Grille 3×3 : un échantillon central de 5 points peut tomber à l'étranger
   // ou hors du département et en oublier un (Moselle 57 sur la bbox 5.85–7.65).
+  // On résout la région (pas le département) puis on filtre ses communes par
+  // centre : 9 reverses + 1 lecture par région restent sous la limite Worker.
   const points = [];
-  for (let iy = 0; iy < 4; iy += 1) {
-    for (let ix = 0; ix < 4; ix += 1) {
+  for (let iy = 0; iy < 3; iy += 1) {
+    for (let ix = 0; ix < 3; ix += 1) {
       points.push([
-        west + (east - west) * (ix / 3),
-        south + (north - south) * (iy / 3),
+        west + (east - west) * (ix / 2),
+        south + (north - south) * (iy / 2),
       ]);
     }
   }
@@ -1385,20 +1387,20 @@ async function resolveCommunesGeoApi({ bbox, fetchImpl, clock, maxCommunes }) {
   };
   const reversed = await Promise.all(points.map(async ([lon, lat]) => {
     try {
-      const url = `${GEO_API_COMMUNES}?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&fields=codeDepartement`;
-      const body = await getJson(url, 'Département introuvable via geo.api.gouv.fr');
+      const url = `${GEO_API_COMMUNES}?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&fields=codeDepartement,codeRegion`;
+      const body = await getJson(url, 'Région introuvable via geo.api.gouv.fr');
       const rows = Array.isArray(body) ? body : (Array.isArray(body?.communes) ? body.communes : []);
-      return String(rows[0]?.codeDepartement || '').trim();
+      return String(rows[0]?.codeRegion || '').trim();
     } catch {
       return '';
     }
   }));
-  const departments = [...new Set(reversed.filter(Boolean))].sort();
-  if (!departments.length) {
-    throw new ZoneFluxError('Département introuvable via geo.api.gouv.fr', blockage('Département introuvable via geo.api.gouv.fr', {
+  const regions = [...new Set(reversed.filter(Boolean))].sort();
+  if (!regions.length) {
+    throw new ZoneFluxError('Région introuvable via geo.api.gouv.fr', blockage('Région introuvable via geo.api.gouv.fr', {
       request: lastRequest,
       responseStatus: null,
-      response: 'aucun département résolu pour la bbox',
+      response: 'aucune région résolue pour la bbox',
       bytes,
       latencyMs,
       pages,
@@ -1407,13 +1409,14 @@ async function resolveCommunesGeoApi({ bbox, fetchImpl, clock, maxCommunes }) {
     }));
   }
   const communes = [];
-  const departmentRows = await Promise.all(departments.map(async (department) => {
-    const url = `${GEO_API_COMMUNES}?codeDepartement=${encodeURIComponent(department)}&fields=code,nom,centre,codeDepartement&format=json`;
+  const departments = new Set();
+  const regionRows = await Promise.all(regions.map(async (region) => {
+    const url = `${GEO_API_COMMUNES}?codeRegion=${encodeURIComponent(region)}&fields=code,nom,centre,codeDepartement&format=json`;
     const body = await getJson(url, 'Communes illisibles via geo.api.gouv.fr');
     const rows = Array.isArray(body) ? body : (Array.isArray(body?.communes) ? body.communes : []);
-    return { department, rows };
+    return { region, rows };
   }));
-  for (const { department, rows } of departmentRows) {
+  for (const { region, rows } of regionRows) {
     for (const row of rows) {
       const code = String(row?.code || '').trim();
       if (!code) continue;
@@ -1423,10 +1426,12 @@ async function resolveCommunesGeoApi({ bbox, fetchImpl, clock, maxCommunes }) {
       const center = Number.isFinite(lon) && Number.isFinite(lat) ? [round6(lon), round6(lat)] : null;
       if (!center || center[0] < west || center[0] > east || center[1] < south || center[1] > north) continue;
       const bounds = [center[0], center[1], center[0], center[1]];
+      const department = String(row?.codeDepartement || '').trim();
+      if (department) departments.add(department);
       communes.push({
         code,
         name: String(row?.nom || code),
-        department: String(row?.codeDepartement || department),
+        department,
         bounds,
         center,
       });
@@ -1436,7 +1441,7 @@ async function resolveCommunesGeoApi({ bbox, fetchImpl, clock, maxCommunes }) {
     throw new ZoneFluxError('Aucune commune dans la zone', blockage('Aucune commune dans la zone', {
       request: lastRequest,
       responseStatus: 200,
-      response: 'geo.api.gouv.fr ne renvoie aucune commune pour les départements de la bbox',
+      response: 'geo.api.gouv.fr ne renvoie aucune commune pour les régions de la bbox',
       pages,
       bytes,
       latencyMs,
@@ -1462,10 +1467,11 @@ async function resolveCommunesGeoApi({ bbox, fetchImpl, clock, maxCommunes }) {
     communes,
     discovery: {
       typeName: null,
-      title: 'geo.api.gouv.fr — communes par département', // i18n-ignore: titre de source
+      title: 'geo.api.gouv.fr — communes par région', // i18n-ignore: titre de source
       provider: 'geo.api.gouv.fr',
       fallbackWfs: true,
-      departments,
+      regions,
+      departments: [...departments].sort(),
       pages,
       bytes,
       latencyMs,

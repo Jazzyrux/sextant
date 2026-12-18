@@ -73,9 +73,9 @@ test('étape 57 — Géoplateforme 401 : resolveCommunes bascule sur geo.api.gou
       return new Response('{"message":"Unauthorized"}', { status: 401, headers: { 'content-type': 'application/json' } });
     }
     if (u.startsWith('https://geo.api.gouv.fr/communes?lat=')) {
-      return new Response(JSON.stringify([{ codeDepartement: '57' }]), { status: 200, headers: { 'content-type': 'application/json' } });
+      return new Response(JSON.stringify([{ codeDepartement: '57', codeRegion: '44' }]), { status: 200, headers: { 'content-type': 'application/json' } });
     }
-    if (u.includes('codeDepartement=57')) {
+    if (u.includes('codeRegion=44')) {
       return new Response(JSON.stringify([
         { code: '57001', nom: 'Aboncourt', centre: { coordinates: [6.35, 49.25] }, codeDepartement: '57' },
         { code: '57999', nom: 'Hors zone', centre: { coordinates: [4.0, 45.0] }, codeDepartement: '57' },

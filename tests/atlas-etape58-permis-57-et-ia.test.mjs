@@ -18,9 +18,9 @@ test('étape 58 — permis 57 : geo.api.gouv.fr prioritaire, aucun appel WFS dat
       return jsonRes({ message: 'Unauthorized' }, 401);
     }
     if (u.startsWith('https://geo.api.gouv.fr/communes?lat=')) {
-      return jsonRes([{ codeDepartement: '57' }]);
+      return jsonRes([{ codeDepartement: '57', codeRegion: '44' }]);
     }
-    if (u.includes('codeDepartement=57')) {
+    if (u.includes('codeRegion=44')) {
       return jsonRes([
         { code: '57001', nom: 'Aboncourt', centre: { coordinates: [6.35, 49.25] }, codeDepartement: '57' },
         { code: '57999', nom: 'Hors zone', centre: { coordinates: [4.0, 45.0] }, codeDepartement: '57' },
@@ -46,9 +46,9 @@ test('étape 58 — permis 57 : geo.api.gouv.fr prioritaire, aucun appel WFS dat
   assert.match(permisBlock, /const preferGeoApi = \(bbox\[2\] - bbox\[0\]\) \* \(bbox\[3\] - bbox\[1\]\) > 0\.02/);
   assert.match(permisBlock, /resolveCommunes\(\{[\s\S]*?preferGeoApi,/);
   const flux = await read('src/layers/franceIgn/zoneFlux.js');
-  assert.match(flux, /const departmentRows = await Promise\.all\(departments\.map/);
-  assert.match(flux, /for \(let iy = 0; iy < 4; iy \+= 1\)/);
-  assert.match(flux, /for \(let ix = 0; ix < 4; ix \+= 1\)/);
+  assert.match(flux, /const regionRows = await Promise\.all\(regions\.map/);
+  assert.match(flux, /for \(let iy = 0; iy < 3; iy \+= 1\)/);
+  assert.match(flux, /for \(let ix = 0; ix < 3; ix \+= 1\)/);
 });
 
 test('étape 58 — chat IA : simulation exécutée via le binding de service, sans épuiser les sous-requêtes du parent', async (t) => {
