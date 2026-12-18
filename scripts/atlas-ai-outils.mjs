@@ -639,6 +639,20 @@ export function aiFeaturesPolitiqueContexte(features, outil, gabarit, dimension 
   ];
 }
 
+const politiqueFormeCopie = (texte) => politiqueNormaliser(texte).replace(/[^a-z0-9]+/g, ' ').trim();
+const politiqueJetonsCopie = (texte) => politiqueFormeCopie(texte).split(' ').filter((jeton) => jeton.length >= 4);
+
+/** Copie par mots : tous les mots significatifs de l’étiquette sont dans le texte
+ * (pluriel simple et préfixe de mot acceptés), sans table de correspondance. */
+function politiqueCopieParMots(etiquette, jetonsTexte) {
+  const jetons = politiqueJetonsCopie(etiquette);
+  if (jetons.length < 2) return false;
+  return jetons.every((jeton) => {
+    const base = jeton.endsWith('s') && jeton.length >= 6 ? jeton.slice(0, -1) : jeton;
+    return jetonsTexte.some((autre) => autre === jeton || autre === base || (base.length >= 5 && autre.startsWith(base)));
+  });
+}
+
 function politiqueScoresTete(tete, features, options = {}) {
   const labels = Array.isArray(tete?.labels) ? tete.labels : [];
   const poids = Array.isArray(tete?.poids) ? tete.poids : [];
@@ -646,15 +660,24 @@ function politiqueScoresTete(tete, features, options = {}) {
   const scores = new Array(labels.length).fill(0);
   const bonusCopie = Number(options.bonusCopie || 0);
   const texteNormalise = options.texteNormalise || '';
+  const texteCopie = politiqueFormeCopie(texteNormalise);
+  const jetonsTexte = politiqueJetonsCopie(texteNormalise);
   for (let c = 0; c < labels.length; c += 1) {
     let s = Number(biais[c] || 0);
     const ligne = poids[c] || [];
     for (const f of features) s += f.valeur * Number(ligne[f.index] || 0);
-    if (bonusCopie > 0 && texteNormalise) {
+    if (bonusCopie > 0 && texteCopie) {
       const etiquette = labels[c];
       if (typeof etiquette === 'string' && etiquette.length >= 3) {
-        const forme = politiqueNormaliser(etiquette);
-        if (forme && texteNormalise.includes(forme)) s += bonusCopie;
+        /* Copie lexicale générique : forme complète normalisée, ou forme après
+         * un préfixe d’espace de noms (`repo:`, `atlas:`…), sans table en dur. */
+        const brut = politiqueNormaliser(etiquette);
+        const formes = [politiqueFormeCopie(brut)];
+        const separateur = brut.lastIndexOf(':');
+        if (separateur >= 0) formes.push(politiqueFormeCopie(brut.slice(separateur + 1)));
+        const copieExacte = formes.some((forme) => forme.length >= 3 && texteCopie.includes(forme));
+        const copieMots = !copieExacte && formes.some((forme) => politiqueCopieParMots(forme, jetonsTexte));
+        if (copieExacte || copieMots) s += bonusCopie;
       }
     }
     scores[c] = s;

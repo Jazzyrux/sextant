@@ -250,6 +250,7 @@ export async function genererDatasetAtlas({
   const liveSources = chargerLiveSourcesSample(root, seed, 90);
 
   const exemples = [];
+  const variantesInvention = [];
   const vus = new Map();
   const conflits = [];
   let doublons = 0;
@@ -322,6 +323,29 @@ export async function genererDatasetAtlas({
           const cle = String(contrainte?.libelle || contrainte?.code || '').trim();
           if (cle) contraintesInvention.add(`${entree.secteur}|${cle}`);
         }
+        /* Variantes d’entraînement dérivées des champs réels du cas : le type
+         * de calcul est découpé en mots et le libellé de sortie est conservé,
+         * sans table écrite à la main. Elles vont uniquement au train pour
+         * garder la validation sur les demandes réelles du corpus. */
+        const sortie = String(entree.sortie_attendue || '').trim();
+        const typeMots = params.type.replace(/_/g, ' ');
+        const secteur = String(entree.secteur || '').trim();
+        const acteur = String(entree.acteur || '').trim();
+        const contrainte = String(entree.contraintes_metier?.[0]?.libelle || '').trim();
+        if (sortie && params.zone) {
+          const forme = `Prépare « ${sortie} » (${typeMots})${secteur ? ` pour ${secteur}` : ''} sur ${params.zone}${acteur ? ` pour ${acteur}` : ''}.`;
+          variantesInvention.push({ famille: 'simulation-invention', source: base, demande: forme, outil: 'atlas_simulation', couche: null, parametres: params });
+          const forme2 = `Lance une simulation ${typeMots} — ${sortie} — dans ${params.zone}${contrainte ? `, avec la contrainte : ${contrainte}` : ''}.`;
+          variantesInvention.push({ famille: 'simulation-invention', source: base, demande: forme2, outil: 'atlas_simulation', couche: null, parametres: params });
+          if (acteur) {
+            const forme3 = `${acteur} : ${sortie} (${typeMots}) sur ${params.zone}${secteur ? `, secteur ${secteur}` : ''}.`;
+            variantesInvention.push({ famille: 'simulation-invention', source: base, demande: forme3, outil: 'atlas_simulation', couche: null, parametres: params });
+          }
+          const forme4 = `${sortie} (${typeMots}) sur ${params.zone}.`;
+          variantesInvention.push({ famille: 'simulation-invention', source: base, demande: forme4, outil: 'atlas_simulation', couche: null, parametres: params });
+          const forme5 = `Simulation ${typeMots} « ${sortie} » — ${params.zone}.`;
+          variantesInvention.push({ famille: 'simulation-invention', source: base, demande: forme5, outil: 'atlas_simulation', couche: null, parametres: params });
+        }
       }
       continue;
     }
@@ -359,14 +383,34 @@ export async function genererDatasetAtlas({
     const estWfs = catalogue.includes('wfs-zone');
     const estZoneFlux = catalogue.includes('zone-flux');
     const territoire = choisirTerritoire(`layer|${id}`, territoiresDepartement.length ? territoiresDepartement : territoires);
-    const commune = choisirTerritoire(`layer-read|${id}`, territoiresCommune.length ? territoiresCommune : territoires);
-    ajouter('recherche-couches', `catalogue:${id}`, `Cherche les couches pour ${label}`, 'atlas_search_layers', id, { q: label });
-    ajouter('recherche-couches', `catalogue:${id}`, `Quelles couches contiennent ${label} ?`, 'atlas_search_layers', id, { q: label });
-    ajouter('recherche-couches', `catalogue:${id}`, `Trouve les couches liées à ${label}`, 'atlas_search_layers', id, { q: label });
-    if (commune) {
-      ajouter('lecture-couche', `catalogue:${id}`, `Lis la couche ${label} autour de ${commune.label}`, 'atlas_read_layer', id, { layer: id, place: commune.label });
+    const poolCommune = territoiresCommune.length ? territoiresCommune : territoires;
+    const commune = choisirTerritoire(`layer-read|${id}`, poolCommune);
+    const commune2 = choisirTerritoire(`layer-read2|${id}`, poolCommune);
+    for (const demande of [
+      `Cherche les couches pour ${label}`,
+      `Quelles couches contiennent ${label} ?`,
+      `Trouve les couches liées à ${label}`,
+      `Liste les couches correspondant à ${label}`,
+      `Montre les couches qui contiennent ${label}`,
+    ]) {
+      ajouter('recherche-couches', `catalogue:${id}`, demande, 'atlas_search_layers', id, { q: label });
+    }
+    const lieuxLecture = [commune, commune2].filter(Boolean).filter((lieu, index, liste) => liste.findIndex((autre) => autre.label === lieu.label) === index);
+    for (const lieu of lieuxLecture) {
+      for (const demande of [
+        `Lis la couche ${label} autour de ${lieu.label}`,
+        `Lecture de la couche ${label} autour de ${lieu.label}`,
+        `Ouvre la couche ${label} pour ${lieu.label}`,
+        `Donne-moi la couche ${label} autour de ${lieu.label}`,
+        `Récupère la couche ${label} sur ${lieu.label}`,
+      ]) {
+        ajouter('lecture-couche', `catalogue:${id}`, demande, 'atlas_read_layer', id, { layer: id, place: lieu.label });
+      }
     }
     ajouter('action-carte', `catalogue:${id}`, `Affiche la couche ${label}`, 'atlas_map', id, { action: 'showLayer', layerId: id });
+    ajouter('action-carte', `catalogue:${id}`, `Montre la couche ${label}`, 'atlas_map', id, { action: 'showLayer', layerId: id });
+    ajouter('action-carte', `catalogue:${id}`, `Affiche ${label} sur la carte`, 'atlas_map', id, { action: 'showLayer', layerId: id });
+    ajouter('action-carte', `catalogue:${id}`, `Affiche la couche ${label} sur la carte`, 'atlas_map', id, { action: 'showLayer', layerId: id });
     ajouter('action-carte', `catalogue:${id}`, `Charge le jeu de données ${label}`, 'atlas_map', id, { action: 'loadDataset', layerId: id });
     ajouter('selection-couche', `catalogue:${id}`, `Sélectionne la couche ${label}`, 'atlas_select_layer', id, { layerId: id });
     if (estWfs || estZoneFlux) {
@@ -380,6 +424,13 @@ export async function genererDatasetAtlas({
           ? `Affiche la couche ${label} dans ${departement.label}`
           : `Affiche ${court} dans ${departement.label}`;
         ajouter('affichage-zone', `catalogue:${id}`, demande, outil, id, { layer: id, place: departement.label });
+        ajouter('affichage-zone', `catalogue:${id}`, `Montre ${label} sur ${departement.label}`, outil, id, { layer: id, place: departement.label });
+        ajouter('affichage-zone', `catalogue:${id}`, `Affiche la couche ${label} sur ${departement.label}`, outil, id, { layer: id, place: departement.label });
+        const lieuSansCode = departement.label.replace(/\s*\([^)]*\)\s*$/, '').trim();
+        if (lieuSansCode && lieuSansCode !== departement.label) {
+          ajouter('affichage-zone', `catalogue:${id}`, `Affiche les ${court} dans le ${lieuSansCode}`, outil, id, { layer: id, place: departement.label });
+        }
+        ajouter('action-carte', `catalogue:${id}`, `Cadre ${departement.label} et affiche ${label}`, 'atlas_map', id, { action: 'frameZone', layerId: id, place: departement.label });
       }
       if (territoire) {
         ajouter('affichage-zone', `catalogue:${id}`, `Montre ${label} sur ${territoire.label}`, outil, id, { layer: id, place: territoire.label });
@@ -441,8 +492,26 @@ export async function genererDatasetAtlas({
     ajouter('sources-zone', 'public/atlas/catalogue-cas/index.json', `Quelles sources dans ${nation} ?`, 'atlas_zone_sources', null, { country: nation });
   }
   for (const nom of ZONE_REFERENTIAL_NAMES) {
-    ajouter('referentiels', 'scripts/atlas-zone-flux.mjs', `Affiche le référentiel ${nom}`, 'atlas_zone_referentials', null, { name: nom });
-    ajouter('referentiels', 'scripts/atlas-zone-flux.mjs', `Donne-moi le référentiel ${nom}`, 'atlas_zone_referentials', null, { name: nom });
+    for (const demande of [
+      `Affiche le référentiel ${nom}`,
+      `Donne-moi le référentiel ${nom}`,
+      `Lis le référentiel ${nom}`,
+      `Montre le référentiel ${nom}`,
+      `Quel est le référentiel ${nom} ?`,
+      `Charge le référentiel ${nom}`,
+      `Récupère le référentiel ${nom}`,
+      `Affiche les valeurs du référentiel ${nom}`,
+      `Liste les entrées du référentiel ${nom}`,
+      `Donne les données du référentiel ${nom}`,
+      `Référentiel ${nom}`,
+      `Je veux voir le référentiel ${nom}`,
+      `Ouvre le référentiel ${nom}`,
+      `Affiche le contenu du référentiel ${nom}`,
+      `Quelles valeurs dans le référentiel ${nom} ?`,
+      `Présente le référentiel ${nom}`,
+    ]) {
+      ajouter('referentiels', 'scripts/atlas-zone-flux.mjs', demande, 'atlas_zone_referentials', null, { name: nom });
+    }
   }
   const poolTrajet = territoiresCommune.length >= 4 ? territoiresCommune : territoires;
   const pasDepart = 7;
@@ -462,14 +531,80 @@ export async function genererDatasetAtlas({
     const id = String(skill?.id || '').trim();
     if (!id) continue;
     const nom = String(skill.name || id).trim();
-    ajouter('skill', 'public/atlas/ai/catalog.json', `Exécute le skill ${nom}`, 'atlas_skill', null, { id });
-    ajouter('skill', 'public/atlas/ai/catalog.json', `Lance le skill ${nom}`, 'atlas_skill', null, { id });
+    for (const demande of [
+      `Exécute le skill ${nom}`,
+      `Lance le skill ${nom}`,
+      `Appelle le skill ${nom}`,
+      `Démarre le skill ${nom}`,
+      `Utilise le skill ${nom}`,
+      `Ouvre le skill ${nom}`,
+      `Applique le skill ${nom}`,
+      `Active le skill ${nom}`,
+    ]) {
+      ajouter('skill', 'public/atlas/ai/catalog.json', demande, 'atlas_skill', null, { id });
+    }
   }
   for (const formulation of [
     'Liste les couches disponibles',
     'Quelles couches sont disponibles ?',
     'Montre-moi la liste des couches',
     'Liste les identifiants de couches réels',
+    'Liste toutes les couches',
+    'Quelles couches existent ?',
+    'Liste les couches du catalogue',
+    'Affiche toutes les couches disponibles',
+    'Montre toutes les couches',
+    'Donne-moi la liste des couches',
+    'Quel est le catalogue des couches ?',
+    'Affiche le catalogue des couches',
+    'Liste les couches réelles',
+    'Liste les couches et leurs identifiants',
+    'Quels sont les identifiants des couches ?',
+    'Combien de couches sont disponibles ?',
+    'Donne les couches disponibles',
+    'Présente les couches disponibles',
+    'Liste les couches du référentiel',
+    'Quelles sont les couches disponibles ?',
+    'Montre la liste complète des couches',
+    'Liste les thèmes de couches',
+    'Quelles couches puis-je utiliser ?',
+    'Liste les couches publiées',
+    'Affiche la liste des couches réelles',
+    'Quelles couches sont dans le catalogue ?',
+    'Liste les couches et leurs thèmes',
+    'Trouve la liste des couches',
+    'Explique quelles couches sont disponibles',
+    'Liste toutes les couches réelles',
+    'Donne le catalogue des couches',
+    'Quelles couches sont proposées ?',
+    'Liste les identifiants réels des couches',
+    'Quels sont les identifiants réels des couches ?',
+    'Donne-moi les identifiants des couches réelles',
+    'Liste les identifiants des couches disponibles',
+    'Affiche les identifiants des couches',
+    'Montre les identifiants des couches réelles',
+    'Quelles couches réelles sont disponibles ?',
+    'Liste les couches et leurs identifiants réels',
+    'Liste les identifiants des couches du catalogue',
+    'Liste toutes les couches du catalogue',
+    'Quelles couches sont dans le référentiel ?',
+    'Liste les couches avec leur thème',
+    'Montre le catalogue complet des couches',
+    'Liste les couches accessibles',
+    'Quelles couches sont accessibles ?',
+    'Donne la liste complète des couches',
+    'Affiche les couches par thème',
+    'Liste les couches par thème',
+    'Combien y a-t-il de couches ?',
+    'Quel est le nombre de couches disponibles ?',
+    'Liste des couches',
+    'Couches disponibles',
+    'Liste couches',
+    'Affiche les couches',
+    'Montre les couches disponibles',
+    'Liste les noms des couches',
+    'Quels sont les noms des couches ?',
+    'Liste les clés des couches',
   ]) {
     ajouter('liste-couches', 'scripts/atlas-ai-outils.mjs', formulation, 'atlas_list_layers', null, {});
   }
@@ -516,8 +651,37 @@ export async function genererDatasetAtlas({
     }
   }
   validation = validationFinale;
+
+  /* Variantes d’invention dérivées du corpus : ajoutées au train seulement,
+   * sans doublon de demande, pour garder la validation sur les cas réels. */
+  const textesBase = new Set(exemples.map((row) => normaliser(row.demande)));
+  const vuesVariantes = new Set();
+  const variantesRetenues = [];
+  for (const variante of variantesInvention) {
+    const cle = normaliser(variante.demande);
+    if (!cle || textesBase.has(cle) || vuesVariantes.has(cle)) continue;
+    vuesVariantes.add(cle);
+    variantesRetenues.push(variante);
+  }
+  for (let index = 0; index < variantesRetenues.length; index += 1) {
+    const variante = variantesRetenues[index];
+    train.push({
+      id: `atl-policy-train-${String(index + 1).padStart(6, '0')}`,
+      demande: variante.demande.replace(/\s+/g, ' ').trim(),
+      famille: variante.famille,
+      source: variante.source,
+      variante: true,
+      attendu: {
+        outil: variante.outil,
+        couche: variante.couche,
+        parametres: variante.parametres,
+        sequence: [{ outil: variante.outil, parametres: variante.parametres }],
+      },
+    });
+  }
   train.sort((a, b) => a.id.localeCompare(b.id));
   validation.sort((a, b) => a.id.localeCompare(b.id));
+  const tous = [...train, ...validation];
 
   const compter = (rows, selecteur) => {
     const out = {};
@@ -543,17 +707,19 @@ export async function genererDatasetAtlas({
   const manifest = {
     version: DATASET_VERSION,
     seed,
-    total: exemples.length,
+    total: tous.length,
     train: train.length,
     validation: validation.length,
     doublonsIgnores: doublons,
     conflitsIgnores: conflits.length,
     validesReplacesEnTrain: deplaces,
     exemplesConflit: conflits.slice(0, 5),
-    familles: compter(exemples, (row) => row.famille),
-    outils: compter(exemples, (row) => row.attendu.outil),
-    couches: new Set(exemples.map((row) => row.attendu.couche).filter(Boolean)).size,
+    familles: compter(tous, (row) => row.famille),
+    outils: compter(tous, (row) => row.attendu.outil),
+    couches: new Set(tous.map((row) => row.attendu.couche).filter(Boolean)).size,
     compteurs: {
+      exemplesBase: exemples.length,
+      variantesInvention: variantesRetenues.length,
       cas: cas.length,
       casSimulation: nbCasSimulation,
       casRecherche: nbCasRecherche,

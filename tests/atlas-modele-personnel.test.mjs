@@ -96,15 +96,34 @@ test('jeu de données : généré depuis les catalogues réels, graine reproduct
   const contraintesCorpus = new Set(corpus.flatMap((row) => (row.contraintes_metier || []).map((contrainte) => `${row.secteur}|${contrainte.libelle}`)));
   assert.ok(contraintesCorpus.size >= 400, `contraintes métier : ${contraintesCorpus.size}`);
   assert.equal(a.manifest.compteurs.contraintesInvention, contraintesCorpus.size, 'les contraintes métier réelles sont couvertes');
-  const inventions = [...a.train, ...a.validation].filter((row) => row.famille === 'simulation-invention');
-  assert.equal(inventions.length, corpus.length, 'un exemple par cas d’invention, sans perte');
+  const inventions = [...a.train, ...a.validation].filter((row) => row.famille === 'simulation-invention' && !row.variante);
+  assert.equal(inventions.length, corpus.length, 'un exemple de base par cas d’invention, sans perte');
   for (const row of inventions) {
     const source = corpusParDemande.get(row.demande);
     assert.ok(source, `demande issue du corpus : ${row.id}`);
     assert.equal(row.attendu.outil, 'atlas_simulation');
     assert.deepEqual(row.attendu.parametres, { type: source.type_calcul, zone: source.zone }, 'cible type de calcul + zone réels du cas');
   }
+  const variantes = a.train.filter((row) => row.famille === 'simulation-invention' && row.variante);
+  assert.ok(variantes.length >= corpus.length * 3, `variantes d’entraînement d’invention : ${variantes.length}`);
+  assert.equal(a.validation.filter((row) => row.variante).length, 0, 'les variantes d’invention restent dans le train');
+  const pairesCorpus = new Set(corpus.map((row) => `${row.type_calcul}|${row.zone}`));
+  for (const row of variantes) {
+    assert.equal(row.attendu.outil, 'atlas_simulation');
+    assert.ok(pairesCorpus.has(`${row.attendu.parametres.type}|${row.attendu.parametres.zone}`), 'variante rattachée à un type et une zone réels du corpus');
+  }
   assert.ok(a.train.some((row) => row.famille === 'simulation-invention' && row.demande.includes('Contrainte structurante')) || a.validation.some((row) => row.famille === 'simulation-invention' && row.demande.includes('Contrainte structurante')), 'les situations métier du corpus sont conservées');
+  assert.ok(a.manifest.familles.skill >= 1500, `skill varié : ${a.manifest.familles.skill}`);
+  assert.ok(a.manifest.familles['lecture-couche'] >= 1500, `lecture-couche variée : ${a.manifest.familles['lecture-couche']}`);
+  assert.ok(a.manifest.familles['recherche-couches'] >= 1000, `recherche-couches variée : ${a.manifest.familles['recherche-couches']}`);
+  assert.ok(a.manifest.familles['liste-couches'] >= 40, `liste-couches : ${a.manifest.familles['liste-couches']}`);
+  assert.ok(a.manifest.familles.referentiels >= 30, `référentiels : ${a.manifest.familles.referentiels}`);
+  const famillesValidation = {};
+  for (const row of a.validation) famillesValidation[row.famille] = (famillesValidation[row.famille] || 0) + 1;
+  assert.ok((famillesValidation.skill || 0) >= 100, `validation skill : ${famillesValidation.skill}`);
+  assert.ok((famillesValidation['lecture-couche'] || 0) >= 100, `validation lecture-couche : ${famillesValidation['lecture-couche']}`);
+  assert.ok((famillesValidation['liste-couches'] || 0) >= 5, `validation liste-couches : ${famillesValidation['liste-couches']}`);
+  assert.ok((famillesValidation.referentiels || 0) >= 5, `validation référentiels : ${famillesValidation.referentiels}`);
   const demandes = new Set();
   for (const row of [...a.train, ...a.validation]) {
     const cle = row.demande.toLowerCase().replace(/\s+/g, ' ').trim();
@@ -154,9 +173,9 @@ test('modèle personnel : poids versionnés, avant/après mesurés, inférence r
   const naturelle = aiPolitiqueDemander(modele, 'Affiche les routes du département des Landes');
   assert.equal(naturelle.proposition.outil, 'atlas_wfs_zone');
   assert.equal(naturelle.proposition.couche, 'lignes-france-roads');
+  assert.equal(naturelle.proposition.parametres.layer, 'lignes-france-roads');
   assert.match(naturelle.proposition.parametres.place, /Landes/);
-  assert.equal(naturelle.repli, true, 'confiance basse hors formulation du catalogue → repli signalé');
-  assert.equal(naturelle.raison, 'confiance_faible');
+  assert.equal(naturelle.repli, false, 'la paraphrase libre est résolue avec confiance par le vocabulaire élargi');
 
   const entreprises = aiPolitiqueDemander(modele, 'Affiche la couche Ventes immobilières géolocalisées (DVF) dans Département des Landes (40)');
   assert.equal(entreprises.proposition.outil, 'atlas_zone_flux');
@@ -176,6 +195,13 @@ test('modèle personnel : poids versionnés, avant/après mesurés, inférence r
   assert.equal(invention.proposition.outil, 'atlas_simulation');
   assert.equal(invention.proposition.parametres.type, casInvention.type_calcul, 'type de calcul réel du corpus prédit');
   assert.equal(invention.proposition.parametres.zone, casInvention.zone, 'zone réelle du corpus prédite');
+
+  const catalogue = JSON.parse(readFileSync(new URL('../public/atlas/ai/catalog.json', import.meta.url), 'utf8'));
+  const skillRepo = (catalogue.skills || []).find((skill) => String(skill.id).startsWith('repo:') && skill.name);
+  assert.ok(skillRepo, 'skill repo réel présent dans le catalogue');
+  const reponseSkill = aiPolitiqueDemander(modele, `Exécute le skill ${skillRepo.name}`);
+  assert.equal(reponseSkill.proposition.outil, 'atlas_skill');
+  assert.equal(reponseSkill.proposition.parametres.id, skillRepo.id, 'identifiant de skill copié génériquement depuis son nom');
 
   const incertain = aiPolitiqueDemander(modele, 'bonjour', { seuilConfiance: 0.99 });
   assert.equal(incertain.disponible, true);

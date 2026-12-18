@@ -1,66 +1,68 @@
 {
   "version": "atlas-policy-1.0.0",
-  "genereLe": "2026-12-18T03:28:13.074Z",
-  "dureeMs": 75490,
+  "genereLe": "2026-12-18T04:04:12.495Z",
+  "dureeMs": 208486,
   "modele": "public/data/atlas-policy/policy-model.json",
-  "tailleOctets": 6329304,
+  "tailleOctets": 6339676,
   "dataset": {
-    "total": 24669,
-    "train": 21053,
-    "validation": 3616,
+    "total": 49494,
+    "train": 44402,
+    "validation": 5092,
     "seed": 20261218,
     "sha256": {
-      "train": "8f6a1e9f98fd2bfd3aa1a72b02d6212e7c224d9499dfe3f7d1bc23dddc0970ec",
-      "validation": "10eddfbc89d91ae76fa2c954164fe8a6a770bb1f8a98b5346299ca18920aefd3"
+      "train": "cf5f678b8d66a610a9535a5785d16e4f012324510a6287e470ac26b14e4ca4a8",
+      "validation": "2d8f65e1cff5b5cebe95f6d6e6d8078195a86fad8dc75a2a91f2a75dadf06bcf"
     },
     "outils": {
-      "atlas_simulation": 15395,
+      "atlas_simulation": 30191,
       "atlas_cases": 3334,
-      "atlas_map": 836,
-      "atlas_search_layers": 778,
-      "atlas_wfs_zone": 714,
-      "atlas_zone_flux": 714,
+      "atlas_map": 2854,
+      "atlas_wfs_zone": 2828,
+      "atlas_zone_flux": 2828,
+      "atlas_read_layer": 2060,
+      "atlas_skill": 1912,
+      "atlas_search_layers": 1190,
       "atlas_geocode": 615,
       "atlas_search_sources": 478,
-      "atlas_skill": 478,
       "atlas_globe_focus": 410,
       "atlas_place": 410,
-      "atlas_read_layer": 207,
       "atlas_select_layer": 206,
+      "atlas_list_layers": 60,
+      "atlas_zone_referentials": 32,
       "atlas_zone_travel": 29,
       "atlas_zone_sources": 21,
       "atlas_route": 18,
       "atlas_mcp": 8,
       "atlas_connector": 6,
-      "atlas_compute": 4,
-      "atlas_list_layers": 4,
-      "atlas_zone_referentials": 4
+      "atlas_compute": 4
     },
     "familles": {
+      "simulation-invention": 17996,
       "simulation-cas": 10000,
+      "affichage-zone": 5656,
       "cas-recherche": 3334,
-      "simulation-invention": 3200,
+      "action-carte": 2444,
       "simulation-parametres": 2195,
-      "affichage-zone": 1428,
+      "lecture-couche": 2060,
+      "skill": 1912,
+      "recherche-couches": 1190,
       "cadrage": 820,
-      "recherche-couches": 778,
       "geocodage": 615,
       "recherche-sources": 478,
-      "skill": 478,
-      "action-carte": 426,
       "fiche-lieu": 410,
-      "lecture-couche": 207,
       "selection-couche": 206,
+      "liste-couches": 60,
+      "referentiels": 32,
       "trajet": 29,
       "sources-zone": 21,
       "route": 18,
       "mcp": 8,
       "connecteur": 6,
-      "calcul": 4,
-      "liste-couches": 4,
-      "referentiels": 4
+      "calcul": 4
     },
     "compteurs": {
+      "exemplesBase": 34698,
+      "variantesInvention": 14796,
       "cas": 13200,
       "casSimulation": 10000,
       "casRecherche": 3334,
@@ -123,60 +125,60 @@
   },
   "metriques": {
     "avant": {
-      "outil": 13.69,
-      "couche": 0.22,
-      "gabarit": 0.03,
-      "parametres": 0.03,
+      "outil": 9.72,
+      "couche": 0.12,
+      "gabarit": 0.2,
+      "parametres": 0.2,
       "combine": 0
     },
     "baselineMajoritaire": {
       "outil": {
         "label": "atlas_simulation",
         "count": 2291,
-        "exactitude": 63.36
+        "exactitude": 44.99
       },
       "couche": {
         "label": "lignes-france-lakes",
-        "count": 26,
-        "exactitude": 0.72
+        "count": 94,
+        "exactitude": 1.85
       },
       "gabarit": {
         "label": "cas",
         "count": 1534,
-        "exactitude": 42.42
+        "exactitude": 30.13
       }
     },
     "apres": {
-      "outil": 99.94,
-      "couche": 99.56,
-      "gabarit": 99.97,
-      "parametres": 99,
-      "combine": 99
+      "outil": 100,
+      "couche": 100,
+      "gabarit": 100,
+      "parametres": 99.98,
+      "combine": 99.98
     },
     "gain": {
-      "outil": 86.25,
-      "couche": 99.34,
-      "parametres": 98.97,
-      "combine": 99
+      "outil": 90.28,
+      "couche": 99.88,
+      "parametres": 99.78,
+      "combine": 99.98
     },
     "validation": {
-      "exemples": 3616,
-      "replis": 153,
+      "exemples": 5092,
+      "replis": 28,
       "parFamille": {
         "action-carte": {
-          "n": 67,
+          "n": 350,
           "outil": 100,
           "parametres": 100,
           "combine": 100
         },
         "affichage-zone": {
-          "n": 228,
+          "n": 893,
           "outil": 100,
           "parametres": 100,
           "combine": 100
         },
         "cadrage": {
-          "n": 104,
+          "n": 107,
           "outil": 100,
           "parametres": 100,
           "combine": 100
@@ -200,22 +202,22 @@
           "combine": 100
         },
         "lecture-couche": {
-          "n": 23,
+          "n": 271,
           "outil": 100,
-          "parametres": 91.3,
-          "combine": 91.3
+          "parametres": 100,
+          "combine": 100
         },
         "liste-couches": {
-          "n": 1,
-          "outil": 0,
-          "parametres": 0,
-          "combine": 0
+          "n": 10,
+          "outil": 100,
+          "parametres": 100,
+          "combine": 100
         },
         "recherche-couches": {
-          "n": 102,
+          "n": 160,
           "outil": 100,
-          "parametres": 99.02,
-          "combine": 99.02
+          "parametres": 100,
+          "combine": 100
         },
         "recherche-sources": {
           "n": 69,
@@ -224,10 +226,10 @@
           "combine": 100
         },
         "referentiels": {
-          "n": 1,
-          "outil": 0,
-          "parametres": 0,
-          "combine": 0
+          "n": 5,
+          "outil": 100,
+          "parametres": 100,
+          "combine": 100
         },
         "selection-couche": {
           "n": 32,
@@ -244,8 +246,8 @@
         "simulation-invention": {
           "n": 474,
           "outil": 100,
-          "parametres": 98.31,
-          "combine": 98.31
+          "parametres": 99.79,
+          "combine": 99.79
         },
         "simulation-parametres": {
           "n": 283,
@@ -254,93 +256,13 @@
           "combine": 100
         },
         "skill": {
-          "n": 66,
+          "n": 272,
           "outil": 100,
-          "parametres": 65.15,
-          "combine": 65.15
+          "parametres": 100,
+          "combine": 100
         }
       },
       "erreurs": [
-        {
-          "demande": "Je suis responsable développement d’une enseigne parapharmacie et je prépare une nouvelle officine dans Eurométropole de Strasbourg. Contrai",
-          "attendu": {
-            "outil": "atlas_simulation",
-            "couche": null,
-            "parametres": {
-              "type": "prospection_entreprises",
-              "zone": "Eurométropole de Strasbourg"
-            }
-          },
-          "predit": {
-            "outil": "atlas_simulation",
-            "couche": "fr-permis-construire",
-            "parametres": {
-              "type": "flux_frequentation",
-              "zone": "Eurométropole de Strasbourg"
-            },
-            "repli": false
-          }
-        },
-        {
-          "demande": "Je suis directeur immobilier d’un opérateur logistique et je prépare un nouvel entrepôt dans le département des Bouches-du-Rhône (13). Contr",
-          "attendu": {
-            "outil": "atlas_simulation",
-            "couche": null,
-            "parametres": {
-              "type": "charge_voirie",
-              "zone": "Département des Bouches-du-Rhône (13)"
-            }
-          },
-          "predit": {
-            "outil": "atlas_simulation",
-            "couche": "fr-cadastre-parcels",
-            "parametres": {
-              "type": "dernier_km",
-              "zone": "Département des Bouches-du-Rhône (13)"
-            },
-            "repli": false
-          }
-        },
-        {
-          "demande": "Je suis président d’une PME agroalimentaire et je prépare une nouvelle usine à Strasbourg (67482). Contrainte structurante : chaîne du froid",
-          "attendu": {
-            "outil": "atlas_simulation",
-            "couche": null,
-            "parametres": {
-              "type": "charge_voirie",
-              "zone": "Commune de Strasbourg (67482)"
-            }
-          },
-          "predit": {
-            "outil": "atlas_simulation",
-            "couche": "fr-permis-construire",
-            "parametres": {
-              "type": "tarification_zoned",
-              "zone": "Commune de Strasbourg (67482)"
-            },
-            "repli": true
-          }
-        },
-        {
-          "demande": "Je suis responsable développement d’un réseau de sites patrimoniaux et je prépare un nouveau parcours de visite en Autriche (Vienne). Contra",
-          "attendu": {
-            "outil": "atlas_simulation",
-            "couche": null,
-            "parametres": {
-              "type": "scoring_risque",
-              "zone": "Autriche — Vienne"
-            }
-          },
-          "predit": {
-            "outil": "atlas_simulation",
-            "couche": "fr-permis-construire",
-            "parametres": {
-              "type": "tourisme_flux",
-              "zone": "Autriche — Vienne"
-            },
-            "repli": false
-          }
-        },
         {
           "demande": "Je suis président d’un réseau de courtage et je prépare un nouveau réseau de courtage dans le département de l'Aveyron (12). Contrainte stru",
           "attendu": {
@@ -355,144 +277,8 @@
             "outil": "atlas_simulation",
             "couche": "lignes-france-lakes",
             "parametres": {
-              "type": "benchmark_territoires",
+              "type": "reseau_partenaires",
               "zone": "Département de l'Aveyron (12)"
-            },
-            "repli": true
-          }
-        },
-        {
-          "demande": "Je suis responsable développement d’un centre médical et je prépare un nouveau centre de bien-être en Suisse (canton de Vaud). Contrainte st",
-          "attendu": {
-            "outil": "atlas_simulation",
-            "couche": null,
-            "parametres": {
-              "type": "permis_pipeline",
-              "zone": "Suisse — Canton de Vaud"
-            }
-          },
-          "predit": {
-            "outil": "atlas_simulation",
-            "couche": "fr-permis-construire",
-            "parametres": {
-              "type": "permis_pipeline",
-              "zone": "Suisse — Canton de Zurich"
-            },
-            "repli": true
-          }
-        },
-        {
-          "demande": "Je suis producteur régional et je prépare un nouveau complexe cinématographique dans le département de la Meuse (55). Contrainte structurant",
-          "attendu": {
-            "outil": "atlas_simulation",
-            "couche": null,
-            "parametres": {
-              "type": "isochrones_acces",
-              "zone": "Département de la Meuse (55)"
-            }
-          },
-          "predit": {
-            "outil": "atlas_simulation",
-            "couche": "lignes-france-lakes",
-            "parametres": {
-              "type": "accessibilite_pmr",
-              "zone": "Département de la Meuse (55)"
-            },
-            "repli": false
-          }
-        },
-        {
-          "demande": "Je suis directeur de plateforme fret et je prépare un nouveau terminal de fret aérien en Guadeloupe (971). Contrainte structurante : 1,2 M d",
-          "attendu": {
-            "outil": "atlas_simulation",
-            "couche": null,
-            "parametres": {
-              "type": "accessibilite_pmr",
-              "zone": "Département de la Guadeloupe (971)"
-            }
-          },
-          "predit": {
-            "outil": "atlas_simulation",
-            "couche": "fr-permis-construire",
-            "parametres": {
-              "type": "accessibilite_pmr",
-              "zone": "Luxembourg — Grand-Duché"
-            },
-            "repli": true
-          }
-        },
-        {
-          "demande": "Lis la couche Dentistes autour de Commune de Rennes (35238)",
-          "attendu": {
-            "outil": "atlas_read_layer",
-            "couche": "trafford-dentists",
-            "parametres": {
-              "layer": "trafford-dentists",
-              "place": "Commune de Rennes (35238)"
-            }
-          },
-          "predit": {
-            "outil": "atlas_read_layer",
-            "couche": "basel-ev-charging",
-            "parametres": {
-              "layer": "basel-ev-charging",
-              "place": "Commune de Rennes (35238)"
-            },
-            "repli": true
-          }
-        },
-        {
-          "demande": "Quelles couches contiennent Stations microclimat (France) ?",
-          "attendu": {
-            "outil": "atlas_search_layers",
-            "couche": "basel-climate-fr",
-            "parametres": {
-              "q": "Stations microclimat (France)"
-            }
-          },
-          "predit": {
-            "outil": "atlas_search_layers",
-            "couche": "basel-climate-fr",
-            "parametres": {
-              "q": "Stations microclimat"
-            },
-            "repli": false
-          }
-        },
-        {
-          "demande": "Lis la couche Canaux autour de Commune de Nantes (44109)",
-          "attendu": {
-            "outil": "atlas_read_layer",
-            "couche": "canals",
-            "parametres": {
-              "layer": "canals",
-              "place": "Commune de Nantes (44109)"
-            }
-          },
-          "predit": {
-            "outil": "atlas_read_layer",
-            "couche": "sanctions",
-            "parametres": {
-              "layer": "sanctions",
-              "place": "Commune de Nantes (44109)"
-            },
-            "repli": true
-          }
-        },
-        {
-          "demande": "Affiche le référentiel effectif",
-          "attendu": {
-            "outil": "atlas_zone_referentials",
-            "couche": null,
-            "parametres": {
-              "name": "effectif"
-            }
-          },
-          "predit": {
-            "outil": "atlas_map",
-            "couche": "ie-dlr-bike-parking",
-            "parametres": {
-              "name": "loadDataset"
             },
             "repli": false
           }
@@ -502,332 +288,332 @@
     "courbe": [
       {
         "epoque": 1,
-        "perteMoyenne": 3.232,
+        "perteMoyenne": 2.7127,
         "lr": 0.768,
         "validation": {
-          "outil": 99.78,
-          "couche": 71.24,
-          "parametres": 87.17,
-          "combine": 85.87
+          "outil": 99.94,
+          "couche": 96.13,
+          "parametres": 93.09,
+          "combine": 92.91
         }
       },
       {
         "epoque": 2,
-        "perteMoyenne": 1.7216,
+        "perteMoyenne": 0.8963,
         "lr": 0.7373,
         "validation": {
-          "outil": 99.89,
-          "couche": 88.72,
-          "parametres": 93.75,
-          "combine": 93.25
+          "outil": 99.98,
+          "couche": 99.53,
+          "parametres": 96.31,
+          "combine": 96.29
         }
       },
       {
         "epoque": 3,
-        "perteMoyenne": 1.1415,
+        "perteMoyenne": 0.5359,
         "lr": 0.7078,
         "validation": {
-          "outil": 99.89,
-          "couche": 95.13,
-          "parametres": 95.49,
-          "combine": 95.35
+          "outil": 100,
+          "couche": 99.71,
+          "parametres": 98.76,
+          "combine": 98.74
         }
       },
       {
         "epoque": 4,
-        "perteMoyenne": 0.8438,
+        "perteMoyenne": 0.381,
         "lr": 0.6795,
         "validation": {
-          "outil": 99.92,
-          "couche": 95.8,
-          "parametres": 96.13,
-          "combine": 95.99
+          "outil": 100,
+          "couche": 99.77,
+          "parametres": 98.35,
+          "combine": 98.35
         }
       },
       {
         "epoque": 5,
-        "perteMoyenne": 0.6571,
+        "perteMoyenne": 0.2924,
         "lr": 0.6523,
         "validation": {
-          "outil": 99.94,
-          "couche": 97.35,
-          "parametres": 96.79,
-          "combine": 96.76
+          "outil": 100,
+          "couche": 99.94,
+          "parametres": 99,
+          "combine": 99
         }
       },
       {
         "epoque": 6,
-        "perteMoyenne": 0.5328,
+        "perteMoyenne": 0.233,
         "lr": 0.6262,
         "validation": {
-          "outil": 99.94,
-          "couche": 96.9,
-          "parametres": 97.04,
-          "combine": 96.96
+          "outil": 100,
+          "couche": 99.88,
+          "parametres": 99.45,
+          "combine": 99.45
         }
       },
       {
         "epoque": 7,
-        "perteMoyenne": 0.4435,
+        "perteMoyenne": 0.1913,
         "lr": 0.6012,
         "validation": {
-          "outil": 99.94,
-          "couche": 98.67,
-          "parametres": 97.48,
-          "combine": 97.46
+          "outil": 100,
+          "couche": 100,
+          "parametres": 99.53,
+          "combine": 99.53
         }
       },
       {
         "epoque": 8,
-        "perteMoyenne": 0.378,
+        "perteMoyenne": 0.1605,
         "lr": 0.5771,
         "validation": {
-          "outil": 99.94,
-          "couche": 97.79,
-          "parametres": 97.59,
-          "combine": 97.51
+          "outil": 100,
+          "couche": 99.94,
+          "parametres": 99.65,
+          "combine": 99.65
         }
       },
       {
         "epoque": 9,
-        "perteMoyenne": 0.3273,
+        "perteMoyenne": 0.1375,
         "lr": 0.554,
         "validation": {
-          "outil": 99.94,
-          "couche": 99.34,
-          "parametres": 97.7,
-          "combine": 97.7
+          "outil": 100,
+          "couche": 100,
+          "parametres": 99.65,
+          "combine": 99.65
         }
       },
       {
         "epoque": 10,
-        "perteMoyenne": 0.2875,
+        "perteMoyenne": 0.1193,
         "lr": 0.5319,
         "validation": {
-          "outil": 99.94,
-          "couche": 98.89,
-          "parametres": 97.93,
-          "combine": 97.93
+          "outil": 100,
+          "couche": 100,
+          "parametres": 99.78,
+          "combine": 99.78
         }
       },
       {
         "epoque": 11,
-        "perteMoyenne": 0.2557,
+        "perteMoyenne": 0.105,
         "lr": 0.5106,
         "validation": {
-          "outil": 99.94,
-          "couche": 98.89,
-          "parametres": 98.01,
-          "combine": 98.01
+          "outil": 100,
+          "couche": 100,
+          "parametres": 99.86,
+          "combine": 99.86
         }
       },
       {
         "epoque": 12,
-        "perteMoyenne": 0.2302,
+        "perteMoyenne": 0.0936,
         "lr": 0.4902,
         "validation": {
-          "outil": 99.94,
-          "couche": 98.67,
-          "parametres": 98.06,
-          "combine": 98.06
+          "outil": 100,
+          "couche": 99.94,
+          "parametres": 99.88,
+          "combine": 99.88
         }
       },
       {
         "epoque": 13,
-        "perteMoyenne": 0.2091,
+        "perteMoyenne": 0.0846,
         "lr": 0.4706,
         "validation": {
-          "outil": 99.94,
-          "couche": 99.12,
-          "parametres": 98.23,
-          "combine": 98.23
+          "outil": 100,
+          "couche": 100,
+          "parametres": 99.88,
+          "combine": 99.88
         }
       },
       {
         "epoque": 14,
-        "perteMoyenne": 0.1916,
+        "perteMoyenne": 0.0769,
         "lr": 0.4517,
         "validation": {
-          "outil": 99.94,
-          "couche": 99.56,
-          "parametres": 98.26,
-          "combine": 98.26
+          "outil": 100,
+          "couche": 100,
+          "parametres": 99.86,
+          "combine": 99.86
         }
       },
       {
         "epoque": 15,
-        "perteMoyenne": 0.1768,
+        "perteMoyenne": 0.0709,
         "lr": 0.4337,
         "validation": {
-          "outil": 99.94,
-          "couche": 99.12,
-          "parametres": 98.34,
-          "combine": 98.34
+          "outil": 100,
+          "couche": 100,
+          "parametres": 99.9,
+          "combine": 99.9
         }
       },
       {
         "epoque": 16,
-        "perteMoyenne": 0.1643,
+        "perteMoyenne": 0.0657,
         "lr": 0.4163,
         "validation": {
-          "outil": 99.94,
-          "couche": 99.12,
-          "parametres": 98.4,
-          "combine": 98.4
+          "outil": 100,
+          "couche": 100,
+          "parametres": 99.88,
+          "combine": 99.88
         }
       },
       {
         "epoque": 17,
-        "perteMoyenne": 0.1538,
+        "perteMoyenne": 0.0613,
         "lr": 0.3997,
         "validation": {
-          "outil": 99.94,
-          "couche": 99.34,
-          "parametres": 98.45,
-          "combine": 98.45
+          "outil": 100,
+          "couche": 100,
+          "parametres": 99.92,
+          "combine": 99.92
         }
       },
       {
         "epoque": 18,
-        "perteMoyenne": 0.1444,
+        "perteMoyenne": 0.0575,
         "lr": 0.3837,
         "validation": {
-          "outil": 99.94,
-          "couche": 99.12,
-          "parametres": 98.45,
-          "combine": 98.45
+          "outil": 100,
+          "couche": 100,
+          "parametres": 99.96,
+          "combine": 99.96
         }
       },
       {
         "epoque": 19,
-        "perteMoyenne": 0.1363,
+        "perteMoyenne": 0.0543,
         "lr": 0.3683,
         "validation": {
-          "outil": 99.94,
-          "couche": 99.34,
-          "parametres": 98.51,
-          "combine": 98.51
+          "outil": 100,
+          "couche": 100,
+          "parametres": 99.96,
+          "combine": 99.96
         }
       },
       {
         "epoque": 20,
-        "perteMoyenne": 0.1292,
+        "perteMoyenne": 0.0515,
         "lr": 0.3536,
         "validation": {
-          "outil": 99.94,
-          "couche": 99.56,
-          "parametres": 98.51,
-          "combine": 98.51
+          "outil": 100,
+          "couche": 100,
+          "parametres": 99.96,
+          "combine": 99.96
         }
       },
       {
         "epoque": 21,
-        "perteMoyenne": 0.1228,
+        "perteMoyenne": 0.049,
         "lr": 0.3395,
         "validation": {
-          "outil": 99.94,
-          "couche": 99.34,
-          "parametres": 98.67,
-          "combine": 98.67
+          "outil": 100,
+          "couche": 100,
+          "parametres": 99.96,
+          "combine": 99.96
         }
       },
       {
         "epoque": 22,
-        "perteMoyenne": 0.1174,
+        "perteMoyenne": 0.0469,
         "lr": 0.3259,
         "validation": {
-          "outil": 99.94,
-          "couche": 99.12,
-          "parametres": 98.59,
-          "combine": 98.59
+          "outil": 100,
+          "couche": 100,
+          "parametres": 99.96,
+          "combine": 99.96
         }
       },
       {
         "epoque": 23,
-        "perteMoyenne": 0.1125,
+        "perteMoyenne": 0.0449,
         "lr": 0.3128,
         "validation": {
-          "outil": 99.94,
-          "couche": 99.34,
-          "parametres": 98.76,
-          "combine": 98.76
+          "outil": 100,
+          "couche": 100,
+          "parametres": 99.92,
+          "combine": 99.92
         }
       },
       {
         "epoque": 24,
-        "perteMoyenne": 0.1079,
+        "perteMoyenne": 0.0432,
         "lr": 0.3003,
         "validation": {
-          "outil": 99.94,
-          "couche": 99.56,
-          "parametres": 98.81,
-          "combine": 98.81
+          "outil": 100,
+          "couche": 100,
+          "parametres": 99.96,
+          "combine": 99.96
         }
       },
       {
         "epoque": 25,
-        "perteMoyenne": 0.104,
+        "perteMoyenne": 0.0417,
         "lr": 0.2883,
         "validation": {
-          "outil": 99.94,
-          "couche": 99.12,
-          "parametres": 98.73,
-          "combine": 98.73
+          "outil": 100,
+          "couche": 100,
+          "parametres": 99.96,
+          "combine": 99.96
         }
       },
       {
         "epoque": 26,
-        "perteMoyenne": 0.1003,
+        "perteMoyenne": 0.0403,
         "lr": 0.2768,
         "validation": {
-          "outil": 99.94,
-          "couche": 99.34,
-          "parametres": 98.81,
-          "combine": 98.81
+          "outil": 100,
+          "couche": 100,
+          "parametres": 99.96,
+          "combine": 99.96
         }
       },
       {
         "epoque": 27,
-        "perteMoyenne": 0.097,
+        "perteMoyenne": 0.0391,
         "lr": 0.2657,
         "validation": {
-          "outil": 99.94,
-          "couche": 99.34,
-          "parametres": 98.98,
-          "combine": 98.98
+          "outil": 100,
+          "couche": 100,
+          "parametres": 99.96,
+          "combine": 99.96
         }
       },
       {
         "epoque": 28,
-        "perteMoyenne": 0.0941,
+        "perteMoyenne": 0.038,
         "lr": 0.2551,
         "validation": {
-          "outil": 99.94,
-          "couche": 99.56,
-          "parametres": 99.12,
-          "combine": 99.12
+          "outil": 100,
+          "couche": 100,
+          "parametres": 99.96,
+          "combine": 99.96
         }
       },
       {
         "epoque": 29,
-        "perteMoyenne": 0.0913,
+        "perteMoyenne": 0.037,
         "lr": 0.2449,
         "validation": {
-          "outil": 99.94,
-          "couche": 99.56,
-          "parametres": 99.09,
-          "combine": 99.09
+          "outil": 100,
+          "couche": 100,
+          "parametres": 99.98,
+          "combine": 99.98
         }
       },
       {
         "epoque": 30,
-        "perteMoyenne": 0.0889,
+        "perteMoyenne": 0.036,
         "lr": 0.2351,
         "validation": {
-          "outil": 99.94,
-          "couche": 99.56,
-          "parametres": 99,
-          "combine": 99
+          "outil": 100,
+          "couche": 100,
+          "parametres": 99.98,
+          "combine": 99.98
         }
       }
     ]
