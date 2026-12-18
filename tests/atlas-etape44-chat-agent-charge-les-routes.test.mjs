@@ -377,6 +377,11 @@ for (const scenario of [
     assert.equal(Object.prototype.hasOwnProperty.call(main, 'features'), false);
     assert.ok(Array.isArray(main.cellules) && main.cellules.length > 0);
     assert.ok(main.objectsRead > 0);
+    if (scenario.toolName === 'atlas_zone_flux') {
+      assert.equal(main.pages, 1, 'une seule page source entreprises dans l’invocation du chat');
+      assert.equal(main.objectsRead, 25);
+      assert.equal(main.nextPage, 2);
+    }
     assert.ok(main.source);
     assert.ok(!/coordinates|geometrie/.test(JSON.stringify(main)));
     if (scenario.expectedCursors) {

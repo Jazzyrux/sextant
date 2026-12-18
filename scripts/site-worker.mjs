@@ -2301,14 +2301,6 @@ function aiRowCoucheFallback(spec, routePath, provenance) {
   };
 }
 
-async function aiRowCoucheCatalogue(env, requestUrl, id, fallback) {
-  try {
-    const resolved = await aiResoudreCoucheCatalogue(env, requestUrl, id);
-    if (resolved.ok) return resolved.row;
-  } catch { /* repli sur la ligne de flux déclarée */ }
-  return fallback;
-}
-
 function aiCompactTranche(tranche, { row, spec, zoneRes, action, route, fallbackSource }) {
   const bbox = Array.isArray(tranche.bbox) ? tranche.bbox : zoneRes.bbox;
   const cellules = Array.isArray(tranche.cellules) ? tranche.cellules : [];
@@ -2378,8 +2370,10 @@ async function aiWfsZoneChat(a, options) {
   if (!spec) return { ok: false, code: 'LAYER_UNKNOWN', error: `Couche WFS inconnue. Utilisez : ${Object.keys(FLUX_LAYERS).join(', ')}`, path: null, source: null };
   const zoneRes = await aiZoneCarteResolue(a, options);
   if (!zoneRes.ok) return zoneRes;
-  const fallback = aiRowCoucheFallback(spec, `${WFS_ZONE_ROUTE}?layer=${encodeURIComponent(spec.key)}`, 'src/layers/franceIgn/wfsFlux.js');
-  const row = await aiRowCoucheCatalogue(env, requestUrl, spec.id, fallback);
+  // La ligne de flux déclarée porte déjà id, key, label, unité, routes et
+  // source : elle évite de relire les gros assets du catalogue dans
+  // l'invocation du chat, dont le budget de sous-requêtes est compté.
+  const row = aiRowCoucheFallback(spec, `${WFS_ZONE_ROUTE}?layer=${encodeURIComponent(spec.key)}`, 'src/layers/franceIgn/wfsFlux.js');
   const action = aiActionCadrageZone(row, zoneRes.zone, a.zoom);
   const zoomRaw = Number(a.zoom ?? context.zoom ?? context.camera?.zoom ?? 500);
   const zoom = Number.isFinite(zoomRaw) && zoomRaw > 0 ? zoomRaw : 500;
@@ -2406,18 +2400,23 @@ async function aiZoneFluxChat(a, options) {
   if (!spec) return { ok: false, code: 'LAYER_UNKNOWN', error: `Couche zone inconnue. Utilisez : ${Object.keys(ZONE_FLUX_LAYERS).join(', ')}`, path: null, source: null };
   const zoneRes = await aiZoneCarteResolue(a, options);
   if (!zoneRes.ok) return zoneRes;
-  const fallback = {
+  // Ligne de flux déclarée : aucune lecture des assets du catalogue dans
+  // l'invocation du chat (budget de sous-requêtes compté).
+  const row = {
     id: spec.id, key: spec.key, label: spec.label, unit: spec.unit || null,
     routes: { zoneFlux: `${ZONE_FLUX_ROUTE}?layer=${encodeURIComponent(spec.key)}` },
     provenance: ['src/layers/franceIgn/zoneFlux.js'],
     source: spec.source?.name || 'Flux par zone ATLAS', license: spec.source?.license || 'Licence Ouverte 2.0',
   };
-  const row = await aiRowCoucheCatalogue(env, requestUrl, spec.id, fallback);
   const action = aiActionCadrageZone(row, zoneRes.zone, a.zoom);
   const zoomRaw = Number(a.zoom ?? context.zoom ?? context.camera?.zoom ?? 500);
   const zoom = Number.isFinite(zoomRaw) && zoomRaw > 0 ? zoomRaw : 500;
+  // Une seule page source dans le chat : la découverte du service entreprises
+  // et les retries amont consomment déjà une partie du quota de sous-requêtes
+  // d'une invocation Worker. Le front charge ensuite la couche complète par
+  // curseur après l'action frameZone.
   const tranche = await trancheZoneFluxAgregee({
-    layer: spec.key, bbox: zoneRes.bbox, zoom, startPage: 1, slicePages: 4, colonnes: 5,
+    layer: spec.key, bbox: zoneRes.bbox, zoom, startPage: 1, slicePages: 1, colonnes: 5,
     naf: a.naf, effectif: a.effectif, env,
   });
   const fallbackSource = { name: row.source || 'Flux par zone ATLAS', endpoint: ZONE_FLUX_ROUTE, license: row.license || 'Licence Ouverte 2.0' };

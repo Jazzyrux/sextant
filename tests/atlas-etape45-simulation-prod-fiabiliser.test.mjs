@@ -526,3 +526,65 @@ test('étape 45 — assemblage POST : les 4 exports texte, csv, geojson et pdf s
     assert.ok(bytes > 20, `export ${format} non vide (${bytes} octets)`);
   }
 });
+
+test('étape 46 — assemblage : 10 tentatives par défaut, backoff 2 s → 30 s et message d’échec clair', async () => {
+  const plan = {
+    ok: true, unite: 'plan', orchestre: true, cas: 'ATL-ASS', type: 'charge_voirie',
+    libelle: 'Charge de voirie', bbox: [0, 0, 2, 2], origine: { label: 'Test' }, grille: 2,
+    params: { zone: 'Zone test', niveau: 'commune', seuils: {}, filtres: {}, rendu: 'reseau', critere_score: null, sources: ['Test'] },
+    couches: [{ couche: 'entreprises', curseurInitial: 1 }],
+    wfs: [],
+    nafInfo: null,
+    naf: null,
+  };
+  const unite = () => jsonRes({
+    ok: true, unite: 'zone-flux', couche: 'entreprises', agregat: true,
+    cellules: [{ row: 0, col: 0, compte: 1, metriques: { etablissements: 1 }, sommes: {}, moyennes: {}, exemples: [] }],
+    horsBbox: 0, nextCurseur: null, done: true,
+    compteurs: { objets: 1, objetsLus: 1, matched: 1, pages: 1, bytes: 10, latencyMs: 1 },
+    source: { name: 'Entreprises', endpoint: 'e', license: 'LO' },
+  });
+  const fabrique = (echecs) => {
+    let posts = 0;
+    const fetchImpl = async (url) => {
+      const parsed = new URL(String(url), 'https://atlas.test');
+      const u = parsed.searchParams.get('unite');
+      if (u === 'plan') return jsonRes(plan);
+      if (u === 'zone-flux') return unite();
+      if (u === 'assemblage') {
+        posts += 1;
+        if (posts <= echecs) return new Response('Site unavailable', { status: posts % 2 ? 502 : 522 });
+        return jsonRes({ ok: true, statut: 'resultat', type: 'charge_voirie', cas: { id: 'ATL-ASS' }, totaux: {}, sources: [] });
+      }
+      return new Response('not found', { status: 404 });
+    };
+    return { fetchImpl, posts: () => posts };
+  };
+
+  const reprise = fabrique(3);
+  const delais = [];
+  const api = chargerOrchestre(reprise.fetchImpl);
+  const ok = await api.orchestrer('/api/atlas/simulation?cas=ATL-ASS', {
+    fetcher: reprise.fetchImpl,
+    pause: async (ms) => { delais.push(ms); },
+  });
+  assert.equal(ok.result.ok, true);
+  assert.equal(reprise.posts(), 4, '4e tentative après trois 502/522');
+  assert.deepEqual(delais, [2000, 4000, 8000], 'backoff assemblage plus long que les unités');
+
+  const echec = fabrique(999);
+  const delaisEchec = [];
+  const api2 = chargerOrchestre(echec.fetchImpl);
+  const ko = await api2.orchestrer('/api/atlas/simulation?cas=ATL-ASS', {
+    fetcher: echec.fetchImpl,
+    tentativesAssemblage: 3,
+    pause: async (ms) => { delaisEchec.push(ms); },
+  });
+  assert.equal(ko.result.ok, false);
+  assert.equal(ko.result.statut, 'bloque');
+  assert.equal(echec.posts(), 3);
+  assert.deepEqual(delaisEchec, [2000, 4000]);
+  assert.match(ko.result.blocages[0].raison, /après 3 tentatives/);
+  assert.equal(ko.result.blocages[0].chiffres.tentatives, 3);
+  assert.equal(echec.posts() + reprise.posts(), 7);
+});

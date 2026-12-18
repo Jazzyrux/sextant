@@ -24,6 +24,11 @@
   const STATUTS_REESSAYABLES = new Set([429, 500, 502, 503, 504, 522]);
   const DELAI_BASE_MS = 500;
   const DELAI_MAX_MS = 8000;
+  // L'assemblage est un POST lourd et unique : il tolère plus de tentatives
+  // et un backoff plus long que les unités, sans changer le séquentiel.
+  const TENTATIVES_ASSEMBLAGE_DEFAUT = 10;
+  const DELAI_ASSEMBLAGE_BASE_MS = 2000;
+  const DELAI_ASSEMBLAGE_MAX_MS = 30000;
 
   let dernierAssemblage = null;
 
@@ -31,11 +36,11 @@
     return new Promise((resolve) => setTimeout(resolve, Math.max(0, ms)));
   }
 
-  function delaiReessai(essai, response) {
-    const base = Math.min(DELAI_MAX_MS, DELAI_BASE_MS * (2 ** Math.max(0, essai)));
+  function delaiReessai(essai, response, baseMs = DELAI_BASE_MS, maxMs = DELAI_MAX_MS) {
+    const base = Math.min(maxMs, baseMs * (2 ** Math.max(0, essai)));
     const retryAfter = Number(response?.headers?.get?.('Retry-After'));
     if (Number.isFinite(retryAfter) && retryAfter > 0) {
-      return Math.min(DELAI_MAX_MS, Math.max(base, retryAfter * 1000));
+      return Math.min(maxMs, Math.max(base, retryAfter * 1000));
     }
     return base;
   }
@@ -354,6 +359,7 @@
       tentatives: Number(options.tentatives) || TENTATIVES_DEFAUT,
       parallellisme: Number(options.parallellisme) || PARALLELISME_DEFAUT,
       pause: typeof options.pause === 'function' ? options.pause : null,
+      tentativesAssemblage: Number(options.tentativesAssemblage) || 0,
       estAnnule: options.estAnnule,
       onProgres: options.onProgres,
     };
@@ -443,7 +449,7 @@
     let response = null;
     let body = null;
     let derniereErreur = null;
-    const tentativesAssemblage = Math.max(2, Math.min(Number(ctx.tentatives) || TENTATIVES_DEFAUT, 4));
+    const tentativesAssemblage = Math.max(2, ctx.tentativesAssemblage || TENTATIVES_ASSEMBLAGE_DEFAUT);
     for (let essai = 0; essai < tentativesAssemblage; essai += 1) {
       try {
         response = await fetcher(`${ROUTE}?unite=assemblage&format=json`, {
@@ -459,14 +465,14 @@
           if (body.ok !== false && response?.ok) break;
           derniereErreur = body.error || body.blocked?.reason || `HTTP ${statut} : assemblage en échec`;
           if (essai < tentativesAssemblage - 1 && (STATUTS_REESSAYABLES.has(statut) || !response?.ok)) {
-            await attendre(ctx, delaiReessai(essai, response));
+            await attendre(ctx, delaiReessai(essai, response, DELAI_ASSEMBLAGE_BASE_MS, DELAI_ASSEMBLAGE_MAX_MS));
             continue;
           }
           break;
         }
         derniereErreur = `HTTP ${statut} : réponse d’assemblage illisible`;
         if (essai < tentativesAssemblage - 1 && (STATUTS_REESSAYABLES.has(statut) || !response?.ok)) {
-          await attendre(ctx, delaiReessai(essai, response));
+          await attendre(ctx, delaiReessai(essai, response, DELAI_ASSEMBLAGE_BASE_MS, DELAI_ASSEMBLAGE_MAX_MS));
           continue;
         }
         break;
@@ -474,12 +480,13 @@
         derniereErreur = String(error?.message || error || 'Erreur réseau');
         body = null;
         if (essai < tentativesAssemblage - 1) {
-          await attendre(ctx, delaiReessai(essai, null));
+          await attendre(ctx, delaiReessai(essai, null, DELAI_ASSEMBLAGE_BASE_MS, DELAI_ASSEMBLAGE_MAX_MS));
           continue;
         }
       }
     }
     if (!body || typeof body !== 'object') {
+      const detail = derniereErreur ? ` : ${derniereErreur}` : '';
       return {
         fallbackDirect: false,
         result: {
@@ -493,8 +500,12 @@
             rang: 1,
             code: 'assemblage_bloque',
             source: 'simulation:assemblage',
-            raison: derniereErreur || 'Assemblage de la simulation indisponible',
-            chiffres: { unites: unitesTotal, reponseStatus: Number(response?.status) || null },
+            raison: `Assemblage de la simulation indisponible après ${tentativesAssemblage} tentatives${detail}`,
+            chiffres: {
+              unites: unitesTotal,
+              reponseStatus: Number(response?.status) || null,
+              tentatives: tentativesAssemblage,
+            },
           }],
         },
         orchestre: false,
