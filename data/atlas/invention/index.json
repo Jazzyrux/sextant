@@ -3,13 +3,13 @@
   "generatedAt": "2026-12-18",
   "generator": "scripts/atlas-cases-invention.mjs",
   "seed": "atlas-invention-v1",
-  "total": 20000,
+  "total": 25000,
   "chunking": "jsonl, un fichier par passe",
   "dedup": {
     "against": "secteur + type de calcul + code zone, contre les 10 000 cas ATL-* et les lots précédents",
     "catalogueCases": 10000,
     "catalogueKeys": 10000,
-    "newCases": 20000
+    "newCases": 25000
   },
   "languages": [
     "da",
@@ -64,6 +64,16 @@
       "file": "cases-pass-04.jsonl",
       "sha256": "f2ea991d5cca7496712d40ed6d4a454ea4e4ad711a96fef2f7c75ed46a10f49d",
       "bytes": 3609588
+    },
+    {
+      "pass": 5,
+      "seed": "atlas-invention-v1",
+      "count": 5000,
+      "firstId": "ATLX-020001",
+      "lastId": "ATLX-025000",
+      "file": "cases-pass-05.jsonl",
+      "sha256": "99e353d33a1c0401c6ed464fafac34202f30aabfdfc36fd9af47b7386a555329",
+      "bytes": 3615177
     }
   ]
 }
