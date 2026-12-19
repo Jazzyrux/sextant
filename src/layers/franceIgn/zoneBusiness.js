@@ -3431,15 +3431,17 @@ export async function fetchPermisCsvStreamed(url, {
         if (end > start && buf[end - 1] === 13) end -= 1;
         if (!fastMode) {
           let info = parser.headerInfo();
+          let ligneEntete = false;
           if (!info.ready) {
             if (end <= start) return;
             parser.pushLine(decodeBytes(buf.subarray(start, end)));
+            ligneEntete = true;
             info = parser.headerInfo();
             if (!info.ready) return;
           }
           if (info.disabled || info.keepIndex < 0 || !keepValueSet) {
             fastMode = false;
-            if (end > start) parser.pushLine(decodeBytes(buf.subarray(start, end)));
+            if (!ligneEntete && end > start) parser.pushLine(decodeBytes(buf.subarray(start, end)));
             return;
           }
           fastMode = true;

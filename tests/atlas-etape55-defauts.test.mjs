@@ -17,7 +17,7 @@ test('étape 55 — permis : géocodage BAN par lots en département et découpa
   const business = read('src/layers/franceIgn/zoneBusiness.js');
   assert.match(business, /geocodeBanCsvBatch\(/);
   assert.match(business, /permis\|brut\|/);
-  assert.match(business, /const chunkPageSize = 2000/);
+  assert.match(business, /const chunkPageSize = Number\.isFinite\(sliceDemandee\)/);
   assert.match(business, /chunked,\n\s+startPage: requestedPage,\n\s+nextPage,/);
   const flux = read('public/atlas/zone-flux.js');
   assert.match(flux, /'fr-permis-construire': \{[\s\S]*?cursor: true/);
