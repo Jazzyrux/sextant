@@ -52,6 +52,73 @@ function json(status, body, extraHeaders = {}) {
   });
 }
 
+/** Sérialise un objet JSON en flux : les grands tableaux (features) sont
+ *  écrits élément par élément, sans chaîne géante ni copie complète. */
+function jsonFlux(status, body, extraHeaders = {}) {
+  const encoder = new TextEncoder();
+  function* morceaux() {
+    let tampon = '';
+    const pousser = (texte) => {
+      tampon += texte;
+      if (tampon.length >= 65536) {
+        const sortie = encoder.encode(tampon);
+        tampon = '';
+        return sortie;
+      }
+      return null;
+    };
+    const jeter = (valeur) => JSON.stringify(valeur);
+    if (body && typeof body === 'object' && !Array.isArray(body)) {
+      const cles = Object.keys(body);
+      let premier = true;
+      let texte = '{';
+      for (const cle of cles) {
+        texte += `${premier ? '' : ','}${jeter(cle)}:`;
+        premier = false;
+        const valeur = body[cle];
+        const estGrandTableau = Array.isArray(valeur) && valeur.length > 64;
+        if (!estGrandTableau) {
+          texte += jeter(valeur);
+          continue;
+        }
+        texte += '[';
+        for (let i = 0; i < valeur.length; i += 1) {
+          texte += `${i ? ',' : ''}${jeter(valeur[i])}`;
+          if (texte.length >= 32768) {
+            const morceau = pousser(texte);
+            texte = '';
+            if (morceau) yield morceau;
+          }
+        }
+        texte += ']';
+      }
+      texte += '}';
+      const morceau = pousser(texte);
+      if (morceau) yield morceau;
+    } else {
+      const morceau = pousser(jeter(body));
+      if (morceau) yield morceau;
+    }
+    if (tampon.length) yield encoder.encode(tampon);
+  }
+  const iterateur = morceaux();
+  const flux = new ReadableStream({
+    pull(controller) {
+      const pas = iterateur.next();
+      if (pas.done) controller.close();
+      else controller.enqueue(pas.value);
+    },
+  });
+  return new Response(flux, {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+      ...extraHeaders,
+    },
+  });
+}
+
 function normalizePoint(row, fallbackId, index) {
   const lat = Number(row?.lat ?? row?.latitude);
   const lon = Number(row?.lon ?? row?.lng ?? row?.longitude);
@@ -263,7 +330,7 @@ export async function zoneFluxRoute(request, env, options = {}) {
       slicePages: slicePagesLu?.valeur ?? options.slicePages ?? null,
       startPage: startPageLu?.valeur ?? options.startPage ?? 1,
     });
-    return json(200, request.method === 'HEAD' ? {} : result, {
+    return jsonFlux(200, request.method === 'HEAD' ? {} : result, {
       'Cache-Control': 'public, max-age=60',
       'X-Zone-Flux-Cache': result.cached ? 'hit' : 'miss',
     });

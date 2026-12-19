@@ -3260,6 +3260,7 @@ function createPermisCsvLineParser(resource, depColumn, strict = false, keepRow 
   let keepIndex = -1;
   let delimiter = ';';
   let disabled = false;
+  let headerCount = 0;
   const rows = [];
   let matched = 0;
   const rowCap = Number.isFinite(Number(maxRows)) && Number(maxRows) > 0 ? Math.trunc(Number(maxRows)) : Infinity;
@@ -3277,6 +3278,7 @@ function createPermisCsvLineParser(resource, depColumn, strict = false, keepRow 
         if (/^\s*[<{]/.test(line)) { disabled = true; return; }
         delimiter = line.includes(';') ? ';' : ',';
         headers = line.split(delimiter).map((h) => h.trim().replace(/^\"|\"$/g, ''));
+        headerCount = headers.length;
         if (keepColumn) keepIndex = headers.findIndex((h) => h === keepColumn);
         wanted = new Map();
         headers.forEach((header, index) => {
@@ -3337,6 +3339,15 @@ function createPermisCsvLineParser(resource, depColumn, strict = false, keepRow 
     },
     matchedCount() {
       return matched;
+    },
+    countMatched(n = 1) {
+      matched += n;
+    },
+    rowCount() {
+      return rows.length;
+    },
+    headerInfo() {
+      return { ready: Boolean(headers), disabled, delimiter, keepIndex, headerCount, rowCap };
     },
   };
 }
@@ -3408,23 +3419,100 @@ export async function fetchPermisCsvStreamed(url, {
     let bytes = 0;
     if (response.body && typeof response.body.getReader === 'function') {
       const reader = response.body.getReader();
-      const decoder = new TextDecoder('utf-8');
-      let pending = '';
+      const lineDecoder = new TextDecoder('utf-8');
+      const decodeBytes = (buf) => lineDecoder.decode(buf);
+      let carry = null;
+      let fastMode = null;
+      let delimiterByte = 59;
+      let headerCount = 0;
+      let keepIndexByte = -1;
+      let rowCapByte = Infinity;
+      const processByteLine = (buf, start, end) => {
+        if (end > start && buf[end - 1] === 13) end -= 1;
+        if (!fastMode) {
+          let info = parser.headerInfo();
+          if (!info.ready) {
+            if (end <= start) return;
+            parser.pushLine(decodeBytes(buf.subarray(start, end)));
+            info = parser.headerInfo();
+            if (!info.ready) return;
+          }
+          if (info.disabled || info.keepIndex < 0 || !keepValueSet) {
+            fastMode = false;
+            if (end > start) parser.pushLine(decodeBytes(buf.subarray(start, end)));
+            return;
+          }
+          fastMode = true;
+          delimiterByte = info.delimiter === ';' ? 59 : 44;
+          headerCount = info.headerCount;
+          keepIndexByte = info.keepIndex;
+          rowCapByte = info.rowCap;
+          return;
+        }
+        if (fastMode === false) {
+          if (end > start) parser.pushLine(decodeBytes(buf.subarray(start, end)));
+          return;
+        }
+        if (end <= start) return;
+        let fieldIndex = 0;
+        let fieldStart = start;
+        let delimiters = 0;
+        let inQuotes = false;
+        let fStart = -1;
+        let fEnd = -1;
+        for (let i = start; i < end; i += 1) {
+          const b = buf[i];
+          if (b === 34) {
+            if (inQuotes && i + 1 < end && buf[i + 1] === 34) i += 1;
+            else inQuotes = !inQuotes;
+          } else if (!inQuotes && b === delimiterByte) {
+            if (fieldIndex === keepIndexByte) { fStart = fieldStart; fEnd = i; }
+            delimiters += 1;
+            fieldIndex += 1;
+            fieldStart = i + 1;
+          }
+        }
+        if (fieldIndex === keepIndexByte) { fStart = fieldStart; fEnd = end; }
+        if (delimiters !== headerCount - 1 || fStart < 0) {
+          parser.pushLine(decodeBytes(buf.subarray(start, end)));
+          return;
+        }
+        let a = fStart;
+        let b = fEnd;
+        while (a < b && (buf[a] === 32 || buf[a] === 9)) a += 1;
+        while (b > a && (buf[b - 1] === 32 || buf[b - 1] === 9)) b -= 1;
+        if (b - a >= 2 && buf[a] === 34 && buf[b - 1] === 34) { a += 1; b -= 1; }
+        let code = '';
+        for (let i = a; i < b; i += 1) {
+          if (buf[i] === 34 && i + 1 < b && buf[i + 1] === 34) { code += '"'; i += 1; }
+          else code += String.fromCharCode(buf[i]);
+        }
+        if (!keepValueSet.has(code)) return;
+        if (parser.rowCount() >= rowCapByte) { parser.countMatched(1); return; }
+        parser.pushLine(decodeBytes(buf.subarray(start, end)));
+      };
       for (;;) {
         const { value, done } = await reader.read();
         if (done) break;
         if (!value) continue;
         bytes += value.byteLength ?? value.length ?? 0;
-        pending += decoder.decode(value, { stream: true });
-        let cut = pending.indexOf('\n');
-        while (cut >= 0) {
-          parser.pushLine(pending.slice(0, cut));
-          pending = pending.slice(cut + 1);
-          cut = pending.indexOf('\n');
+        const chunk = value instanceof Uint8Array ? value : new Uint8Array(value);
+        let buf;
+        if (carry && carry.length) {
+          buf = new Uint8Array(carry.length + chunk.length);
+          buf.set(carry, 0);
+          buf.set(chunk, carry.length);
+        } else buf = chunk;
+        let pos = 0;
+        for (;;) {
+          const nl = buf.indexOf(10, pos);
+          if (nl < 0) break;
+          processByteLine(buf, pos, nl);
+          pos = nl + 1;
         }
+        carry = pos < buf.length ? buf.slice(pos) : null;
       }
-      pending += decoder.decode();
-      if (pending.length) parser.pushLine(pending);
+      if (carry && carry.length) processByteLine(carry, 0, carry.length);
     } else {
       const raw = typeof response?.text === 'function' ? await response.text() : '';
       bytes = byteLength(raw);
@@ -3539,7 +3627,7 @@ async function geocodeBanCsvBatch(addresses, { fetchImpl, clock }) {
   return { map, bytes, latencyMs };
 }
 
-async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBytes, maxCommunes, maxGeocode, forceRefresh = false, startPage = 1, slicePages: _slicePages = null }) {
+async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBytes, maxCommunes, maxGeocode, forceRefresh = false, startPage = 1, slicePages = null }) {
   const spec = ZONE_FLUX_LAYERS.permis;
   const objectLimit = Math.max(1, Number(maxObjects) || Number.MAX_SAFE_INTEGER);
   const pageLimit = Math.max(1, Number(maxPages) || Number.MAX_SAFE_INTEGER);
@@ -3552,7 +3640,13 @@ async function queryPermis({ bbox, fetchImpl, clock, maxObjects, maxPages, maxBy
     CACHE.delete(`permis|brut|${bbox.join(',')}|0`);
     CACHE.delete(cacheKeyBrut);
   }
-  const chunkPageSize = 2000;
+  // Tranche de 2000 lignes par défaut (8 pages source de 250) ; un appel
+  // explicite à slicePages permet une tranche plus petite sans changer les
+  // compteurs ni la couverture (le curseur nextPage sert la suite).
+  const sliceDemandee = Number(slicePages);
+  const chunkPageSize = Number.isFinite(sliceDemandee) && sliceDemandee > 0
+    ? Math.max(250, Math.min(2000, Math.trunc(sliceDemandee) * 250))
+    : 2000;
   const requestedPage = Math.max(1, Math.trunc(Number(startPage) || 1));
   const chunkStart = (requestedPage - 1) * chunkPageSize;
   let brut = !forceRefresh ? cacheGet(cacheKeyBrut, clock) : null;
