@@ -200,8 +200,8 @@ test('étape 54 — atlas_zone_referentials n’est plus bloqué par WORKER_BUDG
   const chat = chatHandler(({ target }) => {
     if (/\/chat\/completions/.test(target)) {
       n += 1;
-      if (n <= 9) return chatReply({ role: 'assistant', content: null, tool_calls: [toolCall(`b${n}`, 'atlas_geocode', { q: `Lieu ${n}` })] });
-      if (n === 10) return chatReply({ role: 'assistant', content: null, tool_calls: [toolCall('r1', 'atlas_zone_referentials', { name: 'naf' })] });
+      if (n <= 10) return chatReply({ role: 'assistant', content: null, tool_calls: [toolCall(`b${n}a`, 'atlas_geocode', { q: `Lieu ${n}a` }), toolCall(`b${n}b`, 'atlas_geocode', { q: `Lieu ${n}b` })] });
+      if (n === 11) return chatReply({ role: 'assistant', content: null, tool_calls: [toolCall('r1', 'atlas_zone_referentials', { name: 'naf' })] });
       return chatReply({ role: 'assistant', content: 'Conclusion avec les résultats déjà vérifiés.' });
     }
     return jsonRes({ ok: false, error: 'Service indisponible pour le test.' }, 503);

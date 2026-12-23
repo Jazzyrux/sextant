@@ -993,9 +993,11 @@ export async function runSimulationEngine(input = {}) {
   const ranked = primitiveClassement(scored.items, { cle: 'score', ordre: 'desc' });
   const withSeuils = primitiveSeuils(ranked, seuils);
   let rows = withSeuils.items;
-  if (!rows.some((row) => row.conforme !== false)) {
-    // Aucune maille ne passe les seuils : on le dit avec des chiffres, sans
-    // fabriquer de conformité.
+  if (withSeuils.resume.appliques > 0 && !rows.some((row) => row.conforme !== false)) {
+    // Au moins un seuil applicable et aucune maille ne le passe : on le dit
+    // avec des chiffres, sans fabriquer de conformité. Sans seuil applicable
+    // (aucune métrique mesurée), il n'y a rien à bloquer : le score porte sur
+    // toutes les mailles.
     blocages.push(blocage('aucune_maille_conforme', 'seuils', 'Aucune maille réelle ne satisfait tous les seuils applicables.', {
       seuilsTestes: withSeuils.resume.testes,
       seuilsAppliques: withSeuils.resume.appliques,

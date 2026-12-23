@@ -952,14 +952,14 @@ test('étape 12 — intégration front : live-layers expose filtres/résultats, 
   assert.ok(live.includes('ATLAS_ZONE_RESULTS?.entryChanged?.(id)'));
   assert.ok(live.includes('fluxKey: zoneFlux.viewKey(id, cam, state.zoneFilters?.get?.(id))'));
   const zoneFlux = readFileSync('public/atlas/zone-flux.js', 'utf8');
-  assert.ok(zoneFlux.includes('function viewKey(id, cam, filters = {})') && zoneFlux.includes('eff='));
+  assert.ok(zoneFlux.includes('function viewKey(id, cam, filters = {}, bboxOverride = null)') && zoneFlux.includes('eff='));
   const app = readFileSync('public/atlas/app.js', 'utf8');
   assert.ok(app.includes('window.ATLAS_ZONE_RESULTS?.onMapPick?.(hit)'), 'clic carte branché');
   const html = readFileSync('index.html', 'utf8');
   assert.ok(html.includes('/atlas/zone-results.js?v=20261218a'));
   assert.ok(html.includes('/atlas/zone-results.css?v=20261216a'));
-  assert.ok(html.includes('/atlas/zone-flux.js?v=20261218a'));
-  assert.ok(html.includes('/atlas/live-layers.js?v=20261218a'));
+  assert.ok(html.includes('/atlas/zone-flux.js?v=20261223a'));
+  assert.ok(html.includes('/atlas/live-layers.js?v=20261223a'));
   assert.ok(existsSync('public/atlas/zone-results.css'));
   const results = readFileSync('public/atlas/zone-results.js', 'utf8');
   for (const forbidden of ['56.10A', '56.10C', '10 à 19 salariés', 'Restauration traditionnelle', '732 catégories']) {
