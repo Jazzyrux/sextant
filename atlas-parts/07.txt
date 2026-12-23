@@ -1,0 +1,20 @@
+3. **Établissements géolocalisés par usage réel** : le NAF et FINESS ne sont pas des points de vente (pharmacie = officine géolocalisée dans `pharmacies.json`, pas le NAF). Manques pour M2 (comptage des points de vente), M4 (titulaires, groupements), M5 (généralistes par commune), M7 (poseurs solaires).
+4. **RPPS catégorisé par spécialité** : le référentiel local ne garde que `[lat, lon]` sans spécialité. Conséquence : M5-C6 non mesurable, aucun chiffre de généralistes par commune.
+5. **Prix du foncier agricole et propriétaires** : SAIF/Agreste absent ; le cadastre ne donne ni usage ni propriétaire. Manque pour M8 (prix à l'hectare, parcelles à vendre, propriétaires).
+6. **Potentiel solaire résidentiel réel** : pas de couche de toitures parcellaires, pente, ombrage ni surface exploitable vérifiée dans le dépôt. Le score `potentiel_solaire_toiture` est un filtre cadastre/DVF, pas un dimensionnement. Manque pour M7.
+7. **Isochrone continu** : `atlas_zone_travel` ne fait que des liaisons entre points (matrice). Pas d'aire accessible continue pour M2-C6, M3-C7, M6-C4, M7-C7, M8-C6.
+8. **Population active et emplois** : population résidente seulement (INSEE RP 2022). Manque pour M6 (bassin de main-d'œuvre) et M3.
+9. **Géorisques par parcelle** : la maille locale est 0,02° (~2 km), les 9 familles WFS sont à l'échelle communale ou zonale. Manque pour M1-C8, M5-C3, M6-C3, M7-C5, M8-C5 (savoir si un local précis est concerné).
+10. **Débits et ressource en eau réelle** : nappes = 485 stations, Vigicrues = 337 tronçons ; pas de débit ni d'autorisation de prélèvement pour M8.
+11. **Fréquentation piétonne et chiffre d'affaires des commerces** : aucune donnée dans le dépôt, pour M2 et M4.
+12. **Bâti et patrimoine par parcelle** : `contraintes_patrimoine` existe en simulation, mais aucune couche ne dit si un bâtiment est un monument classé ou dans un abords protégé pour M7-C5.
+13. **Couverture fonctionnelle du dossier métier** : `scripts/atlas-dossier-metier.mjs` ne couvre que 6 scénarios (M&A, implantation, prospection, tournée, santé, logistique). Aucun scénario solaire ni agricole : M7 et M8 doivent passer par les couches et la simulation, pas par le dossier.
+
+---
+
+## Statut des tests
+
+- **Banc local du 2026-12-23**, Node, réseau public réel, assets locaux, `scripts/atlas-dossier-metier.mjs` au commit `ca6d39f5` ; six demandes exactes de l'étape 63 rejouées : six `ok: true`, 1,4 s à 9,0 s, 3 à 8 sous-requêtes (M1 3,3 s / 5 ; M2 1,4 s / 7 ; M3 1,5 s / 5 ; M4 6,2 s / 3 ; M5 9,0 s / 8 ; M6 4,2 s / 5).
+- **36 cas validés en local**, listés ci-dessus ; 28 cas à confirmer.
+- **Non testé** : production publiée, navigateur 390×844, Token Harbor (403 constaté à l'étape 63 sur un modèle non autorisé, non vérifié ici), mode agent avec écriture, M7, M8.
+- **Procédure de push** : `sextant-git-key.sh` absent du dépôt et du système ; aucun accès SSH ni jeton git n'était disponible. Le fichier a donc été écrit sur `main` via l'application GitHub connectée, en un commit, sans republication du site et sans modification d'un autre fichier.
