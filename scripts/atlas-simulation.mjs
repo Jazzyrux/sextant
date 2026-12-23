@@ -827,6 +827,23 @@ async function appelZoneFluxSimulation(params, env, options = {}) {
   }
   // Si le binding de service est disponible, chaque couche tourne dans sa
   // propre invocation ; sinon lecture directe (repli local ci-dessous).
+  // Zone communale : le WFS Géorisques (9 familles + capacités, ~10 requêtes)
+  // ferait dépasser la limite Worker (~20 sous-requêtes) à lui seul avec DVF et
+  // population. On lit d'abord le jeu local Géorisques (daté, Licence Ouverte).
+  const [w0G, s0G, e0G, n0G] = bbox;
+  const aireG = Math.max(0, e0G - w0G) * Math.max(0, n0G - s0G);
+  if (String(params?.layer || '') === 'georisques' && aireG > 0 && aireG < 0.05) {
+    try {
+      const specG = ZONE_FLUX_LAYERS.georisques;
+      const repliG = await repliLocalZoneFlux(env, options?.requestUrl || 'https://atlas.internal', specG, bbox, {
+        clock: options?.clock,
+        fetcher: env?.ASSETS?.fetch?.bind(env.ASSETS),
+        zoom: Number(params?.zoom) || 1,
+        details: null,
+      });
+      if (repliG && Array.isArray(repliG.features) && repliG.features.length) return { status: 200, body: repliG };
+    } catch { /* lecture directe ci-dessous */ }
+  }
   const bindingCouche = typeof options?.fetchImpl !== 'function'
     ? (options?.workerBinding || resoudreBindingSoi(env, options))
     : null;
