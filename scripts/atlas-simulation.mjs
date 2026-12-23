@@ -879,6 +879,12 @@ async function appelZoneFluxSimulation(params, env, options = {}) {
         || Object.values(ZONE_FLUX_LAYERS).find((spec) => spec.id === cle || spec.key === cle)
         || (cle === 'france-georisques' ? ZONE_FLUX_LAYERS.georisques : null);
       diagnostic += ` spec=${specCouche ? specCouche.fallbackLayer || 'sans-repli' : 'absent'}`;
+      try {
+        const testUrl = new URL('/data/layers/' + (specCouche?.fallbackLayer || 'fr-georisques-risks') + '.json', options?.requestUrl || 'https://atlas.internal');
+        const testResp = await env.ASSETS.fetch(new Request(testUrl, { method: 'GET' }));
+        const testTxt = await testResp.text().catch(() => '');
+        diagnostic += ` test=${testResp.status}/${testTxt.length}/${testTxt.slice(0, 30).replace(/\s+/g, ' ')}`;
+      } catch (e) { diagnostic += ` testErr=${String(e?.message || e).slice(0, 100)}`; }
       if (specCouche) {
         const repli = await repliLocalZoneFlux(env, options?.requestUrl || 'https://atlas.internal', specCouche, bbox, {
           clock: options?.clock,
