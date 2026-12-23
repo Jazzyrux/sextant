@@ -114,9 +114,10 @@ function createReader({ env, requestUrl, fetchImpl }) {
     cache.set(path, data);
     return data;
   }
-  async function urlJson(url) {
+  async function urlJson(url, { tentatives = 4 } = {}) {
     let lastErr = null;
-    const pauses = [0, 2500, 5000, 9000];
+    const basePauses = [0, 2500, 5000, 9000];
+    const pauses = basePauses.slice(0, Math.max(1, Math.min(tentatives, basePauses.length)));
     for (let attempt = 0; attempt < pauses.length; attempt++) {
       if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, pauses[attempt]));
       if (!canCall()) throw new Error(lastErr ? lastErr.message : 'budget de sous-requêtes atteint avant cet appel');
@@ -154,8 +155,30 @@ function createReader({ env, requestUrl, fetchImpl }) {
       clearTimeout(timer);
     }
   }
+  async function urlJsonMicrolink(url) {
+    if (!canCall()) throw new Error('budget de sous-requêtes atteint avant cet appel');
+    used += 1;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 28000);
+    try {
+      const proxy = `https://api.microlink.io/?url=${encodeURIComponent(url)}&meta=false&data.content.selector=body&data.content.attr=text`;
+      const res = await fetchImpl(proxy, { signal: controller.signal, headers: { Accept: 'application/json', 'User-Agent': 'ATLAS/1.0 (dossier-metier)' } });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const payload = await res.json();
+      if (payload?.status !== 'success') throw new Error(payload?.code || 'repli indisponible');
+      const content = payload?.data?.content;
+      if (content && typeof content === 'object') return content;
+      const raw = String(content || '');
+      const start = raw.indexOf('{');
+      const end = raw.lastIndexOf('}');
+      if (start < 0 || end <= start) throw new Error('réponse non JSON');
+      return JSON.parse(raw.slice(start, end + 1));
+    } finally {
+      clearTimeout(timer);
+    }
+  }
   return {
-    assetJson, urlJson, urlJsonRepli,
+    assetJson, urlJson, urlJsonRepli, urlJsonMicrolink,
     note: (text) => { if (text && !notes.includes(text)) notes.push(text); },
     get used() { return used; },
     get notes() { return notes; },
@@ -352,11 +375,17 @@ async function rae(reader, params) {
   let data;
   let repli = false;
   try {
-    data = await reader.urlJson(url.toString());
+    data = await reader.urlJson(url.toString(), { tentatives: 1 });
   } catch (error) {
-    if (!/HTTP 429|délai|abort/i.test(String(error?.message || error))) throw error;
+    if (!/HTTP 429|HTTP 5|délai|abort|budget/i.test(String(error?.message || error))) throw error;
     // Repli quota : même requête publique via un lecteur HTTP sans clé (aucune donnée sensible).
-    data = await reader.urlJsonRepli(url.toString());
+    try {
+      data = await reader.urlJsonRepli(url.toString());
+    } catch (e1) {
+      if (!/budget/i.test(String(e1?.message || e1))) {
+        try { data = await reader.urlJsonMicrolink(url.toString()); } catch { throw error; }
+      } else throw error;
+    }
     repli = true;
   }
   return { total: Number(data.total_results) || 0, results: Array.isArray(data.results) ? data.results : [], page: data.page || params.page || 1, perPage: data.per_page || params.per_page || 25, repli };
@@ -385,7 +414,6 @@ async function routeLeg(reader, fetchImpl, from, to) {
         optimization: 'fastest',
         fetchImpl,
         clock: () => Date.now(),
-        forceRefresh: attempt > 0,
       });
       if (!res?.ok) throw new Error(res?.error || 'itinéraire indisponible');
       const distM = Number(res.distance);
