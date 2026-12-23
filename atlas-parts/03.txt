@@ -1,0 +1,115 @@
+- **Piège** : sans filtres NAF et effectif, 2 207 704 établissements (défaut mesuré à l'étape 63) ; le référentiel effectif répondait 503, d'où le repli à annoncer.
+
+#### M3-C2 — Sortir la liste nominative de 25 comptes
+- **Demande** : « Donne la liste nominative des 25 premiers transporteurs avec SIREN, commune d'implantation et tranche d'effectif. »
+- **ATLAS** : `matching_etablissements` (implantation dans le département même si le siège est ailleurs), tranche et millésime.
+- **Attendu** : 25 lignes SIREN + nom + commune + effectif ; exemples du 2026-12-23 : LOGI TRANS SERVICES (421504101, Saint-Étienne-de-Saint-Geoirs, 10-19), TRANSPORTS COTTARD (318148053, Salaise-sur-Sanne, 20-49), STG SAVOIE (397922766, Grenoble, 20-49), COGEPART 38 (523189611, Fontaine, 20-49). Validé en local.
+- **Décision** : base d'appels nominatifs et vérification que les comptes 20-49 salariés sont joignables.
+- **Piège** : un compteur sans nom ni SIREN ne permet aucune prise de rendez-vous.
+
+#### M3-C3 — Identifier les poches par commune
+- **Demande** : « Regroupe ces entreprises par commune d'implantation et donne les poches les plus denses. »
+- **ATLAS** : agrégation `matching_etablissements[].commune` des 25 premiers résultats.
+- **Attendu** : validé en local : Saint-Quentin-Fallavier 3 ; Saint-Étienne-de-Saint-Geoirs 2 ; Salaise-sur-Sanne 2 ; Heyrieux 2 ; Pressins 1 ; Bouvesse-Quirieu 1 (échantillon de 25 sur 79).
+- **Décision** : trois poches ressortent, où un rendez-vous en dessert plusieurs le même jour.
+- **Piège** : prendre l'échantillon pour un recensement ; une poche hors des 25 premiers n'est pas mesurée.
+
+#### M3-C4 — Croiser la population des communes
+- **Demande** : « Pour ces six communes, donne la population INSEE avec sa source et sa date. »
+- **ATLAS** : `geo.api.gouv.fr/communes?codeDepartement=38&fields=nom,code,centre,population,contour`.
+- **Attendu** : INSEE RP via geo.api (2026-12-23) : Saint-Quentin-Fallavier 6 189 ; Saint-Étienne-de-Saint-Geoirs 3 425 ; Salaise-sur-Sanne 4 606 ; Heyrieux 4 956 ; Pressins 1 194 ; Bouvesse-Quirieu 1 524 hab. Validé en local.
+- **Décision** : bassin résidentiel faible ; l'argument « proximité des conducteurs » se joue sur les zones d'activité et les axes, pas la population.
+- **Piège** : confondre population résidente et densité de flotte.
+
+#### M3-C5 — Lire les prix DVF autour des poches
+- **Demande** : « Quel est le prix DVF médian au m² et le nombre de ventes dans ces six communes ? »
+- **ATLAS** : DVF local Maison/Appartement 2024-2025 (`/data/layers/france-dvf/38-2024.part-01.json`, `38-2025`).
+- **Attendu** : validé en local : Saint-Quentin-Fallavier 2 596 €/m² (126 ventes) ; Saint-Étienne-de-Saint-Geoirs 2 319 (119) ; Salaise-sur-Sanne 2 128 (92) ; Heyrieux 3 260 (112) ; Pressins 1 538 (17) ; Bouvesse-Quirieu 2 127 (35).
+- **Décision** : Heyrieux très chère ; Pressins peu chère mais 17 ventes ; Salaise meilleur couple volume/prix.
+- **Piège** : présenter le DVF comme un loyer d'activité ; une médiane sur 17 ventes est fragile.
+
+#### M3-C6 — Scorer le potentiel par simulation
+- **Demande** : « Lance une simulation de prospection d'entreprises et de densité concurrentielle sur les communes des poches, avec score, classement et critères non mesurés. »
+- **ATLAS** : `atlas_simulation type=prospection_entreprises` (`entreprises` + `population`) ou `densite_concurrentielle` ; rendu `cercles`.
+- **Attendu** : score, classement, seuils, `conformite`, source et date ; à confirmer dans le chat.
+- **Décision** : ordonner les poches par score multi-critères plutôt que par le seul échantillon.
+- **Piège** : le score est un classement relatif, pas une prévision de ventes ; un critère non mesuré sort du score.
+
+#### M3-C7 — Organiser les trajets entre poches
+- **Demande** : « Donne les temps et distances de route réels entre Saint-Quentin-Fallavier, Salaise-sur-Sanne et Heyrieux, profil voiture. »
+- **ATLAS** : `atlas_zone_travel` en matrice (`points`) ; API Géoplateforme, Licence Ouverte 2.0.
+- **Attendu** : durée en minutes et distance en km par liaison ; à confirmer.
+- **Décision** : une journée peut-elle couvrir deux poches, ou faut-il deux jours.
+- **Piège** : raisonner à vol d'oiseau ; la rocade lyonnaise change l'ordre.
+
+#### M3-C8 — Décider et dire ce qui n'est pas mesurable
+- **Demande** : « Conclus : quelles zones couvrir en priorité, dans quel ordre, et qu'est-ce qu'ATLAS ne peut pas me dire sur ces transporteurs ? »
+- **ATLAS** : synthèse du dossier, `atlas_zone_sources`.
+- **Attendu** : 79 comptes, 25 nominatifs, trois poches chiffrées ; non mesuré déclaré par le moteur : répartition exhaustive au-delà de l'échantillon, établissements sans siège dans le 38, DVF hors échantillon. Validé en local pour les constats.
+- **Décision** : commencer par Saint-Quentin-Fallavier, Salaise-sur-Sanne et Saint-Étienne-de-Saint-Geoirs/Heyrieux ; ne pas promettre un recensement par commune.
+- **Piège** : annoncer « 79 transporteurs répartis sur X communes » alors que la répartition n'est calculable que sur 25.
+
+### Bilan de mission
+
+79 établissements NAF 49.41A de 10 à 49 salariés en Isère (API Recherche d'Entreprises, 2026-12-23). Poches prioritaires : Saint-Quentin-Fallavier (3), Salaise-sur-Sanne (2), Saint-Étienne-de-Saint-Geoirs et Heyrieux (2). Compromis : Salaise combine prix moyen et volume, Saint-Quentin-Fallavier est la plus dense, Heyrieux est chère. **Non mesurable** : répartition exhaustive par commune, nombre de véhicules, CA, parcs actuels, coordonnées de décideurs, taux d'équipement. **Suite** : appeler les 25 comptes, parcourir les pages 2 et 3, organiser la tournée avec M3-C7, lancer la simulation.
+
+---
+
+## Mission 4 — Tournée de 4 pharmacies en Hauts-de-Seine (92)
+
+**L'entrepreneur.** Sophie anime le développement d'un groupement de pharmacies (120 adhérents, 12 M€ de CA cumulé). Décision : valider une tournée de 4 arrêts faisable en moins de 2 h de route réelle depuis Chaville et son ordre.
+
+**La mission.** 4 communes différentes, > 15 000 habitants, ≤ 10 pharmacies par commune, tournée bouclée < 2 h de route réelle, 4 arrêts. Contraintes : peu de communes proches de Chaville ; le seuil de population et le plafond de pharmacies s'opposent ; le retour compte. Livrable : feuille de tournée (ordre, distances, durées, total). Fin : itinéraire chiffré et sourcé, ou impossibilité argumentée.
+
+### Déroulé
+
+#### M4-C1 — Fixer le départ et vérifier sa commune
+- **Demande** : « Prépare une tournée de terrain de 4 arrêts dans les Hauts-de-Seine en partant de Chaville (92): je dois rencontrer 4 pharmaciens d'officine (NAF 47.73Z) candidats à un groupement. Contraintes: 4 communes différentes, tournée bouclée en moins de 2 h de route réelle aller-retour comprise, chaque arrêt dans une commune de plus de 15 000 habitants, et aucune commune ne doit déjà compter plus de 10 pharmacies. Donne l'ordre des arrêts, la durée et la distance réelles de route, ou dis si c'est impossible. »
+- **ATLAS** : `casTournee` ; `geo.api.gouv.fr/communes?codeDepartement=92` ; géocodage Géoplateforme ; centre et contour de Chaville.
+- **Attendu** : code INSEE et centre de Chaville (92), origine des segments ; validé en local (départ reconnu dans le 92, 2026-12-23).
+- **Décision** : Chaville est le point de départ et de retour ; le trajet retour compte dans les 2 h.
+- **Piège** : oublier le segment de retour ou géocoder Chaville ailleurs.
+
+#### M4-C2 — Croiser population et officines
+- **Demande** : « Parmi les communes des Hauts-de-Seine de plus de 15 000 habitants, lesquelles ont au plus 10 pharmacies ? Donne population et nombre de pharmacies. »
+- **ATLAS** : population INSEE RP via geo.api ; `/atlas/referentiels/pharmacies.json` (MagOSM/Magellium — OSM, écrit 2026-12-15, 19 157 officines, ODbL) ; affectation par contour (ou 3 km du centre).
+- **Attendu** : validé en local : Sèvres (22 303 hab., 8 pharmacies), Saint-Cloud (29 855, 9), Garches (17 743, 6), Le Plessis-Robinson (28 848, 7).
+- **Décision** : quatre communes éligibles ; la proximité de Chaville les fait sortir en tête.
+- **Piège** : chercher dans la base générique des établissements (4 090 893 sans filtre à l'étape 63) au lieu des 19 157 officines déjà présentes.
+
+#### M4-C3 — Vérifier le seuil de population
+- **Demande** : « Donne la population INSEE des quatre communes, avec la date de consultation. »
+- **ATLAS** : `geo.api.gouv.fr/communes?codeDepartement=92&fields=nom,code,population`.
+- **Attendu** : INSEE RP via geo.api (2026-12-23) : Sèvres 22 303 ; Saint-Cloud 29 855 ; Garches 17 743 ; Le Plessis-Robinson 28 848. Validé en local.
+- **Décision** : Saint-Cloud et Le Plessis-Robinson sont les plus gros bassins ; Garches est la plus petite mais passe le seuil.
+- **Piège** : comparer une population sans date ; geo.api sert le millésime courant consulté.
+
+#### M4-C4 — Vérifier le plafond de 10 pharmacies
+- **Demande** : « Combien d'officines sont comptées dans chaque commune, sur quel référentiel et quelle date ? »
+- **ATLAS** : comptage par point dans le contour (ou haversine ≤ 3 km) sur `pharmacies.json`.
+- **Attendu** : Sèvres 8, Saint-Cloud 9, Garches 6, Le Plessis-Robinson 7 (référentiel 2026-12-15). Validé en local.
+- **Décision** : aucune ne dépasse 10 ; Garches et Le Plessis-Robinson laissent le plus de marge.
+- **Piège** : une officine sans géolocalisation n'est pas comptée ; une officine proche d'une limite peut changer de commune si le contour manque.
+
+#### M4-C5 — Construire l'ordre de passage
+- **Demande** : « Donne l'ordre de passage le plus court depuis Chaville pour ces quatre communes, avec bouclage du retour. »
+- **ATLAS** : ordre par plus proche voisin depuis le départ (`casTournee`), puis calcul des segments réels.
+- **Attendu** : Chaville → Sèvres → Saint-Cloud → Garches → Le Plessis-Robinson → Chaville. Validé en local.
+- **Décision** : regrouper les trois communes de l'ouest avant Le Plessis-Robinson, sans aller-retour inutile.
+- **Piège** : classer par ordre alphabétique ou code postal ; la route réelle change l'ordre.
+
+#### M4-C6 — Mesurer distances et durées réelles
+- **Demande** : « Donne la distance et la durée réelles de chaque segment, source et licence, puis le total bouclé. »
+- **ATLAS** : `queryZoneTravel` (API Géoplateforme — Calcul d'itinéraire, voiture, plus rapide, Licence Ouverte 2.0) via `routeLeg`.
+- **Attendu** : validé en local : Chaville → Sèvres 2,5 km / 10 min ; Sèvres → Saint-Cloud 5,3 / 16 ; Saint-Cloud → Garches 2,3 / 9 ; Garches → Le Plessis-Robinson 16,4 / 33 ; Le Plessis-Robinson → Chaville 10,1 / 18. **Total : 36,7 km et 86 min**, sous les 2 h.
+- **Décision** : tournée faisable, 34 min de marge de route ; le seul segment lourd est Garches → Le Plessis-Robinson.
+- **Piège** : distance à vol d'oiseau ou retour oublié ; seul le total mesuré autorise « faisable ».
+
+#### M4-C7 — Vérifier la journée avec 4 rendez-vous
+- **Demande** : « Avec 86 min de route, 4 rendez-vous de 45 min et une pause déjeuner de 60 min, la tournée tient-elle sur une journée ? »
+- **ATLAS** : synthèse du dossier ; calcul par la boucle agent.
+- **Attendu** : 86 min + 4 × 45 min + 60 min = 5 h 26 de temps utile ; à confirmer.
+- **Décision** : une journée suffit avec un rendez-vous par commune et un départ tôt.
+- **Piège** : la marge de 34 min est une marge de route, pas de rendez-vous ni de parking.
+
+#### M4-C8 — Qualifier les officines et dire ce qui n'est pas mesurable
