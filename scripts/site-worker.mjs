@@ -3468,10 +3468,26 @@ async function aiExecuteToolInterne(name, args, options) {
       if (!payload) return { ok: false, status, route: SIMULATION_ROUTE, error: `HTTP ${status}` };
       const ok = status < 400 && payload.ok !== false;
       const mode = payload.rendu?.mode || null;
+      const bboxSim = Array.isArray(payload.bbox) && payload.bbox.length === 4 ? payload.bbox.map(Number) : null;
+      let actionSim = null;
+      if (ok && bboxSim && bboxSim.every(Number.isFinite)) {
+        const [w, s, e, n] = bboxSim;
+        const span = Math.max(Math.abs(e - w), Math.abs(n - s));
+        const zoom = span <= 0.05 ? 12 : span <= 0.3 ? 10 : span <= 1 ? 9 : span <= 2.5 ? 8 : span <= 6 ? 7 : span <= 12 ? 6 : 4;
+        actionSim = {
+          type: 'map', action: 'frameZone',
+          lat: Number(((s + n) / 2).toFixed(6)), lon: Number(((w + e) / 2).toFixed(6)),
+          zoom, bbox: bboxSim.join(','),
+          label: payload.parametres?.zone || payload.cas?.territoire || payload.cas?.id || payload.type || 'Zone de simulation',
+        };
+      }
       return {
         ok, status, route: SIMULATION_ROUTE,
         cas: payload.cas?.id || null, type: payload.type || null, libelle: payload.libelle || null,
         statut: payload.statut || null, rendu: mode, score: payload.score || null,
+        mesureLe: payload.mesureLe || payload.score?.mesureLe || null,
+        bbox: bboxSim,
+        ...(actionSim ? { action: actionSim } : {}),
         parametres: payload.parametres || null,
         blocages: (Array.isArray(payload.blocages) ? payload.blocages : []).slice(0, 6).map((entry) => ({
           rang: entry.rang, code: entry.code, source: entry.source, raison: String(entry.raison || '').slice(0, 180), chiffres: entry.chiffres || {},
@@ -3520,6 +3536,64 @@ async function aiExecuteToolInterne(name, args, options) {
   } catch (error) {
     return { ok: false, error: aiSafeError(error, null) };
   }
+}
+
+function aiSimulationReponseTexte(result) {
+  const score = result?.score || {};
+  const lignes = [];
+  const fmtN = (value, digits = 1) => {
+    const n = Number(value);
+    if (!Number.isFinite(n)) return '—';
+    return n.toLocaleString('fr-FR', { maximumFractionDigits: digits, minimumFractionDigits: 0 });
+  };
+  const dateTxt = (value) => {
+    if (!value) return 'date non fournie';
+    const d = new Date(value);
+    return Number.isNaN(d.getTime()) ? String(value) : `${d.toISOString().slice(0, 16).replace('T', ' ')} UTC`;
+  };
+  const cas = result?.cas || result?.type || 'ATLAS';
+  lignes.push(`**${cas} — ${result?.libelle || result?.type || 'Simulation'}** : ${result?.parametres?.zone || ''}`.trim());
+  lignes.push(`Score global : **${fmtN(score.global, 1)}/100** sur ${fmtN(score.mailles, 0)} maille(s) réelles, mesuré le ${dateTxt(score.mesureLe || result?.mesureLe)}.`);
+  if (score.conformite?.libelle) lignes.push(`Conformité : ${score.conformite.libelle}`);
+  const criteres = Array.isArray(score.criteres) ? score.criteres : [];
+  if (criteres.length) {
+    lignes.push('', 'Critères du score :');
+    for (const crit of criteres) {
+      const sourceTxt = Array.isArray(crit.sources) && crit.sources.length
+        ? crit.sources.map((src) => `${src.source || src.couche || 'source'}${src.endpoint ? ` (${src.endpoint})` : ''}${src.consulteLe ? `, consulté le ${dateTxt(src.consulteLe)}` : ''}`).join(' ; ')
+        : (crit.non_mesure?.source_manquante || 'source non fournie');
+      if (crit.mesure) {
+        lignes.push(`- ${crit.libelle || crit.metrique} (poids ${crit.poids}, ${crit.sens === 'min' ? 'plus bas est meilleur' : 'plus haut est meilleur'}) : mesure réelle de ${fmtN(crit.min, 2)} à ${fmtN(crit.max, 2)} ${crit.unite || ''} sur ${fmtN(crit.valeurs, 0)} maille(s), part ${fmtN((Number(crit.contribution) || 0) * 100, 1)} % du score — source : ${sourceTxt}.`);
+      } else {
+        lignes.push(`- ${crit.libelle || crit.metrique} (poids ${crit.poids}) : NON MESURÉ — source manquante : ${sourceTxt} ; ne pèse pas dans le score.`);
+      }
+    }
+  }
+  const nonApplicables = Array.isArray(score.conformite?.non_applicables) ? score.conformite.non_applicables : [];
+  if (nonApplicables.length) {
+    lignes.push('', 'Contraintes chiffrées non mesurées :');
+    for (const entry of nonApplicables) {
+      lignes.push(`- ${entry.cle} (seuil ${fmtN(entry.seuil, 2)}) : NON MESURÉ — source manquante : ${entry.source_manquante || 'aucune source branchée'} ; ne pèse pas et la conformité n’est pas évaluée pour cette contrainte.`);
+    }
+  }
+  const lignesTab = Array.isArray(result?.tableau?.lignes) ? result.tableau.lignes : [];
+  if (lignesTab.length) {
+    lignes.push('', `Mailles affichées (${fmtN(result?.tableau?.total ?? lignesTab.length, 0)} au total, classées) :`);
+    for (const row of lignesTab.slice(0, 5)) {
+      const metriques = Object.entries(row.metriques || {}).slice(0, 4).map(([key, value]) => `${key} ${fmtN(value, 2)}`).join(', ');
+      const notes = Object.entries(row.notes_criteres || {}).filter(([, value]) => value != null && Number.isFinite(Number(value))).map(([key, value]) => `${key} ${fmtN(value, 1)}`).join(', ');
+      lignes.push(`- #${row.rang} ${row.libelle || row.id} : score ${fmtN(row.score, 1)}/100${metriques ? ` (${metriques})` : ''}${notes ? ` ; notes normalisées 0–100 : ${notes}` : ''}.`);
+    }
+  }
+  if (Array.isArray(result?.sources) && result.sources.length) {
+    lignes.push('', 'Sources réelles datées :');
+    for (const src of result.sources) {
+      lignes.push(`- ${src.couche} : ${src.source || '—'}${src.endpoint ? ` (${src.endpoint})` : ''} · ${fmtN(src.objetsLus, 0)} objets lus · consulté le ${dateTxt(src.consulteLe || score.mesureLe || result?.mesureLe)}.`);
+    }
+  }
+  if (score.recalcul?.formule) lignes.push('', `Recalcul : ${score.recalcul.formule}`);
+  lignes.push('', 'La carte est cadrée sur la zone. Le bouton « Ouvrir la simulation » affiche le tableau détaillé et les exports.');
+  return lignes.join('\n');
 }
 
 function aiChatToolDefinitions({ enabledTools, connectors, mcpServers = [] }) {
@@ -4131,7 +4205,7 @@ function aiChatStreamAgent({ provider, firstResult, system, cleanMessages, toolD
               // La simulation a rendu son résultat complet (carte, score,
               // exports) : inutile de rappeler le fournisseur, ce qui éviterait
               // de consommer des sous-requêtes supplémentaires après le quota.
-              const content = `Simulation ${toolResult.cas || toolResult.type || 'ATLAS'} terminée${toolResult.score?.global != null ? ` : score ${toolResult.score.global}/100` : ''}.`;
+              const content = aiSimulationReponseTexte(toolResult);
               emit('delta', { text: content });
               close({ ok: true, passes: pass, maxPasses: budget.maxPasses, plan, planRevisions: planRevision, ms: Date.now() - started, ...meta });
               return;
