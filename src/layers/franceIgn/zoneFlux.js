@@ -1490,13 +1490,23 @@ async function resolveCommunesGeoApi({ bbox, fetchImpl, clock, maxCommunes }) {
   };
 }
 
+const COMMUNES_CACHE = new Map();
 export async function resolveCommunes(args) {
   const key = JSON.stringify([args?.bbox ?? null, Boolean(args?.preferGeoApi), args?.propertyName ?? null]);
+  const cacheKey = args?.useCache ? key : null;
+  if (cacheKey) {
+    const hit = COMMUNES_CACHE.get(cacheKey);
+    if (hit && Date.now() - hit.at < 60000) return hit.value;
+  }
   const pending = COMMUNES_INFLIGHT.get(key);
   if (pending) return pending;
   const task = resolveCommunesInterne(args);
   COMMUNES_INFLIGHT.set(key, task);
-  try { return await task; } finally { COMMUNES_INFLIGHT.delete(key); }
+  try {
+    const value = await task;
+    if (cacheKey) COMMUNES_CACHE.set(cacheKey, { at: Date.now(), value });
+    return value;
+  } finally { COMMUNES_INFLIGHT.delete(key); }
 }
 
 async function resolveCommunesInterne(args) {
@@ -2609,7 +2619,7 @@ async function queryDvf({ bbox, fetchImpl, clock, maxCommunes, maxBytes, maxObje
   const yearsInfo = await listDvfYears({ fetchImpl, clock });
   const years = yearsInfo.years;
   const resolved = await resolveCommunes({
-    bbox, fetchImpl, clock,
+    bbox, fetchImpl, clock, useCache: true,
     maxCommunes: Number.isFinite(Number(maxCommunes)) && Number(maxCommunes) > 0 ? Number(maxCommunes) : ZONE_FLUX_MAX_COMMUNES,
     maxPages: 10,
     maxBytes: 64 * 1024 * 1024,

@@ -1918,7 +1918,7 @@ async function queryPopulation({ bbox, fetchImpl, clock, maxCommunes, maxBytes, 
   let resolved;
   try {
     resolved = await resolveCommunes({
-      bbox, fetchImpl, clock,
+      bbox, fetchImpl, clock, useCache: true,
       maxCommunes: Number.isFinite(Number(maxCommunes)) && Number(maxCommunes) > 0 ? Number(maxCommunes) : Number.MAX_SAFE_INTEGER,
       maxPages: Number.MAX_SAFE_INTEGER,
       maxBytes: Number.MAX_SAFE_INTEGER,
