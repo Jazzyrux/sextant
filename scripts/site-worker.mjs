@@ -3449,9 +3449,22 @@ async function aiExecuteToolInterne(name, args, options) {
       }
       let status;
       let payload;
-      // Exécution directe dans l'invocation Worker courante : ni second appel
-      // HTTP public ni binding de service qui recompteraient les sous-requêtes.
-      ({ status, payload } = await aiCallAtlasRoute(simulationRoute, SIMULATION_ROUTE, params, env, { fetchImpl: options.fetchImpl, workerContext: options.workerContext, preferDirect: true }));
+      // La simulation complète consomme une dizaine de sous-requêtes amont :
+      // elle tourne dans une invocation Worker distincte via le binding de
+      // service (comptée 1 seule fois ici), sinon repli direct.
+      const binding = options.workerBinding;
+      if (binding && typeof binding.fetch === 'function') {
+        try {
+          const simUrl = new URL(`https://atlas.internal${SIMULATION_ROUTE}`);
+          for (const [key, value] of Object.entries(params)) simUrl.searchParams.set(key, String(value));
+          const response = await binding.fetch(new Request(simUrl.href, { method: 'GET', headers: { Accept: 'application/json' } }));
+          const bound = await response.json().catch(() => null);
+          if (bound) ({ status, payload } = { status: response.status, payload: bound });
+        } catch (error) {
+          if (error?.code === 'WORKER_BUDGET' || /Budget de sous-requêtes Worker atteint/.test(String(error?.message || error))) throw error;
+        }
+      }
+      if (!payload) ({ status, payload } = await aiCallAtlasRoute(simulationRoute, SIMULATION_ROUTE, params, env, { fetchImpl: options.fetchImpl, workerContext: options.workerContext, preferDirect: true }));
       if (!payload) return { ok: false, status, route: SIMULATION_ROUTE, error: `HTTP ${status}` };
       const ok = status < 400 && payload.ok !== false;
       const mode = payload.rendu?.mode || null;

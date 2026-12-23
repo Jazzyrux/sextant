@@ -52,7 +52,7 @@ test('étape 58 — permis 57 : geo.api.gouv.fr prioritaire, aucun appel WFS dat
   assert.match(business, /if \(!forceRefresh && rowsMatched <= chunkPageSize\) cacheSet/);
 });
 
-test('étape 58 — chat IA : simulation exécutée dans l’invocation, sans appel HTTP public', async (t) => {
+test('étape 58 — chat IA : simulation exécutée via le binding de service, sans appel HTTP public', async (t) => {
   const loopbackCalls = [];
   const loopback = {
     async fetch(request) {
@@ -99,7 +99,8 @@ test('étape 58 — chat IA : simulation exécutée dans l’invocation, sans ap
   assert.equal(response.status, 200);
   const text = await response.text();
   assert.equal(/Too many subrequests/i.test(text), false);
-  assert.equal(loopbackCalls.length, 0, 'aucun binding de service nécessaire');
+  assert.equal(loopbackCalls.length, 1, 'simulation exécutée dans une invocation distincte via le binding de service');
+  assert.match(loopbackCalls[0], /^\/api\/atlas\/simulation/);
   assert.equal(providerCalls.some((u) => u.includes('/api/atlas/simulation')), false, 'aucun appel HTTP public vers la route simulation');
   const toolBlock = text.split('\n\n').find((block) => block.startsWith('event: tool\n'));
   assert.ok(toolBlock, 'outil atlas_simulation exécuté');

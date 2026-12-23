@@ -40,7 +40,7 @@ test('étape 59 — déduplication en vol des capacités et communes WFS identiq
   assert.ok(geoReverses < 10, `résolution mutualisée (${geoReverses} appels)`);
 });
 
-test('étape 59 — chat IA : identifiant id accepté, budget resserré, simulation dans l’invocation', async (t) => {
+test('étape 59 — chat IA : identifiant id accepté, budget resserré, simulation via binding', async (t) => {
   const workerSource = await read('scripts/site-worker.mjs');
   assert.match(workerSource, /const budgetReseau = \{ used: 2, max: 30 \}/);
   assert.match(workerSource, /'cas', 'case', 'id'/);
@@ -89,7 +89,8 @@ test('étape 59 — chat IA : identifiant id accepté, budget resserré, simulat
   assert.equal(response.status, 200);
   const text = await response.text();
   assert.equal(/Too many subrequests/i.test(text), false);
-  assert.equal(loopbackCalls.length, 0, 'pas de binding de service');
+  assert.equal(loopbackCalls.length, 1, 'simulation isolée dans une invocation distincte via le binding de service');
+  assert.match(loopbackCalls[0], /^\/api\/atlas\/simulation/);
   assert.equal(providerCalls.some((u) => u.includes('/api/atlas/simulation')), false, 'pas d’appel HTTP public');
   const toolBlock = text.split('\n\n').find((block) => block.startsWith('event: tool\n'));
   const tool = JSON.parse(toolBlock.split('\n').find((line) => line.startsWith('data:')).slice(5));
