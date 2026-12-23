@@ -398,16 +398,16 @@ async function rae(reader, params) {
     data = await reader.urlJson(url.toString(), { tentatives: 1 });
   } catch (error) {
     if (!/HTTP 429|HTTP 5|délai|abort|budget/i.test(String(error?.message || error))) throw error;
-    // Repli quota : même requête publique via un lecteur HTTP sans clé (aucune donnée sensible).
+    // Repli quota : même requête publique via un miroir de lecture public (aucune donnée sensible).
     let trouve = false;
-    for (let round = 0; round < 2 && !trouve; round++) {
-      if (round > 0) await new Promise((resolve) => setTimeout(resolve, 900));
-      try { data = await reader.urlJsonTranslate(url.toString()); trouve = true; } catch { /* lecteur suivant */ }
-      if (trouve) break;
-      try { data = await reader.urlJsonRepli(url.toString()); trouve = true; } catch { /* lecteur suivant */ }
-      if (trouve) break;
-      try { data = await reader.urlJsonMicrolink(url.toString()); trouve = true; } catch { /* lecteur suivant */ }
-      if (/budget/i.test(String(reader.notes?.[reader.notes.length - 1] || ''))) break;
+    for (const pause of [0, 2500, 4500]) {
+      if (pause > 0) await new Promise((resolve) => setTimeout(resolve, pause));
+      try { data = await reader.urlJsonTranslate(url.toString()); trouve = true; break; } catch { /* nouvel essai */ }
+    }
+    if (!trouve) {
+      for (const lecteur of [reader.urlJsonRepli, reader.urlJsonMicrolink]) {
+        try { data = await lecteur(url.toString()); trouve = true; break; } catch { /* lecteur suivant */ }
+      }
     }
     if (!trouve) throw error;
     repli = true;
