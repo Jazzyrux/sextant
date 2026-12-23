@@ -1706,6 +1706,30 @@
         });
       }
       await readSse(response, assistant);
+      // Flux coupé sans conclusion ni erreur (hébergeur) et sans texte encore
+      // affiché : on relance une seule fois, sans laisser une réponse vide.
+      if (!assistant.done && !assistant.error && !String(assistant.content || '').trim()) {
+        await new Promise((resolve) => setTimeout(resolve, 250));
+        const replay = await fetcher('/api/ai/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+          body: JSON.stringify(payload),
+          signal: controller.signal,
+        }, { tries: 2, delayMs: 300 });
+        const replayType = replay.headers.get('content-type') || '';
+        if (replay.ok && replayType.includes('text/event-stream')) {
+          assistant.pass = { pass: 1, maxPasses: 12, phase: 'analyse' };
+          assistant.passes = [{ pass: 1, maxPasses: 12, phase: 'analyse' }];
+          assistant.plan = null;
+          assistant.planHistory = [];
+          assistant.toolSteps = [];
+          assistant.tools = [];
+          assistant.cards = [];
+          assistant.verifications = [];
+          scheduleRender();
+          await readSse(replay, assistant);
+        }
+      }
     } catch (error) {
       if (error?.name === 'AbortError') {
         assistant.content += assistant.content ? '\n\n*(Réponse interrompue.)*' : '*(Réponse interrompue.)*';

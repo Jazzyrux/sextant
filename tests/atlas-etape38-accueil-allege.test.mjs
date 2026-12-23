@@ -99,7 +99,7 @@ test('étape 38 : l’IA se charge à son ouverture, puis s’ouvre normalement'
   await wait(40);
   await window.ATLAS_EXPERIENCE.action('ai', 'chat');
   await wait(40);
-  assert.ok(loadedScripts.includes('/atlas/ai-workspace.js?v=20261223a'));
+  assert.ok(loadedScripts.includes('/atlas/ai-workspace.js?v=20261223b'));
   assert.ok(loadedStyles.includes('/atlas/ai-workspace.css?v=20261217a'));
   assert.deepEqual(calls.find((entry) => entry[0] === 'exp'), ['exp', 'ai', 'chat']);
   await window.aiPanel('chat');

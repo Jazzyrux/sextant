@@ -1670,15 +1670,18 @@ const AI_TOOL_TIMEOUT_WFS_MS = 45000;
 // Lectures lourdes (CSV permis 15–25 s, WFS, trajet, simulation, route) : un
 // délai de 20 s coupait une lecture réelle pourtant valide (étape 61).
 const AI_TOOLS_LOURDS = new Set(['atlas_wfs_zone', 'atlas_zone_flux', 'atlas_zone_travel', 'atlas_read_layer', 'atlas_simulation', 'atlas_route']);
+// Le CSV permis a été mesuré à 45–51 s sous charge réelle : 60 s pour les
+// lectures lourdes, toujours dans l'enveloppe totale de 90 s.
+const AI_TOOL_TIMEOUT_LOURD_MS = 60000;
 const AI_CHAT_HEARTBEAT_MS = 8000;
 function aiTimeoutOutil(name) {
-  return AI_TOOLS_LOURDS.has(name) ? AI_TOOL_TIMEOUT_WFS_MS : AI_TOOL_TIMEOUT_MS;
+  return AI_TOOLS_LOURDS.has(name) ? AI_TOOL_TIMEOUT_LOURD_MS : AI_TOOL_TIMEOUT_MS;
 }
 function aiChatAgentBudget() {
   return {
     mode: 'agent', multiPass: true, plan: true, verification: true,
     maxPasses: AI_AGENT_MAX_PASSES, maxMs: AI_CHAT_TIMEOUT_MS,
-    toolTimeoutMs: AI_TOOL_TIMEOUT_MS, toolTimeoutMsWfs: AI_TOOL_TIMEOUT_WFS_MS, toolTimeoutMsLourds: AI_TOOL_TIMEOUT_WFS_MS,
+    toolTimeoutMs: AI_TOOL_TIMEOUT_MS, toolTimeoutMsWfs: AI_TOOL_TIMEOUT_WFS_MS, toolTimeoutMsLourds: AI_TOOL_TIMEOUT_LOURD_MS,
     keepaliveMs: AI_CHAT_HEARTBEAT_MS,
   };
 }
@@ -4221,7 +4224,7 @@ async function aiChatRoute(request, env, ctx = null) {
     'Demande simple (salutation, question générale, ou question sur une couche déjà connue qui ne demande aucune lecture) : réponds directement, sans atlas_plan ni outil inutile, pour rester rapide.',
     'Demande qui demande plusieurs étapes ou au moins une lecture ou une action carte (mission, prospection, analyse multi-couches, « prépare une mission… », « trouve les couches utiles, charge-les et dis-moi… », « affiche les routes du département des Landes », « montre les entreprises de l’Oise ») : commence par appeler atlas_plan avec 2 à 5 étapes courtes et lisibles en français (sans jargon interne), puis exécute le plan par plusieurs passes. Ne t’arrête pas après le premier outil si l’objectif n’est pas atteint : observe chaque résultat, décide de la suite et enchaîne. Tu peux réviser le plan en rappelant atlas_plan avec une raison si un outil échoue ou révèle autre chose. Le plan et les étapes sont visibles par l’utilisateur.',
     'Avant de conclure : vérifie les compteurs, le statut, les erreurs et les blocages des résultats d’outils (chaque passe reçoit aussi une observation vérifiée). Tu ne prétends jamais qu’une couche est dessinée ou chargée si l’outil a renvoyé un blocage ou ok:false : nomme le blocage exact et propose la suite. Si un outil renvoie ZONE_UNRESOLVED (zone introuvable ou homonyme non correspondant, par exemple « département de la Lune »), aucune action carte n’est émise : explique la raison exacte, n’invente pas de zone de remplacement et ne cadre aucune autre zone. Si atlas_zone_flux pour entreprises renvoie fallback:true (repli officiel INSEE SIRENE après saturation, échec ou lecture partielle de l’API Recherche d’Entreprises), le total est déjà complet pour la zone : ne rappelle plus atlas_zone_flux (surtout pas avec un filtre naf ou effectif, non applicable au référentiel INSEE), éventuellement vérifie atlas_zone_referentials puis conclus immédiatement avec les compteurs réels objectsRead/matched/zonesTotal/cellsTotal, nomme la source de repli et précise que sa population est celle des établissements géolocalisés SIRENE, différente des entreprises actives de l’API. Si un outil renvoie SOURCE_SATUREE, SOURCE_TRANSITOIRE, WORKER_BUDGET ou un référentiel introuvable, ne le relance pas dans la même invocation : le budget de sous-requêtes Worker est limité ; constate le blocage, conclus avec les résultats déjà vérifiés et propose de réessayer ou de laisser la carte reprendre le chargement. Si l’objectif est atteint et vérifié, conclus avec les chiffres réels. Si aucune voie ne fonctionne, nomme l’impasse clairement et propose une suite.',
-    'Le plan et la conclusion restent lisibles et concis ; pas de raisonnement interne verbeux. Économise les appels : ne relance pas le même outil avec les mêmes arguments et respecte le budget exposé dans meta (12 passes, 90 s maximum, 45 s pour les lectures lourdes, 20 s pour les autres outils).',
+    'Le plan et la conclusion restent lisibles et concis ; pas de raisonnement interne verbeux. Économise les appels : ne relance pas le même outil avec les mêmes arguments et respecte le budget exposé dans meta (12 passes, 90 s maximum, 60 s pour les lectures lourdes, 20 s pour les autres outils).',
     'Quand utiliser les familles d’outils : atlas_plan pour planifier ou réviser ; atlas_modele_personnel pour une proposition initiale ; atlas_search_layers et atlas_search_sources pour découvrir les couches et sources réelles ; atlas_read_layer, atlas_zone_flux, atlas_wfs_zone, atlas_place, atlas_geocode, atlas_zone_sources et atlas_zone_referentials pour lire une zone ou un lieu ; atlas_map, atlas_globe_focus et atlas_select_layer pour les actions carte ; atlas_simulation et atlas_cases pour simuler et trouver des cas ; atlas_route, atlas_compute, atlas_connector, atlas_mcp et atlas_skill pour les lectures et services spécialisés.',
     'Quand tu cites un résultat d’outil, indique la source et la licence quand elles existent.',
     'Chaque résultat d’outil porte source et path : cite-les pour dire par quel chemin et avec quelle source la donnée est lue.',
