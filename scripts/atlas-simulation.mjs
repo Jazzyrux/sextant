@@ -887,7 +887,7 @@ async function appelZoneFluxSimulation(params, env, options = {}) {
         if (repli) return { status: 200, body: repli };
       }
     } catch { /* repli indisponible : blocage chiffré ci-dessous */ }
-    const detail = `${reason}${cause}`;
+    const detail = `${reason}${cause}${error?.details?.response ? ' [' + String(error.details.response).slice(0, 180) + ']' : ''}`;
     return { status: 503, body: { ok: false, error: detail, blocked: blockedDetails(null, detail) } };
   }
 }
