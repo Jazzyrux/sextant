@@ -1388,7 +1388,7 @@ async function relanceSante(reader, fetchImpl, ctx, dossier, message) {
   const ranked = [...evalRows].sort((a, b) => b.score - a.score || (b.pop || 0) - (a.pop || 0));
   const lignes = [];
   lignes.push(`## Relance maison de santé — ${dossier.deptLabel || 'Ardennes (08)'}`);
-  const questionComparaison = /pourquoi|explique|classe|classement|plutot/.test(m);
+  const questionComparaison = /pourquoi|explique|classe|classement|plutot|centre de sante|lesquels/.test(m);
   lignes.push(`**Dossier conservé** : ${rows.map((r) => r.nom).join(', ')} ; critères population > ${fmtInt(cr.popMin)} hab., DVF médian < ${fmtInt(cr.dvfMax)} €/m², risques Géorisques limités ; généralistes RPPS non mesuré. **Modifié** : ${changes.length ? changes.join(' ; ') : questionComparaison ? 'question d’explication, aucun seuil modifié' : 'aucun seuil reconnu, état du dossier redonné'}.`);
   if (/centre de sante|lesquels ont un centre/.test(m)) {
     lignes.push(`\n**Communes du dossier avec un centre de santé (CNAM, ${dossier.consult || consult})**`);
@@ -1399,7 +1399,7 @@ async function relanceSante(reader, fetchImpl, ctx, dossier, message) {
     lignes.push(`\n**Réponse** : ${avec.length ? `${avec.join(' et ')} ${avec.length > 1 ? 'ont' : 'a'} au moins un centre de santé` : 'aucune commune du dossier n’a de centre de santé'}${rows.filter((r) => Number(r.centresGeneralistes) > 0).length === 0 ? ' ; aucun n’a de médecin généraliste déclaré dans la source CNAM.' : '.'}`);
   } else if (/pourquoi|explique|classe|classement|plutot/.test(m)) {
     const top = ranked[0];
-    const nommes = rows.filter((r) => m.includes(norm(r.nom)));
+    const nommes = evalRows.filter((r) => m.includes(norm(r.nom)));
     const second = nommes.find((r) => r.nom !== top.nom) || ranked[1];
     lignes.push(`\n**Pourquoi ${top.nom} devance ${second ? second.nom : 'les autres'}** — comparaison critère par critère :`);
     lignes.push(`\n| Critère | ${rows.map((r) => r.nom).join(' | ')} |`);
