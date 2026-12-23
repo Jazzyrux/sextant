@@ -427,7 +427,7 @@ function resultatDepuisCache(cache, params = {}) {
   const tranches = String(params.tranche_effectif_salarie || '').split(',').map((x) => x.trim()).filter(Boolean);
   const rows = cache.companies.map((c) => ({
     siren: c[0], nom_complet: c[1], tranche_effectif_salarie: c[4] || 'NN', nombre_etablissements_ouverts: c[6] || 0,
-    siege: { commune: c[2], libelle_commune: c[3], departement: cache.departement, date_creation: c[5] || null, annee_tranche_effectif_salarie: null },
+    siege: { commune: c[2], libelle_commune: c[3], departement: String(c[2] || '').startsWith('97') ? String(c[2]).slice(0, 3) : String(c[2] || '').slice(0, 2), date_creation: c[5] || null, annee_tranche_effectif_salarie: null },
     matching_etablissements: (Array.isArray(c[7]) && c[7].length ? c[7] : [[c[2], c[3], '']]).map((e) => ({ commune: e[0], libelle_commune: e[1], siret: e[2] || '' })),
   })).filter((r) => {
     if (params.commune) {
