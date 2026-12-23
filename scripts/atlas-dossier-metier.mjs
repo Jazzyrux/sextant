@@ -116,7 +116,9 @@ function createReader({ env, requestUrl, fetchImpl }) {
   }
   async function urlJson(url) {
     let lastErr = null;
-    for (let attempt = 0; attempt < 2; attempt++) {
+    const pauses = [0, 1100, 1800, 2600];
+    for (let attempt = 0; attempt < pauses.length; attempt++) {
+      if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, pauses[attempt]));
       if (!canCall()) throw new Error(lastErr ? lastErr.message : 'budget de sous-requêtes atteint avant cet appel');
       used += 1;
       const controller = new AbortController();
@@ -128,11 +130,10 @@ function createReader({ env, requestUrl, fetchImpl }) {
         if (![429, 500, 502, 503, 504].includes(res.status)) throw lastErr;
       } catch (error) {
         lastErr = error?.name === 'AbortError' ? new Error('délai dépassé') : error;
-        if (attempt === 1 || !/HTTP (429|500|502|503|504)|délai|abort/i.test(String(lastErr.message || lastErr))) throw lastErr;
+        if (attempt === pauses.length - 1 || !/HTTP (429|500|502|503|504)|délai|abort/i.test(String(lastErr.message || lastErr))) throw lastErr;
       } finally {
         clearTimeout(timer);
       }
-      await new Promise((resolve) => setTimeout(resolve, 600));
     }
     throw lastErr || new Error('lecture impossible');
   }
@@ -444,10 +445,11 @@ async function casMna(reader, fetchImpl, ctx) {
   const lines = [];
   lines.push(`## Cibles M&A — nettoyage industriel (NAF ${naf}, ${deptLabel})`);
   lines.push(`**Filtres appliqués à la source** : activité principale ${naf} · département ${dept} · établissement actif · tranche d'effectif ${tranches.map((t) => trancheLabel(t)).join(' / ')}. Puis filtre en flux : siège dans le département, création avant le ${dateMax}, au moins ${minEtab} établissements actifs.`);
-  lines.push(`**Source entreprises** : API Recherche d’Entreprises (annuaire-entreprises.data.gouv.fr, consultée le ${consult}) — ${fmtInt(strict.total)} entreprise(s) avec un établissement dans le ${dept} sur ce NAF et cette tranche d'effectif ; ${large.error ? `base élargie indisponible (${large.error})` : `${fmtInt(large.total)} sur le NAF dans le département (base élargie)`}.`);
-  if (strict.error) lines.push(`- Filtre effectif indisponible : ${strict.error}.`);
+  lines.push(`**Source entreprises** : API Recherche d’Entreprises (annuaire-entreprises.data.gouv.fr, consultée le ${consult}) — ${strict.error ? `lecture des entreprises momentanément indisponible (${strict.error})` : `${fmtInt(strict.total)} entreprise(s) avec un établissement dans le ${dept} sur ce NAF et cette tranche d'effectif`} ; ${large.error ? `base élargie indisponible (${large.error})` : `${fmtInt(large.total)} sur le NAF dans le département (base élargie)`}.`);
   if (full.length) {
     lines.push(`\n**${full.length} cible(s) remplissent tous les critères** (sur ${fmtInt(strict.total)} lues avec le filtre effectif) :`);
+  } else if (strict.error) {
+    lines.push(`\n**Cibles non mesurées** : la source entreprises a refusé les appels (${strict.error}) après plusieurs reprises ; aucun chiffre ni aucune cible n'est inventé. Réessayez dans un instant pour obtenir la liste nominative.`);
   } else {
     lines.push(`\n**Aucune cible ne remplit tous les critères** : sur les ${fmtInt(strict.total)} entreprises lues avec le filtre effectif, ${strictEval.filter((r) => r.okDept).length} ont leur siège dans le ${dept}, et aucune ne cumule création avant ${dateMax} et ≥ ${minEtab} établissements actifs. Compromis classés ci-dessous (les plus proches d'abord).`);
   }
