@@ -321,7 +321,8 @@
     state.result = null;
     render();
     try {
-      const fetcher = typeof window.fetch === 'function' ? window.fetch.bind(window) : fetch;
+      const baseFetch = typeof window.fetch === 'function' ? window.fetch.bind(window) : fetch;
+      const fetcher = (u, o) => (window.ATLAS_RESILIENCE?.fetchResilient || baseFetch)(u, o, { tries: 2, delayMs: 300 });
       const orchestrateur = typeof window !== 'undefined' ? window.ATLAS_SIMULATION_ORCHESTRE : null;
       if (orchestrateur && typeof orchestrateur.doitOrchestrer === 'function' && orchestrateur.doitOrchestrer(url)) {
         const effectue = await orchestrateur.orchestrer(url, {
@@ -352,7 +353,9 @@
       if (requestId !== state.requestId) return null;
       state.loading = false;
       if (!body || typeof body !== 'object') {
-        state.error = `HTTP ${response.status} : réponse illisible`;
+        state.error = [502, 503, 504].includes(Number(response.status))
+          ? (window.ATLAS_RESILIENCE?.MESSAGE_TRANSITOIRE || 'Source temporairement indisponible, reprise possible.')
+          : `HTTP ${response.status} : réponse illisible`;
         render();
         return null;
       }
@@ -620,7 +623,8 @@
     url.searchParams.set('format', formatKey);
     const doc = window.document || (typeof document !== 'undefined' ? document : null);
     try {
-      const fetcher = typeof window.fetch === 'function' ? window.fetch.bind(window) : fetch;
+      const baseFetch = typeof window.fetch === 'function' ? window.fetch.bind(window) : fetch;
+      const fetcher = (u, o) => (window.ATLAS_RESILIENCE?.fetchResilient || baseFetch)(u, o, { tries: 2, delayMs: 300 });
       const orchestrateur = typeof window !== 'undefined' ? window.ATLAS_SIMULATION_ORCHESTRE : null;
       let response;
       if (state.orchestre && orchestrateur && typeof orchestrateur.exporter === 'function') {

@@ -188,8 +188,9 @@
   async function fetchJson(url, options = {}) {
     const headers = { Accept: 'application/json', ...(options.headers || {}) };
     const signal = typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(options.timeoutMs || 20000) : undefined;
+    const fetcher = window.ATLAS_RESILIENCE?.fetchResilient || fetch;
     let res;
-    try { res = await fetch(url, { cache: 'no-store', headers, signal, redirect: 'follow' }); }
+    try { res = await fetcher(url, { cache: 'no-store', headers, signal, redirect: 'follow' }, { tries: 2, delayMs: 220 }); }
     catch (error) {
       const timedOut = error?.name === 'TimeoutError' || error?.name === 'AbortError';
       throw new Error(timedOut ? `délai dépassé (${Math.round((options.timeoutMs || 20000) / 1000)} s)` : `source injoignable (${String(error?.message || error).slice(0, 100)})`);
@@ -197,6 +198,9 @@
     if (!res.ok) {
       let detail = '';
       try { const body = await res.json(); detail = body?.reason || body?.error || body?.message || ''; } catch { /* corps non JSON */ }
+      if (!detail && [502, 503, 504].includes(Number(res.status))) {
+        throw new Error(window.ATLAS_RESILIENCE?.MESSAGE_TRANSITOIRE || 'Source temporairement indisponible, reprise possible.');
+      }
       throw new Error(`HTTP ${res.status}${detail ? ' — ' + String(detail).slice(0, 140) : ''}`);
     }
     try { return await res.json(); }
@@ -235,13 +239,19 @@
   }
   async function fetchBuffer(url, options = {}) {
     const signal = typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(options.timeoutMs || 12000) : undefined;
+    const fetcher = window.ATLAS_RESILIENCE?.fetchResilient || fetch;
     let res;
-    try { res = await fetch(url, { cache: 'no-store', signal, redirect: 'follow' }); }
+    try { res = await fetcher(url, { cache: 'no-store', signal, redirect: 'follow' }, { tries: 2, delayMs: 220 }); }
     catch (error) {
       const timedOut = error?.name === 'TimeoutError' || error?.name === 'AbortError';
       throw new Error(timedOut ? 'délai dépassé' : `source injoignable (${String(error?.message || error).slice(0, 100)})`);
     }
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (!res.ok) {
+      if ([502, 503, 504].includes(Number(res.status))) {
+        throw new Error(window.ATLAS_RESILIENCE?.MESSAGE_TRANSITOIRE || 'Source temporairement indisponible, reprise possible.');
+      }
+      throw new Error(`HTTP ${res.status}`);
+    }
     return new Uint8Array(await res.arrayBuffer());
   }
 

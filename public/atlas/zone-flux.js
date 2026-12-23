@@ -388,11 +388,12 @@
     let response = null;
     let payload = null;
     try {
-      response = await fetch(url, {
+      const fetcher = window.ATLAS_RESILIENCE?.fetchResilient || fetch;
+      response = await fetcher(url, {
         headers: { Accept: 'application/json' },
         cache: 'no-store',
         signal: options.signal,
-      });
+      }, { tries: 2, delayMs: 220 });
       payload = await response.json().catch(() => null);
     } catch (error) {
       if (options.signal?.aborted) throw error;

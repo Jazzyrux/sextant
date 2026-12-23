@@ -1688,12 +1688,13 @@
     };
     let failed = null;
     try {
-      const response = await fetch('/api/ai/chat', {
+      const fetcher = window.ATLAS_RESILIENCE?.fetchResilient || fetch;
+      const response = await fetcher('/api/ai/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
         body: JSON.stringify(payload),
         signal: controller.signal,
-      });
+      }, { tries: 2, delayMs: 300 });
       const type = response.headers.get('content-type') || '';
       if (!response.ok || !type.includes('text/event-stream')) {
         const errorPayload = await response.json().catch(() => null);
@@ -2042,8 +2043,14 @@
   /* ---------- Mode local : mêmes routes, aucun chiffre inventé ---------- */
   async function fetchJson(url) {
     try {
-      const response = await fetch(url, { headers: { Accept: 'application/json' }, cache: 'no-store' });
-      const payload = await response.json().catch(() => null);
+      const fetcher = window.ATLAS_RESILIENCE?.fetchResilient || fetch;
+      const response = await fetcher(url, { headers: { Accept: 'application/json' }, cache: 'no-store' }, { tries: 2, delayMs: 220 });
+      let payload = await response.json().catch(() => null);
+      if (!payload && !response.ok) {
+        payload = { error: [502, 503, 504].includes(Number(response.status))
+          ? (window.ATLAS_RESILIENCE?.MESSAGE_TRANSITOIRE || 'Source temporairement indisponible, reprise possible.')
+          : `HTTP ${response.status}` };
+      }
       return { ok: response.ok, status: response.status, payload };
     } catch (error) {
       return { ok: false, status: 0, payload: { error: String(error?.message || error) } };

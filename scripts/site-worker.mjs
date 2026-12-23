@@ -911,6 +911,38 @@ async function zoneFluxEntreprisesFallback(request, env, amont) {
   return json(200, body);
 }
 
+/* ---------- Reprise des 502 nus (étape 61) ---------- */
+function est502NuTexte(texte) {
+  const corps = String(texte || '').trim();
+  if (!corps) return true;
+  return /bad gateway|cloudflare|error 502|<title>\s*502/i.test(corps.slice(0, 400));
+}
+async function est502Nu(response) {
+  if (!response || Number(response.status) !== 502) return false;
+  let texte = '';
+  try { texte = await response.clone().text(); } catch { return false; }
+  return est502NuTexte(texte);
+}
+// Un 502 nu d'hébergeur sur une route lourde (GET/HEAD) se retente une fois ;
+// s'il persiste il devient un 503 JSON transitoire clair, jamais un 502 opaque.
+async function reessayer502Nu(appeler) {
+  let response = await appeler();
+  if (response && Number(response.status) === 502 && await est502Nu(response)) {
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    const second = await appeler();
+    if (second && Number(second.status) !== 502) return second;
+    if (second) response = second;
+  }
+  if (await est502Nu(response)) {
+    return json(503, {
+      ok: false, code: 'SOURCE_TRANSITOIRE', type: 'transitoire', transitoire: true, status: 503,
+      error: 'Source temporairement indisponible, reprise possible.',
+      reason: 'Source temporairement indisponible, reprise possible.',
+    });
+  }
+  return response;
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -931,10 +963,10 @@ export default {
       // la route simulation, sans changer la logique de simulation.
       const selfBinding = ctx?.exports?.default || ctx?.exports?.AtlasSiteLoopback || env?.WORKER_SELF_REFERENCE;
       const workerContext = selfBinding ? { exports: { default: selfBinding } } : ctx;
-      return simulationRoute(request, env, { workerContext });
+      return await reessayer502Nu(() => simulationRoute(request, env, { workerContext }));
     }
     if (url.pathname === QUALITE_ROUTE) return simulationQualiteRoute(request, env);
-    if (url.pathname === '/api/atlas/zones') return zonesRoute(request, env);
+    if (url.pathname === '/api/atlas/zones') return await reessayer502Nu(() => zonesRoute(request, env));
     if (url.pathname === ROUTE_TAXIS) {
       if (request.method !== 'GET' && request.method !== 'HEAD')
         return json(405, { ok: false, reason: 'GET ou HEAD seulement' });
@@ -949,12 +981,12 @@ export default {
     if (url.pathname === WFS_ZONE_ROUTE) {
       if (request.method !== 'GET' && request.method !== 'HEAD')
         return json(405, { ok: false, reason: 'GET ou HEAD seulement' });
-      return wfsZoneRoute(request, env);
+      return await reessayer502Nu(() => wfsZoneRoute(request, env));
     }
     if (url.pathname === ZONE_FLUX_ROUTE) {
       if (request.method !== 'GET' && request.method !== 'HEAD')
         return json(405, { ok: false, reason: 'GET ou HEAD seulement' });
-      const reponse = await zoneFluxRoute(request, env);
+      const reponse = await reessayer502Nu(() => zoneFluxRoute(request, env));
       if (reponse && reponse.status >= 500) {
         const repli = await zoneFluxEntreprisesFallback(request, env, reponse);
         if (repli) return repli;
@@ -969,7 +1001,7 @@ export default {
     if (url.pathname === ZONE_TRAVEL_ROUTE) {
       if (request.method !== 'GET' && request.method !== 'HEAD')
         return json(405, { ok: false, reason: 'GET ou HEAD seulement' });
-      return zoneTravelRoute(request, env);
+      return await reessayer502Nu(() => zoneTravelRoute(request, env));
     }
     if (url.pathname === ZONE_REFERENTIALS_ROUTE) {
       if (request.method !== 'GET' && request.method !== 'HEAD')

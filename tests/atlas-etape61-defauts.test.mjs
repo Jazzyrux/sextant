@@ -95,3 +95,49 @@ test('étape 61 point 5 — la couche chargée par l’IA épingle la même bbox
   assert.match(wf, /function viewKey\(id, cam, filters = \{\}, bboxOverride = null\)/);
   assert.match(aiw, /ATLAS_LIVE\?\.pinFluxBBox\?\.\(layerId, zoneBBox\)/);
 });
+
+test('étape 61 point 6 — reprise partagée : 502 nu rejoué, 503 JSON explicite non rejoué, 502 converti', async () => {
+  const src = await read('public/atlas/resilience.js');
+  const sandbox = { window: {} };
+  let calls = 0;
+  const scenarios = { seq: '502' };
+  const fakeFetch = async () => {
+    calls += 1;
+    if (scenarios.seq === '502-then-ok' && calls === 1) return new Response('', { status: 502 });
+    if (scenarios.seq === '502-html') return new Response('<html><title>502 Bad Gateway</title></html>', { status: 502, headers: { 'Content-Type': 'text/html' } });
+    if (scenarios.seq === '503-json') return new Response(JSON.stringify({ ok: false, code: 'SOURCE_SATUREE', error: 'Source saturée' }), { status: 503, headers: { 'Content-Type': 'application/json' } });
+    return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  };
+  new Function('window', 'fetch', src)(sandbox.window, fakeFetch);
+  const R = sandbox.window.ATLAS_RESILIENCE;
+  assert.ok(R);
+  scenarios.seq = '502-then-ok'; calls = 0;
+  const ok = await R.fetchResilient('/x', {}, { tries: 2, delayMs: 1 });
+  assert.equal(ok.status, 200);
+  assert.equal(calls, 2, 'un 502 nu est retenté une fois');
+  scenarios.seq = '502-html'; calls = 0;
+  const final = await R.fetchResilient('/x', {}, { tries: 2, delayMs: 1 });
+  assert.equal(final.status, 503, 'un 502 nu persistant devient un 503 lisible');
+  const body = await final.json();
+  assert.equal(body.transitoire, true);
+  assert.match(body.error, /reprise possible/);
+  assert.equal(calls, 2, 'deux essais bornés');
+  scenarios.seq = '503-json'; calls = 0;
+  const sat = await R.fetchResilient('/x', {}, { tries: 2, delayMs: 1 });
+  assert.equal(sat.status, 503);
+  assert.equal(calls, 1, 'un 503 JSON explicite n’est pas rejoué');
+  const zf = await read('public/atlas/zone-flux.js');
+  const wf = await read('public/atlas/wfs-flux.js');
+  const lw = await read('public/atlas/live-world.js');
+  const sim = await read('public/atlas/simulation.js');
+  const aiw = await read('public/atlas/ai-workspace.js');
+  const worker = await read('scripts/site-worker.mjs');
+  const html = await read('index.html');
+  for (const [name, text] of [['zone-flux', zf], ['wfs-flux', wf], ['live-world', lw], ['simulation', sim], ['ai-workspace', aiw]]) {
+    assert.match(text, /ATLAS_RESILIENCE\?\.fetchResilient/, `${name} utilise la reprise partagée`);
+  }
+  assert.match(worker, /async function reessayer502Nu\(appeler\)/);
+  assert.match(worker, /reessayer502Nu\(\(\) => wfsZoneRoute/);
+  assert.match(worker, /reessayer502Nu\(\(\) => zoneFluxRoute/);
+  assert.match(html, /\/atlas\/resilience\.js\?v=/);
+});
