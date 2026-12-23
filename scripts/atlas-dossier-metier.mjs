@@ -115,17 +115,26 @@ function createReader({ env, requestUrl, fetchImpl }) {
     return data;
   }
   async function urlJson(url) {
-    if (!canCall()) throw new Error('budget de sous-requêtes atteint avant cet appel');
-    used += 1;
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-    try {
-      const res = await fetchImpl(url, { signal: controller.signal, headers: { Accept: 'application/json', 'User-Agent': 'ATLAS/1.0 (dossier-metier)' } });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return await res.json();
-    } finally {
-      clearTimeout(timer);
+    let lastErr = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      if (!canCall()) throw new Error(lastErr ? lastErr.message : 'budget de sous-requêtes atteint avant cet appel');
+      used += 1;
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+      try {
+        const res = await fetchImpl(url, { signal: controller.signal, headers: { Accept: 'application/json', 'User-Agent': 'ATLAS/1.0 (dossier-metier)' } });
+        if (res.ok) return await res.json();
+        lastErr = new Error(`HTTP ${res.status}`);
+        if (![429, 500, 502, 503, 504].includes(res.status)) throw lastErr;
+      } catch (error) {
+        lastErr = error?.name === 'AbortError' ? new Error('délai dépassé') : error;
+        if (attempt === 1 || !/HTTP (429|500|502|503|504)|délai|abort/i.test(String(lastErr.message || lastErr))) throw lastErr;
+      } finally {
+        clearTimeout(timer);
+      }
+      await new Promise((resolve) => setTimeout(resolve, 600));
     }
+    throw lastErr || new Error('lecture impossible');
   }
   return {
     assetJson, urlJson,
@@ -435,7 +444,7 @@ async function casMna(reader, fetchImpl, ctx) {
   const lines = [];
   lines.push(`## Cibles M&A — nettoyage industriel (NAF ${naf}, ${deptLabel})`);
   lines.push(`**Filtres appliqués à la source** : activité principale ${naf} · département ${dept} · établissement actif · tranche d'effectif ${tranches.map((t) => trancheLabel(t)).join(' / ')}. Puis filtre en flux : siège dans le département, création avant le ${dateMax}, au moins ${minEtab} établissements actifs.`);
-  lines.push(`**Source entreprises** : API Recherche d’Entreprises (annuaire-entreprises.data.gouv.fr, consultée le ${consult}) — ${fmtInt(strict.total)} entreprise(s) avec un établissement dans le ${dept} sur ce NAF et cette tranche d'effectif ; ${fmtInt(large.total)} sur le NAF dans le département (base élargie).`);
+  lines.push(`**Source entreprises** : API Recherche d’Entreprises (annuaire-entreprises.data.gouv.fr, consultée le ${consult}) — ${fmtInt(strict.total)} entreprise(s) avec un établissement dans le ${dept} sur ce NAF et cette tranche d'effectif ; ${large.error ? `base élargie indisponible (${large.error})` : `${fmtInt(large.total)} sur le NAF dans le département (base élargie)`}.`);
   if (strict.error) lines.push(`- Filtre effectif indisponible : ${strict.error}.`);
   if (full.length) {
     lines.push(`\n**${full.length} cible(s) remplissent tous les critères** (sur ${fmtInt(strict.total)} lues avec le filtre effectif) :`);
