@@ -1930,7 +1930,10 @@ async function queryPopulation({ bbox, fetchImpl, clock, maxCommunes, maxBytes, 
     }
     throw error;
   }
-  if (resolved.communes.length > 12) {
+  // L'API géographique INSEE (geo.api.gouv.fr) est la source officielle des
+  // populations communales : une à deux requêtes, contre une découverte
+  // Melodi + une requête par commune qui dépassait le quota du Worker.
+  {
     const geo = await queryPopulationGeo({ bbox, resolved, spec, fetchImpl, clock });
     if (geo) return geo;
   }
