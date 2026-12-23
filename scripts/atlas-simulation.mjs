@@ -870,7 +870,7 @@ async function appelZoneFluxSimulation(params, env, options = {}) {
   } catch (error) {
     const cause = error?.cause ? ` (${String(error.cause?.message || error.cause).slice(0, 140)})` : '';
     const reason = String(error?.message || error).slice(0, 200);
-    const detail = `${reason}${cause}`;
+    let diagnostic = `layer=${String(params?.layer||'')} assets=${env?.ASSETS?.fetch ? 'oui' : 'non'}`;
     // Même repli local que la route zone-flux : si l'amont échoue en prod,
     // les fichiers statiques /data/layers servent de source réelle datée.
     try {
@@ -878,6 +878,7 @@ async function appelZoneFluxSimulation(params, env, options = {}) {
       const specCouche = ZONE_FLUX_LAYERS[cle]
         || Object.values(ZONE_FLUX_LAYERS).find((spec) => spec.id === cle || spec.key === cle)
         || (cle === 'france-georisques' ? ZONE_FLUX_LAYERS.georisques : null);
+      diagnostic += ` spec=${specCouche ? specCouche.fallbackLayer || 'sans-repli' : 'absent'}`;
       if (specCouche) {
         const repli = await repliLocalZoneFlux(env, options?.requestUrl || 'https://atlas.internal', specCouche, bbox, {
           clock: options?.clock,
@@ -885,9 +886,11 @@ async function appelZoneFluxSimulation(params, env, options = {}) {
           zoom: Number(params?.zoom) || 1,
           details: { code: 'SOURCE_EN_ECHEC', source: 'zone-flux', raison: reason },
         });
+        diagnostic += ` repli=${repli ? Array.isArray(repli.features) ? repli.features.length : 'corps' : 'nul'}`;
         if (repli) return { status: 200, body: repli };
       }
-    } catch { /* repli indisponible : blocage chiffré ci-dessous */ }
+    } catch (e) { diagnostic += ` errRepli=${String(e?.message || e).slice(0, 120)}`; }
+    const detail = `${reason}${cause} [${diagnostic}]`;
     return { status: 503, body: { ok: false, error: detail, blocked: blockedDetails(null, detail) } };
   }
 }
