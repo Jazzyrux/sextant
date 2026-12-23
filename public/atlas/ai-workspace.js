@@ -1399,6 +1399,15 @@
     if (actionButton.dataset.cardAction === 'focus' && card.globe) applyAction(card.globe, { background: false });
     if (actionButton.dataset.cardAction === 'layer' && card.layer) applyAction(card.layer, { background: false });
     if (actionButton.dataset.cardAction === 'simulation' && card.simulation) {
+      // Le panneau Simulation vit sur le globe : on quitte le chat et on ferme
+      // les menus latéraux pour qu'il s'ouvre et se cadre immédiatement, sans
+      // qu'un clic résiduel n'ouvre un tiroir (ex. « MON MONDE »).
+      setSidebar(false);
+      document.querySelectorAll('.edge.open').forEach((edge) => {
+        edge.classList.remove('open');
+        edge.querySelector('.trigger')?.setAttribute('aria-expanded', 'false');
+      });
+      if (typeof setMode === 'function') setMode('globe');
       const casId = card.simulation.casId;
       if (casId && window.ATLAS_SIMULATION?.runCase) window.ATLAS_SIMULATION.runCase(casId);
       else if (card.simulation.result) window.ATLAS_SIMULATION?.showResult?.(card.simulation.result);

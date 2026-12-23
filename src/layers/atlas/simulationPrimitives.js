@@ -205,7 +205,9 @@ export const SEUIL_METRIQUES = Object.freeze({
   densite: 'densite_pour_10000',
   densite_pour_10000: 'densite_pour_10000',
   prix_m2: 'prix_m2',
-  loyer_m2: 'prix_m2',
+  // Aucune métrique de loyer n'est mesurée : DVF donne un prix de vente au m²,
+  // jamais un loyer mensuel. Comparer un seuil de loyer à prix_m2 fausserait
+  // le résultat ; le seuil loyer_m2_* reste donc déclaré non applicable.
   mutations: 'ventes',
   ventes: 'ventes',
   surface: 'surface_parcelle',
@@ -268,7 +270,9 @@ export function primitiveSeuils(items, seuils) {
       return { ...def, valeur: measured ? value : null, mesure: measured, conforme };
     });
     const measuredCount = evaluations.filter((entry) => entry.mesure).length;
-    const conforme = evaluations.every((entry) => !entry.mesure || entry.conforme);
+    // Une maille sans aucune mesure applicable n'est pas « conforme » : une
+    // conformité vide ne doit pas peser dans le score global.
+    const conforme = measuredCount > 0 && evaluations.every((entry) => !entry.mesure || entry.conforme);
     return {
       ...row,
       seuils_evalues: evaluations,
