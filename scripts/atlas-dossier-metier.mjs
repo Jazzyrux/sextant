@@ -1679,6 +1679,10 @@ function analyserMetier(message) {
   const text = String(message ?? '');
   const m = norm(text);
   if (!m) return { scenario: null, naf: null };
+  // Une recherche dans le catalogue des cas d'usage n'est pas une demande de dossier métier.
+  if (/cas d usage|catalogue des cas|atlas cases|liste des cas/.test(m) && !/ouvrir|implant|racheter|reprendre|concurrent|local|prix|compare|classe|tournee|prospect|maison de sante|entrepot|logistique/.test(m)) {
+    return { scenario: null, naf: null };
+  }
   const nafExplicit = (text.match(/\b(\d{2}\.\d{2}[A-Z])\b/i) || [null])[0]?.toUpperCase() || null;
   const mapNaf = [
     [/boulanger|patisserie|pain|fournil/, '10.71C'],
