@@ -3,7 +3,7 @@
 // renvoyée à l'utilisateur : chaque source manquante est dite « non mesuré » avec sa raison.
 import { queryZoneTravel } from '../src/layers/franceIgn/zoneBusiness.js';
 
-const BUDGET_MAX = 18;
+const BUDGET_MAX = 20;
 const TIMEOUT_MS = 22000;
 const RAE_ENDPOINT = 'https://recherche-entreprises.api.gouv.fr/search';
 const GEO_ENDPOINT = 'https://geo.api.gouv.fr';
@@ -379,13 +379,15 @@ async function rae(reader, params) {
   } catch (error) {
     if (!/HTTP 429|HTTP 5|délai|abort|budget/i.test(String(error?.message || error))) throw error;
     // Repli quota : même requête publique via un lecteur HTTP sans clé (aucune donnée sensible).
-    try {
-      data = await reader.urlJsonRepli(url.toString());
-    } catch (e1) {
-      if (!/budget/i.test(String(e1?.message || e1))) {
-        try { data = await reader.urlJsonMicrolink(url.toString()); } catch { throw error; }
-      } else throw error;
+    let trouve = false;
+    for (let round = 0; round < 2 && !trouve; round++) {
+      if (round > 0) await new Promise((resolve) => setTimeout(resolve, 900));
+      try { data = await reader.urlJsonRepli(url.toString()); trouve = true; } catch { /* lecteur suivant */ }
+      if (trouve) break;
+      try { data = await reader.urlJsonMicrolink(url.toString()); trouve = true; } catch { /* lecteur suivant */ }
+      if (/budget/i.test(String(reader.notes?.[reader.notes.length - 1] || ''))) break;
     }
+    if (!trouve) throw error;
     repli = true;
   }
   return { total: Number(data.total_results) || 0, results: Array.isArray(data.results) ? data.results : [], page: data.page || params.page || 1, perPage: data.per_page || params.per_page || 25, repli };
@@ -659,6 +661,27 @@ async function casProspection(reader, fetchImpl, ctx) {
   return lines.filter(Boolean).join('\n');
 }
 
+async function routeTour(reader, fetchImpl, points) {
+  // points = [start, A, B, C, D] ; retour à start = matrice [last][0].
+  const list = points.map((p) => `${p.lon},${p.lat}`).join(';');
+  const res = await queryZoneTravel({ points: list, profile: 'car', optimization: 'fastest', fetchImpl, clock: () => Date.now() });
+  if (!res?.ok || res.mode !== 'matrix' || !res.matrix) throw new Error(res?.error || 'matrice indisponible');
+  if (res.matrixMethod !== 'osrm-table') throw new Error('matrice non tabulaire');
+  const d = res.matrix.distances, t = res.matrix.durations;
+  const n = points.length;
+  const legs = [];
+  for (let i = 0; i < n - 1; i++) {
+    const dist = Number(d?.[i]?.[i + 1]);
+    const dur = Number(t?.[i]?.[i + 1]);
+    if (!Number.isFinite(dist) || !Number.isFinite(dur)) throw new Error('matrice incomplète');
+    legs.push({ distanceKm: dist / 1000, durationMin: dur / 60 });
+  }
+  const backDist = Number(d?.[n - 1]?.[0]);
+  const backDur = Number(t?.[n - 1]?.[0]);
+  if (Number.isFinite(backDist) && Number.isFinite(backDur)) legs.push({ distanceKm: backDist / 1000, durationMin: backDur / 60 });
+  return { legs, source: res.source?.name || 'OSRM public — matrice table', license: res.source?.license || 'OpenStreetMap / OSRM (ODbL)' };
+}
+
 // ---------- Cas 4 : tournée 4 pharmaciens ----------
 async function casTournee(reader, fetchImpl, ctx) {
   const { dept, communes, communeByCode, message } = ctx;
@@ -683,7 +706,7 @@ async function casTournee(reader, fetchImpl, ctx) {
   const lines = [];
   lines.push(`## Tournée pharmaciens — NAF 47.73Z, ${ctx.deptLabel}, départ ${depart ? depart.nom : 'Chaville'}`);
   lines.push(`**Critères** : 4 communes différentes du ${dept} · population > ${fmtInt(popMin)} hab. · ≤ ${maxPharma} pharmacies par commune · tournée bouclée en moins de 2 h depuis ${depart ? depart.nom : 'Chaville'}.`);
-  lines.push(`**Sources** : population INSEE RP via geo.api.gouv.fr (${consult}) ; officines = référentiel local pharmacies.json (${pharma?.millesime || 'millésime non renseigné'}, ${pharma ? fmtInt(pharma.total) : '?'} officines, ${pharma?.source || 'OpenStreetMap'}) lues par affectation au contour/centre des communes ; itinéraire = ${'API Géoplateforme — Calcul d’itinéraire'} (profil voiture, optimisation la plus rapide, Licence Ouverte 2.0).`);
+  lines.push(`**Sources** : population INSEE RP via geo.api.gouv.fr (${consult}) ; officines = référentiel local pharmacies.json (${pharma?.millesime || 'millésime non renseigné'}, ${pharma ? fmtInt(pharma.total) : '?'} officines, ${pharma?.source || 'OpenStreetMap'}) lues par affectation au contour/centre des communes ; itinéraire = OSRM public — matrice table (OpenStreetMap / OSRM, ODbL) ou API Géoplateforme — Calcul d’itinéraire en repli (profil voiture, optimisation la plus rapide).`);
   if (!pharma) lines.push(`\n- Officines non mesurées : référentiel illisible.`);
   if (!picks.length) {
     lines.push(`\n**Aucune commune candidate** ne remplit population > ${fmtInt(popMin)} et ≤ ${maxPharma} pharmacies dans le département.`);
@@ -703,20 +726,24 @@ async function casTournee(reader, fetchImpl, ctx) {
       ordered.push(next);
       cur = centreOf(next);
     }
-    const stops = [start, ...ordered.map(centreOf), start];
-    const legs = [];
+    const stops = [start, ...ordered.map(centreOf)];
+    let legs = [];
     let failed = null;
-    for (let i = 0; i < stops.length - 1; i++) {
-      try {
-        const leg = await routeLeg(reader, fetchImpl, stops[i], stops[i + 1]);
-        legs.push(leg);
-      } catch (e) {
-        failed = e.message;
-        reader.note(`segment ${i + 1} de l'itinéraire non mesuré (${e.message})`);
-        break;
+    try {
+      const tour = await routeTour(reader, fetchImpl, stops);
+      legs = tour.legs;
+    } catch (eTour) {
+      // Repli : calcul segment par segment si la matrice OSRM n'aboutit pas.
+      legs = [];
+      for (let i = 0; i < stops.length - 1; i++) {
+        try { legs.push(await routeLeg(reader, fetchImpl, stops[i], stops[i + 1])); } catch (e) { failed = e.message; break; }
       }
+      if (legs.length === stops.length - 1) {
+        try { legs.push(await routeLeg(reader, fetchImpl, stops[stops.length - 1], start)); } catch (e) { failed = e.message; }
+      }
+      if (failed) reader.note(`itinéraire complet non mesuré (${failed})`);
     }
-    if (legs.length === stops.length - 1) {
+    if (legs.length === stops.length) {
       const totalKm = legs.reduce((n, l) => n + (l.distanceKm || 0), 0);
       const totalMin = legs.reduce((n, l) => n + (l.durationMin || 0), 0);
       const labels = [depart ? depart.nom : 'Départ', ...ordered.map((c) => c.nom), depart ? depart.nom : 'Départ'];
@@ -729,7 +756,7 @@ async function casTournee(reader, fetchImpl, ctx) {
         reader.note(`la tournée réelle dépasse 2 h avec les 4 communes les plus proches remplissant population et officines ; aucune autre combinaison de 4 communes n'a été calculée dans le budget de sous-requêtes.`);
       }
     } else {
-      lines.push(`\n**Itinéraire non mesuré en entier**${failed ? ` : ${failed}` : ''}${legs.length ? ` (${legs.length} segment(s) lus sur ${stops.length - 1})` : ''}.`);
+      lines.push(`\n**Itinéraire non mesuré en entier**${failed ? ` : ${failed}` : ''}${legs.length ? ` (${legs.length} segment(s) lus sur ${stops.length})` : ''}.`);
     }
   }
   reader.note(`les pharmacies sont comptées par appartenance au contour communal (ou à 3 km du centre si contour absent) ; une officine sans géolocalisation dans le référentiel n'est pas comptée.`);
