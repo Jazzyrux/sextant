@@ -1644,7 +1644,7 @@ function parseDateMax(message) {
 function parseSeuils(message) {
   const m = norm(message);
   const out = {};
-  const pop = m.match(/(?:plus de|au moins|minimum|≥|>=|>\s*)(\d{1,3}[\s.]?\d{3})\s*(?:habitants?|hab\b)/);
+  const pop = m.match(/(?:plus de|au moins|minimum|≥|>=|>)\s*(\d{1,3}[\s.]?\d{3})\s*(?:habitants?|hab\b)/);
   if (pop) out.popMin = Number(pop[1].replace(/[\s.]/g, ''));
   const priceNum = '(\\d{1,3}(?:[\\s.]\\d{3})|\\d{4,6})';
   const dvfPatterns = [
