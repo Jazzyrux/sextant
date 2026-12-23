@@ -149,10 +149,12 @@
     return [Math.max(-180, w), Math.max(-85, s), Math.min(180, e), Math.min(85, n)];
   }
 
-  function viewKey(id, cam) {
-    const bbox = viewBBox(cam);
+  function viewKey(id, cam, filters = {}, bboxOverride = null) {
+    // bbox exacte épinglée par une action IA : même total que le chat.
+    const epingle = Array.isArray(bboxOverride) && bboxOverride.length === 4;
+    const bbox = epingle ? bboxOverride.map(Number) : viewBBox(cam);
     const round = (n) => Number(n).toFixed(4);
-    return `${id}|${bbox.map(round).join(',')}|z${Number(cam?.zoom || 1).toFixed(2)}`;
+    return `${id}|${bbox.map(round).join(',')}|${epingle ? 'pin' : `z${Number(cam?.zoom || 1).toFixed(2)}`}`;
   }
 
   function recordBounds(record) {

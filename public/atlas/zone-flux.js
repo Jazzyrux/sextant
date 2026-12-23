@@ -162,13 +162,16 @@
     return [Math.max(-180, w), Math.max(-85, s), Math.min(180, e), Math.min(85, n)];
   }
 
-  function viewKey(id, cam, filters = {}) {
-    const bbox = viewBBox(cam);
+  function viewKey(id, cam, filters = {}, bboxOverride = null) {
+    // bbox exacte épinglée par une action IA : la clé ne dépend plus du cadrage
+    // de la caméra, la couche chargée porte le même total que le chat.
+    const epingle = Array.isArray(bboxOverride) && bboxOverride.length === 4;
+    const bbox = epingle ? bboxOverride.map(Number) : viewBBox(cam);
     const round = (n) => Number(n).toFixed(4);
     const extra = [];
     if (filters?.naf != null && String(filters.naf).trim()) extra.push(`naf=${String(filters.naf).trim().toLowerCase()}`);
     if (filters?.effectif != null && String(filters.effectif).trim()) extra.push(`eff=${String(filters.effectif).trim().toLowerCase()}`);
-    return `${id}|${bbox.map(round).join(',')}|z${Number(cam?.zoom || 1).toFixed(2)}${extra.length ? `|${extra.join('|')}` : ''}`;
+    return `${id}|${bbox.map(round).join(',')}|${epingle ? 'pin' : `z${Number(cam?.zoom || 1).toFixed(2)}`}${extra.length ? `|${extra.join('|')}` : ''}`;
   }
 
   function recordBounds(record) {

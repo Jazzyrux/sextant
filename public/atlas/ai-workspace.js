@@ -1570,8 +1570,15 @@
       }
       if (action.layerId) {
         const layerId = action.layerId;
-        // La couche est chargée après le geste caméra : une lecture WFS prend
-        // alors la bbox de la zone cadrée, pas l'ancienne vue.
+        // La couche est chargée après le geste caméra, sur la bbox exacte de
+        // l'action (pas la vue élargie) : carte, fiche et chat affichent le
+        // même total (même zone, même source).
+        const zoneBBox = action.bbox ? String(action.bbox).split(',').map(Number) : null;
+        if (zoneBBox && zoneBBox.length === 4 && zoneBBox.every(Number.isFinite)) {
+          window.ATLAS_LIVE?.pinFluxBBox?.(layerId, zoneBBox);
+        } else {
+          window.ATLAS_LIVE?.clearFluxBBox?.(layerId);
+        }
         waitForCameraRest()
           .then(() => toggleLayer(layerId, true))
           .then(() => { state.context = captureContext(); renderContextStrip(); })

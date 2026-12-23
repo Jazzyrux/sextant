@@ -23,6 +23,9 @@
     weights: new Map(),
     zones: new Map(),
     fluxLoads: new Map(),
+    // bbox exacte épinglée par couche (action IA) : la carte charge la même
+    // zone que la tranche lue par le chat, donc le même total.
+    fluxPins: new Map(),
     fluxRetries: new Map(),
     fluxAttempts: new Map(),
     zoneFilters: new Map(), // id -> { naf, effectif } pour les flux par zone
@@ -1315,7 +1318,14 @@
     if (!flux || !state.enabled.has(id)) return;
     if (flux === zoneFlux && !zoneFlux.use?.(id, cam)) return;
     const zoneFilters = flux === zoneFlux ? state.zoneFilters?.get?.(id) : undefined;
-    const key = flux.viewKey(id, cam, zoneFilters);
+    let pin = state.fluxPins?.get?.(id) || null;
+    if (pin) {
+      const vb = flux.viewBBox?.(cam);
+      const visible = !Array.isArray(vb) || (Math.min(vb[2], pin[2]) > Math.max(vb[0], pin[0]) && Math.min(vb[3], pin[3]) > Math.max(vb[1], pin[1]));
+      // La caméra est partie ailleurs : l'épingle se libère et la couche suit la vue.
+      if (!visible) { state.fluxPins.delete(id); pin = null; }
+    }
+    const key = flux.viewKey(id, cam, zoneFilters, pin);
     if (!entry.fluxKey) entry.fluxKey = key;
     if (entry.fluxKey === key) return;
     const current = state.fluxLoads.get(id);
@@ -1348,6 +1358,7 @@
           : {};
         const snapshot = await flux.read(id, cam, {
           ...(flux === zoneFlux ? { filters: zoneFilters } : {}),
+          ...(pin ? { bbox: pin } : {}),
           ...resume,
           onProgress: (p) => publishFluxProgress(id, desc, p, key),
         });
@@ -1894,6 +1905,24 @@
   const api = {
     pick,
     load,
+    /** Épingle la bbox exacte d'une action IA pour une couche (même total chat/carte/fiche). */
+    pinFluxBBox(id, bbox) {
+      const parts = (Array.isArray(bbox) ? bbox : String(bbox || '').split(',')).map(Number);
+      if (parts.length !== 4 || parts.some((n) => !Number.isFinite(n))) return false;
+      state.fluxPins?.set?.(id, parts);
+      const entry = state.layers.get(id);
+      if (entry) entry.fluxKey = '';
+      const current = state.fluxLoads.get(id);
+      if (current?.timer) clearTimeout(current.timer);
+      state.fluxLoads.delete(id);
+      return true;
+    },
+    clearFluxBBox(id) {
+      const had = state.fluxPins?.delete?.(id) || false;
+      const entry = state.layers.get(id);
+      if (had && entry) entry.fluxKey = '';
+      return had;
+    },
     drawIncremental,
     toggle,
     open: openCatalog,

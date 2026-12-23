@@ -81,3 +81,17 @@ test('étape 61 point 3 — département par code résolu directement et budget 
   assert.equal(seen.some((u) => u.includes('/departements/57/communes')), false, 'plus d’appel lourd /departements/{code}/communes');
   assert.equal(seen.some((u) => u.includes('/departements?nom=57')), false, 'pas de recherche par nom pour un code');
 });
+
+test('étape 61 point 5 — la couche chargée par l’IA épingle la même bbox que le chat', async () => {
+  const live = await read('public/atlas/live-layers.js');
+  const zf = await read('public/atlas/zone-flux.js');
+  const wf = await read('public/atlas/wfs-flux.js');
+  const aiw = await read('public/atlas/ai-workspace.js');
+  assert.match(live, /fluxPins: new Map\(\)/);
+  assert.match(live, /pinFluxBBox\(id, bbox\)/);
+  assert.match(live, /flux\.viewKey\(id, cam, zoneFilters, pin\)/);
+  assert.match(live, /\.\.\.\(pin \? \{ bbox: pin \} : \{\}\)/);
+  assert.match(zf, /function viewKey\(id, cam, filters = \{\}, bboxOverride = null\)/);
+  assert.match(wf, /function viewKey\(id, cam, filters = \{\}, bboxOverride = null\)/);
+  assert.match(aiw, /ATLAS_LIVE\?\.pinFluxBBox\?\.\(layerId, zoneBBox\)/);
+});
