@@ -1656,7 +1656,11 @@
     session.updatedAt = nowIso();
     const assistant = {
       id: uid('msg'), role: 'assistant', content: '', mode: 'pending', tools: [], toolSteps: [], cards: [], actions: [], appliedActions: [],
-      plan: null, planHistory: [], pass: null, passes: [], verifications: [], agent: null,
+      plan: null, planHistory: [],
+      // Retour visuel immédiat dès l'envoi, avant même le premier événement SSE.
+      pass: { pass: 1, maxPasses: 12, phase: 'analyse' },
+      passes: [{ pass: 1, maxPasses: 12, phase: 'analyse' }],
+      verifications: [], agent: null,
       createdAt: nowIso(),
     };
     session.messages.push(assistant);

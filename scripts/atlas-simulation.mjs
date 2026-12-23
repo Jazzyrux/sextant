@@ -909,7 +909,9 @@ function bboxDeCentresDeCommunes(communes) {
 
 async function chargerBboxDepartement(code, options) {
   try {
-    const url = `${GEO_API}/departements/${encodeURIComponent(code)}/communes?fields=nom,code,centre&limit=1000`;
+    // /communes?codeDepartement=… répond en ~0,1–0,6 s, contre ~8,6 s pour
+    // l'ancien /departements/{code}/communes (même contenu, même référentiel).
+    const url = `${GEO_API}/communes?codeDepartement=${encodeURIComponent(code)}&fields=nom,code,centre`;
     const communes = await fetchGeoApiJson(url, options);
     return bboxDeCentresDeCommunes(communes);
   } catch {
@@ -1026,7 +1028,7 @@ async function resoudreZoneAffichageBrut(label, options = {}) {
           return {
             ok: true, type: 'departement', label: match.nom || candidat, code: match.code,
             bbox, lat: centreLat, lon: centreLon,
-            source: { name: 'geo.api.gouv.fr — découpage administratif', endpoints: ['/departements', '/departements/{code}/communes'], license: 'Licence Ouverte 2.0' },
+            source: { name: 'geo.api.gouv.fr — découpage administratif', endpoints: ['/departements', '/communes?codeDepartement={code}'], license: 'Licence Ouverte 2.0' },
             origine: { label: match.nom || candidat, code: match.code, type: 'departement', bbox },
           };
         }

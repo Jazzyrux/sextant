@@ -100,8 +100,9 @@ function geoMock() {
       ]);
       return jsonRes([]);
     }
-    if (parsed.pathname === '/departements/40/communes') return jsonRes(communes(-1.4717, 43.5103, 0.0843, 44.4776));
-    if (parsed.pathname === '/departements/60/communes') return jsonRes(communes(1.7143, 49.0809, 3.1295, 49.7455));
+    const codeDept = parsed.pathname === '/communes' ? parsed.searchParams.get('codeDepartement') : null;
+    if (parsed.pathname === '/departements/40/communes' || codeDept === '40') return jsonRes(communes(-1.4717, 43.5103, 0.0843, 44.4776));
+    if (parsed.pathname === '/departements/60/communes' || codeDept === '60') return jsonRes(communes(1.7143, 49.0809, 3.1295, 49.7455));
     return new Response('absent', { status: 404 });
   };
   return { calls, fetchImpl };
@@ -244,7 +245,7 @@ test('étape 44 — résolution officielle des départements Landes et Oise (bbo
   assert.equal(oise.label, 'Oise');
   assert.deepEqual(oise.bbox, [1.7043, 49.0709, 3.1395, 49.7555]);
   assert.ok(geo.calls.some((entry) => entry.startsWith('/departements?nom=Landes')));
-  assert.ok(geo.calls.some((entry) => entry.startsWith('/departements/60/communes')));
+  assert.ok(geo.calls.some((entry) => entry.startsWith('/departements/60/communes') || (entry.startsWith('/communes?') && entry.includes('codeDepartement=60'))));
 });
 
 test('étape 44 — une tranche WFS agrégée reste bornée (curseur, 4 pages, aucune géométrie rendue)', async () => {

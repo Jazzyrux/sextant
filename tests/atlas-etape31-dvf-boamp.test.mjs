@@ -40,7 +40,7 @@ test('étape 31 — BOAMP Haute-Marne : bbox départementale dynamique couvre Sa
     if (parsed.pathname === '/communes/52121') {
       return jsonResponse({ nom: 'Chaumont', code: '52121', centre: { type: 'Point', coordinates: [5.14, 48.11] } });
     }
-    if (parsed.pathname === '/departements/52/communes') {
+    if (parsed.pathname === '/departements/52/communes' || (parsed.pathname === '/communes' && parsed.searchParams.get('codeDepartement') === '52')) {
       return jsonResponse([
         { nom: 'Chaumont', code: '52121', centre: { type: 'Point', coordinates: [5.14, 48.11] } },
         { nom: 'Langres', code: '52269', centre: { type: 'Point', coordinates: [5.33, 47.86] } },
@@ -81,7 +81,7 @@ test('étape 31 — BOAMP : sans centres de communes, la bbox garde le repli aut
     if (parsed.pathname === '/communes/39300') {
       return jsonResponse({ nom: 'Lons-le-Saunier', code: '39300', centre: { type: 'Point', coordinates: [5.55, 46.675] } });
     }
-    if (parsed.pathname === '/departements/39/communes') return jsonResponse([]);
+    if (parsed.pathname === '/departements/39/communes' || (parsed.pathname === '/communes' && parsed.searchParams.get('codeDepartement') === '39')) return jsonResponse([]);
     return new Response('absent', { status: 404 });
   };
   const resolved = await resoudreBbox({

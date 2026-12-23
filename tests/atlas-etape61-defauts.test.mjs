@@ -77,5 +77,7 @@ test('étape 61 point 3 — département par code résolu directement et budget 
   assert.equal(zone.type, 'departement');
   assert.ok(zone.bbox[0] < 6.2 && zone.bbox[2] > 7.0);
   assert.ok(seen.some((u) => u.includes('/departements/57?')));
+  assert.ok(seen.some((u) => u.includes('/communes?') && u.includes('codeDepartement=57')), 'communes lues par /communes?codeDepartement= (rapide)');
+  assert.equal(seen.some((u) => u.includes('/departements/57/communes')), false, 'plus d’appel lourd /departements/{code}/communes');
   assert.equal(seen.some((u) => u.includes('/departements?nom=57')), false, 'pas de recherche par nom pour un code');
 });

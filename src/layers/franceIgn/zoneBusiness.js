@@ -1790,8 +1790,18 @@ async function queryPopulationGeo({ bbox, resolved, spec, fetchImpl, clock }) {
     const requests = [];
     let bytes = 0;
     let latencyMs = 0;
-    for (const department of departments) {
-      const geo = await fetchGeoDepartmentCommunes(department, { fetchImpl, clock });
+    // Les lectures départementales sont indépendantes : on les lance en parallèle.
+    const geos = await Promise.all(departments.map(async (department) => {
+      try {
+        return { department, geo: await fetchGeoDepartmentCommunes(department, { fetchImpl, clock }) };
+      } catch (error) {
+        return { department, error };
+      }
+    }));
+    const geoError = geos.find((entry) => entry.error)?.error || null;
+    if (geoError && geos.every((entry) => entry.error)) throw geoError;
+    for (const { department, geo } of geos) {
+      if (!geo) continue;
       bytes += geo.bytes;
       latencyMs += geo.latencyMs;
       requests.push({ url: geo.request, status: geo.status, bytes: geo.bytes, latencyMs: geo.latencyMs, department });
@@ -1896,6 +1906,15 @@ async function queryPopulation({ bbox, fetchImpl, clock, maxCommunes, maxBytes, 
     ? Math.max(0, Number(melodiMinIntervalMs))
     : MELODI_MIN_INTERVAL_MS;
   const paceMelodi = makePacer({ clock, sleep, intervalMs: melodiIntervalMs });
+  // Zone départementale large : au-delà de 12 communes la population bascule
+  // de toute façon sur geo.api ; on y va directement sans le WFS des communes
+  // (~8 s pour un département) qui ne servirait qu'à être écarté ensuite.
+  const [w0, s0, e0, n0] = bbox;
+  const aireDeg2 = Math.max(0, Number(e0) - Number(w0)) * Math.max(0, Number(n0) - Number(s0));
+  if (aireDeg2 > 0.2) {
+    const geoDirect = await queryPopulationGeo({ bbox, resolved: null, spec, fetchImpl, clock });
+    if (geoDirect) return geoDirect;
+  }
   let resolved;
   try {
     resolved = await resolveCommunes({
