@@ -824,6 +824,26 @@ async function appelZoneFluxSimulation(params, env, options = {}) {
   if (!bbox) {
     return { status: 400, body: { ok: false, error: 'bbox invalide : w,s,e,n attendus' } };
   }
+  // En production, chaque couche zone-flux tourne dans sa propre invocation
+  // Worker via le binding de service : une simulation à 3 couches (DVF +
+  // population + géorisques) dépassait sinon la limite de sous-requêtes de
+  // l'invocation et rendait 503 sur toutes ses couches.
+  const bindingCouche = typeof options?.fetchImpl !== 'function'
+    ? (options?.workerBinding || resoudreBindingSoi(env, options))
+    : null;
+  if (bindingCouche && typeof bindingCouche.fetch === 'function') {
+    const zfUrl = new URL(ZONE_FLUX_ROUTE, 'https://atlas.internal');
+    for (const [key, value] of Object.entries(params || {})) {
+      if (value !== undefined && value !== null && value !== '') zfUrl.searchParams.set(key, String(value));
+    }
+    try {
+      const response = await bindingCouche.fetch(new Request(zfUrl.href, { method: 'GET', headers: { Accept: 'application/json' } }));
+      const body = await response.json().catch(() => null);
+      if (body && typeof body === 'object') {
+        if (response.status < 500 || body.ok === true) return { status: response.status, body };
+      }
+    } catch { /* repli direct ci-dessous */ }
+  }
   const baseFetch = typeof options?.fetchImpl === 'function' ? options.fetchImpl : (...args) => fetch(...args);
   const fetchImpl = withGeopfApiKey(baseFetch, env?.GEOPF_API_KEY);
   try {
