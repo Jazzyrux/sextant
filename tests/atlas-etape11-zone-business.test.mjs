@@ -1177,17 +1177,17 @@ test('étape 11 — flux réels : entreprises, population, permis, géocodage, i
   const entCached = await queryZoneFlux({ layerId: 'entreprises', bbox: entBbox, zoom: 500, naf: '56.10A' });
   assert.equal(entCached.cached, true);
 
-  // Population : 9 communes du sud-Gironde, un appel Melodi par commune.
+  // Population : 9 communes du sud-Gironde, source primaire geo.api.gouv.fr (1 page).
   const popBbox = [0.0, 44.75, 0.03, 44.78];
   const pop = await queryZoneFlux({ layerId: 'population', bbox: popBbox, zoom: 500 });
   assert.ok(pop.objects >= 5, 'population : communes de la zone');
   assert.equal(pop.complete, true);
   assert.equal(pop.geometryKind, 'point');
-  assert.equal(pop.pages, pop.objects, 'population : une page Melodi par commune');
+  assert.equal(pop.pages, 1, 'population : une page geo.api par département');
   assert.ok(pop.bytes > 0 && pop.latencyMs >= 0);
-  assert.ok(Number.isFinite(pop.millesime) && pop.millesime >= 2023, 'population : millésime récent');
-  assert.match(pop.dataset, /POPULATIONS_REFERENCE/i);
-  assert.equal(pop.populationMeasure, 'PMUN');
+  assert.match(pop.dataset, /geo\.api\.gouv\.fr/);
+  assert.match(pop.source.name, /INSEE — API géographique/);
+  assert.equal(pop.populationMeasure, 'POP_MUN');
   assert.equal(pop.geoMode, 'COM');
   assert.equal(pop.missingCommunes.length, 0);
   seeds.population = 0;
@@ -1202,7 +1202,7 @@ test('étape 11 — flux réels : entreprises, population, permis, géocodage, i
     assert.match(record.properties.code_insee, /^\d{5}$/);
     assert.equal(typeof record.properties.nom, 'string');
     assert.ok(Number.isInteger(record.properties.population) && record.properties.population > 0, 'population : entier > 0');
-    assert.equal(record.properties.millesime, pop.millesime);
+    assert.equal(record.properties.source_dataset, 'geo.api.gouv.fr/communes');
     assert.equal(record.properties.population_municipale, record.properties.population);
     seeds.population += 1;
   }

@@ -733,7 +733,8 @@ test('étape 10 — flux réel : nbval 100/100 sur chacune des 4 couches et une 
   assert.ok(dvf.objects > 0, 'DVF : ventes de la zone');
   assert.equal(dvf.complete, true);
   assert.equal(dvf.geometryKind, 'point');
-  assert.ok(Array.isArray(dvf.years) && dvf.years.length >= 5, 'DVF : millésimes découverts');
+  // Zone communale (< 0,05 deg²) : 3 millésimes récents pour rester sous la limite Worker.
+  assert.ok(Array.isArray(dvf.years) && dvf.years.length >= 3, 'DVF : millésimes découverts');
   assert.ok(dvf.pages === dvf.files.length, 'DVF : une page utile par fichier ciblé');
   assert.ok(dvf.files.length <= dvf.years.length * dvf.targets.length, 'DVF : un seul fichier par millésime et par commune');
   assert.ok(dvf.bytes < 10_000_000, 'DVF : ne lit pas le jeu global');
