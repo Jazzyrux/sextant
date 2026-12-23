@@ -831,6 +831,7 @@ async function appelZoneFluxSimulation(params, env, options = {}) {
   const bindingCouche = typeof options?.fetchImpl !== 'function'
     ? (options?.workerBinding || resoudreBindingSoi(env, options))
     : null;
+  let diagBinding = bindingCouche ? 'binding-present' : 'binding-absent';
   if (bindingCouche && typeof bindingCouche.fetch === 'function') {
     const zfUrl = new URL(ZONE_FLUX_ROUTE, options?.requestUrl || 'https://atlas.internal');
     for (const [key, value] of Object.entries(params || {})) {
@@ -839,10 +840,11 @@ async function appelZoneFluxSimulation(params, env, options = {}) {
     try {
       const response = await bindingCouche.fetch(new Request(zfUrl.href, { method: 'GET', headers: { Accept: 'application/json' } }));
       const body = await response.json().catch(() => null);
+      diagBinding = `status=${response.status} body=${body ? JSON.stringify(body).slice(0, 180) : 'non-json'}`;
       if (body && typeof body === 'object') {
         if (response.status < 500 || body.ok === true) return { status: response.status, body };
       }
-    } catch { /* repli direct ci-dessous */ }
+    } catch (error) { diagBinding = `err=${String(error?.message || error).slice(0, 160)}`; }
   }
   const baseFetch = typeof options?.fetchImpl === 'function' ? options.fetchImpl : (...args) => fetch(...args);
   const fetchImpl = withGeopfApiKey(baseFetch, env?.GEOPF_API_KEY);
@@ -870,7 +872,7 @@ async function appelZoneFluxSimulation(params, env, options = {}) {
     return { status: 200, body };
   } catch (error) {
     const reason = String(error?.message || error).slice(0, 200);
-    return { status: 503, body: { ok: false, error: reason, blocked: blockedDetails(null, reason) } };
+    return { status: 503, body: { ok: false, error: `${reason} [${diagBinding}]`, blocked: blockedDetails(null, `${reason} [${diagBinding}]`) } };
   }
 }
 
