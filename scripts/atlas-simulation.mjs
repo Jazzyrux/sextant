@@ -844,7 +844,7 @@ async function appelZoneFluxSimulation(params, env, options = {}) {
       if (body && typeof body === 'object') {
         if (response.status < 500 || body.ok === true) return { status: response.status, body };
       }
-    } catch (error) { diagBinding = `err=${String(error?.message || error).slice(0, 160)}`; }
+    } catch (error) { diagBinding = `err=${String(error?.message || error).slice(0, 120)}${error?.cause ? '/' + String(error.cause?.message || error.cause).slice(0, 100) : ''}`; }
   }
   const baseFetch = typeof options?.fetchImpl === 'function' ? options.fetchImpl : (...args) => fetch(...args);
   const fetchImpl = withGeopfApiKey(baseFetch, env?.GEOPF_API_KEY);
@@ -871,8 +871,10 @@ async function appelZoneFluxSimulation(params, env, options = {}) {
     });
     return { status: 200, body };
   } catch (error) {
+    const cause = error?.cause ? ` (${String(error.cause?.message || error.cause).slice(0, 140)})` : '';
     const reason = String(error?.message || error).slice(0, 200);
-    return { status: 503, body: { ok: false, error: `${reason} [${diagBinding}]`, blocked: blockedDetails(null, `${reason} [${diagBinding}]`) } };
+    const detail = `${reason}${cause} [${diagBinding}]`;
+    return { status: 503, body: { ok: false, error: detail, blocked: blockedDetails(null, detail) } };
   }
 }
 
@@ -2245,27 +2247,28 @@ async function simulationRouteInterne(request, env, options = {}) {
     if (recipe.couches.includes('entreprises') && filtres.activite) {
       nafInfo = await resoudreNaf(filtres.activite, env, options, null);
     }
-    // Les sources d'un même cas sont indépendantes : on les interroge en
-    // parallèle (au lieu de cumuler leurs délais amont) sans changer le calcul.
+    // Les couches zone-flux sont interrogées l'une après l'autre : en
+    // production, trois requêtes lourdes simultanées (géorisques + DVF +
+    // population Melodi) échouaient toutes en quelques secondes.
+    for (const layer of recipe.couches) {
+      const result = await appelZoneFluxSimulation({
+        layer,
+        bbox: bbox ? bbox.join(',') : '',
+        zoom: 500,
+        naf: layer === 'entreprises' && nafInfo?.code ? nafInfo.code : undefined,
+        aggregate: layer === 'cadastre' ? '1' : undefined,
+      }, env, { ...options, requestUrl: request.url });
+      if (result.status >= 400 || !result.body || result.body.ok === false) {
+        couches[layer] = { ok: false, features: [], meta: null, blocked: blockedDetails(result.body, `Couche ${layer} indisponible`) };
+      } else {
+        couches[layer] = {
+          ok: true,
+          features: Array.isArray(result.body.features) ? result.body.features : [],
+          meta: result.body,
+        };
+      }
+    }
     await Promise.all([
-      ...recipe.couches.map(async (layer) => {
-        const result = await appelZoneFluxSimulation({
-          layer,
-          bbox: bbox ? bbox.join(',') : '',
-          zoom: 500,
-          naf: layer === 'entreprises' && nafInfo?.code ? nafInfo.code : undefined,
-          aggregate: layer === 'cadastre' ? '1' : undefined,
-        }, env, { ...options, requestUrl: request.url });
-        if (result.status >= 400 || !result.body || result.body.ok === false) {
-          couches[layer] = { ok: false, features: [], meta: null, blocked: blockedDetails(result.body, `Couche ${layer} indisponible`) };
-        } else {
-          couches[layer] = {
-            ok: true,
-            features: Array.isArray(result.body.features) ? result.body.features : [],
-            meta: result.body,
-          };
-        }
-      }),
       ...(recipe.wfs || []).map(async (layer) => {
         const result = agregerTranchesWfs
           ? await chargerWfsZoneAgrege({
