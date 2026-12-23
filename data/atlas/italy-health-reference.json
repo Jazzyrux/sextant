@@ -1,0 +1,431 @@
+{
+  "source": "https://github.com/Jazzyrux/idle-city/blob/08f3f559322bccfd3f3ec6f6ccffce273dbe9a4e/public/data/it-health.json",
+  "sha256": "6f1513369a1a57e7389b24387e0f5c4d0ab197e8df6024c7f50ccce87156bd47",
+  "licence": "Ministero della Salute · IODL 2.0",
+  "date": "2026-12-16",
+  "method": "0 pharmacies, 1 parapharmacies. Par région et activité, lignes avec commune à six chiffres, communes distinctes, maximum de lignes par commune. Sans dédoublonnage des établissements.",
+  "input": 26060,
+  "excluded": 11,
+  "regions": [
+    {
+      "region": "01",
+      "name": "Piemonte",
+      "stats": {
+        "0": {
+          "rows": 1680,
+          "towns": 803,
+          "max": 245
+        },
+        "1": {
+          "rows": 379,
+          "towns": 140,
+          "max": 66
+        },
+        "all": {
+          "rows": 2059,
+          "towns": 809,
+          "max": 311
+        }
+      }
+    },
+    {
+      "region": "02",
+      "name": "Valle d'Aosta/Vallée d'Aoste",
+      "stats": {
+        "0": {
+          "rows": 52,
+          "towns": 38,
+          "max": 9
+        },
+        "1": {
+          "rows": 6,
+          "towns": 4,
+          "max": 2
+        },
+        "all": {
+          "rows": 58,
+          "towns": 39,
+          "max": 9
+        }
+      }
+    },
+    {
+      "region": "03",
+      "name": "Lombardia",
+      "stats": {
+        "0": {
+          "rows": 2920,
+          "towns": 1295,
+          "max": 358
+        },
+        "1": {
+          "rows": 570,
+          "towns": 263,
+          "max": 76
+        },
+        "all": {
+          "rows": 3490,
+          "towns": 1301,
+          "max": 434
+        }
+      }
+    },
+    {
+      "region": "04",
+      "name": "Trentino-Alto Adige/Südtirol",
+      "stats": {
+        "0": {
+          "rows": 301,
+          "towns": 176,
+          "max": 26
+        },
+        "1": {
+          "rows": 51,
+          "towns": 24,
+          "max": 13
+        },
+        "all": {
+          "rows": 352,
+          "towns": 177,
+          "max": 39
+        }
+      }
+    },
+    {
+      "region": "05",
+      "name": "Veneto",
+      "stats": {
+        "0": {
+          "rows": 1378,
+          "towns": 518,
+          "max": 78
+        },
+        "1": {
+          "rows": 395,
+          "towns": 162,
+          "max": 39
+        },
+        "all": {
+          "rows": 1773,
+          "towns": 522,
+          "max": 102
+        }
+      }
+    },
+    {
+      "region": "06",
+      "name": "Friuli-Venezia Giulia",
+      "stats": {
+        "0": {
+          "rows": 426,
+          "towns": 194,
+          "max": 61
+        },
+        "1": {
+          "rows": 85,
+          "towns": 37,
+          "max": 15
+        },
+        "all": {
+          "rows": 511,
+          "towns": 194,
+          "max": 76
+        }
+      }
+    },
+    {
+      "region": "07",
+      "name": "Liguria",
+      "stats": {
+        "0": {
+          "rows": 616,
+          "towns": 192,
+          "max": 215
+        },
+        "1": {
+          "rows": 172,
+          "towns": 47,
+          "max": 54
+        },
+        "all": {
+          "rows": 788,
+          "towns": 192,
+          "max": 269
+        }
+      }
+    },
+    {
+      "region": "08",
+      "name": "Emilia-Romagna",
+      "stats": {
+        "0": {
+          "rows": 1335,
+          "towns": 320,
+          "max": 96
+        },
+        "1": {
+          "rows": 510,
+          "towns": 140,
+          "max": 49
+        },
+        "all": {
+          "rows": 1845,
+          "towns": 320,
+          "max": 145
+        }
+      }
+    },
+    {
+      "region": "09",
+      "name": "Toscana",
+      "stats": {
+        "0": {
+          "rows": 1215,
+          "towns": 271,
+          "max": 117
+        },
+        "1": {
+          "rows": 315,
+          "towns": 100,
+          "max": 27
+        },
+        "all": {
+          "rows": 1530,
+          "towns": 271,
+          "max": 144
+        }
+      }
+    },
+    {
+      "region": "10",
+      "name": "Umbria",
+      "stats": {
+        "0": {
+          "rows": 284,
+          "towns": 86,
+          "max": 39
+        },
+        "1": {
+          "rows": 119,
+          "towns": 34,
+          "max": 25
+        },
+        "all": {
+          "rows": 403,
+          "towns": 86,
+          "max": 64
+        }
+      }
+    },
+    {
+      "region": "11",
+      "name": "Marche",
+      "stats": {
+        "0": {
+          "rows": 522,
+          "towns": 215,
+          "max": 24
+        },
+        "1": {
+          "rows": 176,
+          "towns": 71,
+          "max": 11
+        },
+        "all": {
+          "rows": 698,
+          "towns": 215,
+          "max": 34
+        }
+      }
+    },
+    {
+      "region": "12",
+      "name": "Lazio",
+      "stats": {
+        "0": {
+          "rows": 1569,
+          "towns": 346,
+          "max": 696
+        },
+        "1": {
+          "rows": 667,
+          "towns": 111,
+          "max": 315
+        },
+        "all": {
+          "rows": 2236,
+          "towns": 347,
+          "max": 1011
+        }
+      }
+    },
+    {
+      "region": "13",
+      "name": "Abruzzo",
+      "stats": {
+        "0": {
+          "rows": 514,
+          "towns": 290,
+          "max": 28
+        },
+        "1": {
+          "rows": 247,
+          "towns": 66,
+          "max": 47
+        },
+        "all": {
+          "rows": 761,
+          "towns": 291,
+          "max": 75
+        }
+      }
+    },
+    {
+      "region": "14",
+      "name": "Molise",
+      "stats": {
+        "0": {
+          "rows": 173,
+          "towns": 130,
+          "max": 12
+        },
+        "1": {
+          "rows": 41,
+          "towns": 15,
+          "max": 11
+        },
+        "all": {
+          "rows": 214,
+          "towns": 131,
+          "max": 19
+        }
+      }
+    },
+    {
+      "region": "15",
+      "name": "Campania",
+      "stats": {
+        "0": {
+          "rows": 1666,
+          "towns": 532,
+          "max": 253
+        },
+        "1": {
+          "rows": 852,
+          "towns": 233,
+          "max": 92
+        },
+        "all": {
+          "rows": 2518,
+          "towns": 538,
+          "max": 345
+        }
+      }
+    },
+    {
+      "region": "16",
+      "name": "Puglia",
+      "stats": {
+        "0": {
+          "rows": 1227,
+          "towns": 255,
+          "max": 70
+        },
+        "1": {
+          "rows": 622,
+          "towns": 170,
+          "max": 66
+        },
+        "all": {
+          "rows": 1849,
+          "towns": 255,
+          "max": 136
+        }
+      }
+    },
+    {
+      "region": "17",
+      "name": "Basilicata",
+      "stats": {
+        "0": {
+          "rows": 210,
+          "towns": 125,
+          "max": 15
+        },
+        "1": {
+          "rows": 145,
+          "towns": 48,
+          "max": 29
+        },
+        "all": {
+          "rows": 355,
+          "towns": 128,
+          "max": 44
+        }
+      }
+    },
+    {
+      "region": "18",
+      "name": "Calabria",
+      "stats": {
+        "0": {
+          "rows": 772,
+          "towns": 386,
+          "max": 32
+        },
+        "1": {
+          "rows": 575,
+          "towns": 151,
+          "max": 36
+        },
+        "all": {
+          "rows": 1347,
+          "towns": 390,
+          "max": 68
+        }
+      }
+    },
+    {
+      "region": "19",
+      "name": "Sicilia",
+      "stats": {
+        "0": {
+          "rows": 1471,
+          "towns": 378,
+          "max": 158
+        },
+        "1": {
+          "rows": 764,
+          "towns": 189,
+          "max": 90
+        },
+        "all": {
+          "rows": 2235,
+          "towns": 381,
+          "max": 248
+        }
+      }
+    },
+    {
+      "region": "20",
+      "name": "Sardegna",
+      "stats": {
+        "0": {
+          "rows": 602,
+          "towns": 344,
+          "max": 37
+        },
+        "1": {
+          "rows": 425,
+          "towns": 136,
+          "max": 52
+        },
+        "all": {
+          "rows": 1027,
+          "towns": 351,
+          "max": 89
+        }
+      }
+    }
+  ]
+}

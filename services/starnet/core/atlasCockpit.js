@@ -11,7 +11,7 @@
  * accepts it; an engagement exists only when the ledger contains one.
  */
 
-import { existsSync, readFileSync } from 'node:fs';
+import { readdirSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
@@ -110,6 +110,21 @@ export function atlasCockpitSnapshot({
   asOf = new Date().toISOString(),
   measureBook = false,
 } = {}) {
+  const reference = readJson(join(root, 'data/atlas/italy-health-reference.json'));
+  const folder = join(root, 'data/atlas/idle-it');
+  const deliveries = [];
+  for (const file of existsSync(folder) ? readdirSync(folder).sort() : []) {
+    if (!/^it-\d{2}-(all|0|1)-(rows|towns|max)-20261216\.json$/.test(file)) continue;
+    const item = readJson(join(folder, file));
+    const o = item?.output;
+    if (!o || item.mission !== 'atlas-it-1' || item.author === item.reviewer ||
+        ![item.author,item.reviewer].every(i => Number.isInteger(i) && i >= 0 && i < 27) ||
+        !item.review || !item.summary || item.id + '.json' !== file ||
+        [ 'it', o.region, o.activity, o.measure, '20261216' ].join('-') !== item.id) continue;
+    const expected = reference?.regions?.find(r => r.region === o.region)?.stats?.[o.activity];
+    if (expected && expected.rows === o.rows && expected[o.measure] === o.value)
+      deliveries.push(item);
+  }
   const coverage = readJson(join(root, 'docs/dataset-coverage.json'), null);
   const totals = coverage?.totals || {};
   const coverageAt = coverage?.generatedAt || totals.generatedAt || null;
@@ -214,7 +229,9 @@ export function atlasCockpitSnapshot({
         id: 'observations',
         label: 'Carte des observations',
         question: 'Où la donnée existe-t-elle, et à quelle date le sait-on ?',
+        italyHealth: { reference, deliveries },
         metrics: [
+          ...(reference ? [{ label: 'Livrables Idle recoupés', value: deliveries.length }] : []),
           { label: 'Lignes au carnet', value: bookRows },
           { label: 'Lignes au recensement', value: censusRows },
           { label: 'CNPJ (volume séparé)', value: Number(totals.cnpjRows) || null },
