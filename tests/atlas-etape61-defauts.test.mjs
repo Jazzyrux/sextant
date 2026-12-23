@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { primitiveSeuils, metriqueDeSeuil } from '../src/layers/atlas/simulationPrimitives.js';
+import { resoudreZoneAffichage } from '../scripts/atlas-simulation.mjs';
 
 const read = (path) => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
 
@@ -51,4 +52,30 @@ test('étape 61 point 2 — ATL-00310 : plus de conformité vide, loyer non comp
   assert.equal(withPrix.items.find((row) => row.id === 'vide').conforme, false);
   assert.equal(metriqueDeSeuil('loyer_m2_max'), null);
   assert.equal(metriqueDeSeuil('prix_m2_max'), 'prix_m2');
+});
+
+test('étape 61 point 3 — département par code résolu directement et budget chat élargi', async () => {
+  const worker = await read('scripts/site-worker.mjs');
+  assert.match(worker, /const budgetReseau = \{ used: 2, max: 30 \}/);
+  assert.match(worker, /balisageOutil/);
+  const sim = await read('scripts/atlas-simulation.mjs');
+  assert.ok(sim.includes('/departements/${encodeURIComponent(codeExplicite)}'));
+  const seen = [];
+  const fetchImpl = async (url) => {
+    const u = String(url);
+    seen.push(u);
+    if (u.includes('/departements/57?')) return new Response(JSON.stringify({ nom: 'Moselle', code: '57', chefLieu: 'Metz' }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    if (u.includes('/departements/57/communes?') || (u.includes('/communes?') && u.includes('codeDepartement=57'))) return new Response(JSON.stringify([
+      { nom: 'Metz', code: '57463', centre: { type: 'Point', coordinates: [6.1757, 48.95] } },
+      { nom: 'Bitche', code: '57089', centre: { type: 'Point', coordinates: [7.4267, 49.36] } },
+    ]), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    return new Response('{}', { status: 404 });
+  };
+  const zone = await resoudreZoneAffichage('département 57', { fetchImpl });
+  assert.equal(zone.ok, true);
+  assert.equal(zone.code, '57');
+  assert.equal(zone.type, 'departement');
+  assert.ok(zone.bbox[0] < 6.2 && zone.bbox[2] > 7.0);
+  assert.ok(seen.some((u) => u.includes('/departements/57?')));
+  assert.equal(seen.some((u) => u.includes('/departements?nom=57')), false, 'pas de recherche par nom pour un code');
 });

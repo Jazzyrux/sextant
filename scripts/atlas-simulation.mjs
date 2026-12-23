@@ -478,8 +478,15 @@ export async function trancheZoneFluxAgregee({ layer, bbox, zoom = 500, startInd
       for (const [key, value] of Object.entries(params || {})) {
         if (value !== undefined && value !== null && value !== '') url.searchParams.set(key, String(value));
       }
-      const response = await binding.fetch(new Request(url.href, { method: 'GET', headers: { Accept: 'application/json' } }));
-      const body = await response.json().catch(() => null);
+      const requestLoopback = () => binding.fetch(new Request(url.href, { method: 'GET', headers: { Accept: 'application/json' } }));
+      let response = await requestLoopback();
+      let body = await response.json().catch(() => null);
+      if (!body && response.status >= 500) {
+        // Un 502/503 nu du binding se retente une fois avant tout repli direct.
+        await new Promise((resolve) => setTimeout(resolve, 250));
+        response = await requestLoopback();
+        body = await response.json().catch(() => null);
+      }
       if (!body) throw new Error(`Réponse HTTP ${response.status} non JSON de la lecture zone-flux`);
       result = { status: response.status, body };
     } catch (error) {
@@ -969,15 +976,33 @@ async function resoudreZoneAffichageBrut(label, options = {}) {
     || /\bd[ée]partement\s+(?:de\s+la\s+|de\s+l['’]|des\s+|du\s+|de\s+|d['’])/i.test(label);
   let departementErreur = null;
   let departementMatch = null;
-  if (candidat) {
+  // Code de département explicite (« département 57 », « Moselle (57) »).
+  const codeLabel = label.match(/\((\d{2,3}[AB]?)\)\s*$/i);
+  const codeExplicite = codeLabel ? codeLabel[1].toUpperCase() : (/^\d{2,3}[AB]?$/i.test(candidat) ? candidat.toUpperCase() : '');
+  try {
+    if (codeExplicite) {
+      const row = await fetchGeoApiJson(`${GEO_API}/departements/${encodeURIComponent(codeExplicite)}?fields=nom,code,chefLieu`, options);
+      if (row && typeof row === 'object' && row.code) departementMatch = row;
+    }
+  } catch (error) {
+    departementErreur = error;
+  }
+  if (candidat && !departementMatch) {
     try {
       const rows = await fetchGeoApiJson(`${GEO_API}/departements?nom=${encodeURIComponent(candidat)}&fields=nom,code,chefLieu`, options);
       const list = Array.isArray(rows) ? rows : [];
       const cible = normerLibelleZone(candidat);
       const match = list.find((row) => normerLibelleZone(row?.nom) === cible)
         || (list.length === 1 && normerLibelleZone(list[0]?.nom).includes(cible) ? list[0] : null);
-      if (match?.code) {
-        departementMatch = match;
+      if (match?.code) departementMatch = match;
+    } catch (error) {
+      if (!departementErreur) departementErreur = error;
+    }
+  }
+  if (departementMatch?.code) {
+    try {
+      const match = departementMatch;
+      {
         let bbox = await chargerBboxDepartement(match.code, options);
         let lat = null;
         let lon = null;

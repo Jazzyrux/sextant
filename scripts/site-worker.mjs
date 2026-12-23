@@ -3842,7 +3842,7 @@ function aiChatStreamAgent({ provider, firstResult, system, cleanMessages, toolD
       // Limite réelle constatée sur ce site : ~20 sous-requêtes par invocation.
       // On compte le catalogue, les assets, les fournisseurs et les outils, avec
       // une marge pour le catalogue initial et la découverte du modèle gratuit.
-      const budgetReseau = { used: 2, max: 18 };
+      const budgetReseau = { used: 2, max: 30 };
       const messageBudgetReseau = 'Budget de sous-requêtes Worker atteint : arrête les outils réseau, vérifie les résultats déjà lus et conclus avec les blocages exacts.';
       const compterReseau = () => {
         budgetReseau.used += 1;
@@ -3890,6 +3890,7 @@ function aiChatStreamAgent({ provider, firstResult, system, cleanMessages, toolD
       try {
         let currentProvider = firstResult.provider || provider;
         let currentModel = firstResult.model || currentProvider?.model || provider.model;
+        let markupRetryUsed = false;
         let activeToolDefs = toolsRefused ? [] : toolDefs;
         let meta = {
           ...aiChatProviderMeta(currentProvider, currentModel, {
@@ -3918,7 +3919,24 @@ function aiChatStreamAgent({ provider, firstResult, system, cleanMessages, toolD
         while (!cancelled) {
           const calls = Array.isArray(message.tool_calls) ? [...message.tool_calls] : [];
           if (!calls.length) {
-            const content = String(message.content || '').trim();
+            let content = String(message.content || '').trim();
+            // Certains modèles recrachent un appel d'outil en texte (balisage
+            // <tool_call>, JSON tool_calls…). On relance une seule fois en
+            // rappelant la consigne, au lieu d'afficher ce balisage brut.
+            const balisageOutil = /<tool_call|<\|tool|```(?:json)?\s*\{\s*"(?:name|tool)"\s*:|\{\s*"tool_calls"\s*:|\{\s*"name"\s*:\s*"atlas_[a-z_]+/i.test(content);
+            if (balisageOutil && !markupRetryUsed && options.deadline - Date.now() > 3000) {
+              markupRetryUsed = true;
+              wire.push({ role: 'assistant', content });
+              wire.push({ role: 'system', content: 'N’écris jamais d’appel d’outil en texte ni de balisage JSON dans ta réponse. Appelle les outils fournis uniquement via le mécanisme natif tool_calls, ou réponds directement en français.' });
+              budgetReseau.used += 1;
+              const retry = await aiChatCompletion(currentProvider, wire, activeToolDefs, options.deadline - Date.now());
+              if (retry.ok) {
+                if (retry.provider) currentProvider = retry.provider;
+                if (retry.model) currentModel = retry.model;
+                message = retry.message;
+                continue;
+              }
+            }
             if (!content) {
               const error = 'Réponse vide du fournisseur.';
               emit('error', { code: 'INVALID_OUTPUT', error, passes: pass, maxPasses: budget.maxPasses });
@@ -4172,6 +4190,7 @@ async function aiChatRoute(request, env, ctx = null) {
     'Quand utiliser les familles d’outils : atlas_plan pour planifier ou réviser ; atlas_modele_personnel pour une proposition initiale ; atlas_search_layers et atlas_search_sources pour découvrir les couches et sources réelles ; atlas_read_layer, atlas_zone_flux, atlas_wfs_zone, atlas_place, atlas_geocode, atlas_zone_sources et atlas_zone_referentials pour lire une zone ou un lieu ; atlas_map, atlas_globe_focus et atlas_select_layer pour les actions carte ; atlas_simulation et atlas_cases pour simuler et trouver des cas ; atlas_route, atlas_compute, atlas_connector, atlas_mcp et atlas_skill pour les lectures et services spécialisés.',
     'Quand tu cites un résultat d’outil, indique la source et la licence quand elles existent.',
     'Chaque résultat d’outil porte source et path : cite-les pour dire par quel chemin et avec quelle source la donnée est lue.',
+    'Couches fréquentes déjà connues : n’appelle PAS atlas_search_layers pour elles, appelle directement l’outil avec leur clé — permis de construire → atlas_zone_flux layer=permis ; population → atlas_zone_flux layer=population ; entreprises → atlas_zone_flux layer=entreprises ; BAN/adresses → atlas_zone_flux layer=ban ; DVF → atlas_zone_flux layer=dvf ; cadastre → atlas_zone_flux layer=cadastre ; cours d’eau → atlas_wfs_zone layer=waterways ; routes → atlas_wfs_zone layer=roads. Pour les autres couches seulement, identifie l’identifiant avec atlas_search_layers. Le paramètre place accepte un nom ou un code de département (« département 57 », « Moselle », « département de la Moselle ») : la résolution officielle donne la bbox.',
     'Pour afficher une couche sur une zone (demandes comme « affiche les routes du département des Landes », « montre les routes de l’Oise » ou « affiche les entreprises des Landes ») : identifie d’abord la couche réelle avec atlas_search_layers, puis appelle directement atlas_wfs_zone (routes WFS) ou atlas_zone_flux (entreprises, BAN, etc.) avec layer et place (ou bbox). Ces outils lisent une tranche bornée agrégée et renvoient déjà une action carte frameZone avec le layerId réel : le front cadre la zone et charge la couche complète par curseur. N’appelle pas atlas_map pour répéter la même action.',
     'Pour un département ou une zone administrative, passe directement son nom à place (par exemple « département des Landes » ou « Oise ») dans atlas_wfs_zone, atlas_zone_flux, atlas_read_layer, atlas_map ou atlas_globe_focus : la résolution officielle donne la bbox. N’appelle pas atlas_geocode pour un département (risque de rue ou d’EPCI homonyme). N’invente jamais de coordonnée, de bbox ni de layerId : utilise ceux des données, du géocodage ou de la résolution de zone.',
     'Pour déplacer le globe sans lecture de données, ou pour afficher/masquer/charger une couche déjà identifiée, atlas_map (showLayer, frameZone avec layerId + place/bbox, loadDataset), atlas_globe_focus et atlas_select_layer existent. Si tu appelles atlas_map frameZone pour afficher une couche, fais-le une seule fois, avec un layerId réel et un place/bbox : le front charge la couche quand layerId est présent.',
