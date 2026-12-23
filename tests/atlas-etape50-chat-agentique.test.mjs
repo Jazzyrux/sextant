@@ -293,7 +293,7 @@ test('étape 50 — budget de sous-requêtes : les outils s’arrêtent propreme
   const chat = chatHandler(({ target }) => {
     if (/\/chat\/completions/.test(target)) {
       n += 1;
-      if (n <= 9) return chatReply({ role: 'assistant', content: null, tool_calls: [toolCall(`b${n}`, 'atlas_geocode', { q: `Lieu ${n}` })] });
+      if (n <= 11) return chatReply({ role: 'assistant', content: null, tool_calls: [toolCall(`b${n}a`, 'atlas_geocode', { q: `Lieu ${n}a` }), toolCall(`b${n}b`, 'atlas_geocode', { q: `Lieu ${n}b` })] });
       return chatReply({ role: 'assistant', content: 'Conclusion avec les résultats déjà vérifiés.' });
     }
     // Chaque géocodage consomme une sous-requête suivie par le budget.

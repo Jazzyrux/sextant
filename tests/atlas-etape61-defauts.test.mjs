@@ -58,6 +58,8 @@ test('étape 61 point 3 — département par code résolu directement et budget 
   const worker = await read('scripts/site-worker.mjs');
   assert.match(worker, /const budgetReseau = \{ used: 2, max: 30 \}/);
   assert.match(worker, /balisageOutil/);
+  assert.match(worker, /const AI_TOOLS_LOURDS = new Set\(\['atlas_wfs_zone', 'atlas_zone_flux', 'atlas_zone_travel'/);
+  assert.match(worker, /AI_TOOLS_LOURDS\.has\(name\) \? AI_TOOL_TIMEOUT_WFS_MS/);
   const sim = await read('scripts/atlas-simulation.mjs');
   assert.ok(sim.includes('/departements/${encodeURIComponent(codeExplicite)}'));
   const seen = [];
