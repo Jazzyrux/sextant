@@ -152,7 +152,7 @@ test('étape 62 — chat et panneau : réponse sourcée, date de mesure, conform
   assert.match(route, /const mesureLe = new Date\(typeof options\.clock === 'function' \? options\.clock\(\) : Date\.now\(\)\)\.toISOString\(\);/);
   assert.match(route, /result\.mesureLe = mesureLe;/);
   assert.match(route, /const bindingCouche = typeof options\?\.fetchImpl !== 'function'/);
-  assert.match(route, /const zfUrl = new URL\(ZONE_FLUX_ROUTE, 'https:\/\/atlas\.internal'\);/);
+  assert.match(route, /const zfUrl = new URL\(ZONE_FLUX_ROUTE, options\?\.requestUrl \|\| 'https:\/\/atlas\.internal'\);/);
   const ui = await readFile(new URL('../public/atlas/simulation.js', import.meta.url), 'utf8');
   assert.match(ui, /Détail du score · critère par critère/);
   assert.match(ui, /NON MESURÉ/);

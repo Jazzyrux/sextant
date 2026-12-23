@@ -832,7 +832,7 @@ async function appelZoneFluxSimulation(params, env, options = {}) {
     ? (options?.workerBinding || resoudreBindingSoi(env, options))
     : null;
   if (bindingCouche && typeof bindingCouche.fetch === 'function') {
-    const zfUrl = new URL(ZONE_FLUX_ROUTE, 'https://atlas.internal');
+    const zfUrl = new URL(ZONE_FLUX_ROUTE, options?.requestUrl || 'https://atlas.internal');
     for (const [key, value] of Object.entries(params || {})) {
       if (value !== undefined && value !== null && value !== '') zfUrl.searchParams.set(key, String(value));
     }
@@ -2253,7 +2253,7 @@ async function simulationRouteInterne(request, env, options = {}) {
           zoom: 500,
           naf: layer === 'entreprises' && nafInfo?.code ? nafInfo.code : undefined,
           aggregate: layer === 'cadastre' ? '1' : undefined,
-        }, env, options);
+        }, env, { ...options, requestUrl: request.url });
         if (result.status >= 400 || !result.body || result.body.ok === false) {
           couches[layer] = { ok: false, features: [], meta: null, blocked: blockedDetails(result.body, `Couche ${layer} indisponible`) };
         } else {
