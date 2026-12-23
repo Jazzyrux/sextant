@@ -3,7 +3,7 @@
 > Fichier tenu à jour par une commande. Ne pas modifier à la main :
 > `node mcp/sextant-3d/apprentissages-index.mjs` le régénère, et `coffre_apprendre` l’appelle après chaque écriture.
 
-Entrées : 146. Types : decision (7), best_practice (27), piege (27), fait_verifie (82), fait_non_verifie (3).
+Entrées : 147. Types : decision (7), best_practice (27), piege (28), fait_verifie (82), fait_non_verifie (3).
 
 ## decision
 
@@ -55,6 +55,7 @@ Entrées : 146. Types : decision (7), best_practice (27), piege (27), fait_verif
 | --- | --- | --- | --- | --- | --- |
 | 2026-12-23 | piege | ATLAS étape 63 — dossier métier déterministe dans le chat IA : 6 cas, budget 20 appels, cache RAE, OSRM table, RPPS non catégorisé | ATLAS étape 63 — cas métier au bout 7313222726db7432d79f4b14 | [[INDEX]] | [[apprentissages/2026-12-23-atlas-etape-63-dossier-metier-deterministe-dans-le-chat-ia-6]] |
 | 2026-12-23 | piege | ATLAS étape 64 — dossier de conversation dans le chat IA : marqueur en tête, relances sans réseau, tableaux Markdown | ATLAS étape 64 — un entrepreneur ne fait pas qu’une passe 7313222726db7432d79f4b14 | [[INDEX]] | [[apprentissages/2026-12-23-atlas-etape-64-dossier-de-conversation-dans-le-chat-ia-marqu]] |
+| 2026-12-23 | piege | ATLAS étape 65 — reconnaissance libre des demandes métier, communes par nom, 503 en note de source | ATLAS étape 65 — la demande libre doit entrer dans le dossier 7313222726db7432d79f4b14 | [[INDEX]] | [[apprentissages/2026-12-23-atlas-etape-65-reconnaissance-libre-des-demandes-metier-comm]] |
 | 2026-12-23 | piege | Chat IA ATLAS : isoler la simulation via le binding de service, limite réelle ~20 sous-requêtes | ATLAS étape 61 — chat 7313222726db7432d79f4b14 | [[INDEX]] | [[apprentissages/2026-12-23-chat-ia-atlas-isoler-la-simulation-via-le-binding-de-service]] |
 | 2026-12-23 | piege | Simulation ATLAS multi-couches zone-flux : limite Worker ~20 sous-requêtes, repli local et ciblage DVF/Géorisques | ATLAS étape 62 — simulations vraies 7313222726db7432d79f4b14 | [[INDEX]] | [[apprentissages/2026-12-23-simulation-atlas-multi-couches-zone-flux-limite-worker-20-so]] |
 | 2026-12-17 | piege | ATLAS étape 27 — cadastres thématiques et catalogues ODS globaux | freebuff/5220083374105c0ee33de59c | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-17-atlas-etape-27-cadastres-thematiques-et-catalogues-ods-globa]] |
