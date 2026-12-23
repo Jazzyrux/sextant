@@ -2617,7 +2617,14 @@ async function fetchDvfDepartmentYear({ year, department, bbox, fetchImpl, clock
 async function queryDvf({ bbox, fetchImpl, clock, maxCommunes, maxBytes, maxObjects, maxPages }) {
   const spec = ZONE_FLUX_LAYERS.dvf;
   const yearsInfo = await listDvfYears({ fetchImpl, clock });
-  const years = yearsInfo.years;
+  const [w0Dvf, s0Dvf, e0Dvf, n0Dvf] = bbox;
+  const aire0Dvf = Math.max(0, e0Dvf - w0Dvf) * Math.max(0, n0Dvf - s0Dvf);
+  // Sous 0,05 deg² (zone communale), limiter aux 3 millésimes les plus récents
+  // garde la simulation sous la limite Worker (~20 sous-requêtes) sans perdre
+  // la lecture DVF de la commune.
+  const years = aire0Dvf > 0 && aire0Dvf < 0.05
+    ? [...yearsInfo.years].slice(-3)
+    : yearsInfo.years;
   const resolved = await resolveCommunes({
     bbox, fetchImpl, clock, useCache: true,
     maxCommunes: Number.isFinite(Number(maxCommunes)) && Number(maxCommunes) > 0 ? Number(maxCommunes) : ZONE_FLUX_MAX_COMMUNES,
