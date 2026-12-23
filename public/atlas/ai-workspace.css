@@ -201,6 +201,14 @@ body.ai-mode-chat .aiw-shell{opacity:1;transform:none}
 .aiw-md code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:#07161d;border:1px solid #2b4a4c;border-radius:5px;padding:1px 5px;color:#c8f0df}
 .aiw-md blockquote{margin:10px 0;padding:8px 12px;border-left:2px solid var(--aiw-mint);background:#102a31;border-radius:0 8px 8px 0;color:#c5dcd4}
 .aiw-md hr{border:0;border-top:1px solid var(--aiw-line);margin:14px 0}
+.aiw-table-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;margin:10px 0 12px;border:1px solid #2b4a4c;border-radius:10px;background:#081a21}
+.aiw-md table{border-collapse:collapse;width:100%;min-width:max-content;font-size:12px;line-height:1.45}
+.aiw-md th,.aiw-md td{padding:7px 9px;border-bottom:1px solid #1f3a3d;border-right:1px solid #1a3338;text-align:left;vertical-align:top;white-space:nowrap;overflow-wrap:normal}
+.aiw-md th{background:#0e2931;color:#e8f7ec;font-weight:650;font-size:11px;letter-spacing:.02em}
+.aiw-md td{color:#d5e6e1;white-space:normal;min-width:70px}
+.aiw-md tbody tr:last-child td{border-bottom:0}
+.aiw-md th:last-child,.aiw-md td:last-child{border-right:0}
+.aiw-md tbody tr:nth-child(even) td{background:#0b2028}
 .aiw-code{margin:10px 0;border:1px solid #2b4a4c;border-radius:11px;background:#061319;overflow:hidden}
 .aiw-code-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 9px;border-bottom:1px solid #1f3a3d;background:#0a2028;font:10px ui-monospace,SFMono-Regular,Menlo,monospace;color:#8fb9a8}
 .aiw-code-head button{min-height:28px;padding:3px 8px;border:1px solid var(--aiw-line);background:#102a31;color:#cfe6dc;border-radius:7px;font-size:10px}

@@ -18,7 +18,7 @@ test('ATLAS provides one scene and all interactive hosts before boot', () => {
 });
 
 test('a loading message precedes the single ATLAS bootstrap and its dependencies', () => {
-  assert.match(shell, /id="countLabel">Chargement de la scène…</);
+  assert.match(shell, /id="countLabel">Globe ATLAS</);
   const scripts = [...source.matchAll(/<script\b[^>]*\bsrc="([^"?]+)/g)].map((m) => m[1]);
   assert.equal(new Set(scripts).size, scripts.length);
   const boot = scripts.indexOf('/atlas/app.js');

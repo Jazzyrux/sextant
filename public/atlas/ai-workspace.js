@@ -259,13 +259,26 @@
     return text
       .replace(/`([^`]+)`/g, '<code>$1</code>')
       .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-      .replace(/(^|[^*])\*([^*]+)\*/g, '$1<em>$2</em>')
+      .replace(/__([^_]+)__/g, '<strong>$1</strong>')
+      .replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>')
+      .replace(/(^|[^\w])_([^_\n]+)_(?=[^\w]|$)/g, '$1<em>$2</em>')
       .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+  }
+
+  function tableCells(line) {
+    let trimmed = String(line || '').trim();
+    if (trimmed.startsWith('|')) trimmed = trimmed.slice(1);
+    if (trimmed.endsWith('|')) trimmed = trimmed.slice(0, -1);
+    return trimmed.split('|').map((cell) => cell.trim());
+  }
+
+  function isTableSeparator(line) {
+    return /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(String(line || ''));
   }
 
   function renderMarkdown(text) {
     const blocks = [];
-    let source = String(text ?? '').replace(/\r\n/g, '\n');
+    let source = String(text ?? '').replace(/<!--[\s\S]*?-->/g, '').replace(/\r\n/g, '\n');
     source = source.replace(/```([\w+-]*)\n([\s\S]*?)```/g, (_match, lang, code) => {
       const index = blocks.length;
       blocks.push({ lang: lang || 'code', code });
@@ -287,7 +300,8 @@
         list = null;
       }
     };
-    for (const line of lines) {
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
       const codeMatch = /^\u0000CODE(\d+)\u0000$/.exec(line.trim());
       if (codeMatch) {
         flushParagraph();
@@ -299,6 +313,17 @@
       if (!line.trim()) {
         flushParagraph();
         closeList();
+        continue;
+      }
+      if (line.includes('|') && i + 1 < lines.length && isTableSeparator(lines[i + 1])) {
+        flushParagraph();
+        closeList();
+        const header = tableCells(line);
+        const rows = [];
+        let j = i + 2;
+        while (j < lines.length && lines[j].trim() && lines[j].includes('|')) { rows.push(tableCells(lines[j])); j++; }
+        html += `<div class="aiw-table-wrap"><table><thead><tr>${header.map((cell) => `<th>${inlineMarkdown(cell)}</th>`).join('')}</tr></thead><tbody>${rows.map((row) => `<tr>${row.map((cell) => `<td>${inlineMarkdown(cell)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+        i = j - 1;
         continue;
       }
       const heading = /^(#{1,3})\s+(.+)$/.exec(line);

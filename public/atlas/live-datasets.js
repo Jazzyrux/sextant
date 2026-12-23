@@ -149,10 +149,8 @@
     if (state.manifest) return state.manifest;
     // Deux manifestes possibles : celui de la Release et celui du site. On
     // garde celui qui recense le plus de jeux, jamais un manifeste vide.
-    const [published, local] = await Promise.all([
-      readJson(MANIFEST_URL).catch(() => null),
-      readJson(LOCAL_MANIFEST).catch(() => null)
-    ]);
+    const local = await readJson(LOCAL_MANIFEST).catch(() => null);
+    const published = local ? null : await readJson(MANIFEST_URL).catch(() => null);
     const best = [published, local].filter(Boolean).sort((a, b) => (Number(b.total) || 0) - (Number(a.total) || 0))[0];
     if (!best) throw new Error('aucun manifeste lisible');
     state.manifest = best;

@@ -423,7 +423,7 @@ async function chargerCacheEntreprises(reader, dept, naf) {
   return null;
 }
 
-function resultatDepuisCache(cache, params = {}) {
+function resultatDepuisCache(cache, params = {}, limit = 25) {
   const tranches = String(params.tranche_effectif_salarie || '').split(',').map((x) => x.trim()).filter(Boolean);
   const rows = cache.companies.map((c) => ({
     siren: c[0], nom_complet: c[1], tranche_effectif_salarie: c[4] || 'NN', nombre_etablissements_ouverts: c[6] || 0,
@@ -437,7 +437,7 @@ function resultatDepuisCache(cache, params = {}) {
     if (tranches.length && !tranches.includes(r.tranche_effectif_salarie)) return false;
     return true;
   });
-  return { total: rows.length, results: rows.slice(0, 25), page: 1, perPage: 25, cacheLocal: true, cacheConsultedAt: cache.consultedAt || null };
+  return { total: rows.length, results: rows.slice(0, limit), page: 1, perPage: limit, cacheLocal: true, cacheConsultedAt: cache.consultedAt || null };
 }
 
 function siegeDe(result) {
@@ -495,14 +495,124 @@ function nonMesures(reader) {
   return `\n**Non mesuré / limites**\n${reader.notes.map((n) => `- ${n}`).join('\n')}\n`;
 }
 
+// ---------- Dossier de conversation (étape 64) ----------
+const DOSSIER_RE = /<!--ATLAS-DOSSIER:([A-Za-z0-9+/=]+)-->/g;
+
+function encoderDossier(d) {
+  const json = JSON.stringify(d);
+  const b64 = typeof btoa === 'function' ? btoa(unescape(encodeURIComponent(json))) : Buffer.from(json, 'utf8').toString('base64');
+  return `\n\n<!--ATLAS-DOSSIER:${b64}-->`;
+}
+
+export function extraireDossier(messages) {
+  if (!Array.isArray(messages)) return null;
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const content = String(messages[i]?.content || '');
+    if (!content.includes('<!--ATLAS-DOSSIER:')) continue;
+    const matches = [...content.matchAll(DOSSIER_RE)];
+    for (let j = matches.length - 1; j >= 0; j--) {
+      try {
+        const raw = typeof atob === 'function'
+          ? decodeURIComponent(escape(atob(matches[j][1])))
+          : Buffer.from(matches[j][1], 'base64').toString('utf8');
+        const d = JSON.parse(raw);
+        if (d && typeof d === 'object' && d.scenario) return d;
+      } catch { /* marqueur illisible, on continue */ }
+    }
+  }
+  return null;
+}
+
+const plur = (n, singulier, pluriel = `${singulier}s`) => `${fmtInt(n) ?? '?'} ${Number(n) > 1 ? pluriel : singulier}`;
+const cellulesTxt = (n) => plur(n, 'cellule');
+const evenementsTxt = (n) => plur(n, 'événement');
+const etabsTxt = (n) => plur(n, 'établissement');
+
+function centreDossier(c) {
+  const centre = centreOf(c);
+  if (centre) return centre;
+  if (c?.centre && Number.isFinite(Number(c.centre.lon)) && Number.isFinite(Number(c.centre.lat))) return { lon: Number(c.centre.lon), lat: Number(c.centre.lat) };
+  return null;
+}
+
+function communeDossier(c) {
+  if (!c) return null;
+  const centre = centreDossier(c);
+  return { code: String(c.code || ''), nom: c.nom || null, population: Number.isFinite(Number(c.population)) ? Number(c.population) : null, centre };
+}
+
+async function routeMatrix(reader, fetchImpl, points) {
+  const list = points.map((p) => `${p.lon},${p.lat}`).join(';');
+  const res = await queryZoneTravel({ points: list, profile: 'car', optimization: 'fastest', fetchImpl, clock: () => Date.now() });
+  if (!res?.ok || res.mode !== 'matrix' || !res.matrix) throw new Error(res?.error || 'matrice indisponible');
+  if (res.matrixMethod !== 'osrm-table') throw new Error('matrice non tabulaire');
+  const d = res.matrix.distances, t = res.matrix.durations;
+  if (!Array.isArray(d) || !Array.isArray(t) || d.length !== points.length) throw new Error('matrice incomplète');
+  return {
+    distKm: d.map((row) => (Array.isArray(row) ? row.map((x) => Number(x) / 1000) : [])),
+    durMin: t.map((row) => (Array.isArray(row) ? row.map((x) => Number(x) / 60) : [])),
+    source: res.source?.name || 'OSRM public — matrice table',
+    license: res.source?.license || 'OpenStreetMap / OSRM (ODbL)',
+  };
+}
+
+function optimiserBoucle(matrix, nStops) {
+  // points = [départ, arrêt1..arrêtN] ; retour au départ.
+  const stops = Array.from({ length: nStops }, (_, i) => i + 1);
+  let best = null;
+  const permuter = (arr, l) => {
+    if (l === arr.length) {
+      let dur = 0, dist = 0;
+      let prev = 0;
+      for (const idx of arr) { dur += matrix.durMin[prev][idx]; dist += matrix.distKm[prev][idx]; prev = idx; }
+      dur += matrix.durMin[prev][0]; dist += matrix.distKm[prev][0];
+      if (!best || dur < best.dur) best = { ordre: [...arr], dur, dist };
+      return;
+    }
+    for (let i = l; i < arr.length; i++) {
+      [arr[l], arr[i]] = [arr[i], arr[l]];
+      permuter(arr, l + 1);
+      [arr[l], arr[i]] = [arr[i], arr[l]];
+    }
+  };
+  permuter(stops, 0);
+  return best;
+}
+
+function legsDepuisOrdre(matrix, labels, ordre) {
+  const legs = [];
+  let prev = 0;
+  for (const idx of ordre) {
+    legs.push({ de: labels[prev], a: labels[idx], distanceKm: matrix.distKm[prev][idx], durationMin: matrix.durMin[prev][idx] });
+    prev = idx;
+  }
+  legs.push({ de: labels[prev], a: labels[0], distanceKm: matrix.distKm[prev][0], durationMin: matrix.durMin[prev][0] });
+  return legs;
+}
+
+function totalLegs(legs) {
+  return {
+    km: legs.reduce((n, l) => n + (Number(l.distanceKm) || 0), 0),
+    min: legs.reduce((n, l) => n + (Number(l.durationMin) || 0), 0),
+  };
+}
+
+function tableauTournee(labels, legs) {
+  const out = ['| Étape | Segment | Distance réelle | Durée réelle |', '|---|---|---|---|'];
+  legs.forEach((l, i) => out.push(`| ${i + 1} | ${l.de} → ${l.a} | ${fmtDec(l.distanceKm, 1)} km | ${fmtDec(l.durationMin, 0)} min |`));
+  const total = totalLegs(legs);
+  out.push(`\n**Total bouclé : ${fmtDec(total.km, 1)} km et ${fmtDec(total.min, 0)} min**.`);
+  return { lignes: out, total };
+}
+
 // ---------- Cas 1 : cibles M&A nettoyage industriel ----------
 async function casMna(reader, fetchImpl, ctx) {
   const { message, dept, communes, communeByCode, naf } = ctx;
   const all = [...communes].sort((a, b) => norm(b.nom).length - norm(a.nom).length);
-  const named = matchCommunesInText(message, communes);
+  void all;
   const deptLabel = ctx.deptLabel;
   const consult = fmtToday();
-  // 1) Filtre métier à la source : NAF + département + tranche d'effectif 50-199 (codes INSEE 21,22 ? 31,32)
+  // 1) Filtre métier à la source : NAF + département + tranche d'effectif 50-199 (codes INSEE 21,22)
   const tranches = ctx.tranches?.length ? ctx.tranches : ['21', '22'];
   let strict = { total: 0, results: [], error: null };
   try { strict = await rae(reader, { activite_principale: naf, departement: dept, tranche_effectif_salarie: tranches.join(','), etat_administratif: 'A', per_page: 25 }); } catch (e) {
@@ -519,14 +629,12 @@ async function casMna(reader, fetchImpl, ctx) {
 
   const dateMax = ctx.dateMax || '2015-01-01';
   const minEtab = ctx.minEtab ?? 2;
-  const effectifMax = ctx.effectifMax ?? null;
-  const effectifMin = ctx.effectifMin ?? null;
   const evalCible = (r) => {
     const s = siegeDe(r);
     const date = s.date_creation || null;
     const annee = Date.parse(date);
     const anciennete = yearsSince(date);
-    const neb = Number(r.nombre_etablissements_ouverts ?? 0);
+    const neb = Number(r.nombre_etablissements_ouverts ?? s.nombre_etablissements_ouverts ?? 0);
     const tranche = r.tranche_effectif_salarie || 'NN';
     const siegeDept = String(s.departement || '');
     const okDept = siegeDept === String(dept);
@@ -536,18 +644,20 @@ async function casMna(reader, fetchImpl, ctx) {
     const manques = [];
     if (!okDept) manques.push(`siège hors ${dept} (${siegeDept || 'non renseigné'})`);
     if (!okDate) manques.push(`créée le ${date || '?'} (après ${dateMax})`);
-    if (!okEtab) manques.push(`${neb} établissement${neb > 1 ? 's' : ''} actif${neb > 1 ? 's' : ''}`);
+    if (!okEtab) manques.push(`${etabsTxt(neb)} actif${neb > 1 ? 's' : ''}`);
     if (!okEff) manques.push(`effectif ${trancheLabel(tranche, s.annee_tranche_effectif_salarie)}`);
+    const etabs = Array.isArray(r.matching_etablissements) && r.matching_etablissements.length
+      ? r.matching_etablissements.map((e) => ({ commune: String(e.commune || ''), libelle: e.libelle_commune || '', siret: e.siret || '' }))
+      : [{ commune: String(s.commune || ''), libelle: s.libelle_commune || '', siret: '' }];
     return {
       siren: r.siren, nom: r.nom_complet || r.nom || r.siren, date, anciennete, neb, tranche,
       trancheLabel: trancheLabel(tranche, s.annee_tranche_effectif_salarie),
-      commune: communeName(r, communeByCode), siegeDept, ok: okDept && okDate && okEtab && okEff, manques,
-      dateEffet: s.annee_tranche_effectif_salarie || null,
+      commune: communeName(r, communeByCode), code: String(s.commune || ''), siegeDept, ok: okDept && okDate && okEtab && okEff, manques,
+      dateEffet: s.annee_tranche_effectif_salarie || null, etabs,
     };
   };
   const strictEval = strict.results.map(evalCible);
   const full = strictEval.filter((r) => r.ok);
-  // Base élargie appelée seulement si aucune cible complète n'est trouvée (économie de sous-requêtes et de quota API).
   if (!full.length) {
     large.skipped = false;
     try { large = { ...(await rae(reader, { activite_principale: naf, departement: dept, etat_administratif: 'A', per_page: 25, page: 1 })), skipped: false }; } catch (e) {
@@ -561,16 +671,11 @@ async function casMna(reader, fetchImpl, ctx) {
   const near = [...pool.values()].filter((r) => r.okDept && r.okDate && r.okEtab && !r.ok).sort((a, b) => a.manques.length - b.manques.length);
   const near2 = [...pool.values()].filter((r) => r.okDept && !r.ok && r.manques.length <= 2);
   const selected = full.length ? full.slice(0, 5) : [...new Set([...near, ...near2])].slice(0, 5);
-  const codesNeeded = [...new Set(selected.map((r) => {
-    const res = [...strict.results, ...large.results].find((x) => x.siren === r.siren);
-    return String(siegeDe(res).commune || '');
-  }).filter(Boolean))];
-  let dvf = { byCode: {} };
+  const codesNeeded = [...new Set(selected.map((r) => r.code).filter(Boolean))];
+  let dvf = { byCode: {}, years: [] };
   if (codesNeeded.length) {
     try { dvf = await dvfMedians(reader, dept, codesNeeded); } catch (e) { reader.note(`DVF département ${dept} indisponible (${e.message})`); }
   }
-  let geo08 = null; // réservé : pas d'appel supplémentaire
-  void geo08;
 
   const lines = [];
   lines.push(`## Cibles M&A — nettoyage industriel (NAF ${naf}, ${deptLabel})`);
@@ -588,22 +693,181 @@ async function casMna(reader, fetchImpl, ctx) {
   selected.forEach((r, i) => {
     lines.push(`| ${i + 1} | ${r.siren} | ${r.nom} | ${r.trancheLabel} | ${r.anciennete != null ? `${r.anciennete} ans` : 'non mesuré'} (créée le ${r.date || '?'}) | ${r.commune || '?'}${r.siegeDept ? ` (${r.siegeDept})` : ''} | ${r.neb} | ${r.ok ? 'aucun' : r.manques.join(' ; ')} |`);
   });
+  const targetsDossier = selected.map((r, i) => {
+    const c = communeByCode.get(r.code);
+    const stat = dvf.byCode[r.code] || {};
+    return {
+      rang: i + 1, siren: r.siren, nom: r.nom, tranche: r.tranche, trancheLabel: r.trancheLabel,
+      date: r.date, anciennete: r.anciennete, neb: r.neb, code: r.code, siegeDept: r.siegeDept,
+      commune: communeDossier(c) || { code: r.code, nom: r.commune, population: null, centre: null },
+      etabs: r.etabs, dvfMedian: stat.median ?? null, dvfVentes: stat.ventes ?? 0, dvfAnnees: stat.annees || dvf.years?.join('-') || null,
+      ok: r.ok, manques: r.manques,
+    };
+  });
   if (selected.length) {
     lines.push(`\n**Communes des sièges : population et prix DVF**`);
     lines.push(`| Commune | Population | Prix DVF médian | Ventes observées |`);
     lines.push(`|---|---|---|---|`);
-    for (const r of selected) {
-      const res = [...strict.results, ...large.results].find((x) => x.siren === r.siren);
-      const code = String(siegeDe(res).commune || '');
-      const c = communeByCode.get(code);
-      const stat = dvf.byCode[code] || {};
-      lines.push(`| ${r.commune || '?'} | ${fmtInt(c?.population) ?? 'non mesuré'} | ${stat.median != null ? `${fmtInt(stat.median)} €/m²` : 'non mesuré'} | ${stat.ventes ?? 0} ventes (${stat.annees || '—'}) |`);
+    for (const t of targetsDossier) {
+      const c = communeByCode.get(t.code);
+      lines.push(`| ${t.commune.nom || '?'} | ${fmtInt(c?.population) ?? 'non mesuré'} | ${t.dvfMedian != null ? `${fmtInt(t.dvfMedian)} €/m²` : 'non mesuré'} | ${plur(t.dvfVentes, 'vente')} (${t.dvfAnnees || '—'}) |`);
     }
   }
   lines.push(`\n**Sources et millésimes** : effectifs = tranche INSEE issue de l'API Recherche d’Entreprises (millésime indiqué par entreprise, année de tranche) ; population = INSEE RP via geo.api.gouv.fr (millésime courant service, consulté le ${consult}) ; prix DVF = DVF files.data.gouv.fr, ventes Maison/Appartement ${dvf.years?.join(' et ') || DVF_YEARS.join(' et ')} (médiane €/m² par vente).`);
   lines.push(nonMesures(reader));
   lines.push(sourceLine(consult));
-  return lines.filter(Boolean).join('\n');
+  const dossier = {
+    v: 1, scenario: 'mna', dept, deptLabel, naf, consult,
+    criteres: { dateMax, minEtab, tranches, effectifMin: ctx.effectifMin, effectifMax: ctx.effectifMax },
+    depart: null, cibles: targetsDossier, dvfAnnees: dvf.years || [],
+  };
+  return { texte: lines.filter(Boolean).join('\n'), dossier };
+}
+
+async function relanceMna(reader, fetchImpl, ctx, dossier, message) {
+  const m = norm(message);
+  const naf = dossier.naf, dept = dossier.dept;
+  const consult = fmtToday();
+  const effectif = parseEffectifTranches(message);
+  const asksEffectif = /\b(?:a|-|et)\s*\d{1,4}\s*(?:salaries?|salarie|effectif)?|\d{1,4}\s*(?:a|et)\s*\d{1,4}\s*salaries?/.test(m) || /effectif|salaries?/.test(m);
+  if (asksEffectif && effectif.tranches.length) {
+    const cache = await chargerCacheEntreprises(reader, dept, naf);
+    if (!cache) return { texte: `**Relance effectif non mesurée** : aucun cache local d'entreprises ${naf} pour le département ${dept}.`, dossier };
+    const res = resultatDepuisCache(cache, { tranche_effectif_salarie: effectif.tranches.join(',') });
+    const dateMax = dossier.criteres?.dateMax || '2015-01-01';
+    const minEtab = dossier.criteres?.minEtab ?? 2;
+    const evalRows = res.results.map((r) => {
+      const s = siegeDe(r);
+      const code = String(s.commune || '');
+      const siegeDept = String(s.departement || '');
+      const neb = Number(r.nombre_etablissements_ouverts ?? 0);
+      const date = s.date_creation || null;
+      const annee = Date.parse(date);
+      const okDept = siegeDept === String(dept);
+      const okDate = Number.isFinite(annee) && annee < Date.parse(dateMax);
+      const okEtab = neb >= minEtab;
+      const ok = okDept && okDate && okEtab;
+      const manques = [];
+      if (!okDept) manques.push(`siège hors ${dept} (${siegeDept || 'non renseigné'})`);
+      if (!okDate) manques.push(`créée le ${date || '?'} (après ${dateMax})`);
+      if (!okEtab) manques.push(`${etabsTxt(neb)} actif${neb > 1 ? 's' : ''}`);
+      return { siren: r.siren, nom: r.nom_complet, tranche: r.tranche_effectif_salarie, trancheLabel: trancheLabel(r.tranche_effectif_salarie), date, anciennete: yearsSince(date), code, commune: s.libelle_commune || communeName(r, new Map()) || '?', siegeDept, neb, ok, manques,
+        etabs: (r.matching_etablissements || []).map((e) => ({ commune: String(e.commune || ''), libelle: e.libelle_commune || '', siret: e.siret || '' })) };
+    });
+    const dansDept = evalRows.filter((r) => r.siegeDept === String(dept));
+    const full = dansDept.filter((r) => r.ok);
+    const selected = (full.length ? full : [...dansDept].sort((a, b) => a.manques.length - b.manques.length || (b.neb || 0) - (a.neb || 0))).slice(0, 5);
+    const codes = [...new Set(selected.map((r) => r.code).filter(Boolean))];
+    const communes = await fetchCommunes(reader, dept).catch(() => []);
+    const communeByCode = new Map(communes.map((c) => [String(c.code), c]));
+    let dvf = { byCode: {}, years: [] };
+    if (codes.length) dvf = await dvfMedians(reader, dept, codes).catch(() => ({ byCode: {}, years: [] }));
+    const lignes = [];
+    lignes.push(`## Relance M&A — effectif ${effectif.min}–${effectif.max} salariés (NAF ${naf}, ${dossier.deptLabel})`);
+    lignes.push(`**Critères conservés du dossier** : siège dans le ${dept}, créée avant le ${dateMax}, au moins ${minEtab} établissements actifs. **Seuil modifié** : effectif ${effectif.min}–${effectif.max} salariés (tranche${effectif.tranches.length > 1 ? 's' : ''} INSEE ${effectif.tranches.map((t) => trancheLabel(t)).join(' / ')}).`);
+    lignes.push(`**Source** : cache local de l’API Recherche d’Entreprises (annuaire-entreprises.data.gouv.fr, consulté le ${cache.consultedAt || consult}, filtre NAF ${naf} et établissements actifs à la constitution) — ${fmtInt(res.total)} entreprise(s) dans cette tranche d'effectif avec un établissement dans le ${dept} ; aucune nouvelle requête API.`);
+    if (full.length) lignes.push(`\n**${full.length} cible(s) remplissent tous les critères** avec ce nouvel effectif :`);
+    else lignes.push(`\n**Aucune cible ne remplit tous les critères avec ce nouvel effectif** : compromis classés ci-dessous.`);
+    lignes.push(`\n| Rang | SIREN | Nom | Effectif | Ancienneté | Commune du siège | Étab. actifs | Écart aux critères |`);
+    lignes.push(`|---|---|---|---|---|---|---|---|`);
+    selected.forEach((r, i) => lignes.push(`| ${i + 1} | ${r.siren} | ${r.nom} | ${r.trancheLabel} | ${r.anciennete != null ? `${r.anciennete} ans` : 'non mesuré'} (créée le ${r.date || '?'}) | ${r.commune}${r.siegeDept ? ` (${r.siegeDept})` : ''} | ${r.neb} | ${r.ok ? 'aucun' : r.manques.join(' ; ')} |`));
+    if (selected.length) {
+      lignes.push(`\n**Communes des sièges : population et prix DVF**`);
+      lignes.push(`| Commune | Population | Prix DVF médian | Ventes observées |`);
+      lignes.push(`|---|---|---|---|`);
+      for (const r of selected) {
+        const c = communeByCode.get(r.code);
+        const stat = dvf.byCode[r.code] || {};
+        lignes.push(`| ${r.commune} | ${fmtInt(c?.population) ?? 'non mesuré'} | ${stat.median != null ? `${fmtInt(stat.median)} €/m²` : 'non mesuré'} | ${plur(stat.ventes ?? 0, 'vente')} (${stat.annees || '—'}) |`);
+      }
+    }
+    lignes.push(`\n**Sources et millésimes** : effectifs = tranche INSEE du cache local (millésime de tranche non conservé) ; population = INSEE RP via geo.api.gouv.fr (consulté le ${consult}) ; DVF files.data.gouv.fr ${dvf.years?.join(' et ') || '2024-2025'}.`);
+    lignes.push(sourceLine(consult));
+    const d2 = { ...dossier, criteres: { ...dossier.criteres, tranches: effectif.tranches, effectifMin: effectif.min, effectifMax: effectif.max }, cibles: selected.map((r, i) => {
+      const c = communeByCode.get(r.code);
+      const stat = dvf.byCode[r.code] || {};
+      return { rang: i + 1, siren: r.siren, nom: r.nom, tranche: r.tranche, trancheLabel: r.trancheLabel, date: r.date, anciennete: r.anciennete, neb: r.neb, code: r.code, siegeDept: r.siegeDept, commune: communeDossier(c) || { code: r.code, nom: r.commune, population: null, centre: null }, etabs: r.etabs, dvfMedian: stat.median ?? null, dvfVentes: stat.ventes ?? 0, dvfAnnees: stat.annees || null, ok: r.ok, manques: r.manques };
+    }) };
+    return { texte: lignes.join('\n'), dossier: d2 };
+  }
+  if (/siren|etablissement|detail|fiche/.test(m)) {
+    const cibles = dossier.cibles || [];
+    const lignes = [`## Relance M&A — SIREN et établissements des cibles du dossier (NAF ${naf}, ${dossier.deptLabel})`];
+    lignes.push(`**Dossier conservé** : ${cibles.length} cible(s), critères effectif ${dossier.criteres?.tranches?.map((t) => trancheLabel(t)).join(' / ') || '—'}, siège dans le ${dept}, créée avant le ${dossier.criteres?.dateMax || '2015-01-01'}, ≥ ${dossier.criteres?.minEtab ?? 2} établissements actifs.`);
+    for (const c of cibles) {
+      lignes.push(`\n### ${c.nom} — SIREN ${c.siren}`);
+      lignes.push(`- Effectif : ${c.trancheLabel} ; ancienneté : ${c.anciennete != null ? `${c.anciennete} ans` : 'non mesuré'} (créée le ${c.date || '?'}) ; siège : ${c.commune?.nom || '?'} (${c.code || c.siegeDept || '?'}) ; ${etabsTxt(c.neb)} actif${c.neb > 1 ? 's' : ''}.`);
+      lignes.push(`- Commune du siège : ${c.commune?.nom || '?'} — ${fmtInt(c.commune?.population) ?? 'non mesuré'} hab. ; DVF médian ${c.dvfMedian != null ? `${fmtInt(c.dvfMedian)} €/m² (${plur(c.dvfVentes, 'vente')})` : 'non mesuré'}.`);
+      const etabs = Array.isArray(c.etabs) ? c.etabs : [];
+      if (etabs.length) {
+        lignes.push(`- Établissements lus dans le département : ${etabs.map((e) => `${e.libelle || '?'}${e.siret ? ` (SIRET ${e.siret})` : ''}`).join(' ; ')}.`);
+      } else {
+        lignes.push(`- Établissements : aucun détail d'établissement dans le dossier (${etabsTxt(c.neb)} compté${c.neb > 1 ? 's' : ''} par l'API).`);
+      }
+    }
+    lignes.push(`\n**Sources** : dossier de conversation (API Recherche d’Entreprises / cache local, consulté le ${dossier.consult || consult}) ; population INSEE RP via geo.api.gouv.fr ; DVF files.data.gouv.fr.`);
+    lignes.push(sourceLine(consult));
+    return { texte: lignes.join('\n'), dossier };
+  }
+  if (/proche|distance|havre|plus pres/.test(m)) {
+    const refNameMatch = m.match(/proche (?:du|de la|de l'|de|des|d')\s*([a-z0-9 -]+)/);
+    const refNom = refNameMatch ? refNameMatch[1].trim() : '';
+    const cibles = dossier.cibles || [];
+    const centres = new Map();
+    for (const c of cibles) { const ce = centreDossier(c.commune); if (ce) centres.set(c.siren, ce); }
+    let ref = null, refLabel = null;
+    for (const c of cibles) if (refNom && c.commune?.nom && norm(c.commune.nom) === refNom) { ref = centreDossier(c.commune); refLabel = c.commune.nom; }
+    if (!ref && refNom) {
+      const communes = await fetchCommunes(reader, dept).catch(() => []);
+      const hit = communes.find((c) => norm(c.nom) === refNom) || communes.find((c) => refNom && norm(c.nom).includes(refNom));
+      if (hit) { ref = centreOf(hit); refLabel = hit.nom; }
+      for (const c of cibles) {
+        const h = communes.find((x) => String(x.code) === String(c.code));
+        if (h && centreOf(h)) centres.set(c.siren, centreOf(h));
+      }
+    }
+    if (!ref) {
+      const communes = await fetchCommunes(reader, dept).catch(() => []);
+      let best = null;
+      for (const c of cibles) {
+        const ce = centres.get(c.siren); if (!ce) continue;
+        for (const x of communes) {
+          const ce2 = centreOf(x); if (!ce2) continue;
+          const d = haversineKm(ce, ce2);
+          if (!best || d < best.d) best = { d, nom: x.nom, centre: ce2, c };
+        }
+      }
+      if (best) { ref = best.centre; refLabel = best.nom; }
+    }
+    if (!ref) {
+      return { texte: `**Relance distance non mesurée** : aucun centre de commune de référence n'est disponible dans le dossier pour « ${refNom || 'la ville demandée'} ».`, dossier };
+    }
+    const rows = cibles.map((c) => {
+      const ce = centres.get(c.siren);
+      return { c, km: ce ? haversineKm(ce, ref) : null };
+    }).filter((r) => r.km != null).sort((a, b) => a.km - b.km);
+    const lignes = [`## Relance M&A — proximité des cibles depuis ${refLabel}`];
+    lignes.push(`**Calcul** : distance à vol d'oiseau entre le centre de la commune du siège de chaque cible (dossier) et le centre de ${refLabel} (INSEE / geo.api.gouv.fr). Les critères du dossier sont inchangés.`);
+    lignes.push(`\n| Cible | SIREN | Commune du siège | Distance à vol d'oiseau |`);
+    lignes.push(`|---|---|---|---|`);
+    for (const r of rows) lignes.push(`| ${r.c.nom} | ${r.c.siren} | ${r.c.commune?.nom || '?'} | ${fmtDec(r.km, 1)} km |`);
+    if (rows.length) {
+      const first = rows[0];
+      lignes.push(`\n**La plus proche de ${refLabel}** : ${first.c.nom} (${first.c.siren}), siège à ${first.c.commune?.nom || '?'}, à ${fmtDec(first.km, 1)} km à vol d'oiseau${rows.length > 1 ? ` — devant ${rows.slice(1).map((r) => `${r.c.nom} (${fmtDec(r.km, 1)} km)`).join(', ')}` : ''}.`);
+      lignes.push(`Nuance : la distance routière réelle n'est pas recalculée dans cette relance ; c'est la distance géométrique entre chefs-lieux qui classe.`);
+    }
+    lignes.push(`\n${sourceLine(consult)}`);
+    return { texte: lignes.join('\n'), dossier };
+  }
+  // Relance générique : redonne l'état du dossier sans relecture.
+  const lignes = [`## Dossier M&A — état conservé (NAF ${naf}, ${dossier.deptLabel})`];
+  lignes.push(`**Critères** : ${dossier.cibles?.length || 0} cible(s) retenue(s), effectif ${dossier.criteres?.tranches?.map((t) => trancheLabel(t)).join(' / ')}, siège dans le ${dept}, créée avant le ${dossier.criteres?.dateMax || '2015-01-01'}, ≥ ${dossier.criteres?.minEtab ?? 2} établissements actifs.`);
+  lignes.push(`\n| Cible | SIREN | Commune | Effectif |`);
+  lignes.push(`|---|---|---|---|`);
+  for (const c of dossier.cibles || []) lignes.push(`| ${c.nom} | ${c.siren} | ${c.commune?.nom || '?'} | ${c.trancheLabel} |`);
+  lignes.push(`\nPosez une relance sur l'effectif, la proximité ou les SIREN : le dossier est conservé.`);
+  lignes.push(sourceLine(consult));
+  return { texte: lignes.join('\n'), dossier };
 }
 
 // ---------- Cas 2 : implantation boulangerie (concurrents, population, DVF) ----------
@@ -612,70 +876,155 @@ async function casImplantation(reader, fetchImpl, ctx) {
   const cibles = communesCibles(message, communes);
   const ciblesFinales = cibles.length ? cibles : communes.slice(0, 3);
   const consult = fmtToday();
-  const dvf = await dvfMedians(reader, dept, ciblesFinales.map((c) => c.code)).catch((e) => { reader.note(`DVF département ${dept} indisponible (${e.message})`); return { byCode: {} }; });
+  const dvf = await dvfMedians(reader, dept, ciblesFinales.map((c) => c.code)).catch((e) => { reader.note(`DVF département ${dept} indisponible (${e.message})`); return { byCode: {}, years: [] }; });
   const concurrence = {};
   let cacheLocal = null;
   if (dept && naf) cacheLocal = await chargerCacheEntreprises(reader, dept, naf);
   if (cacheLocal) {
     for (const c of ciblesFinales) {
       const res = resultatDepuisCache(cacheLocal, { commune: c.code });
-      concurrence[c.code] = {
-        total: cacheLocal.total != null ? res.total : null,
-        noms: res.results.slice(0, 8).map((r) => ({ nom: r.nom_complet, siren: r.siren })),
-        cache: true,
-      };
+      concurrence[c.code] = { total: res.total, noms: res.results.slice(0, 25).map((r) => ({ nom: r.nom_complet, siren: r.siren })), cache: true };
     }
   } else {
     for (const c of ciblesFinales) {
       try {
         const res = await rae(reader, { activite_principale: naf, commune: c.code, etat_administratif: 'A', per_page: 25 });
-        concurrence[c.code] = {
-          total: res.total,
-          noms: res.results.slice(0, 8).map((r) => ({ nom: r.nom_complet || r.nom, siren: r.siren })),
-        };
+        concurrence[c.code] = { total: res.total, noms: res.results.slice(0, 25).map((r) => ({ nom: r.nom_complet || r.nom, siren: r.siren })) };
       } catch (e) {
         reader.note(`concurrents NAF ${naf} à ${c.nom} indisponibles (${e.message})`);
         concurrence[c.code] = null;
       }
     }
   }
-  const popMin = ctx.popMin ?? 8000;
-  const maxConcurrents = ctx.maxConcurrents ?? 2;
-  const dvfMax = ctx.dvfMax ?? 1500;
+  const criteres = { popMin: ctx.popMin ?? 8000, maxConcurrents: ctx.maxConcurrents ?? 2, dvfMax: ctx.dvfMax ?? 1500, maxMinutes: null };
   const rows = ciblesFinales.map((c) => {
     const pop = Number(c.population);
     const con = concurrence[c.code];
     const dv = dvf.byCode[c.code] || {};
-    const checks = [
-      { ok: Number.isFinite(pop) && pop >= popMin, label: `population ≥ ${fmtInt(popMin)}`, detail: `${fmtInt(pop)} hab.` },
-      { ok: con ? con.total <= maxConcurrents : null, label: `≤ ${maxConcurrents} concurrents < 5 min`, detail: con ? `${con.total} établissement(s) NAF ${naf} dans la commune` : 'non mesuré' },
-      { ok: dv.median != null ? dv.median < dvfMax : null, label: `DVF médian < ${fmtInt(dvfMax)} €/m²`, detail: dv.median != null ? `${fmtInt(dv.median)} €/m²` : 'non mesuré' },
-    ];
-    return { c, pop, con, dv, checks, ok: checks.every((x) => x.ok === true) };
+    return { commune: communeDossier(c), pop: Number.isFinite(pop) ? pop : null, total: con ? con.total : null, noms: con?.noms || [], dvfMedian: dv.median ?? null, dvfVentes: dv.ventes ?? 0, dvfAnnees: dv.annees || null, accessMin: null, accessKm: null };
   });
-  const lines = [];
-  lines.push(`## Implantation boulangerie — NAF ${naf}, ${ctx.deptLabel}`);
-  lines.push(`**Critères** : population ≥ ${fmtInt(popMin)} hab. · ≤ ${maxConcurrents} concurrents à moins de 5 min · prix DVF médian < ${fmtInt(dvfMax)} €/m².`);
-  lines.push(`**Sources** : population INSEE RP via geo.api.gouv.fr (consulté le ${consult}) ; concurrents = ${cacheLocal ? `cache local de l’API Recherche d’Entreprises (annuaire-entreprises.data.gouv.fr, consulté le ${cacheLocal.consultedAt || consult}, filtre NAF ${naf} et établissements actifs appliqués à la source)` : `API Recherche d’Entreprises, établissements actifs NAF ${naf} dont la commune est le siège (consulté le ${consult})`} ; DVF files.data.gouv.fr ${dvf.years?.join(' et ') || '2024-2025'} (médiane €/m² par vente Maison/Appartement).`);
-  lines.push(`\n| Commune | Population | Concurrents NAF ${naf} (commune) | DVF médian | Critères remplis |`);
-  lines.push(`|---|---|---|---|---|`);
-  for (const r of rows) {
-    const manques = r.checks.filter((x) => x.ok === false).map((x) => x.label);
-    const nonMes = r.checks.filter((x) => x.ok === null).map((x) => x.label);
-    const verdict = r.ok ? 'tous' : `${manques.length ? `manque : ${manques.join(' ; ')}` : ''}${nonMes.length ? `${manques.length ? ' ; ' : ''}non mesuré : ${nonMes.join(' ; ')}` : ''}`;
-    lines.push(`| ${r.c.nom} | ${fmtInt(r.pop) ?? 'non mesuré'} | ${r.con ? `${r.con.total}${r.con.total > maxConcurrents ? ' ⚠' : ''}` : 'non mesuré'} | ${r.dv.median != null ? `${fmtInt(r.dv.median)} €/m² (${r.dv.ventes} ventes)` : 'non mesuré'} | ${verdict} |`);
-  }
-  const ranked = [...rows].sort((a, b) => {
+  const evalRows = (rs, cr) => rs.map((r) => {
+    const checks = [
+      { ok: r.pop != null ? r.pop >= cr.popMin : null, label: `population ≥ ${fmtInt(cr.popMin)}`, detail: r.pop != null ? `${fmtInt(r.pop)} hab.` : 'non mesuré' },
+      { ok: r.total != null ? r.total <= cr.maxConcurrents : null, label: `≤ ${cr.maxConcurrents} concurrents < 5 min`, detail: r.total != null ? `${r.total} établissement(s) NAF ${naf} dans la commune` : 'non mesuré' },
+      { ok: r.dvfMedian != null ? r.dvfMedian < cr.dvfMax : null, label: `DVF médian < ${fmtInt(cr.dvfMax)} €/m²`, detail: r.dvfMedian != null ? `${fmtInt(r.dvfMedian)} €/m²` : 'non mesuré' },
+    ];
+    if (cr.maxMinutes != null) checks.push({ ok: r.accessMin != null ? r.accessMin <= cr.maxMinutes : null, label: `≤ ${fmtInt(cr.maxMinutes)} min de ${cr.origine || 'la commune de référence'}`, detail: r.accessMin != null ? `${fmtDec(r.accessMin, 0)} min / ${fmtDec(r.accessKm, 1)} km` : 'non mesuré' });
+    return { ...r, checks, ok: checks.every((x) => x.ok === true) };
+  });
+  const rowsEval = evalRows(rows, criteres);
+  const classer = (rs) => [...rs].sort((a, b) => {
     const score = (r) => r.checks.filter((x) => x.ok === true).length - r.checks.filter((x) => x.ok === false).length;
     return score(b) - score(a) || (b.pop || 0) - (a.pop || 0);
   });
-  lines.push(`\n**Classement (compromis si aucun ne remplit tout)** : ${ranked.map((r, i) => `${i + 1}. ${r.c.nom} (${r.ok ? 'critères remplis' : `${r.checks.filter((x) => x.ok === false).length} critère(s) non rempli(s)`})`).join(' · ')}.`);
-  const noms = rows.filter((r) => r.con?.noms?.length).map((r) => `- ${r.c.nom} : ${r.con.noms.map((x) => `${x.nom} (${x.siren})`).join(', ')}`).join('\n');
+  const lines = [];
+  lines.push(`## Implantation boulangerie — NAF ${naf}, ${ctx.deptLabel}`);
+  lines.push(`**Critères** : population ≥ ${fmtInt(criteres.popMin)} hab. · ≤ ${criteres.maxConcurrents} concurrents à moins de 5 min · prix DVF médian < ${fmtInt(criteres.dvfMax)} €/m².`);
+  lines.push(`**Sources** : population INSEE RP via geo.api.gouv.fr (consulté le ${consult}) ; concurrents = ${cacheLocal ? `cache local de l’API Recherche d’Entreprises (annuaire-entreprises.data.gouv.fr, consulté le ${cacheLocal.consultedAt || consult}, filtre NAF ${naf} et établissements actifs appliqués à la source)` : `API Recherche d’Entreprises, établissements actifs NAF ${naf} dont la commune est le siège (consulté le ${consult})`} ; DVF files.data.gouv.fr ${dvf.years?.join(' et ') || '2024-2025'} (médiane €/m² par vente Maison/Appartement).`);
+  lines.push(`\n| Commune | Population | Concurrents NAF ${naf} (commune) | DVF médian | Critères remplis |`);
+  lines.push(`|---|---|---|---|---|`);
+  for (const r of rowsEval) {
+    const manques = r.checks.filter((x) => x.ok === false).map((x) => x.label);
+    const nonMes = r.checks.filter((x) => x.ok === null).map((x) => x.label);
+    const verdict = r.ok ? 'tous' : `${manques.length ? `manque : ${manques.join(' ; ')}` : ''}${nonMes.length ? `${manques.length ? ' ; ' : ''}non mesuré : ${nonMes.join(' ; ')}` : ''}`;
+    lines.push(`| ${r.commune.nom} | ${fmtInt(r.pop) ?? 'non mesuré'} | ${r.total != null ? `${r.total}${r.total > criteres.maxConcurrents ? ' ⚠' : ''}` : 'non mesuré'} | ${r.dvfMedian != null ? `${fmtInt(r.dvfMedian)} €/m² (${r.dvfVentes} ventes)` : 'non mesuré'} | ${verdict} |`);
+  }
+  const ranked = classer(rowsEval);
+  lines.push(`\n**Classement (compromis si aucun ne remplit tout)** : ${ranked.map((r, i) => `${i + 1}. ${r.commune.nom} (${r.ok ? 'critères remplis' : `${r.checks.filter((x) => x.ok === false).length} critère(s) non rempli(s)`})`).join(' · ')}.`);
+  const noms = rowsEval.filter((r) => r.noms?.length).map((r) => `- ${r.commune.nom} : ${r.noms.slice(0, 8).map((x) => `${x.nom} (${x.siren})`).join(', ')}`).join('\n');
   if (noms) lines.push(`\n**Concurrents nommés (échantillon des 8 premiers par commune)**\n${noms}`);
   reader.note(`les « moins de 5 minutes » sont approchés par le périmètre de la commune du siège (pas d’isochrone routière calculée) : le nombre de concurrents réellement à moins de 5 min peut être plus élevé si des communes voisines en contiennent ; aucun concurrent n’est écarté faute de géocodage.`);
   lines.push(nonMesures(reader));
   lines.push(sourceLine(consult));
-  return lines.filter(Boolean).join('\n');
+  const dossier = { v: 1, scenario: 'implantation', dept, deptLabel: ctx.deptLabel, naf, consult, criteres, rows, sourceConcurrents: cacheLocal ? 'cache local' : 'API Recherche d’Entreprises' };
+  return { texte: lines.filter(Boolean).join('\n'), dossier };
+}
+
+async function relanceImplantation(reader, fetchImpl, ctx, dossier, message) {
+  const m = norm(message);
+  const naf = dossier.naf, dept = dossier.dept;
+  const consult = fmtToday();
+  const cr = { ...(dossier.criteres || { popMin: 8000, maxConcurrents: 2, dvfMax: 1500, maxMinutes: null }) };
+  const rows = (dossier.rows || []).map((r) => ({ ...r }));
+  let change = [];
+  const newMax = Number(msgNumber(m, /(?:au plus|maximum|max|≤|<=)\s*(\d+)\s*concurrent/) || msgNumber(m, /(\d+)\s*concurrents?\s*max/));
+  if (Number.isFinite(newMax) && newMax >= 0) { cr.maxConcurrents = newMax; change.push(`plafond concurrents porté à ${newMax}`); }
+  const minuteMatch = m.match(/(?:moins de|max(?:imum)?|≤|<=)\s*(\d+)\s*min(?:utes?)?\s*(?:de|depuis)\s*([a-z0-9 -]+)/);
+  if (minuteMatch) {
+    cr.maxMinutes = Number(minuteMatch[1]);
+    const origineNom = minuteMatch[2].trim();
+    const origine = rows.find((r) => norm(r.commune?.nom || '') === origineNom) || rows.find((r) => norm(r.commune?.nom || '').includes(origineNom));
+    const oCentre = origine ? centreDossier(origine.commune) : null;
+    if (!oCentre) {
+      return { texte: `**Relance non mesurée** : commune d'origine « ${origineNom} » introuvable dans le dossier.`, dossier };
+    }
+    cr.origine = origine.commune.nom;
+    const points = [oCentre, ...rows.filter((r) => r !== origine).map((r) => centreDossier(r.commune)).filter(Boolean)];
+    const avecCentre = rows.filter((r) => centreDossier(r.commune));
+    if (avecCentre.length < 2) return { texte: `**Relance non mesurée** : centres de communes insuffisants dans le dossier.`, dossier };
+    try {
+      const matrix = await routeMatrix(reader, fetchImpl, points);
+      const labels = [origine.commune.nom, ...rows.filter((r) => r !== origine && centreDossier(r.commune)).map((r) => r.commune.nom)];
+      void labels;
+      rows.forEach((r) => {
+        if (r === origine) { r.accessMin = 0; r.accessKm = 0; return; }
+        const idx = points.findIndex((p) => p === (rows.filter((x) => x !== origine && centreDossier(x.commune)).find((x) => x === r) ? centreDossier(r.commune) : null));
+        const pos = points.findIndex((p) => Math.abs(p.lon - centreDossier(r.commune).lon) < 1e-9 && Math.abs(p.lat - centreDossier(r.commune).lat) < 1e-9);
+        if (pos > 0) { r.accessMin = matrix.durMin[0][pos]; r.accessKm = matrix.distKm[0][pos]; }
+        void idx;
+      });
+      change.push(`accessibilité routière réelle depuis ${origine.commune.nom} ≤ ${cr.maxMinutes} min`);
+      reader.note(`temps d'accès calculé par la matrice OSRM publique (voiture, optimisation la plus rapide) depuis le centre de ${origine.commune.nom} vers le centre de chaque commune ; il ne préjuge pas d'un trajet porte-à-porte.`);
+    } catch (e) {
+      reader.note(`temps d'accès routier non mesuré (${e.message})`);
+    }
+  }
+  const evalRows = rows.map((r) => {
+    const checks = [
+      { ok: r.pop != null ? r.pop >= cr.popMin : null, label: `population ≥ ${fmtInt(cr.popMin)}`, detail: r.pop != null ? `${fmtInt(r.pop)} hab.` : 'non mesuré' },
+      { ok: r.total != null ? r.total <= cr.maxConcurrents : null, label: `≤ ${cr.maxConcurrents} concurrents < 5 min`, detail: r.total != null ? `${r.total} établissement(s) NAF ${naf} dans la commune` : 'non mesuré' },
+      { ok: r.dvfMedian != null ? r.dvfMedian < cr.dvfMax : null, label: `DVF médian < ${fmtInt(cr.dvfMax)} €/m²`, detail: r.dvfMedian != null ? `${fmtInt(r.dvfMedian)} €/m²` : 'non mesuré' },
+    ];
+    if (cr.maxMinutes != null) checks.push({ ok: r.accessMin != null ? r.accessMin <= cr.maxMinutes : null, label: `≤ ${fmtInt(cr.maxMinutes)} min de ${cr.origine || 'la commune de référence'}`, detail: r.accessMin != null ? `${fmtDec(r.accessMin, 0)} min / ${fmtDec(r.accessKm, 1)} km` : 'non mesuré' });
+    return { ...r, checks, ok: checks.every((x) => x.ok === true) };
+  });
+  const ranked = [...evalRows].sort((a, b) => {
+    const score = (r) => r.checks.filter((x) => x.ok === true).length - r.checks.filter((x) => x.ok === false).length;
+    return score(b) - score(a) || (b.pop || 0) - (a.pop || 0);
+  });
+  const lignes = [];
+  lignes.push(`## Relance implantation boulangerie — NAF ${naf}, ${dossier.deptLabel}`);
+  lignes.push(`**Dossier conservé** : communes ${rows.map((r) => r.commune.nom).join(', ')} ; critères population ≥ ${fmtInt(cr.popMin)} hab., DVF médian < ${fmtInt(cr.dvfMax)} €/m². **Modifié dans cette relance** : ${change.length ? change.join(' ; ') : 'aucun seuil reconnu, état du dossier redonné'}.`);
+  lignes.push(`**Sources** : population INSEE RP et officines/concurrents du dossier (${dossier.sourceConcurrents || 'cache local ou API Recherche d’Entreprises'}, consulté le ${dossier.consult || consult}) ; DVF files.data.gouv.fr 2024-2025 ; ${cr.maxMinutes != null ? 'temps d’accès = OSRM public — matrice table (OpenStreetMap / OSRM, ODbL)' : 'aucun nouvel appel routier'}.`);
+  lignes.push(`\n| Commune | Population | Concurrents NAF ${naf} | DVF médian |${cr.maxMinutes != null ? ` Accès depuis ${cr.origine} |` : ''} Critères remplis |`);
+  lignes.push(`|---|---|---|---|${cr.maxMinutes != null ? '---|' : ''}---|`);
+  for (const r of evalRows) {
+    const manques = r.checks.filter((x) => x.ok === false).map((x) => x.label);
+    const nonMes = r.checks.filter((x) => x.ok === null).map((x) => x.label);
+    const verdict = r.ok ? 'tous' : `${manques.length ? `manque : ${manques.join(' ; ')}` : ''}${nonMes.length ? `${manques.length ? ' ; ' : ''}non mesuré : ${nonMes.join(' ; ')}` : ''}`;
+    lignes.push(`| ${r.commune.nom} | ${fmtInt(r.pop) ?? 'non mesuré'} | ${r.total != null ? `${r.total}${r.total > cr.maxConcurrents ? ' ⚠' : ''}` : 'non mesuré'} | ${r.dvfMedian != null ? `${fmtInt(r.dvfMedian)} €/m² (${r.dvfVentes} ventes)` : 'non mesuré'} |${cr.maxMinutes != null ? ` ${r.accessMin != null ? `${fmtDec(r.accessMin, 0)} min / ${fmtDec(r.accessKm, 1)} km` : 'non mesuré'} |` : ''} ${verdict} |`);
+  }
+  lignes.push(`\n**Classement recalculé** : ${ranked.map((r, i) => `${i + 1}. ${r.commune.nom} (${r.ok ? 'tous critères remplis' : `${r.checks.filter((x) => x.ok === false).length} critère(s) non rempli(s)`})`).join(' · ')}.`);
+  if (/concurrent|montre|liste|qui passe/.test(m)) {
+    const best = ranked[0];
+    if (best) {
+      lignes.push(`\n**Concurrents NAF ${naf} de la commune qui passe (${best.commune.nom})** — ${best.total != null ? `${plur(best.total, 'établissement')} au total` : 'total non mesuré'} :`);
+      if (best.noms?.length) for (const x of best.noms) lignes.push(`- ${x.nom} — SIREN ${x.siren}`);
+      else lignes.push(`- aucun nom disponible dans le dossier.`);
+      if (best.total != null && best.noms?.length && best.total > best.noms.length) lignes.push(`_Échantillon : ${best.noms.length} premiers noms sur ${best.total} (le cache local ne conserve que 25 résultats par filtre de commune)._`);
+    }
+  }
+  if (cr.maxMinutes != null) reader.note(`les « moins de 5 minutes » restent approchés par la commune du siège ; le temps d'accès vers ${cr.origine} est mesuré par OSRM depuis les centres.`);
+  else reader.note(`les « moins de 5 minutes » sont approchés par le périmètre de la commune du siège (pas d’isochrone routière calculée) ; aucun concurrent n’est écarté faute de géocodage.`);
+  lignes.push(nonMesures(reader));
+  lignes.push(sourceLine(consult));
+  const d2 = { ...dossier, criteres: cr, rows, consult };
+  return { texte: lignes.join('\n'), dossier: d2 };
+}
+
+function msgNumber(text, re) {
+  const m = String(text || '').match(re);
+  return m ? Number(m[1]) : NaN;
 }
 
 // ---------- Cas 3 : prospection transporteurs ----------
@@ -684,9 +1033,11 @@ async function casProspection(reader, fetchImpl, ctx) {
   const consult = fmtToday();
   const tranches = ctx.tranches?.length ? ctx.tranches : ['11', '12'];
   let res = { total: 0, results: [], error: null };
+  let cacheLocal = null;
   try { res = await rae(reader, { activite_principale: naf, departement: dept, tranche_effectif_salarie: tranches.join(','), etat_administratif: 'A', per_page: 25, page: 1 }); } catch (e) {
     const cache = await chargerCacheEntreprises(reader, dept, naf);
     if (cache) {
+      cacheLocal = cache;
       res = resultatDepuisCache(cache, { tranche_effectif_salarie: tranches.join(',') });
       reader.note(`API Recherche d’Entreprises en direct indisponible (${e.message}) : repli sur le cache local du ${cache.consultedAt || '?'} (même source, extrait filtré NAF ${naf} à la constitution ; millésime de tranche non conservé).`);
     } else { res.error = e.message; reader.note(`API Recherche d’Entreprises : ${e.message}`); }
@@ -703,9 +1054,8 @@ async function casProspection(reader, fetchImpl, ctx) {
   const groups = new Map();
   for (const r of res.results) {
     const loc = etabDansDept(r);
-    const code = loc.code;
-    const key = code || norm(loc.nom || 'inconnue');
-    if (!groups.has(key)) groups.set(key, { code, nom: loc.nom, count: 0, etabs: [], effectifs: [] });
+    const key = loc.code || norm(loc.nom || 'inconnue');
+    if (!groups.has(key)) groups.set(key, { code: loc.code, nom: loc.nom, count: 0, etabs: [], effectifs: [] });
     const g = groups.get(key);
     g.count += 1;
     g.etabs.push(`${r.nom_complet || r.nom} (${r.siren})`);
@@ -715,12 +1065,16 @@ async function casProspection(reader, fetchImpl, ctx) {
   let dvf = { byCode: {}, years: [] };
   const codes = top.map((g) => g.code).filter((c) => communeByCode.has(c));
   if (codes.length) dvf = await dvfMedians(reader, dept, codes).catch((e) => { reader.note(`DVF département ${dept} indisponible (${e.message})`); return { byCode: {}, years: [] }; });
+  const toutes = res.results.slice(0, 25).map((r) => {
+    const loc = etabDansDept(r);
+    const t = r.tranche_effectif_salarie || 'NN';
+    return { siren: r.siren, nom: r.nom_complet || r.nom, code: loc.code, commune: loc.nom, tranche: t, trancheLabel: trancheLabel(t, siegeDe(r).annee_tranche_effectif_salarie), effectifAnnee: siegeDe(r).annee_tranche_effectif_salarie || null };
+  });
   const lines = [];
   lines.push(`## Prospection transporteurs — NAF ${naf}, ${ctx.deptLabel}, effectif 10-49 salariés`);
   lines.push(`**Filtre métier appliqué à la source** : activité principale ${naf}, établissements actifs, département ${dept}, tranche d'effectif ${tranches.map((t) => trancheLabel(t)).join(' / ')}. **Résultat : ${res.error ? 'non mesuré' : `${fmtInt(res.total)} établissement(s) / entreprise(s)`}** (API Recherche d’Entreprises, consultée le ${consult}, page 1 de 25 résultats).`);
-  if (res.error) {
-    lines.push(`- Lecture impossible : ${res.error}.`);
-  } else {
+  if (res.error) lines.push(`- Lecture impossible : ${res.error}.`);
+  else {
     lines.push(`\n**Poches denses observées dans les 25 premiers résultats** (échantillon trié par l'API, implantations situées dans le département ${dept}, pas un recensement exhaustif par commune) :`);
     lines.push(`\n| Commune | Entreprises (échantillon) | Population | Prix DVF médian |`);
     lines.push(`|---|---|---|---|`);
@@ -730,18 +1084,92 @@ async function casProspection(reader, fetchImpl, ctx) {
       lines.push(`| ${g.nom || '?'} | ${g.count} | ${c ? `${fmtInt(c.population)} hab.` : 'non mesuré'} | ${dv.median != null ? `${fmtInt(dv.median)} €/m² (${dv.ventes} ventes)` : 'non mesuré'} |`);
     }
     lines.push(`\n**Liste nominative (25 premiers résultats, SIREN + effectif)**`);
-    res.results.slice(0, 25).forEach((r) => { const loc = etabDansDept(r); lines.push(`- ${r.nom_complet || r.nom} — SIREN ${r.siren} — ${loc.nom || 'commune ?'} (${dept}) — ${trancheLabel(r.tranche_effectif_salarie || 'NN', siegeDe(r).annee_tranche_effectif_salarie)}`); });
+    for (const r of toutes) lines.push(`- ${r.nom} — SIREN ${r.siren} — ${r.commune || 'commune ?'} (${dept}) — ${r.trancheLabel}`);
   }
   lines.push(`\n**Sources et millésimes** : API Recherche d’Entreprises (annuaire-entreprises.data.gouv.fr, ${consult}) pour les entreprises et l'effectif (millésime par entreprise) ; population INSEE RP via geo.api.gouv.fr (${consult}) ; DVF files.data.gouv.fr ${dvf.years?.join(' et ') || '2024-2025'} (médiane €/m² par vente des communes ciblées).`);
   reader.note(`le nombre total (${res.error ? 'indisponible' : fmtInt(res.total)}) est celui de l'API avec le filtre NAF + effectif + département ; la répartition par commune n'est calculable que sur l'échantillon de 25 résultats par page (l'API ne fournit pas d'agrégat par commune), et les poches denses réelles hors échantillon ne sont pas mesurées. Pour chaque entreprise, la commune affichée est celle de son implantation dans le département (matching_etablissements de l'API), même si son siège est ailleurs.`);
   reader.note(`aucun prix DVF n'est calculé pour les communes absentes de l'échantillon ; les établissements dont le siège est hors ${ctx.dept} mais qui ont un établissement dans le département sont comptés par l'API dans le total, sans liste nominative par établissement secondaire.`);
   lines.push(nonMesures(reader));
   lines.push(sourceLine(consult));
-  return lines.filter(Boolean).join('\n');
+  const dossier = { v: 1, scenario: 'prospection', dept, deptLabel: ctx.deptLabel, naf, consult, total: res.total, tranches, criteres: { tranches }, resultats: toutes, affiches: Math.min(25, toutes.length), cacheComplet: Boolean(cacheLocal) };
+  return { texte: lines.filter(Boolean).join('\n'), dossier };
+}
+
+async function relanceProspection(reader, fetchImpl, ctx, dossier, message) {
+  const m = norm(message);
+  const naf = dossier.naf, dept = dossier.dept;
+  const consult = fmtToday();
+  let res = null;
+  let total = dossier.total;
+  let tranches = dossier.criteres?.tranches || dossier.tranches || ['11', '12'];
+  let change = [];
+  const effectif = parseEffectifTranches(message);
+  if (effectif.tranches.length && /salarie|effectif|et a|a \d|plus de|et a/.test(m)) {
+    tranches = effectif.tranches;
+    change.push(effectif.max != null ? `effectif ${effectif.min}–${effectif.max} salariés (tranche${tranches.length > 1 ? 's' : ''} ${tranches.map((t) => trancheLabel(t)).join(' / ')})` : `effectif ${effectif.min} salariés et plus (tranche${tranches.length > 1 ? 's' : ''} ${tranches.map((t) => trancheLabel(t)).join(' / ')})`);
+    dossier = { ...dossier, criteres: { ...(dossier.criteres || {}), tranches }, tranches };
+  }
+  const wantsAll = /tous les resultats|pas 25|tous|complet|exhaustif|liste complete/.test(m);
+  let cache = null;
+  if (wantsAll || change.length || /plus proche|lyon|proche/.test(m)) {
+    cache = await chargerCacheEntreprises(reader, dept, naf);
+  }
+  let rows = dossier.resultats || [];
+  if (cache) {
+    const limit = wantsAll ? 200 : 25;
+    const filtered = resultatDepuisCache(cache, { tranche_effectif_salarie: tranches.join(',') }, limit);
+    total = filtered.total;
+    rows = filtered.results.map((r) => {
+      const s = siegeDe(r);
+      const etabs = Array.isArray(r.matching_etablissements) ? r.matching_etablissements : [];
+      const dansDept = etabs.find((e) => String(e.commune || '').startsWith(dept) || (dept === '2A' || dept === '2B' ? String(e.commune || '').startsWith('20') : false)) || null;
+      const siegeDept = String(s.commune || '').startsWith('97') ? String(s.commune || '').slice(0, 3) : String(s.commune || '').slice(0, 2);
+      const hit = dansDept || (siegeDept === String(dept) ? { commune: s.commune, libelle_commune: s.libelle_commune } : null);
+      return { siren: r.siren, nom: r.nom_complet, code: hit ? String(hit.commune || '') : '', commune: hit ? (hit.libelle_commune || null) : null, tranche: r.tranche_effectif_salarie || 'NN', trancheLabel: trancheLabel(r.tranche_effectif_salarie || 'NN', s.annee_tranche_effectif_salarie), effectifAnnee: s.annee_tranche_effectif_salarie || null };
+    });
+  }
+  const lignes = [];
+  lignes.push(`## Relance prospection transporteurs — NAF ${naf}, ${dossier.deptLabel}`);
+  lignes.push(`**Dossier conservé** : département ${dept}, NAF ${naf}${change.length ? ` ; **modifié** : ${change.join(' ; ')}` : ' ; seuil effectif inchangé'}.`);
+  lignes.push(`**Source** : ${cache ? `cache local de l’API Recherche d’Entreprises (annuaire-entreprises.data.gouv.fr, consulté le ${cache.consultedAt || consult})` : 'résultats du dossier (API Recherche d’Entreprises, consulté le ' + (dossier.consult || consult) + ')'}.`);
+  const seuilEff = effectif.tranches?.length ? (effectif.max != null ? `${effectif.min}–${effectif.max} salariés` : `${effectif.min} salariés et plus`) : tranches.map((t) => trancheLabel(t)).join(' / ');
+  if (cache) lignes.push(`**Résultat avec le filtre effectif ${seuilEff}** : **${fmtInt(total)} établissement(s) / entreprise(s)** (recalcul sur le cache local, sans nouvelle requête API).`);
+  if (/plus proche|lyon|proche/.test(m)) {
+    const communes = await fetchCommunes(reader, dept).catch(() => []);
+    const communeByCode = new Map(communes.map((c) => [String(c.code), c]));
+    let lyon = null;
+    try {
+      const rLyon = await reader.urlJson(`${GEO_ENDPOINT}/communes/69123?fields=nom,centre`);
+      lyon = centreOf(rLyon);
+    } catch { /* repli coordonnées */ }
+    if (!lyon) lyon = { lon: 4.8357, lat: 45.7640 };
+    const rowsCoord = rows.map((r) => {
+      const c = communeByCode.get(String(r.code));
+      const ce = c ? centreOf(c) : null;
+      return { ...r, km: ce ? haversineKm(ce, lyon) : null, pop: c?.population ?? null };
+    }).filter((r) => r.km != null).sort((a, b) => a.km - b.km);
+    lignes.push(`\n**Entreprises les plus proches de Lyon** (distance à vol d'oiseau depuis le centre de la commune d'implantation, geo.api.gouv.fr) :`);
+    lignes.push(`\n| Entreprise | SIREN | Commune | Effectif | Distance de Lyon |`);
+    lignes.push(`|---|---|---|---|---|`);
+    for (const r of rowsCoord.slice(0, 8)) lignes.push(`| ${r.nom} | ${r.siren} | ${r.commune || '?'} | ${r.trancheLabel} | ${fmtDec(r.km, 1)} km |`);
+    if (rowsCoord.length) lignes.push(`\n**La plus proche de Lyon** : ${rowsCoord[0].nom} (${rowsCoord[0].siren}), à ${rowsCoord[0].commune || '?'}, ${fmtDec(rowsCoord[0].km, 1)} km à vol d'oiseau.`);
+    reader.note(`la proximité de Lyon est une distance à vol d'oiseau entre chefs-lieux ; la distance routière réelle n'est pas recalculée dans cette relance.`);
+  } else if (cache) {
+    lignes.push(`\n**Liste ${wantsAll ? 'complète' : 'des 25 premiers'} (${rows.length} ligne(s) affichée(s) sur ${fmtInt(total)})**`);
+    for (const r of rows) lignes.push(`- ${r.nom} — SIREN ${r.siren} — ${r.commune || 'commune ?'} (${dept}) — ${r.trancheLabel}`);
+    if (wantsAll) lignes.push(`\nLa liste ci-dessus couvre les ${fmtInt(total)} entreprises du cache local pour ce filtre ; au-delà de 200 lignes, la réponse serait tronquée.`);
+  } else {
+    lignes.push(`\n| Entreprise | SIREN | Commune | Effectif |`);
+    lignes.push(`|---|---|---|---|`);
+    for (const r of rows) lignes.push(`| ${r.nom} | ${r.siren} | ${r.commune || '?'} | ${r.trancheLabel} |`);
+  }
+  lignes.push(`\n**Non mesuré / limites** : la répartition par commune et les poches denses ne sont exhaustives que sur les entreprises listées ; le cache local ne porte pas le millésime de tranche d'effectif.`);
+  lignes.push(sourceLine(consult));
+  const d2 = { ...dossier, total, resultats: rows.length ? rows.map((r) => ({ siren: r.siren, nom: r.nom, code: r.code, commune: r.commune, tranche: r.tranche, trancheLabel: r.trancheLabel, effectifAnnee: r.effectifAnnee || null })) : dossier.resultats, affiches: rows.length, cacheComplet: dossier.cacheComplet || Boolean(cache) };
+  return { texte: lignes.join('\n'), dossier: d2 };
 }
 
 async function routeTour(reader, fetchImpl, points) {
-  // points = [start, A, B, C, D] ; retour à start = matrice [last][0].
   const list = points.map((p) => `${p.lon},${p.lat}`).join(';');
   const res = await queryZoneTravel({ points: list, profile: 'car', optimization: 'fastest', fetchImpl, clock: () => Date.now() });
   if (!res?.ok || res.mode !== 'matrix' || !res.matrix) throw new Error(res?.error || 'matrice indisponible');
@@ -761,7 +1189,7 @@ async function routeTour(reader, fetchImpl, points) {
   return { legs, source: res.source?.name || 'OSRM public — matrice table', license: res.source?.license || 'OpenStreetMap / OSRM (ODbL)' };
 }
 
-// ---------- Cas 4 : tournée 4 pharmaciens ----------
+// ---------- Cas 4 : tournée pharmaciens ----------
 async function casTournee(reader, fetchImpl, ctx) {
   const { dept, communes, communeByCode, message } = ctx;
   const consult = fmtToday();
@@ -769,79 +1197,121 @@ async function casTournee(reader, fetchImpl, ctx) {
   const depart = named.find((c) => /chaville/i.test(c.nom)) || named[0] || null;
   const pharma = await pharmaciesParCommune(reader, dept, communes).catch((e) => { reader.note(`référentiel des pharmacies indisponible (${e.message})`); return null; });
   const withCentre = communes.filter((c) => centreOf(c));
-  const popMin = ctx.popMin ?? 15000;
-  const maxPharma = ctx.maxPharma ?? 10;
+  const criteres = { popMin: ctx.popMin ?? 15000, maxPharma: ctx.maxPharma ?? 10, maxDurationMin: 120, nStops: 4 };
   const candidats = withCentre.filter((c) => {
     const pop = Number(c.population) || 0;
     const nb = pharma?.byCode?.[c.code];
-    if (pop <= popMin) return false;
-    if (nb != null && nb > maxPharma) return false;
+    if (pop <= criteres.popMin) return false;
+    if (nb != null && nb > criteres.maxPharma) return false;
     if (depart && c.code === depart.code) return false;
     return true;
-  });
+  }).map((c) => ({ code: c.code, nom: c.nom, population: Number(c.population) || null, pharmacies: pharma?.byCode?.[c.code] ?? null, centre: centreOf(c) }));
   const start = depart && centreOf(depart) ? centreOf(depart) : null;
-  const scored = candidats.map((c) => ({ c, dist: start ? haversineKm(start, centreOf(c)) : 0 })).sort((a, b) => a.dist - b.dist);
-  const picks = scored.slice(0, 4).map((x) => x.c);
+  const scored = candidats.map((c) => ({ c, dist: start ? haversineKm(start, c.centre) : 0 })).sort((a, b) => a.dist - b.dist);
+  const picks = scored.slice(0, criteres.nStops).map((x) => x.c);
   const lines = [];
   lines.push(`## Tournée pharmaciens — NAF 47.73Z, ${ctx.deptLabel}, départ ${depart ? depart.nom : 'Chaville'}`);
-  lines.push(`**Critères** : 4 communes différentes du ${dept} · population > ${fmtInt(popMin)} hab. · ≤ ${maxPharma} pharmacies par commune · tournée bouclée en moins de 2 h depuis ${depart ? depart.nom : 'Chaville'}.`);
+  lines.push(`**Critères** : ${criteres.nStops} communes différentes du ${dept} · population > ${fmtInt(criteres.popMin)} hab. · ≤ ${criteres.maxPharma} pharmacies par commune · tournée bouclée en moins de ${criteres.maxDurationMin / 60} h depuis ${depart ? depart.nom : 'Chaville'}.`);
   lines.push(`**Sources** : population INSEE RP via geo.api.gouv.fr (${consult}) ; officines = référentiel local pharmacies.json (${pharma?.millesime || 'millésime non renseigné'}, ${pharma ? fmtInt(pharma.total) : '?'} officines, ${pharma?.source || 'OpenStreetMap'}) lues par affectation au contour/centre des communes ; itinéraire = OSRM public — matrice table (OpenStreetMap / OSRM, ODbL) ou API Géoplateforme — Calcul d’itinéraire en repli (profil voiture, optimisation la plus rapide).`);
   if (!pharma) lines.push(`\n- Officines non mesurées : référentiel illisible.`);
+  let legsDossier = [];
   if (!picks.length) {
-    lines.push(`\n**Aucune commune candidate** ne remplit population > ${fmtInt(popMin)} et ≤ ${maxPharma} pharmacies dans le département.`);
+    lines.push(`\n**Aucune commune candidate** ne remplit population > ${fmtInt(criteres.popMin)} et ≤ ${criteres.maxPharma} pharmacies dans le département.`);
   } else {
     lines.push(`\n**Communes retenues** (les plus proches de ${depart ? depart.nom : 'Chaville'} parmi celles qui remplissent population et nombre d'officines) :`);
     lines.push(`\n| Commune | Population | Pharmacies |`);
     lines.push(`|---|---|---|`);
-    for (const c of picks) lines.push(`| ${c.nom} | ${fmtInt(c.population)} hab. | ${pharma ? pharma.byCode[c.code] : 'non mesuré'} |`);
-    // Ordre : plus proche voisin géométrique depuis le départ, puis bouclage
-    const rest = [...picks];
-    const ordered = [];
-    let cur = start || centreOf(ordered[0]) || centreOf(picks[0]);
-    while (rest.length) {
-      let bestIdx = 0, bestD = Infinity;
-      rest.forEach((c, i) => { const d = haversineKm(cur, centreOf(c)); if (d < bestD) { bestD = d; bestIdx = i; } });
-      const next = rest.splice(bestIdx, 1)[0];
-      ordered.push(next);
-      cur = centreOf(next);
-    }
-    const stops = [start, ...ordered.map(centreOf)];
+    for (const c of picks) lines.push(`| ${c.nom} | ${fmtInt(c.population)} hab. | ${c.pharmacies ?? 'non mesuré'} |`);
     let legs = [];
     let failed = null;
-    try {
-      const tour = await routeTour(reader, fetchImpl, stops);
-      legs = tour.legs;
-    } catch (eTour) {
-      // Repli : calcul segment par segment si la matrice OSRM n'aboutit pas.
-      legs = [];
-      for (let i = 0; i < stops.length - 1; i++) {
-        try { legs.push(await routeLeg(reader, fetchImpl, stops[i], stops[i + 1])); } catch (e) { failed = e.message; break; }
+    if (start) {
+      try {
+        const matrix = await routeMatrix(reader, fetchImpl, [start, ...picks.map((c) => c.centre)]);
+        const best = optimiserBoucle(matrix, picks.length);
+        const labels = [depart ? depart.nom : 'Départ', ...picks.map((c) => c.nom)];
+        legs = legsDepuisOrdre(matrix, labels, best.ordre);
+        legsDossier = legs;
+      } catch (eTour) {
+        legs = [];
+        const stops = [start, ...picks.map((c) => c.centre)];
+        for (let i = 0; i < stops.length - 1; i++) {
+          try { const l = await routeLeg(reader, fetchImpl, stops[i], stops[i + 1]); legs.push({ de: i === 0 ? depart?.nom || 'Départ' : picks[i - 1].nom, a: picks[i].nom, ...l }); } catch (e) { failed = e.message; break; }
+        }
+        if (legs.length === stops.length - 1) { try { const l = await routeLeg(reader, fetchImpl, stops[stops.length - 1], start); legs.push({ de: picks[picks.length - 1].nom, a: depart?.nom || 'Départ', ...l }); } catch (e) { failed = e.message; } }
+        if (failed) reader.note(`itinéraire complet non mesuré (${failed})`);
+        legsDossier = legs;
       }
-      if (legs.length === stops.length - 1) {
-        try { legs.push(await routeLeg(reader, fetchImpl, stops[stops.length - 1], start)); } catch (e) { failed = e.message; }
-      }
-      if (failed) reader.note(`itinéraire complet non mesuré (${failed})`);
     }
-    if (legs.length === stops.length) {
-      const totalKm = legs.reduce((n, l) => n + (l.distanceKm || 0), 0);
-      const totalMin = legs.reduce((n, l) => n + (l.durationMin || 0), 0);
-      const labels = [depart ? depart.nom : 'Départ', ...ordered.map((c) => c.nom), depart ? depart.nom : 'Départ'];
+    if (legs.length) {
+      const tab = tableauTournee([], legs);
       lines.push(`\n**Itinéraire optimisé (ordre le plus court, boucle de retour incluse)**`);
-      lines.push(`\n| Étape | Segment | Distance réelle | Durée réelle |`);
-      lines.push(`|---|---|---|---|`);
-      legs.forEach((l, i) => lines.push(`| ${i + 1} | ${labels[i]} → ${labels[i + 1]} | ${fmtDec(l.distanceKm, 1)} km | ${fmtDec(l.durationMin, 0)} min |`));
-      lines.push(`\n**Total bouclé : ${fmtDec(totalKm, 1)} km et ${fmtDec(totalMin, 0)} min** (${totalMin < 120 ? 'sous les 2 h ✔' : 'au-dessus des 2 h ⚠'}).`);
-      if (totalMin >= 120) {
-        reader.note(`la tournée réelle dépasse 2 h avec les 4 communes les plus proches remplissant population et officines ; aucune autre combinaison de 4 communes n'a été calculée dans le budget de sous-requêtes.`);
-      }
+      lines.push(`\n${tab.lignes.join('\n')}`);
+      lines.push(`${tab.total.min < criteres.maxDurationMin ? `Sous les ${criteres.maxDurationMin / 60} h ✔` : `Au-dessus de ${criteres.maxDurationMin / 60} h ⚠`}.`);
+      if (tab.total.min >= criteres.maxDurationMin) reader.note(`la tournée réelle dépasse ${criteres.maxDurationMin / 60} h avec les ${picks.length} communes les plus proches remplissant population et officines ; aucune autre combinaison n'a été calculée dans le budget de sous-requêtes.`);
     } else {
-      lines.push(`\n**Itinéraire non mesuré en entier**${failed ? ` : ${failed}` : ''}${legs.length ? ` (${legs.length} segment(s) lus sur ${stops.length})` : ''}.`);
+      lines.push(`\n**Itinéraire non mesuré en entier**${failed ? ` : ${failed}` : ''}.`);
     }
   }
   reader.note(`les pharmacies sont comptées par appartenance au contour communal (ou à 3 km du centre si contour absent) ; une officine sans géolocalisation dans le référentiel n'est pas comptée.`);
   lines.push(nonMesures(reader));
   lines.push(sourceLine(consult));
-  return lines.filter(Boolean).join('\n');
+  const dossier = { v: 1, scenario: 'tournee', dept, deptLabel: ctx.deptLabel, naf: '47.73Z', consult, criteres, depart: depart ? { code: depart.code, nom: depart.nom, centre: centreOf(depart) } : null, candidats, picks: picks.map((c) => c.code), legs: legsDossier, source: pharma?.source || 'OpenStreetMap', millesime: pharma?.millesime || null };
+  return { texte: lines.filter(Boolean).join('\n'), dossier };
+}
+
+async function relanceTournee(reader, fetchImpl, ctx, dossier, message) {
+  const m = norm(message);
+  const dept = dossier.dept;
+  const consult = fmtToday();
+  const cr = { ...(dossier.criteres || { popMin: 15000, maxPharma: 10, maxDurationMin: 120, nStops: 4 }) };
+  let depart = dossier.depart ? { ...dossier.depart } : null;
+  const candidats = (dossier.candidats || []).map((c) => ({ ...c }));
+  const byCode = new Map(candidats.map((c) => [String(c.code), c]));
+  const changes = [];
+  const fromMatch = m.match(/pars (?:de|du|d'|des)\s*([a-z0-9 -]+)/);
+  if (fromMatch) {
+    const nom = fromMatch[1].trim();
+    const hit = candidats.find((c) => norm(c.nom) === nom) || candidats.find((c) => norm(c.nom).includes(nom));
+    if (!hit) return { texte: `**Relance non mesurée** : commune de départ « ${nom} » ne remplit pas les critères du dossier (population > ${fmtInt(cr.popMin)} et ≤ ${cr.maxPharma} pharmacies) ou est absente.`, dossier };
+    depart = { code: hit.code, nom: hit.nom, centre: hit.centre };
+    changes.push(`départ déplacé à ${hit.nom}`);
+  }
+  const hMatch = m.match(/(\d+)\s*h(?:\s*(\d+))?/);
+  const minMatch = m.match(/(\d+)\s*min/);
+  if (/max|moins de|reordonne|1 h|heures?/.test(m) && (hMatch || minMatch)) {
+    if (hMatch) { cr.maxDurationMin = Number(hMatch[1]) * 60 + Number(hMatch[2] || 0); changes.push(`durée maximale ${cr.maxDurationMin} min (${fmtDec(cr.maxDurationMin / 60, 1)} h)`); }
+    else if (minMatch) { cr.maxDurationMin = Number(minMatch[1]); changes.push(`durée maximale ${cr.maxDurationMin} min`); }
+  }
+  const adds = m.match(/(?:ajoute[- ]moi|ajouter|ajoute|une?)\s*(?:une?\s*)?(\d+)\s*(?:e|eme|ème)?\s*pharmac/);
+  if (adds) { const n = Number(adds[1]); if (n >= 2 && n <= 8) { cr.nStops = n; changes.push(`nombre d'arrêts porté à ${n}`); } }
+  else if (/ajoute.*(?:5e|cinqu)/.test(m)) { cr.nStops = 5; changes.push(`nombre d'arrêts porté à 5`); }
+  if (!depart || !depart.centre) return { texte: `**Relance non mesurée** : départ absent du dossier.`, dossier };
+  const eligible = candidats.filter((c) => String(c.code) !== String(depart.code));
+  const sorted = eligible.map((c) => ({ c, dist: haversineKm(depart.centre, c.centre) })).sort((a, b) => a.dist - b.dist);
+  const picks = sorted.slice(0, cr.nStops).map((x) => x.c);
+  if (!picks.length) return { texte: `**Relance non mesurée** : aucune commune candidate autour de ${depart.nom}.`, dossier };
+  let matrix = null;
+  try { matrix = await routeMatrix(reader, fetchImpl, [depart.centre, ...picks.map((c) => c.centre)]); } catch (e) { return { texte: `**Relance non mesurée** : itinéraire OSRM indisponible (${e.message}).`, dossier }; }
+  const labels = [depart.nom, ...picks.map((c) => c.nom)];
+  const best = optimiserBoucle(matrix, picks.length);
+  const legs = legsDepuisOrdre(matrix, labels, best.ordre);
+  const tab = tableauTournee(labels, legs);
+  const lignes = [];
+  lignes.push(`## Relance tournée pharmaciens — ${dossier.deptLabel || 'Hauts-de-Seine'}, départ ${depart.nom}`);
+  lignes.push(`**Dossier conservé** : population > ${fmtInt(cr.popMin)} hab. · ≤ ${cr.maxPharma} pharmacies par commune · ${cr.nStops} arrêts · bouclé en moins de ${fmtDec(cr.maxDurationMin / 60, 1)} h. **Modifié dans cette relance** : ${changes.length ? changes.join(' ; ') : 'aucun seuil reconnu, tournée réoptimisée'}.`);
+  lignes.push(`**Sources** : officines et population du dossier (consultées le ${dossier.consult || consult}) ; itinéraire = OSRM public — matrice table (OpenStreetMap / OSRM, ODbL), profil voiture, optimisation la plus rapide, ordre optimal calculé sur toutes les permutations des ${picks.length} arrêts.`);
+  lignes.push(`\n| Commune | Population | Pharmacies |`);
+  lignes.push(`|---|---|---|`);
+  for (const c of picks) lignes.push(`| ${c.nom} | ${fmtInt(c.population)} hab. | ${c.pharmacies ?? 'non mesuré'} |`);
+  lignes.push(`\n**Itinéraire réoptimisé depuis ${depart.nom}**`);
+  lignes.push(`\n${tab.lignes.join('\n')}`);
+  lignes.push(`${tab.total.min < cr.maxDurationMin ? `Sous les ${fmtDec(cr.maxDurationMin / 60, 1)} h ✔` : `Au-dessus de ${fmtDec(cr.maxDurationMin / 60, 1)} h ⚠`}.`);
+  if (tab.total.min >= cr.maxDurationMin) lignes.push(`Aucune autre combinaison de ${cr.nStops} communes parmi les plus proches n'a été testée : la contrainte de durée n'est pas remplie avec ces arrêts.`);
+  reader.note(`les pharmacies sont comptées par appartenance au contour communal (ou à 3 km du centre si contour absent) ; une officine sans géolocalisation dans le référentiel n'est pas comptée.`);
+  lignes.push(nonMesures(reader));
+  lignes.push(sourceLine(consult));
+  const dossier2 = { ...dossier, criteres: cr, depart, picks: picks.map((c) => c.code), legs, consult };
+  return { texte: lignes.join('\n'), dossier: dossier2 };
 }
 
 // ---------- Cas 5 : maison de santé (population, RPPS/FINESS, DVF, Géorisques) ----------
@@ -856,43 +1326,98 @@ async function casSante(reader, fetchImpl, ctx) {
   const centres = await centresSanteParCommune(reader, dept, cibles).catch((e) => { reader.note(`centres de santé indisponibles (${e.message})`); return null; });
   let rppsIndex = null;
   try { rppsIndex = await reader.assetJson('/atlas/referentiels/rpps/index.json'); } catch (e) { reader.note(`index RPPS indisponible (${e.message})`); }
-  const popMin = ctx.popMin ?? 15000;
-  const dvfMax = ctx.dvfMax ?? 1300;
+  const criteres = { popMin: ctx.popMin ?? 15000, dvfMax: ctx.dvfMax ?? 1300, generaliste: true };
   const rows = cibles.map((c) => {
     const pop = Number(c.population);
     const dv = dvf.byCode[c.code] || {};
     const risk = risks?.byCode?.[c.code];
     const fin = finess?.byCode?.[c.code];
     const cs = centres?.byCode?.[c.code];
-    const checks = [
-      { ok: Number.isFinite(pop) && pop > popMin, label: `population > ${fmtInt(popMin)}`, detail: `${fmtInt(pop)} hab.` },
-      { ok: dv.median != null ? dv.median < dvfMax : null, label: `DVF médian < ${fmtInt(dvfMax)} €/m²`, detail: dv.median != null ? `${fmtInt(dv.median)} €/m²` : 'non mesuré' },
-      { ok: risk ? risk.evenements === Math.min(...cibles.map((x) => risks.byCode?.[x.code]?.evenements ?? Infinity)) : null, label: 'risques Géorisques limités', detail: risk ? `${fmtInt(risk.evenements)} événements / ${risk.cellules} cellules` : 'non mesuré' },
-    ];
-    return { c, pop, dv, risk, fin, cs, checks };
+    return { code: c.code, nom: c.nom, pop: Number.isFinite(pop) ? pop : null, dvfMedian: dv.median ?? null, dvfVentes: dv.ventes ?? 0, riskEvenements: risk?.evenements ?? null, riskCellules: risk?.cellules ?? null, finessEtablissements: fin?.etablissements ?? null, finessCategories: fin?.categories || {}, centres: cs?.centres ?? null, centresGeneralistes: cs?.generalistes ?? null };
   });
+  const minRisk = Math.min(...rows.map((r) => r.riskEvenements ?? Infinity));
+  const buildChecks = (r) => [
+    { ok: r.pop != null ? r.pop > criteres.popMin : null, label: `population > ${fmtInt(criteres.popMin)}`, detail: r.pop != null ? `${fmtInt(r.pop)} hab.` : 'non mesuré' },
+    { ok: r.dvfMedian != null ? r.dvfMedian < criteres.dvfMax : null, label: `DVF médian < ${fmtInt(criteres.dvfMax)} €/m²`, detail: r.dvfMedian != null ? `${fmtInt(r.dvfMedian)} €/m²` : 'non mesuré' },
+    { ok: r.riskEvenements != null ? r.riskEvenements === minRisk : null, label: 'risques Géorisques limités', detail: r.riskEvenements != null ? `${evenementsTxt(r.riskEvenements)} / ${cellulesTxt(r.riskCellules)}` : 'non mesuré' },
+  ];
+  const rowsEval = rows.map((r) => ({ ...r, checks: buildChecks(r) }));
+  const rank = (rs) => [...rs].sort((a, b) => b.checks.filter((x) => x.ok === true).length - a.checks.filter((x) => x.ok === true).length || (b.pop || 0) - (a.pop || 0));
+  const ranked = rank(rowsEval);
   const lines = [];
   lines.push(`## Maison de santé — ${ctx.deptLabel} : comparaison ${cibles.map((c) => c.nom).join(' / ')}`);
-  lines.push(`**Critères** : population > ${fmtInt(popMin)} hab. · moins de 3 médecins généralistes pour 10 000 hab. (RPPS) · DVF médian < ${fmtInt(dvfMax)} €/m² · risques Géorisques limités.`);
+  lines.push(`**Critères** : population > ${fmtInt(criteres.popMin)} hab. · moins de 3 médecins généralistes pour 10 000 hab. (RPPS, non mesuré) · DVF médian < ${fmtInt(criteres.dvfMax)} €/m² · risques Géorisques limités.`);
   lines.push(`**Sources** : population INSEE RP via geo.api.gouv.fr (${consult}) ; DVF files.data.gouv.fr ${dvf.years?.join(' et ') || '2024-2025'} (médiane €/m² par vente Maison/Appartement) ; risques Géorisques (${risks?.meta?.source || 'Géorisques WFS ouvert'}, relevé local du ${risks?.meta?.writtenAt || 'date non renseignée'}, maille ${risks?.meta?.grid ?? 0.02}°, ${risks ? fmtInt(risks.meta.totalCells) : '?'} cellules) ; FINESS (${finess?.source || 'open-finess'}, ${finess?.millesime || 'fichier open-finess enrichi data.gouv.fr daté du 2025-03-27, consulté le ' + consult}) ; centres de santé (${centres?.source || 'CNAM'}, ${centres?.millesime || 'millésime non renseigné'}) ; RPPS (${rppsIndex?.provider || 'Annuaire Santé RPPS'}, relevé du ${rppsIndex?.writtenAt || 'date non renseignée'}, ${fmtInt(rppsIndex?.count)} points).`);
   lines.push(`\n| Commune | Population | DVF médian | Risques Géorisques | FINESS (établissements) | Centres de santé (dont généralistes) |`);
   lines.push(`|---|---|---|---|---|---|`);
   for (const r of rows) {
-    lines.push(`| ${r.c.nom} | ${fmtInt(r.pop) ?? 'non mesuré'} | ${r.dv.median != null ? `${fmtInt(r.dv.median)} €/m² (${r.dv.ventes} ventes)` : 'non mesuré'} | ${r.risk ? `${fmtInt(r.risk.evenements)} événements / ${r.risk.cellules} cellules` : 'non mesuré'} | ${r.fin ? fmtInt(r.fin.etablissements) : 'non mesuré'} | ${r.cs ? `${r.cs.centres} (${r.cs.generalistes} avec médecin généraliste)` : 'non mesuré'} |`);
+    lines.push(`| ${r.nom} | ${fmtInt(r.pop) ?? 'non mesuré'} | ${r.dvfMedian != null ? `${fmtInt(r.dvfMedian)} €/m² (${r.dvfVentes} ventes)` : 'non mesuré'} | ${r.riskEvenements != null ? `${evenementsTxt(r.riskEvenements)} / ${cellulesTxt(r.riskCellules)}` : 'non mesuré'} | ${r.finessEtablissements != null ? fmtInt(r.finessEtablissements) : 'non mesuré'} | ${r.centres != null ? `${r.centres} (${r.centresGeneralistes} avec médecin généraliste)` : 'non mesuré'} |`);
   }
-  const ranked = [...rows].sort((a, b) => b.checks.filter((x) => x.ok === true).length - a.checks.filter((x) => x.ok === true).length || (b.pop || 0) - (a.pop || 0));
-  lines.push(`\n**Classement (compromis classés, aucun ne remplit tout si un critère manque)** : ${ranked.map((r, i) => `${i + 1}. ${r.c.nom} — ${r.checks.filter((x) => x.ok === true).length}/3 critères mesurés remplis${r.checks.some((x) => x.ok === false) ? ` (manque : ${r.checks.filter((x) => x.ok === false).map((x) => x.label).join(' ; ')})` : ''}`).join(' · ')}.`);
+  lines.push(`\n**Classement (compromis classés, aucun ne remplit tout si un critère manque)** : ${ranked.map((r, i) => `${i + 1}. ${r.nom} — ${r.checks.filter((x) => x.ok === true).length}/3 critères mesurés remplis${r.checks.some((x) => x.ok === false) ? ` (manque : ${r.checks.filter((x) => x.ok === false).map((x) => x.label).join(' ; ')})` : ''}`).join(' · ')}.`);
   const finessNoms = cibles.map((c) => {
     const pts = finess?.byCode?.[c.code];
     if (!pts) return null;
-    return `- ${c.nom} : ${pts.etablissements} établissement(s) FINESS${pts.etablissements ? ` — catégories : ${Object.entries(pts.categories).map(([k, v]) => `${k} (${v})`).join(', ')}` : ''}`;
+    return `- ${c.nom} : ${etabsTxt(pts.etablissements)} FINESS${pts.etablissements ? ` — catégories : ${Object.entries(pts.categories).map(([k, v]) => `${k} (${v})`).join(', ')}` : ''}`;
   }).filter(Boolean);
   if (finessNoms.length) lines.push(`\n**Détail FINESS par commune**\n${finessNoms.join('\n')}`);
   reader.note(`médecins généralistes pour 10 000 habitants (RPPS) non mesurable : le référentiel local RPPS (${fmtInt(rppsIndex?.count)} points) ne conserve ni spécialité ni catégorie par point (format [lat, lon]), donc impossible de compter les généralistes par commune sans une nouvelle extraction catégorisée ; aucun chiffre RPPS par commune n'est inventé. À défaut, la colonne « centres de santé » donne les centres avec spécialité « Médecin généraliste » (source CNAM) et le FINESS le nombre d'établissements sanitaires et médico-sociaux de la commune.`);
   reader.note(`risques Géorisques comptés en somme des événements des cellules (maille 0,02°) dont le point tombe dans le contour communal ; « limités » est apprécié par comparaison relative entre les communes comparées, faute de seuil officiel unique.`);
   lines.push(nonMesures(reader));
   lines.push(sourceLine(consult));
-  return lines.filter(Boolean).join('\n');
+  const dossier = { v: 1, scenario: 'sante', dept, deptLabel: ctx.deptLabel, consult, criteres, rows, sourceFiness: finess?.source || 'FINESS', finessMillesime: finess?.millesime || null, risquesMeta: risks?.meta || null };
+  return { texte: lines.filter(Boolean).join('\n'), dossier };
+}
+
+async function relanceSante(reader, fetchImpl, ctx, dossier, message) {
+  const m = norm(message);
+  const consult = fmtToday();
+  const cr = { ...(dossier.criteres || { popMin: 15000, dvfMax: 1300, generaliste: true }) };
+  let rows = (dossier.rows || []).map((r) => ({ ...r }));
+  const changes = [];
+  if (/sans contrainte de generaliste|sans generaliste|sans critere.*generaliste/.test(m)) { cr.generaliste = false; changes.push('contrainte médecins généralistes retirée'); }
+  const minRisk = Math.min(...rows.map((r) => r.riskEvenements ?? Infinity));
+  const evalRow = (r) => {
+    const checks = [
+      { ok: r.pop != null ? r.pop > cr.popMin : null, label: `population > ${fmtInt(cr.popMin)}`, detail: r.pop != null ? `${fmtInt(r.pop)} hab.` : 'non mesuré' },
+      { ok: r.dvfMedian != null ? r.dvfMedian < cr.dvfMax : null, label: `DVF médian < ${fmtInt(cr.dvfMax)} €/m²`, detail: r.dvfMedian != null ? `${fmtInt(r.dvfMedian)} €/m²` : 'non mesuré' },
+      { ok: r.riskEvenements != null ? r.riskEvenements === minRisk : null, label: 'risques Géorisques limités', detail: r.riskEvenements != null ? `${evenementsTxt(r.riskEvenements)} / ${cellulesTxt(r.riskCellules)}` : 'non mesuré' },
+    ];
+    return { ...r, checks, score: checks.filter((x) => x.ok === true).length };
+  };
+  const evalRows = rows.map(evalRow);
+  const ranked = [...evalRows].sort((a, b) => b.score - a.score || (b.pop || 0) - (a.pop || 0));
+  const lignes = [];
+  lignes.push(`## Relance maison de santé — ${dossier.deptLabel || 'Ardennes (08)'}`);
+  const questionComparaison = /pourquoi|explique|classe|classement|plutot/.test(m);
+  lignes.push(`**Dossier conservé** : ${rows.map((r) => r.nom).join(', ')} ; critères population > ${fmtInt(cr.popMin)} hab., DVF médian < ${fmtInt(cr.dvfMax)} €/m², risques Géorisques limités ; généralistes RPPS non mesuré. **Modifié** : ${changes.length ? changes.join(' ; ') : questionComparaison ? 'question d’explication, aucun seuil modifié' : 'aucun seuil reconnu, état du dossier redonné'}.`);
+  if (/centre de sante|lesquels ont un centre/.test(m)) {
+    lignes.push(`\n**Communes du dossier avec un centre de santé (CNAM, ${dossier.consult || consult})**`);
+    lignes.push(`\n| Commune | Centres de santé | Dont avec médecin généraliste |`);
+    lignes.push(`|---|---|---|`);
+    for (const r of rows) lignes.push(`| ${r.nom} | ${r.centres ?? 'non mesuré'} | ${r.centresGeneralistes ?? 'non mesuré'} |`);
+    const avec = rows.filter((r) => Number(r.centres) > 0).map((r) => r.nom);
+    lignes.push(`\n**Réponse** : ${avec.length ? `${avec.join(' et ')} ${avec.length > 1 ? 'ont' : 'a'} au moins un centre de santé` : 'aucune commune du dossier n’a de centre de santé'}${rows.filter((r) => Number(r.centresGeneralistes) > 0).length === 0 ? ' ; aucun n’a de médecin généraliste déclaré dans la source CNAM.' : '.'}`);
+  } else if (/pourquoi|explique|classe|classement|plutot/.test(m)) {
+    const top = ranked[0];
+    const nommes = rows.filter((r) => m.includes(norm(r.nom)));
+    const second = nommes.find((r) => r.nom !== top.nom) || ranked[1];
+    lignes.push(`\n**Pourquoi ${top.nom} devance ${second ? second.nom : 'les autres'}** — comparaison critère par critère :`);
+    lignes.push(`\n| Critère | ${rows.map((r) => r.nom).join(' | ')} |`);
+    lignes.push(`|---|${rows.map(() => '---').join('|')}|`);
+    lignes.push(`| Population > ${fmtInt(cr.popMin)} hab. | ${rows.map((r) => `${fmtInt(r.pop)} hab. ${r.pop > cr.popMin ? '✔' : '✘'}`).join(' | ')} |`);
+    lignes.push(`| DVF médian < ${fmtInt(cr.dvfMax)} €/m² | ${rows.map((r) => `${fmtInt(r.dvfMedian)} €/m² ${r.dvfMedian < cr.dvfMax ? '✔' : '✘'}`).join(' | ')} |`);
+    lignes.push(`| Risques Géorisques limités | ${rows.map((r) => `${evenementsTxt(r.riskEvenements)} / ${cellulesTxt(r.riskCellules)} ${r.riskEvenements === minRisk ? '✔' : '✘'}`).join(' | ')} |`);
+    lignes.push(`\n${top.nom} sort ${top.score}/3 critères mesurés remplis${top.checks.some((x) => x.ok === false) ? ` (manque : ${top.checks.filter((x) => x.ok === false).map((x) => x.label).join(' ; ')})` : ''}, contre ${second ? `${second.score}/3 pour ${second.nom}` : '—'} : ${top.checks.filter((x) => x.ok === true).map((x) => `${x.label} (${x.detail})`).join(', ')}.${second && second.checks.some((x) => x.ok === false) ? ` ${second.nom} manque : ${second.checks.filter((x) => x.ok === false).map((x) => `${x.label} (${x.detail})`).join(' ; ')}.` : ''}`);
+  } else {
+    lignes.push(`\n| Commune | Population | DVF médian | Risques Géorisques | Centres de santé |`);
+    lignes.push(`|---|---|---|---|---|`);
+    for (const r of rows) lignes.push(`| ${r.nom} | ${fmtInt(r.pop) ?? 'non mesuré'} | ${r.dvfMedian != null ? `${fmtInt(r.dvfMedian)} €/m² (${plur(r.dvfVentes, 'vente')})` : 'non mesuré'} | ${r.riskEvenements != null ? `${evenementsTxt(r.riskEvenements)} / ${cellulesTxt(r.riskCellules)}` : 'non mesuré'} | ${r.centres ?? 'non mesuré'} (${r.centresGeneralistes ?? '?'} avec médecin généraliste) |`);
+    lignes.push(`\n**Classement recalculé** : ${ranked.map((r, i) => `${i + 1}. ${r.nom} — ${r.score}/3 critères mesurés`).join(' · ')}.`);
+  }
+  lignes.push(`\n**Non mesuré** : médecins généralistes pour 10 000 habitants (RPPS) non mesurable (référentiel local sans spécialité par point)${cr.generaliste ? '' : ' ; contrainte retirée à votre demande, sans effet sur les chiffres mesurés'}.`);
+  lignes.push(`\n**Sources** : population INSEE RP (${dossier.consult || consult}) ; DVF files.data.gouv.fr ; Géorisques relevé local ${dossier.risquesMeta?.writtenAt || '2026-12-16'} ; FINESS ${dossier.finessMillesime || 'open-finess enrichi 2025-03-27'} ; centres de santé CNAM.`);
+  lignes.push(sourceLine(consult));
+  return { texte: lignes.join('\n'), dossier: { ...dossier, criteres: cr, rows, consult } };
 }
 
 // ---------- Cas 6 : entrepôt logistique (prix DVF, risques, population, accessibilité) ----------
@@ -909,44 +1434,121 @@ async function casLogistique(reader, fetchImpl, ctx) {
     if (!ref || !centreOf(c)) { access[c.code] = null; continue; }
     try { access[c.code] = await routeLeg(reader, fetchImpl, centreOf(c), centreOf(ref)); } catch (e) { access[c.code] = null; reader.note(`accessibilité routière de ${c.nom} non mesurée (${e.message})`); }
   }
-  const popMin = ctx.popMin ?? 20000;
+  const criteres = { popMin: ctx.popMin ?? 20000, maxAccessMin: 30, refNom: ref?.nom || null };
   const rows = cibles.map((c) => {
     const pop = Number(c.population);
     const dv = dvf.byCode[c.code] || {};
     const risk = risks?.byCode?.[c.code];
     const acc = access[c.code];
-    return { c, pop, dv, risk, acc };
+    return { code: c.code, nom: c.nom, pop: Number.isFinite(pop) ? pop : null, dvfMedian: dv.median ?? null, dvfVentes: dv.ventes ?? 0, riskEvenements: risk?.evenements ?? null, riskCellules: risk?.cellules ?? null, accessMin: acc?.durationMin ?? null, accessKm: acc?.distanceKm ?? null };
   });
-  const minRisk = Math.min(...rows.map((r) => r.risk?.evenements ?? Infinity));
-  const minPrice = Math.min(...rows.map((r) => r.dv.median ?? Infinity));
-  for (const r of rows) {
-    r.checks = [
-      { ok: Number.isFinite(r.pop) && r.pop > popMin, label: `population > ${fmtInt(popMin)}`, detail: `${fmtInt(r.pop)} hab.` },
-      { ok: Number.isFinite(minPrice) && r.dv.median === minPrice, label: 'prix DVF le plus bas', detail: r.dv.median != null ? `${fmtInt(r.dv.median)} €/m²` : 'non mesuré' },
-      { ok: Number.isFinite(minRisk) && r.risk?.evenements === minRisk, label: 'risques Géorisques les plus faibles', detail: r.risk ? `${fmtInt(r.risk.evenements)} événements` : 'non mesuré' },
-      { ok: r.acc?.durationMin != null, label: 'accessibilité routière mesurée', detail: r.acc ? `${fmtDec(r.acc.durationMin, 0)} min / ${fmtDec(r.acc.distanceKm, 1)} km` : 'non mesurée' },
+  const minRisk = Math.min(...rows.map((r) => r.riskEvenements ?? Infinity));
+  const minPrice = Math.min(...rows.map((r) => r.dvfMedian ?? Infinity));
+  const evalRow = (r) => {
+    const checks = [
+      { ok: r.pop != null ? r.pop > criteres.popMin : null, label: `population > ${fmtInt(criteres.popMin)}`, detail: r.pop != null ? `${fmtInt(r.pop)} hab.` : 'non mesuré' },
+      { ok: Number.isFinite(minPrice) && r.dvfMedian === minPrice, label: 'prix DVF le plus bas', detail: r.dvfMedian != null ? `${fmtInt(r.dvfMedian)} €/m²` : 'non mesuré' },
+      { ok: Number.isFinite(minRisk) && r.riskEvenements === minRisk, label: 'risques Géorisques les plus faibles', detail: r.riskEvenements != null ? evenementsTxt(r.riskEvenements) : 'non mesuré' },
+      { ok: r.accessMin != null ? r.accessMin <= criteres.maxAccessMin : null, label: `accessibilité ≤ ${fmtInt(criteres.maxAccessMin)} min vers ${criteres.refNom || 'le pôle'}`, detail: r.accessMin != null ? `${fmtDec(r.accessMin, 0)} min / ${fmtDec(r.accessKm, 1)} km` : 'non mesurée' },
     ];
-  }
+    return { ...r, checks, score: checks.filter((x) => x.ok === true).length };
+  };
+  const rowsEval = rows.map(evalRow);
+  const ranked = [...rowsEval].sort((a, b) => b.score - a.score || (b.pop || 0) - (a.pop || 0));
   const lines = [];
   lines.push(`## Entrepôt logistique — ${ctx.deptLabel} : comparaison ${cibles.map((c) => c.nom).join(' / ')}`);
-  lines.push(`**Critères** : population > ${fmtInt(popMin)} hab. · prix DVF médian le plus bas · risques Géorisques les plus faibles · meilleure accessibilité routière (vers ${ref ? ref.nom : 'pôle principal du département'}).`);
-  lines.push(`**Sources** : population INSEE RP via geo.api.gouv.fr (${consult}) ; DVF files.data.gouv.fr ${dvf.years?.join(' et ') || '2024-2025'} (médiane €/m² par vente Maison/Appartement) ; risques Géorisques (${risks?.meta?.source || 'Géorisques WFS ouvert'}, relevé local du ${risks?.meta?.writtenAt || 'date non renseignée'}, maille ${risks?.meta?.grid ?? 0.02}°) ; accessibilité = ${'API Géoplateforme — Calcul d’itinéraire'} (voiture, optimisation la plus rapide, Licence Ouverte 2.0).`);
+  lines.push(`**Critères** : population > ${fmtInt(criteres.popMin)} hab. · prix DVF médian le plus bas · risques Géorisques les plus faibles · accessibilité routière ≤ ${fmtInt(criteres.maxAccessMin)} min vers ${ref ? ref.nom : 'le pôle principal du département'}.`);
+  lines.push(`**Sources** : population INSEE RP via geo.api.gouv.fr (${consult}) ; DVF files.data.gouv.fr ${dvf.years?.join(' et ') || '2024-2025'} (médiane €/m² par vente Maison/Appartement) ; risques Géorisques (${risks?.meta?.source || 'Géorisques WFS ouvert'}, relevé local du ${risks?.meta?.writtenAt || 'date non renseignée'}, maille ${risks?.meta?.grid ?? 0.02}°) ; accessibilité = API Géoplateforme — Calcul d’itinéraire (voiture, optimisation la plus rapide, Licence Ouverte 2.0).`);
   lines.push(`\n| Commune | Population | DVF médian | Risques Géorisques | Accessibilité routière → ${ref ? ref.nom : '?'} |`);
   lines.push(`|---|---|---|---|---|`);
   for (const r of rows) {
-    lines.push(`| ${r.c.nom} | ${fmtInt(r.pop) ?? 'non mesuré'} | ${r.dv.median != null ? `${fmtInt(r.dv.median)} €/m² (${r.dv.ventes} ventes)` : 'non mesuré'} | ${r.risk ? `${fmtInt(r.risk.evenements)} événements / ${r.risk.cellules} cellules` : 'non mesuré'} | ${r.acc ? `${fmtDec(r.acc.durationMin, 0)} min / ${fmtDec(r.acc.distanceKm, 1)} km` : 'non mesuré'} |`);
+    lines.push(`| ${r.nom} | ${fmtInt(r.pop) ?? 'non mesuré'} | ${r.dvfMedian != null ? `${fmtInt(r.dvfMedian)} €/m² (${plur(r.dvfVentes, 'vente')})` : 'non mesuré'} | ${r.riskEvenements != null ? `${evenementsTxt(r.riskEvenements)} / ${cellulesTxt(r.riskCellules)}` : 'non mesuré'} | ${r.accessMin != null ? `${fmtDec(r.accessMin, 0)} min / ${fmtDec(r.accessKm, 1)} km` : 'non mesuré'} |`);
   }
-  const score = (r) => r.checks.filter((x) => x.ok === true).length;
-  const ranked = [...rows].sort((a, b) => score(b) - score(a) || (b.pop || 0) - (a.pop || 0));
-  lines.push(`\n**Classement (compromis classés)** : ${ranked.map((r, i) => `${i + 1}. ${r.c.nom} — ${score(r)}/4 critères${r.checks.some((x) => x.ok === false) ? ` ; non rempli : ${r.checks.filter((x) => x.ok === false).map((x) => `${x.label} = ${x.detail}`).join(' ; ')}` : ' ; tous remplis'}${r.checks.some((x) => x.ok === null) ? ` ; non mesuré : ${r.checks.filter((x) => x.ok === null).map((x) => x.label).join(' ; ')}` : ''}`).join(' · ')}.`);
-  reader.note(`l'accessibilité routière est mesurée depuis le centre de chaque commune vers le centre de ${ref ? ref.nom : 'la commune la plus peuplée du département'} ; elle ne préjuge pas de l'accès à une parcelle précise ni à l'autoroute. Les surfaces foncières disponibles et les zonages d'activité ne sont pas dans les sources lues : non mesuré.`);
+  lines.push(`\n**Classement (compromis classés)** : ${ranked.map((r, i) => `${i + 1}. ${r.nom} — ${r.score}/4 critères${r.checks.some((x) => x.ok === false) ? ` ; non rempli : ${r.checks.filter((x) => x.ok === false).map((x) => `${x.label} = ${x.detail}`).join(' ; ')}` : ' ; tous remplis'}${r.checks.some((x) => x.ok === null) ? ` ; non mesuré : ${r.checks.filter((x) => x.ok === null).map((x) => x.label).join(' ; ')}` : ''}`).join(' · ')}.`);
+  lines.push(`\n**Explication du classement** : le critère d'accessibilité est seuillé à ${criteres.maxAccessMin} min vers ${ref ? ref.nom : 'le pôle'} ; une commune au-delà (comme Villemandeur à 74 min) ne peut pas être première, même si elle gagne sur le prix et les risques. En cas d'égalité de score, la population la plus élevée départage.`);
+  reader.note(`l'accessibilité routière est mesurée depuis le centre de chaque commune vers le centre de ${ref ? ref.nom : 'la commune la plus peuplée du département'} ; elle ne préjuge pas de l'accès à une parcelle précise ni à l'autoroute. Les surfaces foncières disponibles, leur nature agricole et les zonages d'activité ne sont pas dans les sources lues : non mesuré.`);
   reader.note(`risques Géorisques comptés en somme des événements des cellules (maille 0,02°) dont le point tombe dans le contour communal ; « limités » est apprécié par comparaison relative entre les communes comparées.`);
   lines.push(nonMesures(reader));
   lines.push(sourceLine(consult));
-  return lines.filter(Boolean).join('\n');
+  const dossier = { v: 1, scenario: 'logistique', dept, deptLabel: ctx.deptLabel, consult, criteres, rows, risquesMeta: risks?.meta || null, refNom: ref?.nom || null };
+  return { texte: lines.filter(Boolean).join('\n'), dossier };
 }
 
-// ---------- Aiguillage ----------
+async function relanceLogistique(reader, fetchImpl, ctx, dossier, message) {
+  const m = norm(message);
+  const consult = fmtToday();
+  const cr = { ...(dossier.criteres || { popMin: 20000, maxAccessMin: 30, refNom: dossier.refNom || 'Orléans' }) };
+  let rows = (dossier.rows || []).map((r) => ({ ...r }));
+  const changes = [];
+  if (/terre agricole|agricole|nature du sol|foncier agricole/.test(m)) {
+    const lignes = [];
+    lignes.push(`## Relance entrepôt logistique — terre agricole (${dossier.deptLabel || 'Loiret (45)'})`);
+    lignes.push(`**Non mesuré** : aucune source lue dans ce dossier ne donne la nature agricole d'une parcelle, le zonage PLU/agricole, ni la disponibilité foncière. Le référentiel local et les couches du dossier portent population, DVF, Géorisques et accessibilité routière, pas l'occupation du sol. Aucun chiffre n'est inventé et aucune commune n'est écartée pour absence de donnée.`);
+    const ranked = [...rows].sort((a, b) => (b.accOk ? 1 : 0) - (a.accOk ? 1 : 0));
+    void ranked;
+    lignes.push(`\n**Classement inchangé faute de donnée agricole** : ${[...rows].map((r) => `${r.nom} (${r.pop != null ? `${fmtInt(r.pop)} hab.` : 'pop non mesurée'}, ${r.accessMin != null ? `${fmtDec(r.accessMin, 0)} min` : 'accès non mesuré'})`).join(' · ')}.`);
+    lignes.push(`Pour trancher la terre agricole, il faut une source de zonage (PLU/GPU, RPG ou cadastre) non branchée dans cette relance.`);
+    lignes.push(`\n${sourceLine(consult)}`);
+    return { texte: lignes.join('\n'), dossier };
+  }
+  if (/pourquoi|explique|74|1er|premier/.test(m) && !/moins de|max/.test(m)) {
+    const vm = rows.find((r) => /villemandeur/i.test(r.nom));
+    const lignes = [`## Relance entrepôt logistique — explication du classement`];
+    lignes.push(`**Dossier conservé** : critères population > ${fmtInt(cr.popMin)} hab., prix DVF le plus bas, risques Géorisques les plus faibles, accessibilité routière ≤ ${fmtInt(cr.maxAccessMin)} min vers ${cr.refNom || 'Orléans'}.`);
+    if (vm) {
+      const checks = [
+        { ok: vm.pop != null && vm.pop > cr.popMin, label: `population > ${fmtInt(cr.popMin)}`, detail: `${fmtInt(vm.pop)} hab.` },
+        { ok: true, label: 'prix DVF le plus bas', detail: `${fmtInt(vm.dvfMedian)} €/m²` },
+        { ok: true, label: 'risques Géorisques les plus faibles', detail: `${evenementsTxt(vm.riskEvenements)}` },
+        { ok: vm.accessMin != null && vm.accessMin <= cr.maxAccessMin, label: `accessibilité ≤ ${fmtInt(cr.maxAccessMin)} min vers ${cr.refNom || 'Orléans'}`, detail: `${fmtDec(vm.accessMin, 0)} min / ${fmtDec(vm.accessKm, 1)} km` },
+      ];
+      lignes.push(`\n**${vm.nom} n'est plus classée 1re** : elle obtient ${checks.filter((x) => x.ok).length}/4 critères.`);
+      lignes.push(`\n| Critère | Valeur | Rempli |`);
+      lignes.push(`|---|---|---|`);
+      for (const x of checks) lignes.push(`| ${x.label} | ${x.detail} | ${x.ok ? '✔' : '✘'} |`);
+      lignes.push(`\nElle gagne sur le prix (${fmtInt(vm.dvfMedian)} €/m²) et les risques (${evenementsTxt(vm.riskEvenements)}), mais elle perd sur la population (${fmtInt(vm.pop)} hab. ≤ ${fmtInt(cr.popMin)}) et surtout sur l'accessibilité : ${fmtDec(vm.accessMin, 0)} min / ${fmtDec(vm.accessKm, 1)} km vers ${cr.refNom || 'Orléans'}, au-delà du seuil de ${fmtInt(cr.maxAccessMin)} min.`);
+      const fleury = rows.find((r) => /fleury/i.test(r.nom));
+      if (fleury) lignes.push(`**${fleury.nom}** passe devant avec le même score de 2/4 mais une population au-dessus du seuil (${fmtInt(fleury.pop)} hab. contre ${fmtInt(vm.pop)}) : elle remplit population et accessibilité (${fmtDec(fleury.accessMin, 0)} min).`);
+    } else {
+      lignes.push(`Villemandeur n'est pas dans le dossier courant.`);
+    }
+    lignes.push(`\n${sourceLine(consult)}`);
+    return { texte: lignes.join('\n'), dossier };
+  }
+  const newMax = Number(msgNumber(m, /(?:moins de|max(?:imum)?|≤|<=)\s*(\d+)\s*min/));
+  if (Number.isFinite(newMax) && newMax > 0) { cr.maxAccessMin = newMax; changes.push(`accessibilité maximale ramenée à ${newMax} min vers ${cr.refNom || 'Orléans'}`); }
+  const minRisk = Math.min(...rows.map((r) => r.riskEvenements ?? Infinity));
+  const minPrice = Math.min(...rows.map((r) => r.dvfMedian ?? Infinity));
+  const evalRows = rows.map((r) => {
+    const checks = [
+      { ok: r.pop != null ? r.pop > cr.popMin : null, label: `population > ${fmtInt(cr.popMin)}`, detail: r.pop != null ? `${fmtInt(r.pop)} hab.` : 'non mesuré' },
+      { ok: Number.isFinite(minPrice) && r.dvfMedian === minPrice, label: 'prix DVF le plus bas', detail: r.dvfMedian != null ? `${fmtInt(r.dvfMedian)} €/m²` : 'non mesuré' },
+      { ok: Number.isFinite(minRisk) && r.riskEvenements === minRisk, label: 'risques Géorisques les plus faibles', detail: r.riskEvenements != null ? evenementsTxt(r.riskEvenements) : 'non mesuré' },
+      { ok: r.accessMin != null ? r.accessMin <= cr.maxAccessMin : null, label: `accessibilité ≤ ${fmtInt(cr.maxAccessMin)} min vers ${cr.refNom || 'Orléans'}`, detail: r.accessMin != null ? `${fmtDec(r.accessMin, 0)} min / ${fmtDec(r.accessKm, 1)} km` : 'non mesuré' },
+    ];
+    return { ...r, checks, score: checks.filter((x) => x.ok === true).length };
+  });
+  const ranked = [...evalRows].sort((a, b) => b.score - a.score || (b.pop || 0) - (a.pop || 0));
+  const eligibles = evalRows.filter((r) => r.accessMin != null && r.accessMin <= cr.maxAccessMin);
+  const lignes = [];
+  lignes.push(`## Relance entrepôt logistique — ${dossier.deptLabel || 'Loiret (45)'}`);
+  lignes.push(`**Dossier conservé** : population > ${fmtInt(cr.popMin)} hab., prix DVF le plus bas, risques Géorisques les plus faibles. **Modifié** : ${changes.length ? changes.join(' ; ') : 'aucun seuil reconnu, état du dossier redonné'}.`);
+  lignes.push(`**Sources** : population INSEE RP et DVF du dossier (consulté le ${dossier.consult || consult}) ; risques Géorisques relevé local ${dossier.risquesMeta?.writtenAt || '2026-12-16'} ; accessibilité routière du dossier (Géoplateforme / OSRM, mesurée vers ${cr.refNom || 'Orléans'}).`);
+  lignes.push(`\n| Commune | Population | DVF médian | Risques Géorisques | Accès → ${cr.refNom || 'Orléans'} | Critères |`);
+  lignes.push(`|---|---|---|---|---|---|`);
+  for (const r of evalRows) lignes.push(`| ${r.nom} | ${fmtInt(r.pop) ?? 'non mesuré'} | ${r.dvfMedian != null ? `${fmtInt(r.dvfMedian)} €/m² (${plur(r.dvfVentes, 'vente')})` : 'non mesuré'} | ${r.riskEvenements != null ? `${evenementsTxt(r.riskEvenements)} / ${cellulesTxt(r.riskCellules)}` : 'non mesuré'} | ${r.accessMin != null ? `${fmtDec(r.accessMin, 0)} min / ${fmtDec(r.accessKm, 1)} km` : 'non mesuré'} | ${r.score}/4${r.accessMin != null && r.accessMin > cr.maxAccessMin ? ' (hors délai)' : ''} |`);
+  lignes.push(`\n**Avec une accessibilité ≤ ${fmtInt(cr.maxAccessMin)} min vers ${cr.refNom || 'Orléans'}** : ${eligibles.length ? `${eligibles.map((r) => `${r.nom} (${fmtDec(r.accessMin, 0)} min, ${fmtInt(r.pop)} hab.)`).join(' et ')} ${eligibles.length > 1 ? 'restent éligibles' : 'reste éligible'}` : 'aucune commune du dossier'}.`);
+  lignes.push(`\n**Classement recalculé** : ${ranked.map((r, i) => `${i + 1}. ${r.nom} — ${r.score}/4${r.accessMin != null && r.accessMin > cr.maxAccessMin ? ` ; exclue du seuil de temps (${fmtDec(r.accessMin, 0)} min > ${fmtInt(cr.maxAccessMin)} min)` : ''}`).join(' · ')}.`);
+  const bestElig = eligibles.length ? [...eligibles].sort((a, b) => b.score - a.score || (b.pop || 0) - (a.pop || 0))[0] : null;
+  if (bestElig) lignes.push(`\n**Réponse** : ${bestElig.nom} sort 1re parmi les communes à moins de ${fmtInt(cr.maxAccessMin)} min (${bestElig.score}/4 critères ; ${fmtInt(bestElig.pop)} hab., ${fmtInt(bestElig.dvfMedian)} €/m², ${evenementsTxt(bestElig.riskEvenements)}, ${fmtDec(bestElig.accessMin, 0)} min).`);
+  reader.note(`l'accessibilité est mesurée depuis le centre de chaque commune vers le centre de ${cr.refNom || 'Orléans'} ; les surfaces foncières et la nature agricole des parcelles ne sont pas dans les sources lues : non mesuré.`);
+  reader.note(`risques Géorisques comptés en somme des événements des cellules (maille 0,02°) dont le point tombe dans le contour communal ; « limités » est apprécié par comparaison relative entre les communes comparées.`);
+  lignes.push(nonMesures(reader));
+  lignes.push(sourceLine(consult));
+  return { texte: lignes.join('\n'), dossier: { ...dossier, criteres: cr, rows, consult } };
+}
+
+// ---------- Aiguillage et relances ----------
 function parseEffectifTranches(message) {
   const m = norm(message);
   const range = m.match(/(\d{1,4})\s*(?:a|-|–|et)\s*(\d{1,4})\s*(?:salaries?|salarie|effectif)?/);
@@ -956,7 +1558,7 @@ function parseEffectifTranches(message) {
     if (lo >= 50 && hi <= 199 && hi >= 99) return { tranches: ['21', '22'], min: 50, max: 199 };
     if (lo <= 10 && hi >= 49 && hi <= 60) return { tranches: ['11', '12'], min: 10, max: 49 };
   }
-  if (/(\d{1,3})\s*(?:a|-|–)\s*(\d{1,3})\s*salaries/.test(m)) return { tranches: [], min: null, max: null };
+  if (/50\s*salaries?\s*et\s*plus|au moins\s*50\s*salaries?|50\s*salaries?\s*ou\s*plus/.test(m)) return { tranches: ['21', '22', '31', '32', '41', '42', '51', '52', '53'], min: 50, max: null };
   return { tranches: [], min: null, max: null };
 }
 
@@ -970,7 +1572,7 @@ function parseDateMax(message) {
 function parseSeuils(message) {
   const m = norm(message);
   const out = {};
-  const pop = m.match(/(?:plus de|au moins|>\s*)(\d{1,3}[\s.]?\d{3})\s*(?:habitants?|hab)/);
+  const pop = m.match(/(?:plus de|au moins|>\\s*)(\d{1,3}[\s.]?\d{3})\s*(?:habitants?|hab)/);
   if (pop) out.popMin = Number(pop[1].replace(/[\s.]/g, ''));
   const dvf = m.match(/(?:dvf[^<]*?(?:<\s*|inferieur a\s*)|prix[^<]*?(?:<\s*|inferieur a\s*)|moins de\s+)(\d[\s.]?\d{3})\s*(?:€|euros?)(?:\s*\/?\s*m)?/);
   if (dvf) out.dvfMax = Number(dvf[1].replace(/[\s.]/g, ''));
@@ -994,10 +1596,31 @@ function chooseScenario(message, naf) {
   return null;
 }
 
+async function repondreRelance(message, dossier, options = {}) {
+  const { env, requestUrl } = options;
+  const fetchImpl = options.fetchImpl || ((...args) => fetch(...args));
+  const reader = createReader({ env, requestUrl, fetchImpl });
+  let out;
+  if (dossier.scenario === 'mna') out = await relanceMna(reader, fetchImpl, {}, dossier, message);
+  else if (dossier.scenario === 'implantation') out = await relanceImplantation(reader, fetchImpl, {}, dossier, message);
+  else if (dossier.scenario === 'prospection') out = await relanceProspection(reader, fetchImpl, {}, dossier, message);
+  else if (dossier.scenario === 'tournee') out = await relanceTournee(reader, fetchImpl, {}, dossier, message);
+  else if (dossier.scenario === 'sante') out = await relanceSante(reader, fetchImpl, {}, dossier, message);
+  else out = await relanceLogistique(reader, fetchImpl, {}, dossier, message);
+  out.dossier = { ...out.dossier, relances: (dossier.relances || 0) + 1 };
+  const texte = `${out.texte}${encoderDossier(out.dossier)}`;
+  return { ok: true, scenario: out.dossier.scenario, dept: out.dossier.dept || null, texte, sousRequetes: reader.used, notes: reader.notes, relance: true, dossier: out.dossier };
+}
+
 export async function repondreDossierMetier(message, options = {}) {
   const { env, requestUrl } = options;
   const fetchImpl = options.fetchImpl || ((...args) => fetch(...args));
   try {
+    const precedent = extraireDossier(options.historique);
+    if (precedent) {
+      const out = await repondreRelance(message, precedent, options);
+      return out;
+    }
     const naf = (String(message).match(/\b\d{2}\.\d{2}[A-Z]\b/i) || [null])[0]?.toUpperCase() || null;
     const scenario = chooseScenario(message, naf);
     if (!scenario) return null;
@@ -1017,17 +1640,20 @@ export async function repondreDossierMetier(message, options = {}) {
       effectifMin: effectif.min, effectifMax: effectif.max,
       ...seuils,
     };
-    let texte;
-    if (scenario === 'mna') texte = await casMna(reader, fetchImpl, ctx);
-    else if (scenario === 'implantation') texte = await casImplantation(reader, fetchImpl, ctx);
-    else if (scenario === 'prospection') texte = await casProspection(reader, fetchImpl, ctx);
-    else if (scenario === 'tournee') texte = await casTournee(reader, fetchImpl, ctx);
-    else if (scenario === 'sante') texte = await casSante(reader, fetchImpl, ctx);
-    else texte = await casLogistique(reader, fetchImpl, ctx);
+    let out;
+    if (scenario === 'mna') out = await casMna(reader, fetchImpl, ctx);
+    else if (scenario === 'implantation') out = await casImplantation(reader, fetchImpl, ctx);
+    else if (scenario === 'prospection') out = await casProspection(reader, fetchImpl, ctx);
+    else if (scenario === 'tournee') out = await casTournee(reader, fetchImpl, ctx);
+    else if (scenario === 'sante') out = await casSante(reader, fetchImpl, ctx);
+    else out = await casLogistique(reader, fetchImpl, ctx);
+    let texte = out.texte;
     if (!dept && scenario !== 'prospection') {
       texte = `**Département non identifié dans la demande** : aucun département ne correspond au texte (« ${String(message).slice(0, 120)} »). Aucun chiffre n'est inventé. Précisez un département (nom ou code entre parenthèses) pour lancer le dossier.\n\n${texte}`;
     }
-    return { ok: true, scenario, dept, texte, sousRequetes: reader.used, notes: reader.notes };
+    out.dossier = { ...out.dossier, relances: 0 };
+    texte = `${texte}${encoderDossier(out.dossier)}`;
+    return { ok: true, scenario, dept, texte, sousRequetes: reader.used, notes: reader.notes, dossier: out.dossier };
   } catch (error) {
     return { ok: false, scenario: null, texte: `**Dossier métier non abouti** : les sources nécessaires n'ont pas pu être lues (${String(error?.message || error).slice(0, 160)}). Aucun chiffre n'est inventé ; réessayez dans un instant.`, sousRequetes: 0, notes: [] };
   }

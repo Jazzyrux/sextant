@@ -11,7 +11,7 @@ import { BUILTIN_SKILLS } from './atlas-ai-catalog.mjs';
 import { aiChercherCouches, aiChercherSources, aiChargerCatalogueCouches, aiFicheModelePolitique, aiModelePolitiqueValide, aiPolitiqueDemander } from './atlas-ai-outils.mjs';
 import { createAtlasService } from './atlas-service.mjs';
 import { atlasComputeRoute } from './atlas-compute.mjs';
-import { estDossierMetier, repondreDossierMetier } from './atlas-dossier-metier.mjs';
+import { estDossierMetier, extraireDossier, repondreDossierMetier } from './atlas-dossier-metier.mjs';
 import {
   AI_CLOUD_KEYS,
   AI_KEYLESS_PROVIDERS,
@@ -4357,9 +4357,10 @@ async function aiChatRoute(request, env, ctx = null) {
   }
   const context = body?.context && typeof body.context === 'object' && !Array.isArray(body.context) ? body.context : {};
   const dernierMessageUtilisateur = [...clean].reverse().find((entry) => entry.role === 'user');
-  if (dernierMessageUtilisateur && estDossierMetier(dernierMessageUtilisateur.content)) {
+  const dossierConversation = extraireDossier(clean);
+  if (dernierMessageUtilisateur && (estDossierMetier(dernierMessageUtilisateur.content) || dossierConversation)) {
     const dossier = await repondreDossierMetier(dernierMessageUtilisateur.content, {
-      env, requestUrl: request.url, fetchImpl: (...args) => fetch(...args),
+      env, requestUrl: request.url, fetchImpl: (...args) => fetch(...args), historique: clean,
     });
     if (dossier?.texte) return aiChatStreamDossier(dossier, Date.now());
   }
