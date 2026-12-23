@@ -1934,6 +1934,8 @@ async function queryPopulation({ bbox, fetchImpl, clock, maxCommunes, maxBytes, 
     const geo = await queryPopulationGeo({ bbox, resolved, spec, fetchImpl, clock });
     if (geo) return geo;
   }
+  let erreurMelodi = null;
+  try {
   const service = await discoverMelodi({ fetchImpl, clock, forceRefresh });
   const [west, south, east, north] = bbox;
   let pages = 0;
@@ -2193,9 +2195,17 @@ async function queryPopulation({ bbox, fetchImpl, clock, maxCommunes, maxBytes, 
         population: service.populationCode,
         measures: service.measureCodes,
       },
-      communes: resolved.discovery,
+    communes: resolved.discovery,
     },
   };
+  } catch (error) {
+    erreurMelodi = error;
+  }
+  // Melodi indisponible en production : repli sur l'API géographique INSEE
+  // (geo.api.gouv.fr), même source officielle que le mode > 12 communes.
+  const geoRepli = await queryPopulationGeo({ bbox, resolved, spec, fetchImpl, clock });
+  if (geoRepli) return geoRepli;
+  throw erreurMelodi;
 }
 
 function stripTagsAndEntities(text) {

@@ -152,6 +152,51 @@ async function readAssetJson(env, requestUrl, path, fetcher) {
   return { payload: JSON.parse(text), bytes: new TextEncoder().encode(text).byteLength };
 }
 
+/**
+ * Repli local (fichiers statiques /data/layers) d'une couche zone-flux quand
+ * l'amont échoue. Partagé par la route zone-flux et la simulation.
+ */
+export async function repliLocalZoneFlux(env, requestUrl, spec, bbox, { clock = () => Date.now(), fetcher, zoom = 1, details = null } = {}) {
+  const fetcherFn = fetcher || env?.ASSETS?.fetch?.bind(env.ASSETS);
+  const fallback = await readLocalFallback(env, requestUrl, spec, bbox, { clock, fetcher: fetcherFn });
+  if (!fallback) return null;
+  const records = Array.isArray(fallback.records) ? fallback.records : [];
+  return {
+    ok: true,
+    fallback: true,
+    fallbackLayer: fallback.id,
+    fallbackFiles: fallback.files,
+    fallbackMissingParts: fallback.missingParts,
+    blocked: details,
+    layer: spec.key,
+    layerId: spec.id,
+    label: spec.label,
+    unit: spec.unit,
+    provider: spec.key,
+    geometryKind: fallback.geometryKind,
+    bbox,
+    zoom,
+    objects: records.length,
+    objectsRead: records.length,
+    placed: records.length,
+    unplaced: 0,
+    matched: records.length,
+    pages: 0,
+    bytes: fallback.bytes,
+    latencyMs: fallback.latencyMs,
+    cached: false,
+    complete: true,
+    fetchedAt: new Date(clock()).toISOString(),
+    source: {
+      name: `Repli local existant (${fallback.id})`,
+      endpoint: `/data/layers/${fallback.id}.json`,
+      license: 'Licence Ouverte 2.0',
+    },
+    features: records,
+  };
+}
+
+
 async function readLocalFallback(env, requestUrl, spec, bbox, { clock, fetcher }) {
   if (!spec?.fallbackLayer) return null;
   const started = clock();

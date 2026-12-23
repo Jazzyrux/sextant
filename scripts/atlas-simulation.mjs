@@ -12,6 +12,7 @@ import { loadCaseById } from './atlas-case-catalogue.mjs';
 import {
   ZONE_FLUX_ROUTE,
   ZONE_REFERENTIALS_ROUTE,
+  repliLocalZoneFlux,
   ZONE_TRAVEL_ROUTE,
   zoneFluxRoute,
   zoneReferentialsRoute,
@@ -824,14 +825,11 @@ async function appelZoneFluxSimulation(params, env, options = {}) {
   if (!bbox) {
     return { status: 400, body: { ok: false, error: 'bbox invalide : w,s,e,n attendus' } };
   }
-  // En production, chaque couche zone-flux tourne dans sa propre invocation
-  // Worker via le binding de service : une simulation à 3 couches (DVF +
-  // population + géorisques) dépassait sinon la limite de sous-requêtes de
-  // l'invocation et rendait 503 sur toutes ses couches.
+  // Si le binding de service est disponible, chaque couche tourne dans sa
+  // propre invocation ; sinon lecture directe (repli local ci-dessous).
   const bindingCouche = typeof options?.fetchImpl !== 'function'
     ? (options?.workerBinding || resoudreBindingSoi(env, options))
     : null;
-  let diagBinding = bindingCouche ? 'binding-present' : 'binding-absent';
   if (bindingCouche && typeof bindingCouche.fetch === 'function') {
     const zfUrl = new URL(ZONE_FLUX_ROUTE, options?.requestUrl || 'https://atlas.internal');
     for (const [key, value] of Object.entries(params || {})) {
@@ -840,11 +838,10 @@ async function appelZoneFluxSimulation(params, env, options = {}) {
     try {
       const response = await bindingCouche.fetch(new Request(zfUrl.href, { method: 'GET', headers: { Accept: 'application/json' } }));
       const body = await response.json().catch(() => null);
-      diagBinding = `status=${response.status} body=${body ? JSON.stringify(body).slice(0, 180) : 'non-json'}`;
       if (body && typeof body === 'object') {
         if (response.status < 500 || body.ok === true) return { status: response.status, body };
       }
-    } catch (error) { diagBinding = `err=${String(error?.message || error).slice(0, 120)}${error?.cause ? '/' + String(error.cause?.message || error.cause).slice(0, 100) : ''}`; }
+    } catch { /* repli direct ci-dessous */ }
   }
   const baseFetch = typeof options?.fetchImpl === 'function' ? options.fetchImpl : (...args) => fetch(...args);
   const fetchImpl = withGeopfApiKey(baseFetch, env?.GEOPF_API_KEY);
@@ -873,7 +870,24 @@ async function appelZoneFluxSimulation(params, env, options = {}) {
   } catch (error) {
     const cause = error?.cause ? ` (${String(error.cause?.message || error.cause).slice(0, 140)})` : '';
     const reason = String(error?.message || error).slice(0, 200);
-    const detail = `${reason}${cause} [${diagBinding}]`;
+    const detail = `${reason}${cause}`;
+    // Même repli local que la route zone-flux : si l'amont échoue en prod,
+    // les fichiers statiques /data/layers servent de source réelle datée.
+    try {
+      const cle = String(params?.layer || '').trim();
+      const specCouche = ZONE_FLUX_LAYERS[cle]
+        || Object.values(ZONE_FLUX_LAYERS).find((spec) => spec.id === cle || spec.key === cle)
+        || (cle === 'france-georisques' ? ZONE_FLUX_LAYERS.georisques : null);
+      if (specCouche) {
+        const repli = await repliLocalZoneFlux(env, options?.requestUrl || 'https://atlas.internal', specCouche, bbox, {
+          clock: options?.clock,
+          fetcher: env?.ASSETS?.fetch?.bind(env.ASSETS),
+          zoom: Number(params?.zoom) || 1,
+          details: { code: 'SOURCE_EN_ECHEC', source: 'zone-flux', raison: reason },
+        });
+        if (repli) return { status: 200, body: repli };
+      }
+    } catch { /* repli indisponible : blocage chiffré ci-dessous */ }
     return { status: 503, body: { ok: false, error: detail, blocked: blockedDetails(null, detail) } };
   }
 }
@@ -2247,9 +2261,9 @@ async function simulationRouteInterne(request, env, options = {}) {
     if (recipe.couches.includes('entreprises') && filtres.activite) {
       nafInfo = await resoudreNaf(filtres.activite, env, options, null);
     }
-    // Les couches zone-flux sont interrogées l'une après l'autre : en
-    // production, trois requêtes lourdes simultanées (géorisques + DVF +
-    // population Melodi) échouaient toutes en quelques secondes.
+    // Les couches zone-flux sont interrogées l'une après l'autre pour ne pas
+    // cumuler plusieurs requêtes lourdes simultanées (géorisques + DVF +
+    // population) dans la même invocation.
     for (const layer of recipe.couches) {
       const result = await appelZoneFluxSimulation({
         layer,
