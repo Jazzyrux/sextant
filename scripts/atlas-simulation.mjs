@@ -1012,6 +1012,33 @@ export function zoneGeocodeCorrespond(zoneLabel, resolved) {
 const ZONE_AFFICHAGE_CACHE = new Map();
 const ZONE_AFFICHAGE_CACHE_TTL_MS = 5 * 60 * 1000;
 
+// Résolution directe d'une commune française par son nom officiel (geo.api.gouv.fr),
+// y compris les petites communes et les graphies sans traits d'union ou sans accents.
+async function resoudreCommuneNomGeo(candidat, options = {}) {
+  const label = String(candidat || '').trim();
+  if (!label || label.length < 2 || /\d/.test(label)) return null;
+  try {
+    const list = await fetchGeoApiJson(`${GEO_API}/communes?nom=${encodeURIComponent(label)}&fields=nom,code,centre,population&format=json`, options);
+    if (!Array.isArray(list) || !list.length) return null;
+    const cible = normerLibelleZone(label).replace(/[-–—]/g, ' ').replace(/\s+/g, ' ').trim();
+    const normLoose = (v) => normerLibelleZone(v).replace(/[-–—]/g, ' ').replace(/\bst\b/g, 'saint').replace(/\bste\b/g, 'sainte').replace(/\s+/g, ' ').trim();
+    const hit = list.find((c) => normLoose(c?.nom) === normLoose(cible) || normLoose(c?.nom) === normLoose(label));
+    const coords = hit?.centre?.coordinates;
+    if (!hit || !Array.isArray(coords)) return null;
+    const lon = Number(coords[0]); const lat = Number(coords[1]);
+    if (!Number.isFinite(lon) || !Number.isFinite(lat)) return null;
+    const dLat = 0.06;
+    const dLon = 0.06 / Math.max(0.2, Math.cos((lat * Math.PI) / 180));
+    const bbox = [lon - dLon, lat - dLat, lon + dLon, lat + dLat].map((v) => Number(v.toFixed(5)));
+    const source = { name: 'geo.api.gouv.fr — communes (nom)', endpoints: ['/communes?nom={nom}'], license: 'Licence Ouverte 2.0' };
+    return {
+      ok: true, type: 'commune', label: hit.nom || label, code: String(hit.code || ''),
+      bbox, lat: Number(lat.toFixed(6)), lon: Number(lon.toFixed(6)),
+      source, origine: { label: hit.nom || label, code: String(hit.code || ''), type: 'commune', bbox, source },
+    };
+  } catch { return null; }
+}
+
 export async function resoudreZoneAffichage(zoneLabel, options = {}) {
   const label = String(zoneLabel || '').trim();
   if (!label) return { ok: false, error: 'Libellé de zone vide.' };
@@ -1109,6 +1136,8 @@ async function resoudreZoneAffichageBrut(label, options = {}) {
       status: 404,
     };
   }
+  const communeDirecte = await resoudreCommuneNomGeo(candidat === label ? label : candidat, options);
+  if (communeDirecte) return communeDirecte;
   const fallback = await resoudreBbox({ zoneLabel: label, niveau: 'commune', env: options.env || null, options: { fetchImpl: options.fetchImpl }, autoriserMonde: false, bboxDepartementale: false });
   if (fallback?.ok && Array.isArray(fallback.bbox)) {
     if (!zoneGeocodeCorrespond(label, fallback.origine)) {

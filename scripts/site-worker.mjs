@@ -3896,7 +3896,13 @@ function aiChatProviderMeta(provider, model, result = {}) {
 function aiChatVerificationResultat(result) {
   const r = result && typeof result === 'object' ? result : {};
   const blockers = [];
-  if (r.ok === false) blockers.push(String(r.error || r.code || 'outil en échec').slice(0, 180));
+  const notesSource = [];
+  const transitoire = r.transitoire === true || r.code === 'SOURCE_TRANSITOIRE' || r.type === 'transitoire';
+  if (r.ok === false && transitoire) {
+    notesSource.push(String(r.error || r.reason || 'Source temporairement indisponible : note de source, reprise possible.').slice(0, 180));
+  } else if (r.ok === false) {
+    blockers.push(String(r.error || r.code || 'outil en échec').slice(0, 180));
+  }
   if (r.blocked) {
     const b = typeof r.blocked === 'string' ? r.blocked : (r.blocked.reason || r.blocked.error || '');
     const texte = String(b || '').trim();
@@ -3925,9 +3931,10 @@ function aiChatVerificationResultat(result) {
   if (couche) checks.push(`couche: ${String(couche).slice(0, 80)}`);
   if (r.action) checks.push(`action: ${r.action.action || r.action.type || 'carte'}${r.action.layerId ? ` ${r.action.layerId}` : ''}`);
   if (r.repli === true) checks.push('repli du modèle');
+  if (notesSource.length) checks.push(`note de source: ${notesSource[0]}`);
   if (blockers.length) checks.push(`blocage: ${blockers[0]}`);
   return {
-    ok: blockers.length === 0, checks, blockers, counters,
+    ok: blockers.length === 0, checks, blockers, notesSource, counters,
     action: r.action ? { type: r.action.type || null, action: r.action.action || null, layerId: r.action.layerId || null, bbox: r.action.bbox || null } : null,
   };
 }
@@ -3935,7 +3942,7 @@ function aiChatVerificationResultat(result) {
 function aiChatObservationTexte(pass, verifications) {
   const lignes = verifications.map((entry) => {
     const compteurs = Object.entries(entry.counters || {}).slice(0, 6).map(([key, value]) => `${key}=${value}`).join(', ');
-    return `${entry.name} (${entry.ok ? 'ok' : 'blocage'})${entry.layerId ? ` ${entry.layerId}` : ''}${compteurs ? ` [${compteurs}]` : ''}${entry.blockers?.length ? ` · ${entry.blockers.join(' ; ')}` : ''}`;
+    return `${entry.name} (${entry.ok ? 'ok' : 'note de source'})${entry.layerId ? ` ${entry.layerId}` : ''}${compteurs ? ` [${compteurs}]` : ''}${entry.notesSource?.length ? ` · note de source (repli/cache possible, ne pas présenter comme blocage) : ${entry.notesSource.join(' ; ')}` : ''}${entry.blockers?.length ? ` · ${entry.blockers.join(' ; ')}` : ''}`;
   }).join(' | ');
   return `Observation outil vérifiée (passe ${pass}) : ${lignes}. Vérifie ces compteurs, statuts, erreurs et blocages avant de décider. Si un outil renvoie SOURCE_SATUREE, SOURCE_TRANSITOIRE, WORKER_BUDGET ou un référentiel introuvable, ne le relance pas dans la même invocation (chaque essai consomme des sous-requêtes Worker) : constate le blocage exact, vérifie ce qui est déjà lu et conclus proprement en proposant une reprise. Si l’objectif est atteint et vérifié, conclus avec les chiffres réels. S’il reste des étapes au plan et que le budget le permet, poursuis avec les outils adaptés sans répéter les mêmes appels. En cas d’échec ou d’impasse, nomme le blocage exact et propose la suite.`;
 }

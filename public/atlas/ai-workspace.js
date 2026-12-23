@@ -1290,9 +1290,11 @@
     const { raw, human, label, key } = toolDisplayName(step.name);
     const failed = step.status === 'error';
     const ok = step.status === 'ok';
-    const stateClass = failed ? 'err' : ok ? 'ok' : 'pending';
-    const stateLabel = failed ? 'Échec' : ok ? 'Réussi' : 'En cours…';
-    const mark = failed ? '!' : ok ? '✓' : '…';
+    const resultObj = step?.result && typeof step.result === 'object' ? step.result : {};
+    const noteSource = failed && (resultObj.transitoire === true || resultObj.code === 'SOURCE_TRANSITOIRE' || resultObj.type === 'transitoire');
+    const stateClass = noteSource ? 'warn' : failed ? 'err' : ok ? 'ok' : 'pending';
+    const stateLabel = noteSource ? 'Note source' : failed ? 'Échec' : ok ? 'Réussi' : 'En cours…';
+    const mark = noteSource ? '~' : failed ? '!' : ok ? '✓' : '…';
     const summary = summariseToolArgs(step.args, step.argsError);
     const error = failed ? String(toolStepError(step)).slice(0, 220) : '';
     const source = toolSourceText(step.source ?? step.result?.source);
