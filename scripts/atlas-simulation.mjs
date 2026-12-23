@@ -870,7 +870,7 @@ async function appelZoneFluxSimulation(params, env, options = {}) {
   } catch (error) {
     const cause = error?.cause ? ` (${String(error.cause?.message || error.cause).slice(0, 140)})` : '';
     const reason = String(error?.message || error).slice(0, 200);
-    let diagnostic = `layer=${String(params?.layer||'')} assets=${env?.ASSETS?.fetch ? 'oui' : 'non'}`;
+    let diagnostic = `layer=${String(params?.layer||'')} assets=${env?.ASSETS?.fetch ? 'oui' : 'non'} fetchImpl=${typeof options?.fetchImpl} ctx=${options?.workerContext ? Object.keys(options.workerContext.exports || {}).join('+') || 'sans-exports' : 'non'} wb=${options?.workerBinding ? 'oui' : 'non'}`;
     // Même repli local que la route zone-flux : si l'amont échoue en prod,
     // les fichiers statiques /data/layers servent de source réelle datée.
     try {
