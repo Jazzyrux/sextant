@@ -155,6 +155,26 @@ function createReader({ env, requestUrl, fetchImpl }) {
       clearTimeout(timer);
     }
   }
+  async function urlJsonTranslate(url) {
+    if (!canCall()) throw new Error('budget de sous-requêtes atteint avant cet appel');
+    used += 1;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 25000);
+    try {
+      const target = new URL(url);
+      const host = target.hostname.replace(/\./g, '--');
+      const proxy = `https://${host}.translate.goog${target.pathname}${target.search}${target.search ? '&' : '?'}_x_tr_sl=fr&_x_tr_tl=en&_x_tr_hl=fr`;
+      const res = await fetchImpl(proxy, { signal: controller.signal, headers: { Accept: 'application/json' } });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const raw = await res.text();
+      const start = raw.indexOf('{');
+      const end = raw.lastIndexOf('}');
+      if (start < 0 || end <= start) throw new Error('réponse non JSON');
+      return JSON.parse(raw.slice(start, end + 1));
+    } finally {
+      clearTimeout(timer);
+    }
+  }
   async function urlJsonMicrolink(url) {
     if (!canCall()) throw new Error('budget de sous-requêtes atteint avant cet appel');
     used += 1;
@@ -178,7 +198,7 @@ function createReader({ env, requestUrl, fetchImpl }) {
     }
   }
   return {
-    assetJson, urlJson, urlJsonRepli, urlJsonMicrolink,
+    assetJson, urlJson, urlJsonRepli, urlJsonMicrolink, urlJsonTranslate,
     note: (text) => { if (text && !notes.includes(text)) notes.push(text); },
     get used() { return used; },
     get notes() { return notes; },
@@ -382,6 +402,8 @@ async function rae(reader, params) {
     let trouve = false;
     for (let round = 0; round < 2 && !trouve; round++) {
       if (round > 0) await new Promise((resolve) => setTimeout(resolve, 900));
+      try { data = await reader.urlJsonTranslate(url.toString()); trouve = true; } catch { /* lecteur suivant */ }
+      if (trouve) break;
       try { data = await reader.urlJsonRepli(url.toString()); trouve = true; } catch { /* lecteur suivant */ }
       if (trouve) break;
       try { data = await reader.urlJsonMicrolink(url.toString()); trouve = true; } catch { /* lecteur suivant */ }
