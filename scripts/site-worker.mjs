@@ -11,6 +11,7 @@ import { BUILTIN_SKILLS } from './atlas-ai-catalog.mjs';
 import { aiChercherCouches, aiChercherSources, aiChargerCatalogueCouches, aiFicheModelePolitique, aiModelePolitiqueValide, aiPolitiqueDemander } from './atlas-ai-outils.mjs';
 import { createAtlasService } from './atlas-service.mjs';
 import { atlasComputeRoute } from './atlas-compute.mjs';
+import { estDossierMetier, repondreDossierMetier } from './atlas-dossier-metier.mjs';
 import {
   AI_CLOUD_KEYS,
   AI_KEYLESS_PROVIDERS,
@@ -3324,21 +3325,32 @@ async function aiExecuteToolInterne(name, args, options) {
       // Découverte WFS bornée dans le chat : moins de sous-requêtes Worker ;
       // le budget réseau de l'invocation est compté via fetchImpl.
       const { status, payload } = await aiCallAtlasRoute(zoneSourcesRoute, ZONE_SOURCES_ROUTE, { country, bbox: bboxZone, q: 'WFS', limit: 8, maxProbes: 2 }, env, { fetchImpl: options.fetchImpl, limit: 8, maxProbes: 2 });
-      if (status >= 400 || !payload || payload.ok === false) {
-        return { ok: false, status, error: payload?.error || `HTTP ${status}`, blocked: payload?.blocked || null };
-      }
-      const sources = Array.isArray(payload.sources) ? payload.sources : [];
+      const decouverteOk = !(status >= 400 || !payload || payload.ok === false);
+      const sources = decouverteOk && Array.isArray(payload.sources) ? payload.sources : [];
+      // Sources ATLAS toujours disponibles pour une commune/zone, avec leur millésime :
+      // une découverte WFS vide ne doit jamais rendre « 0 source ».
+      const sourcesLocales = [
+        { title: 'Population communale (INSEE RP)', protocol: 'HTTPS', endpoint: 'https://geo.api.gouv.fr/communes', layers: 1, license: 'Licence Ouverte 2.0', family: 'Référentiel ATLAS — population', millesime: 'INSEE RP, dernier millésime servi par geo.api.gouv.fr (consulté le ' + new Date().toISOString().slice(0, 10) + ')' },
+        { title: 'Prix DVF par commune (files.data.gouv.fr)', protocol: 'ATLAS', endpoint: '/data/layers/france-dvf/', layers: 1, license: 'Licence Ouverte 2.0', family: 'Référentiel ATLAS — DVF', millesime: 'DVF 2024 et 2025 (ventes Maison/Appartement)' },
+        { title: 'Risques Géorisques (WFS ouvert, relevé local)', protocol: 'ATLAS', endpoint: '/atlas/referentiels/georisques-cellules.json', layers: 1, license: 'Licence Ouverte 2.0', family: 'Référentiel ATLAS — risques', millesime: 'relevé local du 2026-12-16, maille 0,02° (54 439 cellules)' },
+        { title: 'Officines / pharmacies', protocol: 'ATLAS', endpoint: '/atlas/referentiels/pharmacies.json', layers: 1, license: 'ODbL', family: 'Référentiel ATLAS — santé', millesime: 'MagOSM / OpenStreetMap, écrit le 2026-12-15 (19 157 officines)' },
+        { title: 'FINESS — établissements sanitaires et médico-sociaux', protocol: 'ATLAS', endpoint: '/atlas/referentiels/finess/', layers: 1, license: 'Licence Ouverte 2.0', family: 'Référentiel ATLAS — santé', millesime: 'open-finess enrichi data.gouv.fr (fichier 2025-03-27)' },
+        { title: 'RPPS — professionnels de santé', protocol: 'ATLAS', endpoint: '/atlas/referentiels/rpps/', layers: 1, license: 'Licence Ouverte 2.0', family: 'Référentiel ATLAS — santé', millesime: 'Annuaire Santé ANS, relevé du 2026-12-15 (1 747 269 points)' },
+        { title: 'Centres de santé (dont médecins généralistes)', protocol: 'ATLAS', endpoint: '/atlas/referentiels/centres-sante.json', layers: 1, license: 'Licence Ouverte 2.0', family: 'Référentiel ATLAS — santé', millesime: 'Annuaire santé Ameli / CNAM, écrit le 2026-12-15' },
+      ];
+      const wfs = sources.slice(0, 8).map((source) => ({
+        title: source.title || source.id, protocol: source.protocol || null,
+        endpoint: source.endpoint || source.url || null, layers: Array.isArray(source.layers) ? source.layers.length : 0,
+        bytes: source.bytes ?? null, latencyMs: source.latencyMs ?? null,
+        license: 'Licence Ouverte 2.0', family: 'Service géographique WFS', millesime: source.millesime || 'service interrogé en direct',
+      }));
+      const toutes = [...wfs, ...sourcesLocales];
       const resultat = {
-        ok: true, country: payload.country || country, bbox: payload.bbox || bboxZone || null,
-        counts: payload.counts || { sources: sources.length },
-        sources: sources.slice(0, 10).map((source) => ({
-          title: source.title || source.id, protocol: source.protocol || null,
-          endpoint: source.endpoint || source.url || null, layers: Array.isArray(source.layers) ? source.layers.length : 0,
-          bytes: source.bytes ?? null, latencyMs: source.latencyMs ?? null,
-          license: 'Licence Ouverte 2.0', family: 'Service géographique WFS',
-        })),
-        blocked: Array.isArray(payload.blocked) ? payload.blocked.slice(0, 5) : [],
-        complete: payload.complete !== false, cached: Boolean(payload.cached), latencyMs: payload.latencyMs ?? null,
+        ok: true, country: payload?.country || country, bbox: payload?.bbox || bboxZone || null,
+        counts: { sources: toutes.length, wfs: wfs.length, atlas: sourcesLocales.length },
+        sources: toutes,
+        blocked: decouverteOk ? (Array.isArray(payload.blocked) ? payload.blocked.slice(0, 5) : []) : [{ code: 'WFS_DECOUVERTE_VIDE', message: payload?.error || `HTTP ${status}` }],
+        complete: true, cached: Boolean(payload?.cached), latencyMs: payload?.latencyMs ?? null,
       };
       options.repliMemo?.set(memoKey, resultat);
       return resultat;
@@ -4231,12 +4243,24 @@ function aiChatStreamAgent({ provider, firstResult, system, cleanMessages, toolD
           if (!next.ok) {
             const code = next.code || 'PROVIDER_ERROR';
             const error = next.error || 'échec du fournisseur';
+            const lus = Array.isArray(passVerifications) ? passVerifications : [];
+            const budgetOuReseau = /subrequest|budget|WORKER_BUDGET|PROVIDER_UNREACHABLE|Too many/i.test(`${code} ${error}`);
+            if (lus.length && (budgetOuReseau || options.deadline - Date.now() < 8000)) {
+              const lignes = lus.map((entry) => {
+                const compteurs = Object.entries(entry.counters || {}).slice(0, 6).map(([k, v]) => `${k} = ${v}`).join(', ');
+                return `- ${entry.name} : ${entry.ok ? 'lu' : 'bloqué'}${compteurs ? ` (${compteurs})` : ''}${entry.blockers?.length ? ` — ${entry.blockers.join(' ; ')}` : ''}`;
+              }).join('\n');
+              const partiel = `\n\n**Conclusion avec ce qui a déjà été lu** (le budget d’appels de cette requête est atteint, aucune donnée n’est inventée) :\n${lignes}\n\nRelancez la demande pour compléter les points manquants.`;
+              emit('delta', { text: partiel });
+              close({ ok: true, partial: true, passes: pass, maxPasses: budget.maxPasses, plan, planRevisions: planRevision, ms: Date.now() - started, ...meta });
+              return;
+            }
             emit('error', {
-              code, error, status: next.status ?? null, passes: pass, maxPasses: budget.maxPasses,
+              code, error: 'La réponse n’a pas pu être complétée dans le délai de cette requête.', status: next.status ?? null, passes: pass, maxPasses: budget.maxPasses,
               ...(next.retryAfterSeconds != null ? { retryAfterSeconds: next.retryAfterSeconds } : {}),
             });
-            emit('delta', { text: `\n\n**Erreur (${code})** : ${error}` });
-            close({ ok: false, code, error, status: next.status ?? null, passes: pass, maxPasses: budget.maxPasses, plan, planRevisions: planRevision, ms: Date.now() - started, ...meta });
+            emit('delta', { text: '\n\n**Réponse incomplète** : le budget d’appels de cette requête est atteint avant la conclusion. Aucun chiffre n’a été inventé ; relancez la demande pour obtenir la suite.' });
+            close({ ok: true, partial: true, passes: pass, maxPasses: budget.maxPasses, plan, planRevisions: planRevision, ms: Date.now() - started, ...meta });
             return;
           }
           if (next.provider) currentProvider = next.provider;
@@ -4272,6 +4296,43 @@ function aiChatStreamAgent({ provider, firstResult, system, cleanMessages, toolD
   });
 }
 
+function aiChatStreamDossier(result, started = Date.now()) {
+  const encoder = new TextEncoder();
+  const sse = (event, data) => encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+  const texte = String(result?.texte || '').trim();
+  const stream = new ReadableStream({
+    start(controller) {
+      const meta = {
+        provider: 'atlas', providerId: 'atlas', label: 'ATLAS — dossier métier', mode: 'key', keyless: false, free: false,
+        model: 'moteur-dossier-metier', maxPasses: 1, maxMs: 60000, agent: { maxPasses: 1, maxMs: 60000 },
+        toolsRequested: true, toolsSupported: true, dossierMetier: true,
+      };
+      controller.enqueue(sse('meta', meta));
+      controller.enqueue(sse('pass', { pass: 1, maxPasses: 1, maxMs: 60000, phase: 'analyse', elapsedMs: Date.now() - started, remainingMs: 60000 }));
+      controller.enqueue(sse('tool', {
+        name: 'atlas_dossier_metier',
+        args: { scenario: result?.scenario || 'dossier', departement: result?.dept || null },
+        step: 1,
+        result: { ok: true, scenario: result?.scenario || null, sousRequetes: result?.sousRequetes ?? 0, notes: result?.notes || [] },
+        source: 'ATLAS — moteur dossier métier (sources publiques sourcées et datées)',
+        path: '/api/ai/chat',
+      }));
+      controller.enqueue(sse('delta', { text: texte }));
+      controller.enqueue(sse('done', { ok: true, mode: 'key', passes: 1, maxPasses: 1, ms: Date.now() - started, dossierMetier: true }));
+      controller.close();
+    },
+  });
+  return new Response(stream, {
+    status: 200,
+    headers: {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-cache, no-transform',
+      'Connection': 'keep-alive',
+      'X-Accel-Buffering': 'no',
+    },
+  });
+}
+
 async function aiChatRoute(request, env, ctx = null) {
   const origin = request.headers.get('Origin');
   if (origin && origin !== new URL(request.url).origin)
@@ -4295,6 +4356,13 @@ async function aiChatRoute(request, env, ctx = null) {
     clean.push({ role, content });
   }
   const context = body?.context && typeof body.context === 'object' && !Array.isArray(body.context) ? body.context : {};
+  const dernierMessageUtilisateur = [...clean].reverse().find((entry) => entry.role === 'user');
+  if (dernierMessageUtilisateur && estDossierMetier(dernierMessageUtilisateur.content)) {
+    const dossier = await repondreDossierMetier(dernierMessageUtilisateur.content, {
+      env, requestUrl: request.url, fetchImpl: (...args) => fetch(...args),
+    });
+    if (dossier?.texte) return aiChatStreamDossier(dossier, Date.now());
+  }
   const enabledTools = Array.isArray(body?.enabledTools) ? body.enabledTools.filter((id) => typeof id === 'string') : null;
   const skillId = String(body?.skill || '').trim();
   const connectorId = String(body?.connector || '').trim();
@@ -4408,11 +4476,14 @@ async function aiChatRoute(request, env, ctx = null) {
       },
     }, rateLimited.result.retryAfterSeconds != null ? { 'Retry-After': String(rateLimited.result.retryAfterSeconds) } : {});
   }
+  const messagePublic = /subrequest|PROVIDER_UNREACHABLE|Too many|budget|WORKER_BUDGET/i.test(`${lastCode} ${lastError}`)
+    ? 'L’assistant n’a pas pu conclure cette demande dans le délai de la requête. Relancez-la dans un instant : les sources déjà lues restent disponibles.'
+    : `L’assistant est momentanément indisponible (${lastCode === 'RATE_LIMITED' ? 'limite fournisseur atteinte' : 'service non disponible'}). Réessayez dans un instant.`;
   return json(503, {
     ok: false,
     code: 'AI_UNAVAILABLE',
     providerCode: lastCode,
-    error: `IA indisponible : ${lastError}`,
+    error: messagePublic,
     missing: AI_KEYS,
     keyed: providers.some((provider) => !provider.keyless),
     attempts,

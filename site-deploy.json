@@ -171,6 +171,11 @@
       "name": "scripts/atlas-live-proxy.mjs",
       "type": "esm",
       "path": "scripts/atlas-live-proxy.mjs"
+    },
+    {
+      "name": "scripts/atlas-dossier-metier.mjs",
+      "type": "esm",
+      "path": "scripts/atlas-dossier-metier.mjs"
     }
   ],
   "assetsDirectory": "dist",
