@@ -138,7 +138,7 @@
     '/atlas/experience-shell.js?v=20261215b',
     '/atlas/experience-workspaces.js?v=20261215b',
     '/atlas/experience-map-tools.js?v=20261215b',
-    '/atlas/experience-integration.js?v=scene5',
+    '/atlas/experience-integration.js?v=scene6',
     '/atlas/terrain-dem.js?v=20261218a',
     '/atlas/buildings3d.js?v=20261217a',
     '/atlas/infocards.js?v=20261216q',
@@ -178,7 +178,7 @@
     '/atlas/reconstruction.js?v=2',
   ];
 
-  const LAZY_AI = ['/atlas/ai-workspace.js?v=20261218b'];
+  const LAZY_AI = ['/atlas/ai-workspace.js?v=20261223a'];
 
   const OPEN_BASES = [
     'open-bases.js?v=20261215e',
