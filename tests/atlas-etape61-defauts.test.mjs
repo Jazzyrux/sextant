@@ -38,11 +38,13 @@ test('étape 61 point 2 — ATL-00310 : plus de conformité vide, loyer non comp
     [{ id: 'vide', metriques: { ventes: 13 } }, { id: 'mesure', metriques: { prix_m2: 614.26 } }],
     { loyer_m2_max: 15 },
   );
-  // Aucune métrique de loyer mesurée : le seuil n'est pas applicable.
+  // Aucune métrique de loyer mesurée : le seuil n'est pas applicable et la
+  // conformité est null (non mesurée), jamais un faux 0 conforme.
   assert.equal(withSeuils.resume.appliques, 0);
-  assert.equal(withSeuils.resume.conformes, 0);
-  assert.equal(withSeuils.items.find((row) => row.id === 'vide').conforme, false);
-  assert.equal(withSeuils.items.find((row) => row.id === 'mesure').conforme, false);
+  assert.equal(withSeuils.resume.conformes, null);
+  assert.equal(withSeuils.resume.statut, 'non_mesuree');
+  assert.equal(withSeuils.items.find((row) => row.id === 'vide').conforme, null);
+  assert.equal(withSeuils.items.find((row) => row.id === 'mesure').conforme, null);
   const withPrix = primitiveSeuils(
     [{ id: 'vide', metriques: { ventes: 13 } }, { id: 'conforme', metriques: { prix_m2: 1200 } }],
     { prix_m2_max: 1500 },

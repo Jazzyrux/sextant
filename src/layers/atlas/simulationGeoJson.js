@@ -23,7 +23,7 @@ function proprietesCellule(cell) {
     valeur: cell.valeur ?? null,
     classe: cell.classe ?? null,
     couleur: cell.couleur || null,
-    conforme: cell.conforme !== false,
+    conforme: cell.conforme === true ? true : cell.conforme === false ? false : null,
     metriques: cell.metriques || {},
   };
   if (Array.isArray(cell.exemples) && cell.exemples.length) props.exemples = cell.exemples.slice(0, 3);

@@ -216,10 +216,19 @@ function createDocument() {
       return;
     }
     text(`Score global : ${fmt(score.global, 1)} / 100 (max ${fmt(score.max, 1)}, min ${fmt(score.min, 1)})`, { size: 10, bold: true, leading: 14 });
-    text(`Mailles réelles : ${fmtInt(score.mailles)} · conformes aux seuils : ${fmtInt(score.conformes)} · méthode : ${score.methode || '—'}`, { size: 8.5, leading: 12 });
+    text(`Mailles réelles : ${fmtInt(score.mailles)} · conformité : ${score.conformes == null ? 'non mesurée (aucun seuil mesurable)' : `${fmtInt(score.conformes)} conforme(s)`} · mesuré le ${score.mesureLe || result?.mesureLe || '—'}`, { size: 8.5, leading: 12 });
+    text(`Méthode : ${score.methode || '—'}`, { size: 8, leading: 11 });
+    for (const crit of score.criteres || []) {
+      if (crit.mesure) {
+        const src = (crit.sources || []).map((entry) => `${entry.source || entry.couche}${entry.consulteLe ? ` (consulté le ${entry.consulteLe})` : ''}`).join(' ; ');
+        text(`Critère ${crit.libelle || crit.metrique} · poids ${crit.poids} · ${crit.sens} · ${fmt(crit.min, 2)} à ${fmt(crit.max, 2)} ${crit.unite || ''} sur ${fmtInt(crit.valeurs)} maille(s) · part ${fmt((Number(crit.contribution) || 0) * 100, 1)} % · source : ${src || '—'}`, { size: 7.5, leading: 10, maxWidth: BODY_W - 4 });
+      } else {
+        text(`Critère ${crit.libelle || crit.metrique} · poids ${crit.poids} · NON MESURÉ — source manquante : ${crit.non_mesure?.source_manquante || '—'} · ne pèse pas`, { size: 7.5, leading: 10, maxWidth: BODY_W - 4 });
+      }
+    }
     const seuils = result?.totaux?.seuils || result?.rendu?.seuils;
     if (seuils) {
-      text(`Seuils appliqués : ${fmtInt(seuils.appliques ?? 0)}/${fmtInt(seuils.testes ?? 0)} · mailles conformes ${fmtInt(seuils.conformes ?? 0)}/${fmtInt(seuils.jauge ?? 0)}`, { size: 8.5, leading: 12 });
+      text(`Seuils appliqués : ${fmtInt(seuils.appliques ?? 0)}/${fmtInt(seuils.testes ?? 0)} · conformité : ${seuils.statut === 'non_mesuree' || seuils.conformes == null ? 'non mesurée' : `${fmtInt(seuils.conformes)}/${fmtInt(seuils.jauge ?? 0)} maille(s) conforme(s)`}`, { size: 8.5, leading: 12 });
       const nonApplicables = Array.isArray(seuils.non_applicables) ? seuils.non_applicables : [];
       if (nonApplicables.length) {
         text(`Seuils non mesurés (déclarés) : ${nonApplicables.map((entry) => `${entry.cle}=${entry.seuil}`).join(', ')}`, { size: 8, color: [0.4, 0.35, 0.25], leading: 11 });
@@ -284,7 +293,7 @@ function createDocument() {
         String(row.libelle || row.id || '').slice(0, 34),
         fmt(row.score, 1),
         ...metricKeys.map((key) => `${fmt(row.metriques?.[key], 2)} ${METRIQUES[key]?.unite || ''}`.trim()),
-        row.conforme === false ? 'non conforme' : 'conforme',
+        row.conforme === true ? 'conforme' : row.conforme === false ? 'non conforme' : 'non mesuré',
       ];
       text(parts.join(' | '), { x: M + 2, size: 7.5, leading: 10, maxWidth: BODY_W - 4 });
     }

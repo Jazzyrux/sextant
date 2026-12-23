@@ -129,17 +129,26 @@
     const lignes = Array.isArray(tableau?.lignes) ? tableau.lignes : [];
     if (!colonnes.length) return '';
     const metricKeys = [...new Set(lignes.flatMap((row) => Object.keys(row.metriques || {})))];
+    const notesTexte = (row) => Object.entries(row.notes_criteres || {})
+      .filter(([, value]) => value != null && Number.isFinite(Number(value)))
+      .map(([key, value]) => `${key} ${fmt(value, 1)}`).join(' · ');
+    const badge = (conforme) => conforme === true
+      ? '<span class="sim-badge sim-badge-ok">conforme</span>'
+      : conforme === false
+        ? '<span class="sim-badge sim-badge-no">non conforme</span>'
+        : '<span class="sim-badge sim-badge-nm">non mesuré</span>';
     return `<section class="sim-table-wrap" aria-label="Tableau classé">
       <h3>Tableau classé <small>${fmtInt(lignes.length)} maille(s)</small></h3>
       <div class="sim-table-scroll">
         <table class="sim-table">
-          <thead><tr><th>Rang</th><th>Maille</th><th>Score</th>${metricKeys.map((key) => `<th>${esc(key)}</th>`).join('')}<th>Seuils</th></tr></thead>
+          <thead><tr><th>Rang</th><th>Maille</th><th>Score</th>${metricKeys.map((key) => `<th>${esc(key)}</th>`).join('')}<th>Notes critères (0–100)</th><th>Seuils</th></tr></thead>
           <tbody>${lignes.slice(0, 40).map((row) => `<tr data-rang="${esc(row.rang)}">
             <td>${esc(row.rang)}</td>
             <td>${esc(row.libelle || row.id)}</td>
             <td>${esc(fmt(row.score, 1))}</td>
             ${metricKeys.map((key) => `<td>${esc(fmt(row.metriques?.[key], 2))}</td>`).join('')}
-            <td><span class="sim-badge ${row.conforme === false ? 'sim-badge-no' : 'sim-badge-ok'}">${row.conforme === false ? 'non conforme' : 'conforme'}</span></td>
+            <td>${esc(notesTexte(row) || '—')}</td>
+            <td>${badge(row.conforme)}</td>
           </tr>`).join('')}</tbody>
         </table>
       </div>
@@ -213,17 +222,56 @@
     return `<div class="sim-preview"><svg viewBox="0 0 300 180" role="img" aria-label="Aperçu ${esc(MODE_LABELS[rendu.mode] || rendu.mode)}">${parts.join('')}</svg></div>`;
   }
 
+  function dateFr(value) {
+    if (!value) return 'date non fournie';
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return String(value);
+    return d.toLocaleString('fr-FR', { timeZone: 'Europe/Paris', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  }
+
+  function detailScoreHtml(result) {
+    const score = result?.score;
+    if (!score) return '';
+    const criteres = Array.isArray(score.criteres) ? score.criteres : [];
+    const critHtml = criteres.length ? `<section class="sim-criteres"><h3>Détail du score · critère par critère</h3>
+      <ul>${criteres.map((crit) => {
+        const mesure = crit.mesure === true;
+        const sources = Array.isArray(crit.sources) ? crit.sources : [];
+        const sourceTxt = sources.length
+          ? sources.map((src) => `${src.source || src.couche || 'source'}${src.endpoint ? ` (${src.endpoint})` : ''}${src.consulteLe ? ` · consulté le ${dateFr(src.consulteLe)}` : ''}`).join(' ; ')
+          : (crit.non_mesure?.source_manquante || 'source non fournie');
+        return `<li data-critere="${esc(crit.metrique)}" data-mesure="${mesure}">
+          <b>${esc(crit.libelle || crit.metrique)}</b> · poids ${esc(fmt(crit.poids, 1))} · sens ${esc(crit.sens === 'min' ? 'plus bas est meilleur' : 'plus haut est meilleur')}
+          ${mesure
+            ? `· mesure réelle : ${esc(fmt(crit.min, 2))} à ${esc(fmt(crit.max, 2))} ${esc(crit.unite || '')} sur ${fmtInt(crit.valeurs)} maille(s) · part dans le score ${esc(fmt((Number(crit.contribution) || 0) * 100, 1))} % · <span>${esc(sourceTxt)}</span>`
+            : `· <span class="sim-nm">NON MESURÉ</span> — source manquante : ${esc(crit.non_mesure?.source_manquante || 'aucune source branchée')} · ne pèse pas dans le score`}
+        </li>`;
+      }).join('')}</ul>
+      ${score.recalcul?.formule ? `<p class="sim-legend-note">Recalcul : ${esc(score.recalcul.formule)}</p>` : ''}
+    </section>` : '';
+    const conf = score.conformite;
+    const confHtml = conf ? `<section class="sim-conformite"><h3>Conformité aux contraintes chiffrées du cas</h3>
+      <p>${esc(conf.libelle || '')}</p>
+      ${Array.isArray(conf.non_applicables) && conf.non_applicables.length ? `<ul>${conf.non_applicables.map((entry) => `<li><b>${esc(entry.cle)}</b> (seuil ${esc(fmt(entry.seuil, 2))}) : <span class="sim-nm">non mesuré</span> — source manquante : ${esc(entry.source_manquante || 'aucune source branchée')}</li>`).join('')}</ul>` : ''}
+    </section>` : '';
+    return `${critHtml}${confHtml}`;
+  }
+
   function resultHtml(result) {
     if (!result) return '';
     const score = result.score;
     const renduMode = result.rendu?.mode || '—';
     const cas = result.cas;
+    const conformiteTxt = score && score.conformes == null
+      ? `${fmtInt(score.mailles)} maille(s) · conformité non mesurée (aucun seuil mesurable)`
+      : (score ? `${fmtInt(score.mailles)} maille(s) · ${fmtInt(score.conformes)} conforme(s) aux seuils` : '');
     const scoreHtml = score ? `<div class="sim-score">
       <div class="sim-score-main"><strong>${esc(fmt(score.global, 1))}</strong><span>/ 100</span></div>
       <div class="sim-score-meta">
         <span>Score moyen multi-critères</span>
-        <span>${fmtInt(score.mailles)} maille(s) · ${fmtInt(score.conformes)} conforme(s) aux seuils</span>
-        <small>max ${esc(fmt(score.max, 1))} · min ${esc(fmt(score.min, 1))} · ${esc(score.methode || '')}</small>
+        <span>${conformiteTxt}</span>
+        <small>max ${esc(fmt(score.max, 1))} · min ${esc(fmt(score.min, 1))} · mesuré le ${esc(dateFr(score.mesureLe || result.mesureLe))}</small>
+        <small>${esc(score.methode || '')}</small>
       </div>
     </div>` : '';
     const totaux = result.totaux || {};
@@ -234,23 +282,25 @@
       <span class="sim-chip">Mailles <b>${esc(fmtInt(totaux.maillesOccupees))}</b></span>
     </div>`;
     const sources = Array.isArray(result.sources) ? result.sources : [];
-    const sourcesHtml = sources.length ? `<section class="sim-sources"><h3>Sources réelles</h3><ul>${sources.map((s) => `<li><b>${esc(s.couche)}</b> · ${esc(fmtInt(s.objetsLus))} lus · ${esc(s.source || '—')}${s.fallback ? ' · repli local' : ''}${s.note ? ` — ${esc(s.note)}` : ''}</li>`).join('')}</ul></section>` : '';
+    const sourcesHtml = sources.length ? `<section class="sim-sources"><h3>Sources réelles</h3><ul>${sources.map((s) => `<li><b>${esc(s.couche)}</b> · ${esc(fmtInt(s.objetsLus))} lus · ${esc(s.source || '—')}${s.endpoint ? ` (${esc(s.endpoint)})` : ''}${s.consulteLe ? ` · consulté le ${esc(dateFr(s.consulteLe))}` : ''}${s.fallback ? ' · repli local' : ''}${s.note ? ` — ${esc(s.note)}` : ''}</li>`).join('')}</ul></section>` : '';
     const origine = result.origine;
     const origineHtml = origine
       ? `<p class="sim-origin"><b>Origine :</b> ${esc([origine.forme, origine.pays, origine.region, origine.source || origine.fournisseur].filter(Boolean).join(' · '))}${Number.isFinite(Number(origine.lat)) && Number.isFinite(Number(origine.lon)) ? ` (${esc(Number(origine.lat).toFixed(3))}, ${esc(Number(origine.lon).toFixed(3))})` : ''}${origine.note ? ` — ${esc(origine.note)}` : ''}</p>`
       : '';
     const isBlocked = result.ok === false || result.statut === 'bloque';
+    const statutBadge = isBlocked ? 'Bloqué' : (score && score.conformite && score.conformite.mesuree === false ? 'Résultat réel · conformité non mesurée' : 'Résultat réel');
     return `<div class="sim-root" data-state="${state.loading ? 'loading' : state.error ? 'error' : isBlocked ? 'bloque' : 'resultat'}" data-mode="${esc(renduMode)}">
       <header class="sim-head">
         <div>
           <small class="sim-kicker">${esc(cas?.id || 'Paramètres libres')} · ${esc(result.parametres?.zone || cas?.territoire || 'zone')}</small>
           <h2>${esc(result.libelle || result.type || 'Simulation ATLAS')}</h2>
         </div>
-        <span class="sim-status ${isBlocked ? 'sim-status-no' : 'sim-status-ok'}">${isBlocked ? 'Bloqué' : 'Résultat réel'}</span>
+        <span class="sim-status ${isBlocked ? 'sim-status-no' : 'sim-status-ok'}">${statutBadge}</span>
       </header>
       ${cas?.decision ? `<p class="sim-decision">${esc(cas.decision)}</p>` : ''}
       ${scoreHtml}
       ${statsHtml}
+      ${detailScoreHtml(result)}
       ${origineHtml}
       ${blocagesHtml(result)}
       ${!isBlocked ? `${previewSvg(result)}${legendHtml(result)}${tableHtml(result)}` : ''}

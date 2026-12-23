@@ -165,20 +165,42 @@ export function primitiveScore(items, criteres) {
     return {
       ...row,
       scores_criteres: scores,
-      score: weightSum > 0 ? round((total / weightSum) * 100, 1) : 0,
+      // Aucun critère mesuré sur cette maille : pas de score inventé.
+      score: weightSum > 0 ? round((total / weightSum) * 100, 1) : null,
     };
   });
-  return {
-    items: scored,
-    criteres: defs.map((crit) => ({
+  const detailCriteres = defs.map((crit) => {
+    const stat = stats.get(crit.metrique);
+    return {
       metrique: crit.metrique,
       poids: Number(crit.poids) > 0 ? Number(crit.poids) : 1,
       sens: crit.sens === 'min' ? 'min' : 'max',
-      valeurs: stats.get(crit.metrique)?.count || 0,
-      min: round(stats.get(crit.metrique)?.min, 2),
-      max: round(stats.get(crit.metrique)?.max, 2),
-    })),
+      valeurs: stat?.count || 0,
+      mesure: Boolean(stat?.count),
+      min: round(stat?.min, 2),
+      max: round(stat?.max, 2),
+    };
+  });
+  const poidsTotal = detailCriteres.filter((crit) => crit.mesure).reduce((sum, crit) => sum + crit.poids, 0);
+  return {
+    items: scored,
+    criteres: detailCriteres,
+    poids_total: poidsTotal,
   };
+}
+
+/** Source manquante nommée pour un seuil non mesurable (jamais un zéro inventé). */
+export function sourceManquanteSeuil(cle) {
+  const key = String(cle || '').toLowerCase();
+  if (/^loyer/.test(key)) return 'Carte des loyers (ANIL / ministère chargé du Logement) — loyer moyen mensuel par commune';
+  if (/ecretement|part_sociale|part_loc|social|sru/.test(key)) return 'RPLS / inventaire Loi SRU — logements sociaux par commune';
+  if (/trafic|vehicules/.test(key)) return 'Comptages routiers (Cerema / Bison Futé) — trafic quotidien par voie';
+  if (/largeur/.test(key)) return 'IGN BD TOPO — largeur et caractéristiques des voies';
+  if (/conflits/.test(key)) return 'Aucune source branchée — conflits d’accès et livraisons';
+  if (/effectif/.test(key)) return 'INSEE SIRENE — tranche d’effectif des établissements';
+  if (/revenu/.test(key)) return 'INSEE FiLoSoFi / IRIS — revenu médian des ménages';
+  if (/tension|vacance/.test(key)) return 'INSEE / LOVAC — tension et vacance du logement par commune';
+  return 'Aucune source branchée dans ATLAS pour cette métrique';
 }
 
 /** Primitive « classement » : ordonne et numérote sans modifier les entrées. */
@@ -256,7 +278,14 @@ export function primitiveSeuils(items, seuils) {
     const sens = directionSeuil(cle);
     const metrique = metriqueDeSeuil(cle);
     if (!sens || !metrique) {
-      nonApplicables.push({ cle, seuil: Number(value), raison: 'metrique_non_mesuree' });
+      nonApplicables.push({
+        cle,
+        seuil: Number(value),
+        raison: 'metrique_non_mesuree',
+        non_mesure: true,
+        source_manquante: sourceManquanteSeuil(cle),
+        explication: 'Aucune mesure réelle de cette contrainte dans la simulation : elle ne pèse pas et la conformité n’est pas évaluée pour elle.',
+      });
       continue;
     }
     defs.push({ cle, seuil: Number(value), sens, metrique });
@@ -270,9 +299,11 @@ export function primitiveSeuils(items, seuils) {
       return { ...def, valeur: measured ? value : null, mesure: measured, conforme };
     });
     const measuredCount = evaluations.filter((entry) => entry.mesure).length;
-    // Une maille sans aucune mesure applicable n'est pas « conforme » : une
-    // conformité vide ne doit pas peser dans le score global.
-    const conforme = measuredCount > 0 && evaluations.every((entry) => !entry.mesure || entry.conforme);
+    // Sans seuil mesurable, la conformité est null (non évaluée) et jamais un
+    // faux « non conforme » ni un « 0 conforme » présenté comme une mesure.
+    const conforme = defs.length === 0
+      ? null
+      : (measuredCount > 0 && evaluations.every((entry) => !entry.mesure || entry.conforme));
     return {
       ...row,
       seuils_evalues: evaluations,
@@ -280,15 +311,17 @@ export function primitiveSeuils(items, seuils) {
       conforme,
     };
   });
-  const conformes = evaluated.filter((row) => row.conforme).length;
+  const evaluates = defs.length > 0;
+  const conformes = evaluates ? evaluated.filter((row) => row.conforme === true).length : null;
   return {
     items: evaluated,
     resume: {
       testes: entries.length,
       appliques: defs.length,
       non_applicables: nonApplicables,
+      statut: evaluates ? 'mesuree' : 'non_mesuree',
       conformes,
-      ecartes: evaluated.length - conformes,
+      ecartes: evaluates ? evaluated.length - conformes : null,
       jauge: evaluated.length,
     },
   };

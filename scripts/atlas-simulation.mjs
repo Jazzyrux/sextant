@@ -2296,6 +2296,7 @@ async function simulationRouteInterne(request, env, options = {}) {
     return result.body;
   };
 
+  const mesureLe = new Date(typeof options.clock === 'function' ? options.clock() : Date.now()).toISOString();
   const result = await runSimulationEngine({
     type,
     zone,
@@ -2310,7 +2311,9 @@ async function simulationRouteInterne(request, env, options = {}) {
     zones,
     pointsReels: collecteMonde?.pointsReels || [],
     chargerVoyage,
+    mesureLe,
   });
+  result.mesureLe = mesureLe;
   result.cas = cas;
   result.origine = origine;
   if (collecteMonde) {

@@ -33,7 +33,7 @@ export function toSimulationCsv(result) {
       JSON.stringify(entry.chiffres || {})]);
   }
   for (const row of result?.tableau?.lignes || result?.rendu?.tableau?.lignes || []) {
-    add(['resultat', ...base, row.rang, '', '', row.libelle || row.id || '', row.score ?? '', row.valeur ?? '', row.unite || '', row.conforme === false ? 'non' : 'oui',
+    add(['resultat', ...base, row.rang, '', '', row.libelle || row.id || '', row.score ?? '', row.valeur ?? '', row.unite || '', row.conforme === true ? 'oui' : row.conforme === false ? 'non' : 'non mesuré',
       JSON.stringify(row.metriques || {})]);
   }
   return `\uFEFF${lines.join('\r\n')}\r\n`;
@@ -60,8 +60,19 @@ export function toSimulationText(result) {
   out.push(`Statut : ${result?.statut || '—'}`);
   out.push('');
   if (result?.score) {
-    out.push(`Score global : ${n(result.score.global)} / 100 (max ${n(result.score.max)}, min ${n(result.score.min)})`);
-    out.push(`Mailles : ${result.score.mailles} · conformes aux seuils : ${result.score.conformes}`);
+    const score = result.score;
+    out.push(`Score global : ${n(score.global)} / 100 (max ${n(score.max)}, min ${n(score.min)}) · mesuré le ${score.mesureLe || result.mesureLe || '—'}`);
+    out.push(`Mailles : ${score.mailles} · conformité : ${score.conformes == null ? 'non mesurée (aucun seuil mesurable)' : `${score.conformes} conforme(s)`}`);
+    if (score.methode) out.push(`Méthode : ${score.methode}`);
+    for (const crit of score.criteres || []) {
+      if (crit.mesure) {
+        const src = (crit.sources || []).map((entry) => `${entry.source || entry.couche}${entry.consulteLe ? ` (consulté le ${entry.consulteLe})` : ''}`).join(' ; ');
+        out.push(`  - critère ${crit.libelle || crit.metrique} (poids ${crit.poids}, ${crit.sens}) : ${n(crit.min, 2)} à ${n(crit.max, 2)} ${crit.unite || ''} sur ${crit.valeurs} maille(s) · part ${n((Number(crit.contribution) || 0) * 100, 1)} % · source : ${src || '—'}`);
+      } else {
+        out.push(`  - critère ${crit.libelle || crit.metrique} (poids ${crit.poids}) : NON MESURÉ — source manquante : ${crit.non_mesure?.source_manquante || '—'} ; ne pèse pas`);
+      }
+    }
+    if (score.conformite?.libelle) out.push(`Conformité : ${score.conformite.libelle}`);
   }
   if (result?.parametres?.critere_score) out.push(`Critère de score : ${result.parametres.critere_score}`);
   const seuils = Object.entries(result?.parametres?.seuils || {});
@@ -70,7 +81,7 @@ export function toSimulationText(result) {
   if (resumeSeuils) {
     out.push(`Seuils appliqués : ${resumeSeuils.appliques || 0}/${resumeSeuils.testes || 0} · mailles conformes ${resumeSeuils.conformes ?? '—'}/${resumeSeuils.jauge ?? '—'}`);
     for (const entry of resumeSeuils.non_applicables || []) {
-      out.push(`  - seuil non mesuré : ${entry.cle}=${entry.seuil}`);
+      out.push(`  - seuil non mesuré : ${entry.cle}=${entry.seuil} — source manquante : ${entry.source_manquante || '—'}`);
     }
   }
   out.push('');
@@ -113,7 +124,7 @@ export function toSimulationText(result) {
         row.libelle || row.id,
         n(row.score),
         ...metricKeys.map((key) => `${n(row.metriques?.[key], 2)} ${METRIQUES[key]?.unite || ''}`.trim()),
-        row.conforme === false ? 'non conforme' : 'conforme',
+        row.conforme === true ? 'conforme' : row.conforme === false ? 'non conforme' : 'non mesuré',
       ].join(' | '));
     }
     if (lignes.length > 20) out.push(`… ${lignes.length - 20} autres mailles dans l’export CSV.`);

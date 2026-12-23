@@ -27,6 +27,7 @@ import {
   primitiveSeuils,
   primitiveTournee,
   round,
+  sourceManquanteSeuil,
 } from './simulationPrimitives.js';
 
 export { RENDER_MODES } from './simulationPrimitives.js';
@@ -117,6 +118,24 @@ const nombreDe = (feature, ...keys) => {
 };
 
 const critere = (metrique, poids = 1, sens = 'max') => ({ metrique, poids, sens });
+
+/** Couches réelles qui portent chaque métrique de score (traçabilité). */
+export const SOURCE_METRIQUES = Object.freeze({
+  etablissements: ['entreprises'],
+  population: ['population'],
+  communes: ['population'],
+  ventes: ['dvf'],
+  prix_m2: ['dvf'],
+  parcelles: ['cadastre'],
+  surface_parcelle: ['cadastre'],
+  permis: ['permis'],
+  logements: ['permis'],
+  risques: ['georisques'],
+  adresses: ['ban'],
+  routes: ['roads'],
+  densite_pour_10000: ['population', 'entreprises'],
+  marches: ['marches-publics-boamp'],
+});
 
 /**
  * Recettes des 42 types : toutes partagent le même pipeline et les mêmes
@@ -558,13 +577,15 @@ function featuresDeZones(layer, entry) {
   return [];
 }
 
-function sourcesResume(couches, wfs, zones) {
+function sourcesResume(couches, wfs, zones, mesureLe = null) {
   const rows = [];
   for (const [layer, entry] of Object.entries(couches || {})) {
     rows.push({
       couche: layer,
       type: 'zone-flux',
       ok: entry?.ok !== false,
+      consulteLe: entry?.meta?.consulteLe || mesureLe || null,
+      cached: entry?.meta?.cached === true,
       objets: Number(entry?.meta?.objets ?? entry?.features?.length ?? entry?.objets ?? 0),
       objetsLus: Number(entry?.meta?.objectsRead ?? entry?.features?.length ?? 0),
       pages: Number(entry?.meta?.pages ?? 0),
@@ -583,6 +604,8 @@ function sourcesResume(couches, wfs, zones) {
       couche: `wfs:${layer}`,
       type: 'wfs-zone',
       ok: entry?.ok !== false,
+      consulteLe: entry?.meta?.consulteLe || mesureLe || null,
+      cached: entry?.meta?.cached === true,
       objets: Number(entry?.objets ?? entry?.features?.length ?? 0),
       objetsLus: Number(entry?.meta?.objectsRead ?? entry?.objets ?? entry?.features?.length ?? 0),
       pages: Number(entry?.meta?.pages ?? 0),
@@ -600,6 +623,8 @@ function sourcesResume(couches, wfs, zones) {
       couche: layer,
       type: 'zones',
       ok: entry?.ok !== false,
+      consulteLe: meta.consulteLe || mesureLe || null,
+      cached: meta.cached === true,
       objets: Number(meta.nbvalTotal ?? 0),
       objetsLus: Number(meta.pointsTotal ?? meta.pointsInBounds ?? meta.nbvalTotal ?? 0),
       pointsDansBbox: Number(meta.pointsInBounds ?? meta.pointsTotal ?? 0),
@@ -648,9 +673,10 @@ function construireTableau(rows, recipe, mode) {
     score: row.score,
     valeur: recipe.metriqueCarte === 'score' ? row.score : (row.metriques?.[recipe.metriqueCarte] ?? null),
     unite: recipe.metriqueCarte === 'score' ? 'score /100' : (METRIQUES[recipe.metriqueCarte]?.unite || null),
-    conforme: row.conforme !== false,
-    seuils: { conforme: row.conforme !== false, evaluations: row.seuils_evalues || [] },
+    conforme: row.conforme === true ? true : row.conforme === false ? false : null,
+    seuils: { conforme: row.conforme === true ? true : row.conforme === false ? false : null, evaluations: row.seuils_evalues || [] },
     metriques: { ...row.metriques },
+    notes_criteres: row.scores_criteres || {},
     exemples: row.exemples || [],
     rang_rendu: mode === 'tableau_classe' ? row.rang : undefined,
   }));
@@ -826,6 +852,7 @@ export async function runSimulationEngine(input = {}) {
   const bbox = Array.isArray(input.bbox) ? input.bbox.map(Number) : [];
   const totalRequired = recipe.couches.length + (recipe.wfs?.length || 0) + (recipe.zones?.length || 0);
   const blocages = [];
+  const mesureLe = typeof input.mesureLe === 'string' && input.mesureLe ? input.mesureLe : null;
   const parametres = {
     zone: input.zone || null,
     niveau: input.niveau || null,
@@ -844,7 +871,8 @@ export async function runSimulationEngine(input = {}) {
     primitives: recipe.primitives.slice(),
     criteres: recipe.criteres.map((c) => ({ ...c })),
     parametres,
-    sources: sourcesResume(couches, wfs, zones),
+    mesureLe,
+    sources: sourcesResume(couches, wfs, zones, mesureLe),
     bbox: bbox.length === 4 && bbox.every(Number.isFinite) ? bbox : null,
   };
   const blocked = (items) => ({ ...base, blocages: items.map((entry, index) => ({ rang: index + 1, ...entry })) });
@@ -993,6 +1021,55 @@ export async function runSimulationEngine(input = {}) {
   const ranked = primitiveClassement(scored.items, { cle: 'score', ordre: 'desc' });
   const withSeuils = primitiveSeuils(ranked, seuils);
   let rows = withSeuils.items;
+  const sourcesListe = sourcesResume(couches, wfs, zones, mesureLe);
+  const poidsTotalMesures = Number(scored.poids_total) || 0;
+  // Détail critère par critère : valeur mesurée, bornes, poids, sens, source
+  // réelle datée ou raison + source manquante si rien n'est mesuré.
+  const detailCriteres = (scored.criteres || []).map((crit) => {
+    const meta = METRIQUES[crit.metrique] || { label: crit.metrique, unite: null };
+    const couchesSource = SOURCE_METRIQUES[crit.metrique] || [];
+    const sourcesCritere = sourcesListe
+      .filter((src) => couchesSource.includes(src.couche) || couchesSource.includes(String(src.couche || '').replace(/^wfs:/, '')))
+      .map((src) => ({
+        couche: src.couche,
+        source: src.source,
+        endpoint: src.endpoint,
+        license: src.license,
+        consulteLe: src.consulteLe,
+        cached: src.cached,
+        objetsLus: src.objetsLus,
+      }));
+    const mesure = crit.mesure && crit.valeurs > 0;
+    return {
+      metrique: crit.metrique,
+      libelle: meta.label,
+      unite: meta.unite,
+      poids: crit.poids,
+      sens: crit.sens,
+      mesure,
+      valeurs: crit.valeurs,
+      min: crit.min,
+      max: crit.max,
+      contribution: mesure && poidsTotalMesures > 0 ? round(crit.poids / poidsTotalMesures, 4) : 0,
+      sources: sourcesCritere,
+      ...(mesure ? {} : {
+        non_mesure: {
+          raison: 'aucune_valeur_mesuree',
+          source_manquante: sourcesCritere.length
+            ? `Aucune valeur exploitable mesurée sur la couche ${couchesSource.join(', ') || 'attendue'}`
+            : `Aucune couche du cas ne fournit « ${crit.metrique} »`,
+          explication: 'Ce critère ne pèse pas dans le score et n’est pas présenté comme une mesure.',
+        },
+      }),
+    };
+  });
+  const criteresNonMesures = detailCriteres.filter((crit) => !crit.mesure).map((crit) => ({
+    metrique: crit.metrique,
+    libelle: crit.libelle,
+    poids: crit.poids,
+    raison: crit.non_mesure?.raison || 'aucune_valeur_mesuree',
+    source_manquante: crit.non_mesure?.source_manquante || null,
+  }));
   if (withSeuils.resume.appliques > 0 && !rows.some((row) => row.conforme !== false)) {
     // Au moins un seuil applicable et aucune maille ne le passe : on le dit
     // avec des chiffres, sans fabriquer de conformité. Sans seuil applicable
@@ -1134,8 +1211,9 @@ export async function runSimulationEngine(input = {}) {
     couleur: row.couleur,
     intensite: row.intensite,
     rayon_relatif: row.rayon_relatif,
-    conforme: row.conforme !== false,
+    conforme: row.conforme === true ? true : row.conforme === false ? false : null,
     metriques: row.metriques,
+    notes_criteres: row.scores_criteres || {},
     exemples: row.exemples,
   }));
 
@@ -1176,7 +1254,9 @@ export async function runSimulationEngine(input = {}) {
     };
   }
 
-  const conformes = renderedRows.filter((row) => row.conforme !== false);
+  const conformiteMesuree = withSeuils.resume.appliques > 0;
+  const conformes = conformiteMesuree ? renderedRows.filter((row) => row.conforme === true) : [];
+  const conformesCount = conformiteMesuree ? conformes.length : null;
   const baseScore = conformes.length ? conformes : renderedRows;
   const scoreMoyen = baseScore.reduce((sum, row) => sum + (Number(row.score) || 0), 0) / Math.max(1, baseScore.length);
   const totalMetriques = {};
@@ -1194,21 +1274,43 @@ export async function runSimulationEngine(input = {}) {
     ...base,
     ok: true,
     statut: 'resultat',
+    mesureLe,
     rendu,
     score: {
       global: round(scoreMoyen, 1),
       max: round(Math.max(...renderedRows.map((row) => Number(row.score) || 0)), 1),
       min: round(Math.min(...renderedRows.map((row) => Number(row.score) || 0)), 1),
       mailles: renderedRows.length,
-      conformes: conformes.length,
-      methode: 'moyenne des scores multi-critères normalisés min-max',
+      conformes: conformesCount,
+      methode: 'moyenne des scores par maille ; chaque score = Σ(poids × note du critère / 100) / Σ(poids des critères mesurés sur la maille) × 100, notes normalisées min-max sur les mailles réelles',
+      mesureLe,
+      criteres: detailCriteres,
+      poids_total_mesures: poidsTotalMesures,
+      non_mesures: criteresNonMesures,
+      conformite: {
+        statut: withSeuils.resume.statut,
+        mesuree: conformiteMesuree,
+        testes: withSeuils.resume.testes,
+        appliques: withSeuils.resume.appliques,
+        conformes: conformesCount,
+        jauge: withSeuils.resume.jauge,
+        non_applicables: withSeuils.resume.non_applicables || [],
+        libelle: conformiteMesuree
+          ? `${conformesCount}/${withSeuils.resume.jauge} maille(s) conforme(s) aux ${withSeuils.resume.appliques} seuil(s) mesurable(s) sur ${withSeuils.resume.testes}`
+          : `Conformité non mesurée : aucune des ${withSeuils.resume.testes} contrainte(s) chiffrée(s) du cas n’est mesurable avec les sources disponibles ; le score porte sur les ${renderedRows.length} maille(s) réelles, sans seuil écarté.`,
+      },
+      recalcul: {
+        formule: 'score global = moyenne des scores des mailles (mailles conformes si au moins un seuil est applicable et qu’une maille est conforme, sinon toutes les mailles occupées) ; score d’une maille = Σ(poids × note_critère / 100) / Σ(poids des critères mesurés sur cette maille) × 100 ; note_critère = (valeur − min) / (max − min) × 100, inversée si sens = min',
+        mailles_base: baseScore.length,
+        poids_total_mesures: poidsTotalMesures,
+      },
     },
     totaux: {
       objetsLus: grid.totalFeatures,
       objetsHorsBbox: Object.values(grid.horsBbox).reduce((sum, n) => sum + n, 0),
       mailles: grid.cellules.length,
       maillesOccupees: occupied.length,
-      maillesRetenues: conformes.length,
+      maillesRetenues: conformesCount,
       seuils: withSeuils.resume,
       metriques: totalMetriques,
     },
@@ -1217,7 +1319,7 @@ export async function runSimulationEngine(input = {}) {
     isochrones: iso,
     tournee,
     voyage,
-    sources: sourcesResume(couches, wfs, zones).concat(voyage ? [{
+    sources: sourcesListe.concat(voyage ? [{
       couche: 'zone-travel',
       type: 'zone-travel',
       ok: true,

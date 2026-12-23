@@ -121,7 +121,12 @@ test('primitives : distance réelle, maille, score, classement, seuils, isochron
   assert.equal(withSeuils.resume.testes, 2);
   assert.equal(withSeuils.resume.appliques, 1);
   assert.equal(withSeuils.resume.conformes, 1);
-  assert.deepEqual(withSeuils.resume.non_applicables, [{ cle: 'rocade_min', seuil: 10, raison: 'metrique_non_mesuree' }]);
+  assert.equal(withSeuils.resume.non_applicables.length, 1);
+  assert.equal(withSeuils.resume.non_applicables[0].cle, 'rocade_min');
+  assert.equal(withSeuils.resume.non_applicables[0].seuil, 10);
+  assert.equal(withSeuils.resume.non_applicables[0].raison, 'metrique_non_mesuree');
+  assert.equal(withSeuils.resume.non_applicables[0].non_mesure, true);
+  assert.ok(withSeuils.resume.non_applicables[0].source_manquante);
   assert.equal(withSeuils.items.find((row) => row.id === 'x').conforme, true);
   assert.equal(withSeuils.items.find((row) => row.id === 'y').conforme, false);
 

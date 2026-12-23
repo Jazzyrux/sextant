@@ -71,3 +71,9 @@
 @media(forced-colors:active){
   .sim-head,.sim-score,.sim-preview,.sim-legend,.sim-table-wrap,.sim-sources,.sim-actions button,.sim-chip{border:1px solid CanvasText}
 }
+.sim-badge-nm{color:var(--muted,#9fb0c3);border-color:var(--line-soft);border-style:dashed}
+.sim-nm{color:var(--amber);font-weight:700}
+.sim-criteres ul,.sim-conformite ul{margin:6px 0;padding-left:16px}
+.sim-criteres li,.sim-conformite li{margin:4px 0;font-size:11px;line-height:1.45}
+.sim-criteres h3,.sim-conformite h3{font-size:12px;margin:10px 0 4px}
+.sim-conformite p{font-size:11px;margin:4px 0}
