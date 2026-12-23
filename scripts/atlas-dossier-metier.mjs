@@ -21,6 +21,15 @@ function norm(value) {
   return String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’']/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
+function normLoose(value) {
+  return norm(value)
+    .replace(/[-–—]/g, ' ')
+    .replace(/\bst\b/g, 'saint')
+    .replace(/\bste\b/g, 'sainte')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 const fmtInt = (n) => Number.isFinite(Number(n)) ? Math.round(Number(n)).toLocaleString('fr-FR') : null;
 const fmtDec = (n, d = 1) => Number.isFinite(Number(n)) ? Number(n).toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d }) : null;
 const fmtDateMs = (ms) => {
@@ -33,12 +42,7 @@ const fmtToday = () => new Date().toISOString().slice(0, 10);
 export function estDossierMetier(message) {
   const m = norm(message);
   if (!m) return false;
-  const naf = /\b\d{2}\.\d{2}[a-z]\b/i.test(message);
-  if (naf && (/prospect|transporteur|societe|entreprise|rachat|acquisition|reprise|cible|boulangerie|concurrent|implant|tourn|arret|pharmac|salarie|effectif|etablissement/.test(m))) return true;
-  if (/maison de sante|rpps|finess|medecin generaliste|generalistes|offre de soins/.test(m)) return true;
-  if (/(entrepot|logistiq|plateforme logistique|foncier economique)/.test(m) && /(prix|dvf|risque|population|accessibilite|superficie|terrain)/.test(m)) return true;
-  if (naf && /(commune|departement|zone|densite|poche)/.test(m)) return true;
-  return false;
+  return Boolean(analyserMetier(message).scenario);
 }
 
 function median(values) {
@@ -218,17 +222,26 @@ async function fetchDepartements(reader) {
 
 function detectDepartements(message, departements) {
   const found = [];
-  const explicit = [...String(message).matchAll(/\((2[AB]|\d{2,3})\)/gi)].map((m) => m[1].toUpperCase());
-  for (const code of explicit) {
-    const hit = departements.find((d) => String(d.code).toUpperCase() === code);
+  const raw = String(message ?? '');
+  const addCode = (code) => {
+    const up = String(code || '').toUpperCase();
+    const hit = departements.find((d) => String(d.code).toUpperCase() === up);
     if (hit && !found.includes(hit.code)) found.push(hit.code);
-  }
-  const m = norm(message);
-  const sorted = [...departements].sort((a, b) => norm(b.nom).length - norm(a.nom).length);
+  };
+  const explicit = [...raw.matchAll(/\((2[AB]|\d{2,3})\)/gi)].map((m) => m[1]);
+  for (const code of explicit) addCode(code);
+  const codeCtx = [
+    ...raw.matchAll(/\bd[ée]partement\s*(?:n[°o]\s*)?(?:du\s+|de\s+|des\s+|d['’]|le\s+|la\s+)?(2[AB]|\d{2,3})\b/gi),
+    ...raw.matchAll(/\b(?:dans\s+le|sur\s+le|du|en|vers\s+le)\s+(2[AB]|\d{2,3})\b/gi),
+  ].map((m) => m[1]);
+  for (const code of codeCtx) addCode(code);
+  const m = normLoose(raw);
+  const sorted = [...departements].sort((a, b) => normLoose(b.nom).length - normLoose(a.nom).length);
   for (const d of sorted) {
-    const name = norm(d.nom);
+    const name = normLoose(d.nom);
     if (name.length < 4) continue;
-    if (m.includes(name) && !found.includes(d.code)) found.push(d.code);
+    const re = new RegExp(`(?:^|[^a-z0-9])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:$|[^a-z0-9])`);
+    if (re.test(m) && !found.includes(d.code)) found.push(d.code);
   }
   return found;
 }
@@ -245,16 +258,72 @@ async function fetchCommunes(reader, dept) {
 }
 
 function matchCommunesInText(message, communes) {
-  const m = norm(message);
-  const sorted = [...communes].sort((a, b) => norm(b.nom).length - norm(a.nom).length);
+  const m = normLoose(message);
+  const sorted = [...communes].sort((a, b) => normLoose(b.nom).length - normLoose(a.nom).length);
   const found = [];
   for (const c of sorted) {
-    const name = norm(c.nom);
+    const name = normLoose(c.nom);
     if (name.length < 3) continue;
     const re = new RegExp(`(?:^|[^a-z0-9])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:$|[^a-z0-9])`);
     if (re.test(m) && !found.some((f) => f.code === c.code)) found.push(c);
   }
-  return found.sort((a, b) => m.indexOf(norm(a.nom)) - m.indexOf(norm(b.nom)));
+  return found.sort((a, b) => m.indexOf(normLoose(a.nom)) - m.indexOf(normLoose(b.nom)));
+}
+
+// Candidats de lieux dans un texte libre (majuscules ou segments après préposition).
+function extraireCandidatsLieux(message) {
+  const stop = new Set(['je', 'tu', 'il', 'on', 'nous', 'vous', 'ils', 'le', 'la', 'les', 'un', 'une', 'des', 'du', 'de', 'et', 'ou', 'a', 'au', 'aux', 'en', 'dans', 'sur', 'sous', 'pour', 'avec', 'sans', 'moins', 'plus', 'maximum', 'minimum', 'max', 'classe', 'classez', 'compare', 'comparer', 'comparez', 'donne', 'donnez', 'montre', 'montrez', 'cherche', 'recherche', 'ouvrir', 'ouvre', 'preparer', 'prepare', 'veux', 'voudrais', 'souhaite', 'besoin', 'local', 'prix', 'concurrents', 'concurrent', 'habitants', 'salaries', 'salarie', 'effectif', 'commune', 'communes', 'ville', 'villes', 'departement', 'rayon', 'minutes', 'min', 'km', 'euros', 'm2', 'site', 'terrain', 'entrepot', 'tournee', 'pharmacie', 'pharmacies', 'pharmaciens', 'boulangerie', 'maison', 'sante', 'transporteurs', 'cible', 'cibles', 'societe', 'pme', 'isere', 'seine', 'maritime', 'hauts', 'loire', 'loiret', 'ardennes', 'eure', 'cher', 'loir']);
+  const out = [];
+  const push = (value) => {
+    const v = String(value || '').replace(/^[\s,;:.–-]+|[\s,;:.–-]+$/g, '').replace(/\s+/g, ' ').trim();
+    if (v.length < 3 || v.length > 60) return;
+    if (stop.has(normLoose(v))) return;
+    if (/\d/.test(v)) return;
+    if (!out.some((x) => normLoose(x) === normLoose(v))) out.push(v);
+  };
+  const raw = String(message ?? '');
+  const segments = raw.split(/[.,;!?\n]+|\s+(?:puis|ou|et)\s+/i);
+  for (const seg of segments) {
+    let t = seg.trim();
+    t = t.replace(/^.*\b(?:à|a|de|du|d['’]|depuis|vers|sur|dans|entre|compare[rz]?|comparez|pour|au|aux)\s+/i, '');
+    t = t.replace(/^(?:la|le|les|l['’]|commune\s+de|ville\s+de|communes?\s+de|villes?\s+de)\s+/i, '');
+    const words = t.split(/\s+/).filter(Boolean);
+    if (words.length && words.every((w) => stop.has(normLoose(w)))) continue;
+    push(t);
+  }
+  const caps = raw.match(/[A-ZÀ-ÖØ-Þ][\wÀ-ÖØ-öø-ÿ'’-]+(?:\s+(?:(?:de|du|des|la|le|les|sur|sous|aux|au|en|d['’])\s+)?[A-ZÀ-ÖØ-Þ][\wÀ-ÖØ-öø-ÿ'’-]+){0,5}/g) || [];
+  for (const c of caps) {
+    push(c);
+    const w = c.split(/\s+/);
+    if (w.length > 1 && stop.has(normLoose(w[0]))) push(w.slice(1).join(' '));
+  }
+  return out.slice(0, 8);
+}
+
+async function communeParNom(reader, nom) {
+  try {
+    const list = await reader.urlJson(`${GEO_ENDPOINT}/communes?nom=${encodeURIComponent(nom)}&fields=nom,code,centre,population,contour&format=json`);
+    if (!Array.isArray(list)) return null;
+    const cible = normLoose(nom);
+    return list.find((c) => normLoose(c.nom) === cible) || (list.length === 1 && normLoose(list[0].nom).startsWith(cible) ? list[0] : null);
+  } catch { return null; }
+}
+
+async function resoudreCommunesParNom(reader, message, deptCode) {
+  const found = [];
+  let deptTrouve = deptCode || null;
+  const candidats = extraireCandidatsLieux(message);
+  for (const cand of candidats) {
+    const c = await communeParNom(reader, cand);
+    if (!c) continue;
+    const code = String(c.code || '');
+    const d = code.startsWith('97') ? code.slice(0, 3) : code.slice(0, 2);
+    if (deptTrouve && d !== deptTrouve) continue;
+    if (!deptTrouve) deptTrouve = d;
+    if (!found.some((x) => x.code === c.code)) found.push(c);
+    if (found.length >= 6) break;
+  }
+  return { found, dept: deptTrouve };
 }
 
 function communesCibles(message, communes) {
@@ -1197,7 +1266,7 @@ async function casTournee(reader, fetchImpl, ctx) {
   const depart = named.find((c) => /chaville/i.test(c.nom)) || named[0] || null;
   const pharma = await pharmaciesParCommune(reader, dept, communes).catch((e) => { reader.note(`référentiel des pharmacies indisponible (${e.message})`); return null; });
   const withCentre = communes.filter((c) => centreOf(c));
-  const criteres = { popMin: ctx.popMin ?? 15000, maxPharma: ctx.maxPharma ?? 10, maxDurationMin: 120, nStops: 4 };
+  const criteres = { popMin: ctx.popMin ?? 15000, maxPharma: ctx.maxPharma ?? 10, maxDurationMin: ctx.maxMinutes ?? 120, nStops: ctx.nStops ?? 4 };
   const candidats = withCentre.filter((c) => {
     const pop = Number(c.population) || 0;
     const nb = pharma?.byCode?.[c.code];
@@ -1326,7 +1395,7 @@ async function casSante(reader, fetchImpl, ctx) {
   const centres = await centresSanteParCommune(reader, dept, cibles).catch((e) => { reader.note(`centres de santé indisponibles (${e.message})`); return null; });
   let rppsIndex = null;
   try { rppsIndex = await reader.assetJson('/atlas/referentiels/rpps/index.json'); } catch (e) { reader.note(`index RPPS indisponible (${e.message})`); }
-  const criteres = { popMin: ctx.popMin ?? 15000, dvfMax: ctx.dvfMax ?? 1300, generaliste: true };
+  const criteres = { popMin: ctx.popMin ?? 15000, dvfMax: ctx.dvfMax ?? 1300, generaliste: !ctx.sansGeneraliste };
   const rows = cibles.map((c) => {
     const pop = Number(c.population);
     const dv = dvf.byCode[c.code] || {};
@@ -1554,11 +1623,14 @@ function parseEffectifTranches(message) {
   const range = m.match(/(\d{1,4})\s*(?:a|-|–|et)\s*(\d{1,4})\s*(?:salaries?|salarie|effectif)?/);
   if (range) {
     const lo = Number(range[1]), hi = Number(range[2]);
+    if (lo >= 20 && hi <= 49) return { tranches: ['12'], min: 20, max: 49 };
+    if (lo >= 10 && hi <= 19) return { tranches: ['11'], min: 10, max: 19 };
     if (lo >= 10 && hi <= 49) return { tranches: ['11', '12'], min: 10, max: 49 };
     if (lo >= 50 && hi <= 199 && hi >= 99) return { tranches: ['21', '22'], min: 50, max: 199 };
     if (lo <= 10 && hi >= 49 && hi <= 60) return { tranches: ['11', '12'], min: 10, max: 49 };
   }
-  if (/50\s*salaries?\s*et\s*plus|au moins\s*50\s*salaries?|50\s*salaries?\s*ou\s*plus/.test(m)) return { tranches: ['21', '22', '31', '32', '41', '42', '51', '52', '53'], min: 50, max: null };
+  if (/50\s*salaries?\s*et\s*plus|au moins\s*50\s*salaries?|50\s*salaries?\s*ou\s*plus|50\s*salaries?\s*minimum|minimum\s*50\s*salaries?/.test(m)) return { tranches: ['21', '22', '31', '32', '41', '42', '51', '52', '53'], min: 50, max: null };
+  if (/\b(10|20)\s*(?:a|-|–|et)\s*(?:49|50)\s*salaries?/.test(m)) return { tranches: ['11', '12'], min: 10, max: 49 };
   return { tranches: [], min: null, max: null };
 }
 
@@ -1572,27 +1644,80 @@ function parseDateMax(message) {
 function parseSeuils(message) {
   const m = norm(message);
   const out = {};
-  const pop = m.match(/(?:plus de|au moins|>\\s*)(\d{1,3}[\s.]?\d{3})\s*(?:habitants?|hab)/);
+  const pop = m.match(/(?:plus de|au moins|minimum|≥|>=|>\s*)(\d{1,3}[\s.]?\d{3})\s*(?:habitants?|hab\b)/);
   if (pop) out.popMin = Number(pop[1].replace(/[\s.]/g, ''));
-  const dvf = m.match(/(?:dvf[^<]*?(?:<\s*|inferieur a\s*)|prix[^<]*?(?:<\s*|inferieur a\s*)|moins de\s+)(\d[\s.]?\d{3})\s*(?:€|euros?)(?:\s*\/?\s*m)?/);
-  if (dvf) out.dvfMax = Number(dvf[1].replace(/[\s.]/g, ''));
-  const conc = m.match(/(?:au plus|maximum|≤|<=)\s*(\d+)\s*concurrent/);
+  const priceNum = '(\\d{1,3}(?:[\\s.]\\d{3})|\\d{4,6})';
+  const dvfPatterns = [
+    new RegExp(`(?:dvf|prix|local|immobilier|m2|m²)[^.,;]{0,40}?(?:<|≤|<=|sous|moins de|inferieur a|max(?:imum)?)\\s*${priceNum}\\s*(?:€|euros?)`),
+    new RegExp(`(?:sous|moins de|<|≤|<=)\\s*${priceNum}\\s*(?:€|euros?)\\s*(?:\\/?\\s*(?:m2|m²|le m2|au m2))?`),
+  ];
+  for (const re of dvfPatterns) {
+    const hit = m.match(re);
+    if (hit) { out.dvfMax = Number(hit[1].replace(/[\s.]/g, '')); break; }
+  }
+  const conc = m.match(/(?:moins de|au plus|pas plus de|maximum|max(?:imum)?|≤|<=)\s*(\d+)\s*concurrent/) || m.match(/(\d+)\s*concurrents?\s*(?:max|maximum)/);
   if (conc) out.maxConcurrents = Number(conc[1]);
-  const pharma = m.match(/(?:au plus|maximum|≤|<=)\s*(\d+)\s*pharmac/);
+  const pharma = m.match(/(?:moins de|au plus|pas plus de|maximum|max(?:imum)?|≤|<=)\s*(\d+)\s*pharmac/) || m.match(/(\d+)\s*pharmacies?\s*(?:max|maximum)/);
   if (pharma) out.maxPharma = Number(pharma[1]);
-  const etab = m.match(/(?:au moins|≥|>=)\s*(\d+)\s*etablissements?/);
+  const etab = m.match(/(?:au moins|minimum|≥|>=)\s*(\d+)\s*etablissements?/);
   if (etab) out.minEtab = Number(etab[1]);
+  const nArrets = m.match(/tournee\s+(?:de\s+)?(\d+)\s*(?:arrets?|etapes?|pharmaciens?|pharmacies?|officines?)/) || m.match(/(\d+)\s*(?:arrets?|etapes?|pharmaciens?|officines?)\s*(?:a\s+rencontrer|candidats?|d.officine|candidats?)/);
+  if (nArrets) out.nStops = Number(nArrets[1]);
+  const hMin = m.match(/(?:moins de|maximum|max|≤|<=|sous)\s*(\d+)\s*h\s*(\d{0,2})?/) || m.match(/(\d+)\s*h\s*(\d{2})\b/);
+  if (hMin) {
+    const h = Number(hMin[1]);
+    const mins = Number(hMin[2] || 0);
+    if (h >= 1 && h <= 8 && mins < 60) out.maxMinutes = h * 60 + mins;
+  }
+  const minOnly = m.match(/(?:moins de|maximum|max|≤|<=|sous)\s*(\d{2,3})\s*min/);
+  if (!out.maxMinutes && minOnly) out.maxMinutes = Number(minOnly[1]);
+  if (/sans contrainte de generaliste|sans generaliste|sans critere.*generaliste/.test(m)) out.sansGeneraliste = true;
   return out;
 }
 
+function analyserMetier(message) {
+  const text = String(message ?? '');
+  const m = norm(text);
+  if (!m) return { scenario: null, naf: null };
+  const nafExplicit = (text.match(/\b(\d{2}\.\d{2}[A-Z])\b/i) || [null])[0]?.toUpperCase() || null;
+  const mapNaf = [
+    [/boulanger|patisserie|pain|fournil/, '10.71C'],
+    [/pharmac|officine/, '47.73Z'],
+    [/transporteur|transport routier|fret|camion|flotte|logistique routiere/, '49.41A'],
+    [/nettoyage|proprete|assainissement industriel/, '81.22Z'],
+  ];
+  let nafInferred = null;
+  for (const [re, code] of mapNaf) if (re.test(m) && !nafInferred) nafInferred = code;
+  const naf = nafExplicit || nafInferred;
+
+  const motTournee = /tournee|arrets?|rendez-vous|rencontrer|groupement|partir de|au depart de|depart de/.test(m);
+  const motSante = /maison de sante|maison medicale|medecins? generalistes?|generalistes?|rpps|finess|offre de soins|centre de sante|antenne de sante/.test(m);
+  const motLogi = /entrepot|logistique|plateforme logistique|site logistique|foncier economique|dock/.test(m);
+  const motMna = /rachat|racheter|rachete|acquisition|acquerir|reprendre|reprise|ceder|cede|cédé|cession|ma&a|pme a reprendre|entreprise a reprendre|societe a reprendre|siege dans le departement/.test(m);
+  const motBoul = /boulanger|patisserie|fournil/.test(m);
+  const motProspect = /prospect|transporteur|transport routier|fret|flotte|densite|poche/.test(m);
+
+  if (naf === '47.73Z' || (/pharmac|officine/.test(m) && motTournee)) return { scenario: 'tournee', naf: '47.73Z' };
+  if (motSante) return { scenario: 'sante', naf: nafExplicit || null };
+  if (motLogi && !/transporteur|transport routier|fret|camion|flotte/.test(m)) return { scenario: 'logistique', naf: nafExplicit || null };
+  if (naf === '81.22Z' || motMna) return { scenario: 'mna', naf: naf || '81.22Z' };
+  if (naf === '10.71C' || motBoul) return { scenario: 'implantation', naf: naf || '10.71C' };
+  if (naf === '49.41A' || motProspect) return { scenario: 'prospection', naf: naf || '49.41A' };
+  if (nafExplicit) {
+    if (nafExplicit === '47.73Z') return { scenario: 'tournee', naf: nafExplicit };
+    if (/concurrent|implant|local|prix|dvf/.test(m)) return { scenario: 'implantation', naf: nafExplicit };
+    return { scenario: 'prospection', naf: nafExplicit };
+  }
+  return { scenario: null, naf: null };
+}
+
 function chooseScenario(message, naf) {
-  const m = norm(message);
-  if (naf && /tourn|arret|pharmac/.test(m) && /pharmac|tourn/.test(m)) return 'tournee';
-  if (/maison de sante|rpps|finess|medecin generaliste|generalistes/.test(m)) return 'sante';
-  if (/(entrepot|logistiq|plateforme logistique)/.test(m) && /(prix|dvf|risque|population|accessibilite|foncier)/.test(m)) return 'logistique';
-  if (naf && /(rachat|acquisition|reprise|cible|ceder|ma&a|siege dans le departement|etablissements actifs|avant 20\d\d)/.test(m)) return 'mna';
-  if (naf && /(concurrent|boulangerie|implant|fonds de commerce|moins de 5 min)/.test(m)) return 'implantation';
-  if (naf) return 'prospection';
+  const a = analyserMetier(message);
+  if (a.scenario) return a.scenario;
+  if (naf === '47.73Z') return 'tournee';
+  if (naf === '10.71C') return 'implantation';
+  if (naf === '49.41A') return 'prospection';
+  if (naf === '81.22Z') return 'mna';
   return null;
 }
 
@@ -1621,15 +1746,39 @@ export async function repondreDossierMetier(message, options = {}) {
       const out = await repondreRelance(message, precedent, options);
       return out;
     }
-    const naf = (String(message).match(/\b\d{2}\.\d{2}[A-Z]\b/i) || [null])[0]?.toUpperCase() || null;
-    const scenario = chooseScenario(message, naf);
+    const analyse = analyserMetier(message);
+    const nafExplicit = (String(message).match(/\b\d{2}\.\d{2}[A-Z]\b/i) || [null])[0]?.toUpperCase() || null;
+    const scenario = analyse.scenario || chooseScenario(message, nafExplicit);
+    const naf = analyse.naf || nafExplicit;
     if (!scenario) return null;
     const reader = createReader({ env, requestUrl, fetchImpl });
     const departements = await fetchDepartements(reader);
     const depts = detectDepartements(message, departements);
-    const dept = depts[0] || null;
-    const deptLabel = dept ? `${departements.find((d) => d.code === dept)?.nom || dept} (${dept})` : 'département non identifié';
-    const communes = dept ? await fetchCommunes(reader, dept) : [];
+    let dept = depts[0] || null;
+    let communes = dept ? await fetchCommunes(reader, dept) : [];
+    if (!dept) {
+      let nommees = [];
+      try {
+        const res = await resoudreCommunesParNom(reader, message, null);
+        nommees = res.found;
+        if (res.dept) dept = res.dept;
+      } catch (e) { reader.note(`résolution des communes par nom indisponible (${e.message})`); }
+      if (dept) {
+        const list = await fetchCommunes(reader, dept);
+        communes = list.length ? list : nommees;
+        for (const c of nommees) {
+          if (!communes.some((x) => String(x.code) === String(c.code))) communes.push(c);
+        }
+      } else {
+        communes = nommees;
+      }
+    }
+    if (!dept) {
+      const libelles = { mna: 'la recherche de cibles M&A', implantation: "l'implantation d'un commerce", prospection: 'la prospection', tournee: 'la tournée', sante: 'la maison de santé', logistique: "la recherche d'un entrepôt logistique" };
+      const texte = `**Question de précision** — Pour lancer ${libelles[scenario] || 'le dossier métier'}, indiquez un département (nom ou code, par exemple « Eure-et-Loir » ou « 28 ») ou au moins une commune. Aucun chiffre n'est inventé sans zone.`;
+      return { ok: true, scenario, dept: null, texte, precision: true, sousRequetes: reader.used, notes: reader.notes, dossier: null };
+    }
+    const deptLabel = `${departements.find((d) => String(d.code) === String(dept))?.nom || dept} (${dept})`;
     const communeByCode = new Map(communes.map((c) => [String(c.code), c]));
     const effectif = parseEffectifTranches(message);
     const seuils = parseSeuils(message);
@@ -1648,9 +1797,6 @@ export async function repondreDossierMetier(message, options = {}) {
     else if (scenario === 'sante') out = await casSante(reader, fetchImpl, ctx);
     else out = await casLogistique(reader, fetchImpl, ctx);
     let texte = out.texte;
-    if (!dept && scenario !== 'prospection') {
-      texte = `**Département non identifié dans la demande** : aucun département ne correspond au texte (« ${String(message).slice(0, 120)} »). Aucun chiffre n'est inventé. Précisez un département (nom ou code entre parenthèses) pour lancer le dossier.\n\n${texte}`;
-    }
     out.dossier = { ...out.dossier, relances: 0 };
     texte = `${encoderDossier(out.dossier)}\n\n${texte}`;
     return { ok: true, scenario, dept, texte, sousRequetes: reader.used, notes: reader.notes, dossier: out.dossier };
