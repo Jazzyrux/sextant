@@ -137,8 +137,25 @@ function createReader({ env, requestUrl, fetchImpl }) {
     }
     throw lastErr || new Error('lecture impossible');
   }
+  async function urlJsonRepli(url) {
+    if (!canCall()) throw new Error('budget de sous-requêtes atteint avant cet appel');
+    used += 1;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 28000);
+    try {
+      const res = await fetchImpl(`https://r.jina.ai/${url}`, { signal: controller.signal, headers: { Accept: 'text/plain', 'User-Agent': 'ATLAS/1.0 (dossier-metier)' } });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const raw = await res.text();
+      const start = raw.indexOf('{');
+      const end = raw.lastIndexOf('}');
+      if (start < 0 || end <= start) throw new Error('réponse non JSON');
+      return JSON.parse(raw.slice(start, end + 1));
+    } finally {
+      clearTimeout(timer);
+    }
+  }
   return {
-    assetJson, urlJson,
+    assetJson, urlJson, urlJsonRepli,
     note: (text) => { if (text && !notes.includes(text)) notes.push(text); },
     get used() { return used; },
     get notes() { return notes; },
@@ -332,8 +349,17 @@ async function centresSanteParCommune(reader, dept, communes) {
 async function rae(reader, params) {
   const url = new URL(RAE_ENDPOINT);
   for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== null && v !== '') url.searchParams.set(k, String(v));
-  const data = await reader.urlJson(url.toString());
-  return { total: Number(data.total_results) || 0, results: Array.isArray(data.results) ? data.results : [], page: data.page || params.page || 1, perPage: data.per_page || params.per_page || 25 };
+  let data;
+  let repli = false;
+  try {
+    data = await reader.urlJson(url.toString());
+  } catch (error) {
+    if (!/HTTP 429|délai|abort/i.test(String(error?.message || error))) throw error;
+    // Repli quota : même requête publique via un lecteur HTTP sans clé (aucune donnée sensible).
+    data = await reader.urlJsonRepli(url.toString());
+    repli = true;
+  }
+  return { total: Number(data.total_results) || 0, results: Array.isArray(data.results) ? data.results : [], page: data.page || params.page || 1, perPage: data.per_page || params.per_page || 25, repli };
 }
 
 function siegeDe(result) {
@@ -348,23 +374,34 @@ function communeName(result, communeByCode) {
 }
 
 async function routeLeg(reader, fetchImpl, from, to) {
-  const res = await queryZoneTravel({
-    from: `${from.lon},${from.lat}`,
-    to: `${to.lon},${to.lat}`,
-    profile: 'car',
-    optimization: 'fastest',
-    fetchImpl,
-    clock: () => Date.now(),
-  });
-  if (!res?.ok) throw new Error(res?.error || 'itinéraire indisponible');
-  const distM = Number(res.distance);
-  const durS = Number(res.duration);
-  return {
-    distanceKm: Number.isFinite(distM) ? distM / 1000 : null,
-    durationMin: Number.isFinite(durS) ? durS / 60 : null,
-    source: res.source?.name || 'API Géoplateforme — Calcul d’itinéraire',
-    license: res.source?.license || 'Licence Ouverte 2.0',
-  };
+  let lastErr = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, attempt * 700));
+    try {
+      const res = await queryZoneTravel({
+        from: `${from.lon},${from.lat}`,
+        to: `${to.lon},${to.lat}`,
+        profile: 'car',
+        optimization: 'fastest',
+        fetchImpl,
+        clock: () => Date.now(),
+        forceRefresh: attempt > 0,
+      });
+      if (!res?.ok) throw new Error(res?.error || 'itinéraire indisponible');
+      const distM = Number(res.distance);
+      const durS = Number(res.duration);
+      if (!Number.isFinite(distM) || !Number.isFinite(durS)) throw new Error('itinéraire sans distance ou durée');
+      return {
+        distanceKm: distM / 1000,
+        durationMin: durS / 60,
+        source: res.source?.name || 'API Géoplateforme — Calcul d’itinéraire',
+        license: res.source?.license || 'Licence Ouverte 2.0',
+      };
+    } catch (error) {
+      lastErr = error;
+    }
+  }
+  throw lastErr || new Error('itinéraire indisponible');
 }
 
 function sourceLine(dateConsult) {
