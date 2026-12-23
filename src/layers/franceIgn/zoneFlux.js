@@ -2614,6 +2614,24 @@ async function queryDvf({ bbox, fetchImpl, clock, maxCommunes, maxBytes, maxObje
     maxPages: 10,
     maxBytes: 64 * 1024 * 1024,
   });
+  // Zone communale : la bbox rectangulaire déborde sur les communes voisines
+  // et multipliait les fichiers DVF (55 pour Dijon), jusqu'à dépasser le quota
+  // de sous-requêtes du Worker. Sous 0,05 deg², on cible la commune la plus
+  // proche du centre de la bbox (celle du territoire demandé).
+  const [wDvf, sDvf, eDvf, nDvf] = bbox;
+  const aireDvf = Math.max(0, eDvf - wDvf) * Math.max(0, nDvf - sDvf);
+  if (resolved.communes.length > 1 && aireDvf > 0 && aireDvf < 0.05) {
+    const cx = (wDvf + eDvf) / 2;
+    const cy = (sDvf + nDvf) / 2;
+    let meilleure = resolved.communes[0];
+    let dMin = Infinity;
+    for (const c of resolved.communes) {
+      if (!Array.isArray(c.center)) continue;
+      const d = (c.center[0] - cx) ** 2 + (c.center[1] - cy) ** 2;
+      if (d < dMin) { dMin = d; meilleure = c; }
+    }
+    resolved.communes = [meilleure];
+  }
   const requests = [];
   const files = [];
   const missingYears = [];
