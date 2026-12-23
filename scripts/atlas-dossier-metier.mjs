@@ -415,6 +415,31 @@ async function rae(reader, params) {
   return { total: Number(data.total_results) || 0, results: Array.isArray(data.results) ? data.results : [], page: data.page || params.page || 1, perPage: data.per_page || params.per_page || 25, repli };
 }
 
+async function chargerCacheEntreprises(reader, dept, naf) {
+  try {
+    const data = await reader.assetJson(`/atlas/referentiels/entreprises-cache/${dept}-${naf}.json`);
+    if (data && Array.isArray(data.companies)) return data;
+  } catch { /* pas de cache local pour ce couple département/NAF */ }
+  return null;
+}
+
+function resultatDepuisCache(cache, params = {}) {
+  const tranches = String(params.tranche_effectif_salarie || '').split(',').map((x) => x.trim()).filter(Boolean);
+  const rows = cache.companies.map((c) => ({
+    siren: c[0], nom_complet: c[1], tranche_effectif_salarie: c[4] || 'NN', nombre_etablissements_ouverts: c[6] || 0,
+    siege: { commune: c[2], libelle_commune: c[3], departement: cache.departement, date_creation: c[5] || null, annee_tranche_effectif_salarie: null },
+    matching_etablissements: (Array.isArray(c[7]) && c[7].length ? c[7] : [[c[2], c[3], '']]).map((e) => ({ commune: e[0], libelle_commune: e[1], siret: e[2] || '' })),
+  })).filter((r) => {
+    if (params.commune) {
+      const hit = String(r.siege.commune) === String(params.commune) || r.matching_etablissements.some((e) => String(e.commune) === String(params.commune));
+      if (!hit) return false;
+    }
+    if (tranches.length && !tranches.includes(r.tranche_effectif_salarie)) return false;
+    return true;
+  });
+  return { total: rows.length, results: rows.slice(0, 25), page: 1, perPage: 25, cacheLocal: true, cacheConsultedAt: cache.consultedAt || null };
+}
+
 function siegeDe(result) {
   return result?.siege && typeof result.siege === 'object' ? result.siege : {};
 }
@@ -480,7 +505,16 @@ async function casMna(reader, fetchImpl, ctx) {
   // 1) Filtre métier à la source : NAF + département + tranche d'effectif 50-199 (codes INSEE 21,22 ? 31,32)
   const tranches = ctx.tranches?.length ? ctx.tranches : ['21', '22'];
   let strict = { total: 0, results: [], error: null };
-  try { strict = await rae(reader, { activite_principale: naf, departement: dept, tranche_effectif_salarie: tranches.join(','), etat_administratif: 'A', per_page: 25 }); } catch (e) { strict.error = e.message; reader.note(`API Recherche d’Entreprises (filtre effectif) : ${e.message}`); }
+  try { strict = await rae(reader, { activite_principale: naf, departement: dept, tranche_effectif_salarie: tranches.join(','), etat_administratif: 'A', per_page: 25 }); } catch (e) {
+    const cache = await chargerCacheEntreprises(reader, dept, naf);
+    if (cache) {
+      strict = resultatDepuisCache(cache, { tranche_effectif_salarie: tranches.join(',') });
+      reader.note(`API Recherche d’Entreprises en direct indisponible (${e.message}) : repli sur le cache local du ${cache.consultedAt || '?'} (même source, extrait national filtré NAF ${naf} à la constitution ; millésime de tranche non conservé).`);
+    } else {
+      strict.error = e.message;
+      reader.note(`API Recherche d’Entreprises (filtre effectif) : ${e.message}`);
+    }
+  }
   let large = { total: 0, results: [], error: null, skipped: true };
 
   const dateMax = ctx.dateMax || '2015-01-01';
@@ -516,7 +550,11 @@ async function casMna(reader, fetchImpl, ctx) {
   // Base élargie appelée seulement si aucune cible complète n'est trouvée (économie de sous-requêtes et de quota API).
   if (!full.length) {
     large.skipped = false;
-    try { large = { ...(await rae(reader, { activite_principale: naf, departement: dept, etat_administratif: 'A', per_page: 25, page: 1 })), skipped: false }; } catch (e) { large = { total: 0, results: [], error: e.message, skipped: false }; reader.note(`API Recherche d’Entreprises (base élargie) : ${e.message}`); }
+    try { large = { ...(await rae(reader, { activite_principale: naf, departement: dept, etat_administratif: 'A', per_page: 25, page: 1 })), skipped: false }; } catch (e) {
+      const cache = await chargerCacheEntreprises(reader, dept, naf);
+      if (cache) large = { ...resultatDepuisCache(cache), skipped: false };
+      else { large = { total: 0, results: [], error: e.message, skipped: false }; reader.note(`API Recherche d’Entreprises (base élargie) : ${e.message}`); }
+    }
   }
   const pool = new Map();
   for (const r of [...strictEval, ...large.results.map(evalCible)]) pool.set(r.siren, r);
@@ -576,16 +614,29 @@ async function casImplantation(reader, fetchImpl, ctx) {
   const consult = fmtToday();
   const dvf = await dvfMedians(reader, dept, ciblesFinales.map((c) => c.code)).catch((e) => { reader.note(`DVF département ${dept} indisponible (${e.message})`); return { byCode: {} }; });
   const concurrence = {};
-  for (const c of ciblesFinales) {
-    try {
-      const res = await rae(reader, { activite_principale: naf, commune: c.code, etat_administratif: 'A', per_page: 25 });
+  let cacheLocal = null;
+  if (dept && naf) cacheLocal = await chargerCacheEntreprises(reader, dept, naf);
+  if (cacheLocal) {
+    for (const c of ciblesFinales) {
+      const res = resultatDepuisCache(cacheLocal, { commune: c.code });
       concurrence[c.code] = {
-        total: res.total,
-        noms: res.results.slice(0, 8).map((r) => ({ nom: r.nom_complet || r.nom, siren: r.siren })),
+        total: cacheLocal.total != null ? res.total : null,
+        noms: res.results.slice(0, 8).map((r) => ({ nom: r.nom_complet, siren: r.siren })),
+        cache: true,
       };
-    } catch (e) {
-      reader.note(`concurrents NAF ${naf} à ${c.nom} indisponibles (${e.message})`);
-      concurrence[c.code] = null;
+    }
+  } else {
+    for (const c of ciblesFinales) {
+      try {
+        const res = await rae(reader, { activite_principale: naf, commune: c.code, etat_administratif: 'A', per_page: 25 });
+        concurrence[c.code] = {
+          total: res.total,
+          noms: res.results.slice(0, 8).map((r) => ({ nom: r.nom_complet || r.nom, siren: r.siren })),
+        };
+      } catch (e) {
+        reader.note(`concurrents NAF ${naf} à ${c.nom} indisponibles (${e.message})`);
+        concurrence[c.code] = null;
+      }
     }
   }
   const popMin = ctx.popMin ?? 8000;
@@ -605,7 +656,7 @@ async function casImplantation(reader, fetchImpl, ctx) {
   const lines = [];
   lines.push(`## Implantation boulangerie — NAF ${naf}, ${ctx.deptLabel}`);
   lines.push(`**Critères** : population ≥ ${fmtInt(popMin)} hab. · ≤ ${maxConcurrents} concurrents à moins de 5 min · prix DVF médian < ${fmtInt(dvfMax)} €/m².`);
-  lines.push(`**Sources** : population INSEE RP via geo.api.gouv.fr (consulté le ${consult}) ; concurrents = API Recherche d’Entreprises, établissements actifs NAF ${naf} dont la commune est le siège (consulté le ${consult}) ; DVF files.data.gouv.fr ${dvf.years?.join(' et ') || '2024-2025'} (médiane €/m² par vente Maison/Appartement).`);
+  lines.push(`**Sources** : population INSEE RP via geo.api.gouv.fr (consulté le ${consult}) ; concurrents = ${cacheLocal ? `cache local de l’API Recherche d’Entreprises (annuaire-entreprises.data.gouv.fr, consulté le ${cacheLocal.consultedAt || consult}, filtre NAF ${naf} et établissements actifs appliqués à la source)` : `API Recherche d’Entreprises, établissements actifs NAF ${naf} dont la commune est le siège (consulté le ${consult})`} ; DVF files.data.gouv.fr ${dvf.years?.join(' et ') || '2024-2025'} (médiane €/m² par vente Maison/Appartement).`);
   lines.push(`\n| Commune | Population | Concurrents NAF ${naf} (commune) | DVF médian | Critères remplis |`);
   lines.push(`|---|---|---|---|---|`);
   for (const r of rows) {
@@ -633,7 +684,13 @@ async function casProspection(reader, fetchImpl, ctx) {
   const consult = fmtToday();
   const tranches = ctx.tranches?.length ? ctx.tranches : ['11', '12'];
   let res = { total: 0, results: [], error: null };
-  try { res = await rae(reader, { activite_principale: naf, departement: dept, tranche_effectif_salarie: tranches.join(','), etat_administratif: 'A', per_page: 25, page: 1 }); } catch (e) { res.error = e.message; reader.note(`API Recherche d’Entreprises : ${e.message}`); }
+  try { res = await rae(reader, { activite_principale: naf, departement: dept, tranche_effectif_salarie: tranches.join(','), etat_administratif: 'A', per_page: 25, page: 1 }); } catch (e) {
+    const cache = await chargerCacheEntreprises(reader, dept, naf);
+    if (cache) {
+      res = resultatDepuisCache(cache, { tranche_effectif_salarie: tranches.join(',') });
+      reader.note(`API Recherche d’Entreprises en direct indisponible (${e.message}) : repli sur le cache local du ${cache.consultedAt || '?'} (même source, extrait filtré NAF ${naf} à la constitution ; millésime de tranche non conservé).`);
+    } else { res.error = e.message; reader.note(`API Recherche d’Entreprises : ${e.message}`); }
+  }
   const etabDansDept = (r) => {
     const list = Array.isArray(r.matching_etablissements) ? r.matching_etablissements : [];
     const hit = list.find((e) => e.commune && communeByCode.has(String(e.commune)));
