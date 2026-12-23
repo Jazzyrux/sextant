@@ -2293,6 +2293,40 @@ function aiCentreBbox(bbox) {
   return { lat: Number(((s + n) / 2).toFixed(6)), lon: Number(((w + e) / 2).toFixed(6)) };
 }
 
+/** Globe d'un trajet : bbox de la géométrie complète, libellés départ/arrivée. */
+function aiGlobeTrajet(payload) {
+  if (!payload?.origin || !payload?.destination) return null;
+  const origin = { lat: Number(payload.origin.lat), lon: Number(payload.origin.lon), label: payload.origin.label || null };
+  const destination = { lat: Number(payload.destination.lat), lon: Number(payload.destination.lon), label: payload.destination.label || null };
+  if (![origin.lat, origin.lon, destination.lat, destination.lon].every(Number.isFinite)) return null;
+  const lignes = [];
+  const geometry = payload.geometry && typeof payload.geometry === 'object' ? payload.geometry : null;
+  if (geometry?.type === 'LineString' && Array.isArray(geometry.coordinates)) lignes.push(geometry.coordinates);
+  else if (geometry?.type === 'MultiLineString' && Array.isArray(geometry.coordinates)) {
+    for (const part of geometry.coordinates) if (Array.isArray(part)) lignes.push(part);
+  }
+  let w = Math.min(origin.lon, destination.lon), e = Math.max(origin.lon, destination.lon);
+  let s = Math.min(origin.lat, destination.lat), n = Math.max(origin.lat, destination.lat);
+  for (const part of lignes) {
+    for (const point of part) {
+      const lon = Number(point?.[0]);
+      const lat = Number(point?.[1]);
+      if (!Number.isFinite(lon) || !Number.isFinite(lat)) continue;
+      w = Math.min(w, lon); e = Math.max(e, lon); s = Math.min(s, lat); n = Math.max(n, lat);
+    }
+  }
+  const bbox = [w, s, e, n].map((v) => Number(v.toFixed(5)));
+  const lat = Number(((bbox[1] + bbox[3]) / 2).toFixed(6));
+  const lon = Number(((bbox[0] + bbox[2]) / 2).toFixed(6));
+  return {
+    type: 'focus', lat, lon, bbox,
+    zoom: aiZoomDepuisBbox(bbox),
+    label: 'Trajet analysé',
+    geometry, origin, destination,
+    lineCount: lignes.reduce((total, part) => total + part.length, 0),
+  };
+}
+
 function aiBornesBbox(bbox) {
   const [w, s, e, n] = Array.isArray(bbox) ? bbox.map(Number) : [];
   if (![w, s, e, n].every(Number.isFinite)) return null;
@@ -3285,7 +3319,8 @@ async function aiExecuteToolInterne(name, args, options) {
         profile: payload.profile || null, source: payload.source || null,
         pages: payload.pages ?? null, bytes: payload.bytes ?? null, latencyMs: payload.latencyMs ?? null,
         cached: Boolean(payload.cached), geocoding: payload.geocoding || null,
-        globe: payload.origin && payload.destination ? { type: 'focus', lat: (Number(payload.origin.lat) + Number(payload.destination.lat)) / 2, lon: (Number(payload.origin.lon) + Number(payload.destination.lon)) / 2, zoom: 6, label: 'Trajet analysé' } : null,
+        geometry: payload.geometry || null,
+        globe: aiGlobeTrajet(payload),
       };
     }
     if (name === 'atlas_zone_referentials') {
@@ -4013,7 +4048,16 @@ function aiChatStreamAgent({ provider, firstResult, system, cleanMessages, toolD
             };
             emit('verification', verification);
             passVerifications.push(verification);
-            wire.push({ role: 'tool', tool_call_id: call?.id || callId, content: JSON.stringify(toolResult).slice(0, 12000) });
+            let wireResult = toolResult;
+            if (name === 'atlas_zone_travel' && toolResult?.geometry && Array.isArray(toolResult.geometry.coordinates)) {
+              // La géométrie complète reste dans l'événement SSE pour le globe ;
+              // le modèle reçoit seulement son type et son nombre de points.
+              const geometry = toolResult.geometry.type === 'MultiLineString'
+                ? { type: toolResult.geometry.type, parts: toolResult.geometry.coordinates.length, points: toolResult.geometry.coordinates.reduce((n, part) => n + (Array.isArray(part) ? part.length : 0), 0) }
+                : { type: toolResult.geometry.type, points: toolResult.geometry.coordinates.length };
+              wireResult = { ...toolResult, geometry, globe: toolResult.globe ? { ...toolResult.globe, geometry: undefined } : null };
+            }
+            wire.push({ role: 'tool', tool_call_id: call?.id || callId, content: JSON.stringify(wireResult).slice(0, 12000) });
             if (name === 'atlas_simulation' && toolResult?.ok === true) {
               // La simulation a rendu son résultat complet (carte, score,
               // exports) : inutile de rappeler le fournisseur, ce qui éviterait

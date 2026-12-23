@@ -111,9 +111,31 @@
     return { 'X-Atlas-Workspace': state.data.workspaceId, ...extra };
   }
 
+  /** Retire les géométries de trajet lourdes avant sauvegarde (la carte les
+   *  recharge à la demande depuis /api/atlas/zone-travel si besoin). */
+  function sanitizePersisted(value) {
+    if (Array.isArray(value)) return value.map(sanitizePersisted);
+    if (!value || typeof value !== 'object') return value;
+    const out = {};
+    for (const [key, entry] of Object.entries(value)) {
+      if (key === 'geometry' && entry && typeof entry === 'object' && Array.isArray(entry.coordinates)) {
+        if (entry.type === 'LineString' && entry.coordinates.length > 200) {
+          out[key] = { type: entry.type, omitted: true, points: entry.coordinates.length };
+          continue;
+        }
+        if (entry.type === 'MultiLineString') {
+          const points = entry.coordinates.reduce((n, part) => n + (Array.isArray(part) ? part.length : 0), 0);
+          if (points > 200) { out[key] = { type: entry.type, omitted: true, points }; continue; }
+        }
+      }
+      out[key] = sanitizePersisted(entry);
+    }
+    return out;
+  }
+
   function writeLocal() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(sanitizePersisted(state.data)));
     } catch {
       window.toast?.('Stockage local indisponible : la session reste en mémoire.');
     }
@@ -624,7 +646,7 @@
         headers: workspaceHeaders({ 'Content-Type': 'application/json', Accept: 'application/json' }),
         body: JSON.stringify({
           workspaceId: state.data.workspaceId,
-          sessions: state.data.sessions.slice(0, 80),
+          sessions: sanitizePersisted(state.data.sessions.slice(0, 80)),
           projects: state.data.projects.slice(0, 40),
           activeSessionId: state.data.activeSessionId,
           activeProjectId: state.data.activeProjectId,
@@ -1430,6 +1452,46 @@
     return `raw|${JSON.stringify(action)}`;
   }
 
+  function fitRouteZoom(bbox) {
+    const parts = (Array.isArray(bbox) ? bbox.join(',') : String(bbox || '')).split(',').map(Number);
+    if (parts.length !== 4 || parts.some((entry) => !Number.isFinite(entry))) return 6;
+    const [w, s, e, n] = parts;
+    const cam = window.ATLAS_LIVE_CAMERA?.();
+    const W = Number(cam?.W) || 1440;
+    const H = Number(cam?.H) || 900;
+    const baseR = Math.min(W * 0.46, H * (W < 750 ? 0.32 : 0.43));
+    const midLat = (s + n) / 2;
+    const halfLat = Math.max(1e-5, (n - s) * Math.PI / 360);
+    const halfLon = Math.max(1e-5, (e - w) * Math.PI / 360 * Math.max(0.2, Math.cos(midLat * Math.PI / 180)));
+    const q = Math.max(halfLat, halfLon);
+    const R = Math.min(W, H) * 0.38 / q;
+    return Math.max(1.4, Math.min(45, R / Math.max(1, baseR)));
+  }
+
+  function routeGlobe(payload, label) {
+    if (!payload?.origin || !payload?.destination) return null;
+    const origin = { lat: Number(payload.origin.lat), lon: Number(payload.origin.lon), label: payload.origin.label || null };
+    const destination = { lat: Number(payload.destination.lat), lon: Number(payload.destination.lon), label: payload.destination.label || null };
+    if (![origin.lat, origin.lon, destination.lat, destination.lon].every(Number.isFinite)) return null;
+    const geometry = payload.geometry && typeof payload.geometry === 'object' ? payload.geometry : null;
+    let w = Math.min(origin.lon, destination.lon), e = Math.max(origin.lon, destination.lon);
+    let s = Math.min(origin.lat, destination.lat), n = Math.max(origin.lat, destination.lat);
+    const parts = geometry?.type === 'LineString' && Array.isArray(geometry.coordinates)
+      ? [geometry.coordinates]
+      : geometry?.type === 'MultiLineString' && Array.isArray(geometry.coordinates) ? geometry.coordinates : [];
+    for (const part of parts) for (const point of part || []) {
+      const lon = Number(point?.[0]), lat = Number(point?.[1]);
+      if (!Number.isFinite(lon) || !Number.isFinite(lat)) continue;
+      w = Math.min(w, lon); e = Math.max(e, lon); s = Math.min(s, lat); n = Math.max(n, lat);
+    }
+    const bbox = [w, s, e, n].map((v) => Number(v.toFixed(5)));
+    return {
+      type: 'focus', lat: Number(((s + n) / 2).toFixed(6)), lon: Number(((w + e) / 2).toFixed(6)),
+      zoom: fitRouteZoom(bbox), bbox, label,
+      geometry, origin, destination, routeLabel: label,
+    };
+  }
+
   function bboxCenter(bbox) {
     const parts = (Array.isArray(bbox) ? bbox.join(',') : String(bbox || '')).split(',').map(Number);
     if (parts.length !== 4 || parts.some((entry) => !Number.isFinite(entry))) return null;
@@ -1472,7 +1534,22 @@
         if (center) { lat = center.lat; lon = center.lon; }
       }
       if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
-      const zoom = Number(action.zoom) > 0 ? Number(action.zoom) : 6;
+      const hasRoute = Boolean(action.geometry || action.origin || action.destination);
+      const zoom = hasRoute && action.bbox ? fitRouteZoom(action.bbox) : (Number(action.zoom) > 0 ? Number(action.zoom) : 6);
+      if (hasRoute) {
+        const route = {
+          geometry: action.geometry || null, origin: action.origin || null, destination: action.destination || null,
+          coordinates: action.coordinates || null, label: action.routeLabel || action.label || 'Trajet',
+        };
+        window.ATLAS_EXPERIENCE?.showRoute?.(route);
+        // Session rechargée : la géométrie compactée est relue depuis la route réelle.
+        if ((!route.geometry || route.geometry.omitted) && action.origin?.label && action.destination?.label) {
+          fetch(`/api/atlas/zone-travel?from=${encodeURIComponent(action.origin.label)}&to=${encodeURIComponent(action.destination.label)}`, { headers: { Accept: 'application/json' }, cache: 'no-store' })
+            .then((response) => response.ok ? response.json() : null)
+            .then((payload) => { if (payload?.ok && payload.geometry) window.ATLAS_EXPERIENCE?.showRoute?.({ ...route, geometry: payload.geometry }); })
+            .catch(() => {});
+        }
+      }
       const moved = window.ATLAS_EXPERIENCE?.focusZone?.({ lat, lon, zoom, label: action.label || 'Zone analysée' });
       if (moved) {
         state.context = captureContext();
@@ -1875,6 +1952,8 @@
       };
     }
     if (name === 'atlas_zone_travel') {
+      const routeLabel = [result.origin?.label, result.destination?.label].filter(Boolean).join(' → ') || null;
+      const globe = result.globe ? { ...result.globe, ...(routeLabel ? { routeLabel } : {}) } : null;
       return {
         kind: 'trajet',
         title: 'Trajet réel',
@@ -1885,7 +1964,7 @@
           { label: 'Source', value: result.source?.name || '—' },
         ],
         source: result.source?.endpoint || '',
-        globe: result.globe || null,
+        globe,
       };
     }
     if (name === 'atlas_zone_referentials') {
@@ -2239,18 +2318,14 @@
         `**${from} → ${to}** : ${fmt(payload.distance, 1)} ${payload.distanceUnit || ''} · ${fmt(payload.duration, 0)} ${payload.timeUnit || ''}.`,
         `Source : ${payload.source?.name || '—'} (${payload.source?.license || 'licence non renseignée'}).`,
       ].join('\n');
-      const globe = payload.origin && payload.destination ? {
-        type: 'focus',
-        lat: (Number(payload.origin.lat) + Number(payload.destination.lat)) / 2,
-        lon: (Number(payload.origin.lon) + Number(payload.destination.lon)) / 2,
-        zoom: 6,
-        label: `${from} → ${to}`,
-      } : null;
+      const globe = routeGlobe(payload, `${from} → ${to}`);
       cards.push({
         kind: 'trajet',
         title: `${from} → ${to}`,
         summary: `${fmt(payload.distance, 1)} ${payload.distanceUnit || ''} · ${fmt(payload.duration, 0)} ${payload.timeUnit || ''}`,
         facts: [
+          { label: 'Départ', value: payload.origin?.label || (payload.origin ? `${payload.origin.lat}, ${payload.origin.lon}` : '—') },
+          { label: 'Arrivée', value: payload.destination?.label || (payload.destination ? `${payload.destination.lat}, ${payload.destination.lon}` : '—') },
           { label: 'Source', value: payload.source?.name || '—' },
           { label: 'Licence', value: payload.source?.license || '—' },
         ],

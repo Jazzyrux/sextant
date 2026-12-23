@@ -111,6 +111,73 @@
       else{context2d.globalAlpha=.6;context2d.lineWidth=4;context2d.beginPath();context2d.moveTo(x,y);context2d.lineTo(x,y-8-n*38);context2d.stroke();context2d.globalAlpha=.9;context2d.beginPath();context2d.arc(x,y-8-n*38,2.5,0,Math.PI*2);context2d.fill();}
     }context2d.restore();
   }
+  let routeOverlay=null;
+  function showRoute(input){
+    if(!input)return false;
+    const geometry=input.geometry&&typeof input.geometry==='object'?input.geometry:null;
+    const lines=[];
+    if(geometry?.type==='LineString'&&Array.isArray(geometry.coordinates))lines.push(geometry.coordinates);
+    else if(geometry?.type==='MultiLineString'&&Array.isArray(geometry.coordinates))for(const part of geometry.coordinates)if(Array.isArray(part))lines.push(part);
+    else if(Array.isArray(input.coordinates))lines.push(input.coordinates);
+    const origin=input.origin&&Number.isFinite(Number(input.origin.lat))&&Number.isFinite(Number(input.origin.lon))?{lat:Number(input.origin.lat),lon:Number(input.origin.lon),label:input.origin.label||null}:null;
+    const destination=input.destination&&Number.isFinite(Number(input.destination.lat))&&Number.isFinite(Number(input.destination.lon))?{lat:Number(input.destination.lat),lon:Number(input.destination.lon),label:input.destination.label||null}:null;
+    if(origin&&(!lines.length))lines.push([[origin.lon,origin.lat],[destination?.lon??origin.lon,destination?.lat??origin.lat]]);
+    if(!lines.length)return false;
+    routeOverlay={lines,origin,destination,label:String(input.label||'Trajet')};
+    dirty=true;return true;
+  }
+  function clearRoute(){routeOverlay=null;dirty=true;}
+  function drawRoute(context2d){
+    if(!routeOverlay)return;
+    const {lines,origin,destination,label}=routeOverlay;
+    const RAD=Math.PI/180;
+    context2d.save();
+    context2d.lineJoin='round';context2d.lineCap='round';
+    for(const part of lines){
+      let started=false;
+      for(const point of part||[]){
+        const lon=Number(point?.[0]),lat=Number(point?.[1]);
+        if(!Number.isFinite(lon)||!Number.isFinite(lat))continue;
+        const [x,y,z]=project(lat,lon);
+        if(!(z>0.02)){started=false;continue;}
+        if(!started){context2d.beginPath();context2d.moveTo(x,y);started=true;}
+        else context2d.lineTo(x,y);
+      }
+      if(started){
+        context2d.strokeStyle='rgba(6,18,24,.88)';context2d.lineWidth=5.5;context2d.stroke();
+        context2d.strokeStyle='#f6b26b';context2d.lineWidth=2.6;context2d.stroke();
+      }
+    }
+    const marker=(pt,color,glyph)=>{
+      if(!pt)return;
+      const [x,y,z]=project(pt.lat,pt.lon);
+      if(!(z>0.02))return;
+      context2d.beginPath();context2d.arc(x,y,6,0,Math.PI*2);
+      context2d.fillStyle='rgba(6,18,24,.9)';context2d.fill();
+      context2d.beginPath();context2d.arc(x,y,4.2,0,Math.PI*2);
+      context2d.fillStyle=color;context2d.fill();
+      if(pt.label){
+        const text=glyph?`${glyph} ${pt.label}`:pt.label;
+        context2d.font='600 12px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif';
+        context2d.textBaseline='middle';
+        const tx=x+10,ty=y-10;
+        context2d.lineWidth=3.2;context2d.strokeStyle='rgba(6,18,24,.92)';context2d.strokeText(text,tx,ty);
+        context2d.fillStyle='#eaf7f4';context2d.fillText(text,tx,ty);
+      }
+    };
+    marker(origin,'#8be2bd','Départ');
+    marker(destination,'#f6b26b','Arrivée');
+    if(label&&origin){
+      const [x,y,z]=project(origin.lat,origin.lon);
+      if(z>0.02){
+        context2d.font='700 12px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif';
+        context2d.textBaseline='middle';
+        context2d.lineWidth=3.2;context2d.strokeStyle='rgba(6,18,24,.92)';context2d.strokeText(label,x+10,y+13);
+        context2d.fillStyle='#f6b26b';context2d.fillText(label,x+10,y+13);
+      }
+    }
+    context2d.restore();
+  }
   function drawRelations(input,withPanel=true){
     const p=findPoint(input)||selected,e=legacy.getEntity(p?.legacyId||String(input||'').replace(/^LX-/,''));
     if(!e){if(p?.rawSpatial?.entityId)return drawRelations(p.rawSpatial.entityId,withPanel);if(withPanel)workspaces.open('relations',p?.id);return;}
@@ -235,10 +302,10 @@
   document.querySelectorAll('#cartography-quick,#cartography-legend > button').forEach(b=>b.addEventListener('click',()=>shell.minimizeAll(),true));
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mapTools.isActive()){mapTools.cancel();over.style.cursor='';e.preventDefault();e.stopImmediatePropagation();}},true);
   window.ATLAS_EXPERIENCE={
-    action,getContext:context,focusZone,notifyDataChange(){dataVersion++;workspaces?.refresh();dirty=true;},getState:()=>({themes:[...activeThemes],observationYear:year,themeSymbol,spatial:mapTools.getState(),relationId}),
+    action,getContext:context,focusZone,showRoute,clearRoute,notifyDataChange(){dataVersion++;workspaces?.refresh();dirty=true;},getState:()=>({themes:[...activeThemes],observationYear:year,themeSymbol,spatial:mapTools.getState(),relationId}),
     restore(saved){if(!saved)return;activeThemes=new Set((Array.isArray(saved.themes)?saved.themes:legacy.defaultLayers).filter(id=>legacy.layers.some(l=>l.id===id)));year=Math.max(2018,Math.min(2032,Number(saved.observationYear)||2026));themeSymbol=['points','bubbles','columns'].includes(saved.themeSymbol)?saved.themeSymbol:'points';refreshData();mapTools.restore(saved.spatial||{});relationId=saved.relationId||null;if(relationId)drawRelations(relationId,false);dirty=true;},
     tick(t){shell.tick(t);if(t-lastSync<600)return;lastSync=t;const signature=[month,year,points.length,selected?.id,pins.map(p=>p.id).join(','),[...active].join(',')].join('|');if(signature!==lastSignature){lastSignature=signature;updateWatchStatus();}if(!anim&&!drag)workspaces.refresh();},
-    draw(context2d){drawThemeSymbols(context2d);mapTools.renderOverlay(context2d,{...camera(),project:(a,b)=>{const p=project(a,b);return {x:p[0],y:p[1],z:p[2]};}});},
+    draw(context2d){drawThemeSymbols(context2d);drawRoute(context2d);mapTools.renderOverlay(context2d,{...camera(),project:(a,b)=>{const p=project(a,b);return {x:p[0],y:p[1],z:p[2]};}});},
     pointer(type,event){const consumed=mapTools.onPointerEvent(type,event,camera());if(consumed){dirty=true;if(!mapTools.isActive())over.style.cursor='';}return consumed;},
     hoverAt(event){if(mapTools.isActive())return true;const p=getPoint(event.clientX,event.clientY);if(!p?._atlasTyped)return false;hover=p;const tip=$('tooltip');tip.innerHTML=`<div class="mono accent">${p.legacyId?'DOSSIER FICTIF':p.legacyEventId?'SIGNAL DE DÉMONSTRATION':'OBSERVATION SYNTHÉTIQUE'}</div><strong>${esc(p.name)}</strong><div>${esc(num(p.measure.value))} ${esc(p.measure.unit)}</div><small>${p.atlasObservation?`${p.year||year} · `:''}${esc(p.measure.label)} · cliquer pour épingler</small>`;tip.style.display='block';tip.style.left=Math.min(W-245,event.clientX+17)+'px';tip.style.top=Math.max(12,Math.min(H-130,event.clientY+17))+'px';return true;},
     registerPanel(el,key,title){return shell.registerPanel(el,key,title,{onClose:()=>{panels.delete(key);el.remove();}});},
