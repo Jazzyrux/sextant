@@ -116,7 +116,7 @@ function createReader({ env, requestUrl, fetchImpl }) {
   }
   async function urlJson(url) {
     let lastErr = null;
-    const pauses = [0, 1100, 1800, 2600];
+    const pauses = [0, 2500, 5000, 9000];
     for (let attempt = 0; attempt < pauses.length; attempt++) {
       if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, pauses[attempt]));
       if (!canCall()) throw new Error(lastErr ? lastErr.message : 'budget de sous-requêtes atteint avant cet appel');
@@ -392,9 +392,7 @@ async function casMna(reader, fetchImpl, ctx) {
   const tranches = ctx.tranches?.length ? ctx.tranches : ['21', '22'];
   let strict = { total: 0, results: [], error: null };
   try { strict = await rae(reader, { activite_principale: naf, departement: dept, tranche_effectif_salarie: tranches.join(','), etat_administratif: 'A', per_page: 25 }); } catch (e) { strict.error = e.message; reader.note(`API Recherche d’Entreprises (filtre effectif) : ${e.message}`); }
-  // 2) Base élargie (sans filtre effectif) pour classer les compromis
-  let large = { total: 0, results: [], error: null };
-  try { large = await rae(reader, { activite_principale: naf, departement: dept, etat_administratif: 'A', per_page: 25, page: 1 }); } catch (e) { large.error = e.message; reader.note(`API Recherche d’Entreprises (base élargie) : ${e.message}`); }
+  let large = { total: 0, results: [], error: null, skipped: true };
 
   const dateMax = ctx.dateMax || '2015-01-01';
   const minEtab = ctx.minEtab ?? 2;
@@ -426,6 +424,11 @@ async function casMna(reader, fetchImpl, ctx) {
   };
   const strictEval = strict.results.map(evalCible);
   const full = strictEval.filter((r) => r.ok);
+  // Base élargie appelée seulement si aucune cible complète n'est trouvée (économie de sous-requêtes et de quota API).
+  if (!full.length) {
+    large.skipped = false;
+    try { large = { ...(await rae(reader, { activite_principale: naf, departement: dept, etat_administratif: 'A', per_page: 25, page: 1 })), skipped: false }; } catch (e) { large = { total: 0, results: [], error: e.message, skipped: false }; reader.note(`API Recherche d’Entreprises (base élargie) : ${e.message}`); }
+  }
   const pool = new Map();
   for (const r of [...strictEval, ...large.results.map(evalCible)]) pool.set(r.siren, r);
   const near = [...pool.values()].filter((r) => r.okDept && r.okDate && r.okEtab && !r.ok).sort((a, b) => a.manques.length - b.manques.length);
@@ -445,7 +448,7 @@ async function casMna(reader, fetchImpl, ctx) {
   const lines = [];
   lines.push(`## Cibles M&A — nettoyage industriel (NAF ${naf}, ${deptLabel})`);
   lines.push(`**Filtres appliqués à la source** : activité principale ${naf} · département ${dept} · établissement actif · tranche d'effectif ${tranches.map((t) => trancheLabel(t)).join(' / ')}. Puis filtre en flux : siège dans le département, création avant le ${dateMax}, au moins ${minEtab} établissements actifs.`);
-  lines.push(`**Source entreprises** : API Recherche d’Entreprises (annuaire-entreprises.data.gouv.fr, consultée le ${consult}) — ${strict.error ? `lecture des entreprises momentanément indisponible (${strict.error})` : `${fmtInt(strict.total)} entreprise(s) avec un établissement dans le ${dept} sur ce NAF et cette tranche d'effectif`} ; ${large.error ? `base élargie indisponible (${large.error})` : `${fmtInt(large.total)} sur le NAF dans le département (base élargie)`}.`);
+  lines.push(`**Source entreprises** : API Recherche d’Entreprises (annuaire-entreprises.data.gouv.fr, consultée le ${consult}) — ${strict.error ? `lecture des entreprises momentanément indisponible (${strict.error})` : `${fmtInt(strict.total)} entreprise(s) avec un établissement dans le ${dept} sur ce NAF et cette tranche d'effectif`} ; ${large.skipped ? 'base élargie non appelée (critères déjà couverts par la requête filtrée)' : large.error ? `base élargie indisponible (${large.error})` : `${fmtInt(large.total)} sur le NAF dans le département (base élargie)`}.`);
   if (full.length) {
     lines.push(`\n**${full.length} cible(s) remplissent tous les critères** (sur ${fmtInt(strict.total)} lues avec le filtre effectif) :`);
   } else if (strict.error) {
