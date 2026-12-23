@@ -1,0 +1,28 @@
+{
+  "id": "it-18-0-towns-20261216",
+  "mission": "atlas-it-1",
+  "cycle": 1,
+  "author": 23,
+  "reviewer": 8,
+  "engines": [
+    "Qwen/Qwen3-30B-A3B-Instruct",
+    "Qwen/Qwen3-30B-A3B-Instruct"
+  ],
+  "tool": {
+    "name": "IT-18-0-towns",
+    "activity": 0,
+    "measure": "towns",
+    "creator": 23
+  },
+  "output": {
+    "region": "18",
+    "activity": 0,
+    "measure": "towns",
+    "rows": 772,
+    "value": 386
+  },
+  "summary": "Pour l'activité 0 (pharmacies) dans la région 18, la mesure 'towns' donne 386 communes distinctes réparties sur 772 lignes ; une ligne ne garantit pas un établissement unique et les communes absentes des lignes ne sont pas comptées.",
+  "review": "Contrôle : second calcul strictement identique (même région 18, activité 0, mesure towns, 772 lignes, valeur 386), donc comparaison égale sans écart ; limite : la mesure towns ne compte que les 386 communes effectivement présentes dans les 772 lignes, une ligne ne garantissant pas un établissement unique, sans commune absente, sans taux ni nom de région déduit.",
+  "source": "Jazzyrux/idle-city@08f3f559322bccfd3f3ec6f6ccffce273dbe9a4e/public/data/it-health.json",
+  "licence": "IODL 2.0"
+}
