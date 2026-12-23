@@ -1608,7 +1608,7 @@ async function repondreRelance(message, dossier, options = {}) {
   else if (dossier.scenario === 'sante') out = await relanceSante(reader, fetchImpl, {}, dossier, message);
   else out = await relanceLogistique(reader, fetchImpl, {}, dossier, message);
   out.dossier = { ...out.dossier, relances: (dossier.relances || 0) + 1 };
-  const texte = `${out.texte}${encoderDossier(out.dossier)}`;
+  const texte = `${encoderDossier(out.dossier)}\n\n${out.texte}`;
   return { ok: true, scenario: out.dossier.scenario, dept: out.dossier.dept || null, texte, sousRequetes: reader.used, notes: reader.notes, relance: true, dossier: out.dossier };
 }
 
@@ -1652,7 +1652,7 @@ export async function repondreDossierMetier(message, options = {}) {
       texte = `**Département non identifié dans la demande** : aucun département ne correspond au texte (« ${String(message).slice(0, 120)} »). Aucun chiffre n'est inventé. Précisez un département (nom ou code entre parenthèses) pour lancer le dossier.\n\n${texte}`;
     }
     out.dossier = { ...out.dossier, relances: 0 };
-    texte = `${texte}${encoderDossier(out.dossier)}`;
+    texte = `${encoderDossier(out.dossier)}\n\n${texte}`;
     return { ok: true, scenario, dept, texte, sousRequetes: reader.used, notes: reader.notes, dossier: out.dossier };
   } catch (error) {
     return { ok: false, scenario: null, texte: `**Dossier métier non abouti** : les sources nécessaires n'ont pas pu être lues (${String(error?.message || error).slice(0, 160)}). Aucun chiffre n'est inventé ; réessayez dans un instant.`, sousRequetes: 0, notes: [] };
