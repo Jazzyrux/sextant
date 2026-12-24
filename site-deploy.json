@@ -186,6 +186,11 @@
       "name": "scripts/atlas-outre-mer-audit.mjs",
       "type": "esm",
       "path": "scripts/atlas-outre-mer-audit.mjs"
+    },
+    {
+      "name": "scripts/atlas-contexte-decisif.mjs",
+      "type": "esm",
+      "path": "scripts/atlas-contexte-decisif.mjs"
     }
   ],
   "assetsDirectory": "dist",
