@@ -1695,7 +1695,7 @@ function aiChatPlanRequis(cleanMessages, toolDefs) {
   if (/^[!?.,;:\s]*(bonjour|bonsoir|salut|hello|hi|coucou|merci|thanks|ok|d'accord|ca va|comment vas[- ]tu|comment allez[- ]vous|qui es[- ]tu|que peux[- ]tu faire|aide|help)[!?.,;:\s]*$/.test(norm)) return false;
   return /\b(affiche|afficher|montre|montrer|charge|charger|prepare|preparer|trouve|trouver|cherche|chercher|liste|lister|analyse|analyser|calcule|calculer|compare|comparer|simule|simuler|localise|localiser|explore|explorer|execute|executer|lance|lancer|mission|prospection|itineraire|trajet|parcours|exporte|exporter|lis|lire|lit|cartographie|cartographier)\b/.test(norm);
 }
-const AI_CHAT_MAX_BODY = 96 * 1024;
+const AI_CHAT_MAX_BODY = 512 * 1024;
 const AI_CHAT_MAX_MESSAGES = 32;
 const AI_SESSIONS_MAX_BODY = 512 * 1024;
 const AI_MCP_TIMEOUT_MS = 12000;

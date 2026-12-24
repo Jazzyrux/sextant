@@ -53,7 +53,7 @@ export async function atlasHttp(req,res,next){
       let body;
       if(req.method==='POST'||req.method==='PATCH'){
         let size=0;const chunks=[];
-        for await(const chunk of req){size+=chunk.length;if(size>(path==='/api/ai/chat'||path==='/api/ai/mcp'?131072:600000))return reply(res,413,{error:'Corps trop grand'});chunks.push(chunk);}
+        for await(const chunk of req){size+=chunk.length;if(size>(path==='/api/ai/chat'||path==='/api/ai/mcp'?524288:600000))return reply(res,413,{error:'Corps trop grand'});chunks.push(chunk);}
         body=Buffer.concat(chunks);
       }
       const headers={};

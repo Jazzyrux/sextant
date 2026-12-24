@@ -67,6 +67,11 @@ test('étape 67 — boulangerie : « moins de 2 concurrents dans la commune » e
   assert.match(out.texte, /approchée par le prix DVF médian des logements/);
   assert.ok(out.dossier.rows.every((r) => r.concurrents === undefined || r.concurrents === null || typeof r.concurrents === 'number'));
   assert.match(out.texte, /manque : moins de 2 concurrents dans la commune/);
+  const hist = [{ role: 'user', content: 'boulangerie' }, { role: 'assistant', content: out.texte }];
+  const rel = await repondreDossierMetier('Quelles communes passent, et laquelle est la moins chère au m² ?', { env, requestUrl: 'https://atlas.internal/', fetchImpl, historique: hist });
+  assert.equal(rel.relance, true);
+  assert.match(rel.texte, /moins de 2 concurrents dans la commune/);
+  assert.doesNotMatch(rel.texte, /≤ 2 concurrents/);
 });
 
 test('étape 67 — prospection : la métropole grenobloise est appliquée en relance et le total est recalculé sur l’EPCI', async () => {

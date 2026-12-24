@@ -1377,7 +1377,7 @@ async function relanceImplantation(reader, fetchImpl, ctx, dossier, message) {
   });
   const lignes = [];
   lignes.push(`## Relance implantation boulangerie — NAF ${naf}, ${dossier.deptLabel}`);
-  lignes.push(`**Dossier conservé** : communes ${rows.map((r) => r.commune.nom).join(', ')} ; critères ${cr.popMin != null ? `population ≥ ${fmtInt(cr.popMin)} hab., ` : ''}${cr.maxConcurrents != null ? `≤ ${cr.maxConcurrents} concurrents, ` : ''}${cr.dvfMax != null ? `DVF médian < ${fmtInt(cr.dvfMax)} €/m²` : 'aucun seuil de prix'}${cr.maxMinutes != null ? `, accès ≤ ${fmtInt(cr.maxMinutes)} min de ${cr.origine}` : ''}. **Modifié** : ${change.length ? change.join(' ; ') : 'aucun seuil modifié (question sur le dossier)'}.`);
+  lignes.push(`**Dossier conservé** : communes ${rows.map((r) => r.commune.nom).join(', ')} ; critères ${cr.popMin != null ? `population ≥ ${fmtInt(cr.popMin)} hab., ` : ''}${cr.maxConcurrents != null ? `${libelleConcurrents(cr)}, ` : ''}${cr.dvfMax != null ? `DVF médian < ${fmtInt(cr.dvfMax)} €/m²` : 'aucun seuil de prix'}${cr.maxMinutes != null ? `, accès ≤ ${fmtInt(cr.maxMinutes)} min de ${cr.origine}` : ''}. **Modifié** : ${change.length ? change.join(' ; ') : 'aucun seuil modifié (question sur le dossier)'}.`);
   lignes.push(`**Sources** : population INSEE RP et officines/concurrents du dossier (${dossier.sourceConcurrents || 'cache local ou API Recherche d’Entreprises'}, consulté le ${dossier.consult || consult}) ; DVF files.data.gouv.fr 2024-2025 ; ${cr.maxMinutes != null ? 'temps d’accès = OSRM public — matrice table (OpenStreetMap / OSRM, ODbL)' : 'aucun nouvel appel routier'}.`);
   lignes.push(`\n| Commune | Population | Concurrents NAF ${naf} | DVF médian |${cr.maxMinutes != null ? ` Accès depuis ${cr.origine} |` : ''} Critères remplis |`);
   lignes.push(`|---|---|---|---|${cr.maxMinutes != null ? '---|' : ''}---|`);
@@ -1817,7 +1817,7 @@ async function relanceTournee(reader, fetchImpl, ctx, dossier, message) {
   if (cr.popMin != null) critRel.push(`population > ${fmtInt(cr.popMin)} hab.`);
   if (cr.maxPharma != null) critRel.push(`≤ ${cr.maxPharma} pharmacies par commune`);
   if (cr.maxDurationMin != null) critRel.push(`bouclé en moins de ${fmtDec(cr.maxDurationMin / 60, 1)} h`);
-  lignes.push(`**Dossier conservé** : ${critRel.join(' · ')}. **Modifié** : ${changes.length ? changes.join(' ; ') : questionOrdre ? 'aucun seuil modifié (question sur l’ordre de passage et les temps de trajet)' : 'aucun seuil modifié, tournée réoptimisée sur les mêmes critères'}.${cr.popMin != null ? ` ${picksExclues} autre(s) commune(s) écartée(s) par les critères (dont population ≤ ${fmtInt(cr.popMin)} hab.).` : ''}`);
+  lignes.push(`**Dossier conservé** : ${critRel.join(' · ').replace(/\.\./g, '.')}. **Modifié** : ${changes.length ? changes.join(' ; ') : questionOrdre ? 'aucun seuil modifié (question sur l’ordre de passage et les temps de trajet)' : 'aucun seuil modifié, tournée réoptimisée sur les mêmes critères'}.${cr.popMin != null ? ` ${picksExclues} autre(s) commune(s) écartée(s) par les critères (dont population ≤ ${fmtInt(cr.popMin)} hab.).` : ''}`);
   lignes.push(`\n**Communes retenues** (${picks.length} sur ${sorted.length} éligibles, les plus proches de ${depart.nom}${cr.popMin != null ? `, population > ${fmtInt(cr.popMin)} hab.` : ''}${cr.maxPharma != null ? ` et ≤ ${fmtInt(cr.maxPharma)} pharmacies` : ''}) :`);
   lignes.push(`\n| Commune | Population | Pharmacies |`);
   lignes.push(`|---|---|---|`);
@@ -2013,7 +2013,7 @@ async function relanceSante(reader, fetchImpl, ctx, dossier, message) {
   lignes.push(`## Relance maison de santé — ${dossier.deptLabel || 'Ardennes (08)'}`);
   const critLabels = criteresSanteActifs(cr);
   if (popSeule) critLabels.unshift(cr.popMin != null ? `population > ${fmtInt(cr.popMin)} hab. (seul critère demandé)` : 'population (seul critère demandé, sans seuil chiffré)');
-  lignes.push(`**Dossier conservé** : ${rows.map((r) => r.nom).join(', ')} ; ${critLabels.length ? critLabels.join(' · ') : 'aucun critère chiffré'}. **Modifié** : ${changes.length ? changes.join(' ; ') : 'aucun seuil modifié (question sur le dossier)'}.`);
+  lignes.push(`**Dossier conservé** : ${rows.map((r) => r.nom).join(', ')} ; ${critLabels.length ? critLabels.join(' · ').replace(/\.\./g, '.') : 'aucun critère chiffré'}. **Modifié** : ${changes.length ? changes.join(' ; ') : 'aucun seuil modifié (question sur le dossier)'}.`);
   if (cr.rayonKm) lignes.push(`**Périmètre** : rayon par défaut de ${cr.rayonKm} km autour de ${cr.autourDe || rows[0]?.nom} (distance à vol d'oiseau entre chefs-lieux), communes triées par distance.`);
   if (/centre de sante|lesquels ont un centre/.test(m)) {
     lignes.push(`\n**Communes du dossier avec un centre de santé (CNAM, ${dossier.consult || consult})**`);
@@ -2298,7 +2298,7 @@ async function relanceLogistique(reader, fetchImpl, ctx, dossier, message) {
   const lignes = [];
   lignes.push(`## Relance entrepôt logistique — ${dossier.deptLabel || 'Loiret (45)'}`);
   const critRel = criteresLogiActifs(cr);
-  lignes.push(`**Dossier conservé** : ${critRel.length ? critRel.join(' · ') : 'aucun critère chiffré'}. **Modifié** : ${changes.length ? changes.join(' ; ') : 'aucun seuil modifié (question sur le dossier)'}.`);
+  lignes.push(`**Dossier conservé** : ${critRel.length ? critRel.join(' · ').replace(/\.\./g, '.') : 'aucun critère chiffré'}. **Modifié** : ${changes.length ? changes.join(' ; ') : 'aucun seuil modifié (question sur le dossier)'}.`);
   lignes.push(`**Sources** : population INSEE RP et DVF du dossier (consulté le ${dossier.consult || consult}) ; risques Géorisques relevé local ${dossier.risquesMeta?.writtenAt || '2026-12-16'} ; accessibilité routière du dossier (Géoplateforme / OSRM${cr.refNom && !cr.refAutoroute ? `, mesurée vers ${cr.refNom}` : ''}).`);
   lignes.push(`\n| Commune | Population | DVF médian | Risques Géorisques | Accès → ${cr.refNom || 'non demandé'} | Critères |`);
   lignes.push(`|---|---|---|---|---|---|`);
