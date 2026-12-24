@@ -4,7 +4,7 @@
 import { queryZoneTravel } from '../src/layers/franceIgn/zoneBusiness.js';
 import { executerEquipeAgents } from './atlas-equipe-agents.mjs';
 
-const BUDGET_MAX = 20;
+const BUDGET_MAX = 16;
 const TIMEOUT_MS = 22000;
 const RAE_ENDPOINT = 'https://recherche-entreprises.api.gouv.fr/search';
 const GEO_ENDPOINT = 'https://geo.api.gouv.fr';
@@ -212,6 +212,8 @@ function createReader({ env, requestUrl, fetchImpl }) {
     note: (text) => { if (text && !notes.includes(text)) notes.push(text); },
     get env() { return env; },
     get requestUrl() { return requestUrl; },
+    compter: (n = 1) => { used += Math.max(0, Number(n) || 0); },
+    canUse: (n = 1) => used + n <= BUDGET_MAX,
     get used() { return used; },
     get notes() { return notes; },
     get remaining() { return BUDGET_MAX - used; },
@@ -731,7 +733,11 @@ async function resoudreCadastrePlu(reader, fetchImpl, c, seuil, agregat, dept) {
   }
   let ecrit = false;
   if (!cadOk(cadEntry)) {
-    cadEntry = await cadastreParcelles(fetchImpl, c, seuil, cadEntry).catch((e) => ({ total: null, conformes: null, conformesSeuils: {}, maxM2: null, medianeM2: null, totalM2: null, moyenneM2: null, seuil, readAt: fmtToday(), source: 'Cadastre Etalab (DGFiP)', url: cadastreUrlCommune(code), error: String(e?.message || e) }));
+    if (reader.remaining < 1) cadEntry = { total: null, conformes: null, conformesSeuils: {}, maxM2: null, medianeM2: null, totalM2: null, moyenneM2: null, seuil, readAt: fmtToday(), source: 'Cadastre Etalab (DGFiP)', url: cadastreUrlCommune(code), error: 'budget de sous-requêtes atteint avant le cadastre' };
+    else {
+      reader.compter(1);
+      cadEntry = await cadastreParcelles(fetchImpl, c, seuil, cadEntry).catch((e) => ({ total: null, conformes: null, conformesSeuils: {}, maxM2: null, medianeM2: null, totalM2: null, moyenneM2: null, seuil, readAt: fmtToday(), source: 'Cadastre Etalab (DGFiP)', url: cadastreUrlCommune(code), error: String(e?.message || e) }));
+    }
     ecrit = true;
     origine = 'mesure à la demande';
   }
@@ -772,6 +778,7 @@ async function routeLeg(reader, fetchImpl, from, to) {
   for (let attempt = 0; attempt < 3; attempt++) {
     if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, attempt * 700));
     try {
+      if (reader.remaining < 1) throw new Error('budget de sous-requêtes atteint avant l’itinéraire OSRM');
       const res = await queryZoneTravel({
         from: `${from.lon},${from.lat}`,
         to: `${to.lon},${to.lat}`,
@@ -779,7 +786,9 @@ async function routeLeg(reader, fetchImpl, from, to) {
         optimization: 'fastest',
         fetchImpl,
         clock: () => Date.now(),
+        skipDiscovery: true,
       });
+      reader.compter(1);
       if (!res?.ok) throw new Error(res?.error || 'itinéraire indisponible');
       const distM = Number(res.distance);
       const durS = Number(res.duration);
@@ -1059,7 +1068,9 @@ function ligneCarte(carte) {
 
 async function routeMatrix(reader, fetchImpl, points) {
   const list = points.map((p) => `${p.lon},${p.lat}`).join(';');
-  const res = await queryZoneTravel({ points: list, profile: 'car', optimization: 'fastest', fetchImpl, clock: () => Date.now() });
+  if (reader.remaining < 1) throw new Error('budget de sous-requêtes atteint avant la matrice OSRM');
+  const res = await queryZoneTravel({ points: list, profile: 'car', optimization: 'fastest', fetchImpl, clock: () => Date.now(), skipDiscovery: true, maxPairCalls: 0 });
+  reader.compter(res?.tableAttempts?.length || 1);
   if (!res?.ok || res.mode !== 'matrix' || !res.matrix) throw new Error(res?.error || 'matrice indisponible');
   if (res.matrixMethod !== 'osrm-table') throw new Error('matrice non tabulaire');
   const d = res.matrix.distances, t = res.matrix.durations;
@@ -2118,7 +2129,9 @@ async function relanceProspection(reader, fetchImpl, ctx, dossier, message) {
 
 async function routeTour(reader, fetchImpl, points) {
   const list = points.map((p) => `${p.lon},${p.lat}`).join(';');
-  const res = await queryZoneTravel({ points: list, profile: 'car', optimization: 'fastest', fetchImpl, clock: () => Date.now() });
+  if (reader.remaining < 1) throw new Error('budget de sous-requêtes atteint avant la matrice OSRM');
+  const res = await queryZoneTravel({ points: list, profile: 'car', optimization: 'fastest', fetchImpl, clock: () => Date.now(), skipDiscovery: true, maxPairCalls: 0 });
+  reader.compter(res?.tableAttempts?.length || 1);
   if (!res?.ok || res.mode !== 'matrix' || !res.matrix) throw new Error(res?.error || 'matrice indisponible');
   if (res.matrixMethod !== 'osrm-table') throw new Error('matrice non tabulaire');
   const d = res.matrix.distances, t = res.matrix.durations;
@@ -3165,7 +3178,7 @@ async function repondreRelance(message, dossier, options = {}) {
   const sousRequetesEquipe = Number(equipe?.sousRequetes) || 0;
   const sousRequetes = reader.used + sousRequetesEquipe;
   const noteBudget = `sous-requêtes de cette invocation : ${sousRequetes} (moteur ${reader.used} + équipe ${sousRequetesEquipe}) sur une limite Worker de 50 ; repli matrice par paires désactivé au-delà de 8 communes, aucun temps routier calculé au-delà.`;
-  return { ok: true, scenario: out.dossier.scenario, dept: out.dossier.dept || null, texte, sousRequetes, sousRequetesMoteur: reader.used, sousRequetesEquipe, notes: [...reader.notes, noteBudget], relance: true, dossier: out.dossier, action: carte.action, carteResume: carte.resume || carte.raison };
+  return { ok: true, scenario: out.dossier.scenario, dept: out.dossier.dept || null, texte: `${texte}\n\n_${noteBudget}_`, sousRequetes, sousRequetesMoteur: reader.used, sousRequetesEquipe, notes: [...reader.notes, noteBudget], relance: true, dossier: out.dossier, action: carte.action, carteResume: carte.resume || carte.raison };
 }
 
 export async function repondreDossierMetier(message, options = {}) {
@@ -3240,7 +3253,7 @@ export async function repondreDossierMetier(message, options = {}) {
     const sousRequetesEquipe = Number(equipe?.sousRequetes) || 0;
     const sousRequetes = reader.used + sousRequetesEquipe;
     const noteBudget = `sous-requêtes de cette invocation : ${sousRequetes} (moteur ${reader.used} + équipe ${sousRequetesEquipe}) sur une limite Worker de 50 ; repli matrice par paires désactivé au-delà de 8 communes, aucun temps routier calculé au-delà.`;
-    return { ok: true, scenario, dept, texte, sousRequetes, sousRequetesMoteur: reader.used, sousRequetesEquipe, notes: [...reader.notes, noteBudget], dossier: out.dossier, action: carte.action, carteResume: carte.resume || carte.raison };
+    return { ok: true, scenario, dept, texte: `${texte}\n\n_${noteBudget}_`, sousRequetes, sousRequetesMoteur: reader.used, sousRequetesEquipe, notes: [...reader.notes, noteBudget], dossier: out.dossier, action: carte.action, carteResume: carte.resume || carte.raison };
   } catch (error) {
     return { ok: false, scenario: null, texte: `**Dossier métier non abouti** : les sources nécessaires n'ont pas pu être lues (${String(error?.message || error).slice(0, 160)}). Aucun chiffre n'est inventé ; réessayez dans un instant.`, sousRequetes: 0, notes: [] };
   }
