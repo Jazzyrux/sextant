@@ -1105,13 +1105,15 @@ export async function executerEquipeAgents(options = {}) {
       agentParId.sante = agent;
     }
     let rpps = null;
-    if (precedent?.rpps) rpps = precedent.rpps;
+    if (precedent?.rpps?.communes) rpps = precedent.rpps;
     else if (reader.canUse(1)) {
       try { rpps = await reader.assetJson('/atlas/referentiels/rpps/generalistes-par-commune.json'); } catch (e) { agent.echecs.push(`RPPS indisponible : ${e.message}`); }
     }
+    const communesRpps = rpps?.communes ? Object.fromEntries(lieux.filter((l) => l.generalistes != null).map((l) => [String(l.code), l.generalistes])) : null;
     for (const l of lieux) {
       let g = l.generalistes;
-      if (g == null && rpps?.communes) g = Number(rpps.communes?.[String(l.code)] ?? 0);
+      if (g == null && communesRpps) g = Number(communesRpps[String(l.code)] ?? 0);
+      else if (g == null && rpps?.communes) g = Number(rpps.communes?.[String(l.code)] ?? 0);
       if (g != null) {
         const pop = l.pop ?? ctx.iris.byCode[String(l.code)]?.population ?? null;
         l.generalistes = g;
@@ -1120,7 +1122,7 @@ export async function executerEquipeAgents(options = {}) {
       }
     }
     if (!agent.mesures.length) agent.echecs.push('Généralistes RPPS non lus pour ces communes.');
-    ctx.rpps = rpps ? { source: rpps.source || 'Annuaire Santé RPPS', millesime: rpps.millesime || null } : null;
+    ctx.rpps = rpps ? { source: rpps.source || 'Annuaire Santé RPPS', millesime: rpps.millesime || null, communes: communesRpps || undefined } : null;
     // Recalcul des scénarios avec le nouvel agent santé pour le cas santé ou âge élevé.
     if (scenario === 'sante' || santeDemandee) ctx.scenarios = construireScenarios(ctx, scenario, consult);
     ctx.rapprochement = construireRapprochement(lieux, ctx.iris, ctx.dvfAnnees, ctx.actualites);
