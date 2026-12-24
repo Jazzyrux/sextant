@@ -49,3 +49,10 @@
 @media(prefers-reduced-transparency:reduce){.exi-root{backdrop-filter:none}}
 @media(forced-colors:active){.exi-root input,.exi-root button,.exi-empty,.exi-compare article{border:1px solid CanvasText;forced-color-adjust:auto}}
 @media(prefers-reduced-motion:reduce){.exi-root *{transition:none!important;scroll-behavior:auto!important}}
+
+/* Étape 67 — un dossier métier posé sur la carte masque les légendes et repères de démonstration. */
+body.atlas-dossier-overlay #cartography-legend,
+body.atlas-dossier-overlay .legend,
+body.atlas-dossier-overlay .carto-map-scale,
+body.atlas-dossier-overlay #cartography-scale{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
+body.atlas-dossier-overlay #tooltip{display:none!important}

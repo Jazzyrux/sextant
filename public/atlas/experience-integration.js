@@ -112,71 +112,179 @@
     }context2d.restore();
   }
   let dossierOverlay=null;
+  function syncDossierClass(){
+    const on=Boolean(dossierOverlay);
+    document.body.classList.toggle('atlas-dossier-overlay',on);
+    if(on){const tip=document.getElementById('tooltip');if(tip)tip.style.display='none';}
+  }
   function showDossierOverlay(input){
     if(!input||typeof input!=='object')return false;
     const points=Array.isArray(input.points)?input.points.filter(p=>Number.isFinite(Number(p?.lat))&&Number.isFinite(Number(p?.lon))).slice(0,400):[];
     const communes=Array.isArray(input.communes)?input.communes.filter(c=>c&&(c.centre||Array.isArray(c.contour))).slice(0,60):[];
     const lines=Array.isArray(input.lines)?input.lines.filter(l=>l?.from&&l?.to).slice(0,80):[];
     if(!points.length&&!communes.length)return false;
-    dossierOverlay={points,communes,lines,bbox:Array.isArray(input.bbox)?input.bbox:null,legend:Array.isArray(input.legend)?input.legend.slice(0,8):[],source:String(input.source||''),label:String(input.label||'Dossier métier')};
-    dirty=true;return true;
+    dossierOverlay={points,communes,lines,bbox:Array.isArray(input.bbox)?input.bbox:null,legend:Array.isArray(input.legend)?input.legend.slice(0,10):[],source:String(input.source||''),label:String(input.label||'Dossier métier')};
+    syncDossierClass();dirty=true;return true;
   }
-  function clearDossierOverlay(){dossierOverlay=null;dirty=true;}
+  function clearDossierOverlay(){dossierOverlay=null;syncDossierClass();dirty=true;}
+  function wrapCanvasText(context2d,text,maxWidth,maxLines=99){
+    const words=String(text||'').split(/\s+/).filter(Boolean);const out=[];let line='';
+    for(const word of words){
+      const next=line?line+' '+word:word;
+      if(context2d.measureText(next).width<=maxWidth||!line){line=next;}
+      else{out.push(line);line=word;if(out.length>=maxLines-1&&maxLines<99)break;}
+    }
+    if(line){out.push(line);}
+    if(out.length>maxLines){out.length=maxLines;out[maxLines-1]=out[maxLines-1].replace(/\s*$/,'')+'…';}
+    return out.length?out:[''];
+  }
+  function dossierSafeTop(){
+    let top=8;
+    for(const sel of ['.searchbox','.hud']){
+      const el=document.querySelector(sel);if(!el)continue;
+      const r=el.getBoundingClientRect();const cs=getComputedStyle(el);
+      if(r.width>0&&r.height>0&&cs.display!=='none'&&cs.visibility!=='hidden'&&Number(cs.opacity)>0.05)top=Math.max(top,r.bottom);
+    }
+    return top+8;
+  }
+  function dossierSafeBottom(){
+    let reserve=88;
+    for(const sel of ['#atlasNav','.timeline']){
+      const el=document.querySelector(sel);if(!el)continue;
+      const r=el.getBoundingClientRect();const cs=getComputedStyle(el);
+      if(r.width>0&&r.height>0&&r.top<H&&cs.display!=='none'&&cs.visibility!=='hidden'&&Number(cs.opacity)>0.05)reserve=Math.max(reserve,H-r.top);
+    }
+    return reserve+10;
+  }
   function drawDossierOverlay(context2d){
     if(!dossierOverlay)return;
-    const colors={retenue:'#c9ff9a',concurrent:'#f6b26b',arret:'#8be2bd',depart:'#7ec8ff',cible:'#d5a6ff',entreprise:'#d5a6ff',commune:'#7fe3d4'};
+    const colors={retenue:'#c9ff9a',exaequo:'#d5ff8a',concurrent:'#f6b26b',arret:'#8be2bd',depart:'#7ec8ff',cible:'#d5a6ff',entreprise:'#d5a6ff',commune:'#7fe3d4'};
     const projectPoint=(lon,lat)=>{const p=project(Number(lat),Number(lon));return p&&p[2]>0.02?{x:p[0],y:p[1]}:null;};
+    const compact=W<750;
     context2d.save();context2d.lineJoin='round';context2d.lineCap='round';
+    // 1) Contours et communes.
     for(const c of dossierOverlay.communes){
       if(Array.isArray(c.contour)&&c.contour.length>=4){
         let ok=true;context2d.beginPath();c.contour.forEach((pt,i)=>{const q=projectPoint(pt[0],pt[1]);if(!q){ok=false;return;}if(i===0)context2d.moveTo(q.x,q.y);else context2d.lineTo(q.x,q.y);});
-        if(ok){context2d.closePath();context2d.fillStyle=c.retenue?'rgba(201,255,154,.10)':'rgba(127,227,212,.06)';context2d.fill();context2d.strokeStyle=c.retenue?'rgba(201,255,154,.9)':'rgba(127,227,212,.7)';context2d.lineWidth=c.retenue?2:1.2;context2d.stroke();}
+        if(ok){context2d.closePath();context2d.fillStyle=c.retenue||c.exaequo?'rgba(201,255,154,.10)':'rgba(127,227,212,.06)';context2d.fill();context2d.strokeStyle=c.retenue||c.exaequo?'rgba(201,255,154,.9)':'rgba(127,227,212,.7)';context2d.lineWidth=c.retenue||c.exaequo?2:1.2;context2d.stroke();}
       }
       const ce=c.centre?projectPoint(c.centre.lon,c.centre.lat):null;
-      if(ce&&c.retenue){context2d.beginPath();context2d.arc(ce.x,ce.y,9,0,Math.PI*2);context2d.strokeStyle='rgba(201,255,154,.55)';context2d.lineWidth=2;context2d.stroke();}
+      if(ce&&(c.retenue||c.exaequo)){context2d.beginPath();context2d.arc(ce.x,ce.y,9,0,Math.PI*2);context2d.strokeStyle='rgba(201,255,154,.55)';context2d.lineWidth=2;context2d.stroke();}
     }
+    // 2) Tracé de tournée : segments lisibles + flèches de sens + numéros d'ordre.
     for(const l of dossierOverlay.lines){
       const a=projectPoint(l.from.lon,l.from.lat),b=projectPoint(l.to.lon,l.to.lat);if(!a||!b)continue;
       context2d.beginPath();context2d.moveTo(a.x,a.y);context2d.lineTo(b.x,b.y);
-      context2d.strokeStyle='rgba(6,18,24,.88)';context2d.lineWidth=5;context2d.stroke();
-      context2d.strokeStyle='#f6b26b';context2d.lineWidth=2.2;context2d.stroke();
+      context2d.strokeStyle='rgba(6,18,24,.9)';context2d.lineWidth=6;context2d.stroke();
+      context2d.strokeStyle='#f6b26b';context2d.lineWidth=2.8;context2d.stroke();
+      const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);
+      if(len>18){
+        const ux=dx/len,uy=dy/len,mx=a.x+dx*0.58,my=a.y+dy*0.58,size=7;
+        context2d.beginPath();context2d.moveTo(mx+ux*size,my+uy*size);
+        context2d.lineTo(mx-ux*size+uy*size*0.6,my-uy*size-ux*size*0.6);
+        context2d.lineTo(mx-ux*size-uy*size*0.6,my-uy*size+ux*size*0.6);
+        context2d.closePath();context2d.fillStyle='#f6b26b';context2d.fill();
+      }
     }
+    // 3) Points.
     for(const p of dossierOverlay.points){
       const q=projectPoint(p.lon,p.lat);if(!q)continue;
       const color=colors[p.kind]||'#f6b26b';
-      context2d.beginPath();context2d.arc(q.x,q.y,p.kind==='concurrent'||p.kind==='entreprise'?3.8:5.5,0,Math.PI*2);
+      const small=p.kind==='concurrent'||p.kind==='entreprise';
+      context2d.beginPath();context2d.arc(q.x,q.y,small?3.8:5.5,0,Math.PI*2);
       context2d.fillStyle='rgba(6,18,24,.9)';context2d.fill();
-      context2d.beginPath();context2d.arc(q.x,q.y,p.kind==='concurrent'||p.kind==='entreprise'?2.4:3.6,0,Math.PI*2);
+      context2d.beginPath();context2d.arc(q.x,q.y,small?2.4:3.6,0,Math.PI*2);
       context2d.fillStyle=color;context2d.fill();
-      if(['arret','depart','cible'].includes(p.kind)&&p.label){
-        const text=String(p.label).slice(0,32);context2d.font='600 11px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif';context2d.textBaseline='middle';
-        context2d.lineWidth=3;context2d.strokeStyle='rgba(6,18,24,.92)';context2d.strokeText(text,q.x+9,q.y-8);context2d.fillStyle='#eaf7f4';context2d.fillText(text,q.x+9,q.y-8);
+    }
+    // 4) Légende, titre entier et source : boîte placée hors du HUD, de la recherche et de la navigation.
+    let legendBox=null;
+    if(dossierOverlay.legend.length){
+      const boxW=Math.min(compact?296:336,W-20);
+      const pad=10;const contentW=boxW-pad*2;
+      const titleFont=`700 ${compact?11:12}px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif`;
+      context2d.font=titleFont;
+      const titleLines=wrapCanvasText(context2d,dossierOverlay.label,contentW,3);
+      const legendFont=`${compact?11:12}px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif`;
+      const legendLineH=compact?13:14;
+      context2d.font=legendFont;
+      const legendRows=dossierOverlay.legend.map(item=>({item,lines:wrapCanvasText(context2d,String(item.label||''),contentW-16,2)}));
+      context2d.font=`${compact?10:11}px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif`;
+      const sourceLines=dossierOverlay.source?wrapCanvasText(context2d,dossierOverlay.source,contentW,6):[];
+      const sourceLineH=compact?12:13;
+      const legendBlockH=legendRows.reduce((n,r)=>n+r.lines.length*legendLineH+2,0);
+      const boxH=pad+titleLines.length*14+6+legendBlockH+(sourceLines.length?6+sourceLines.length*sourceLineH:0)+pad-2;
+      const safeTop=dossierSafeTop();
+      const safeBottom=dossierSafeBottom();
+      const bx=10;
+      let by=H-safeBottom-boxH;
+      if(by<safeTop)by=safeTop;
+      by=Math.max(8,Math.min(H-boxH-8,by));
+      legendBox={x:bx-6,y:by-6,w:boxW+12,h:boxH+12};
+      context2d.fillStyle='rgba(4,16,22,.92)';context2d.strokeStyle='rgba(127,227,212,.55)';context2d.lineWidth=1;
+      context2d.beginPath();context2d.roundRect(bx,by,boxW,boxH,9);context2d.fill();context2d.stroke();
+      let ly=by+pad;
+      context2d.font=titleFont;context2d.textBaseline='top';context2d.fillStyle='#eaf7f4';
+      titleLines.forEach((line,i)=>context2d.fillText(line,bx+pad,ly+i*14));
+      ly+=titleLines.length*14+6;
+      context2d.font=legendFont;
+      for(const row of legendRows){
+        const color=row.item.couleur||'#8be2bd';
+        if(/trac|segment/i.test(String(row.item.label||''))){
+          context2d.strokeStyle=color;context2d.lineWidth=2.4;context2d.beginPath();context2d.moveTo(bx+pad,ly+6);context2d.lineTo(bx+pad+11,ly+6);context2d.stroke();
+        }else if(/contour|limite/i.test(String(row.item.label||''))){
+          context2d.strokeStyle=color;context2d.lineWidth=1.6;context2d.setLineDash([3,2]);context2d.beginPath();context2d.moveTo(bx+pad,ly+6);context2d.lineTo(bx+pad+11,ly+6);context2d.stroke();context2d.setLineDash([]);
+        }else{
+          context2d.beginPath();context2d.arc(bx+pad+5,ly+6,4,0,Math.PI*2);context2d.fillStyle=color;context2d.fill();
+        }
+        context2d.fillStyle='#d7ece8';
+        row.lines.forEach((line,i)=>context2d.fillText(line,bx+pad+16,ly+i*legendLineH));
+        ly+=row.lines.length*legendLineH+2;
       }
+      if(sourceLines.length){
+        ly+=6;context2d.font=`${compact?10:11}px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif`;context2d.fillStyle='#9dbfb9';
+        sourceLines.forEach((line,i)=>context2d.fillText(line,bx+pad,ly+i*sourceLineH));
+      }
+    }
+    // 5) Étiquettes : priorité, décalage et anti-chevauchement ; jamais de pâté de texte.
+    const labels=[];
+    for(const p of dossierOverlay.points){
+      if(!p.label)continue;
+      if(p.kind==='depart')labels.push({text:String(p.label).slice(0,40),pt:p,prio:1,color:'#eaf7f4'});
+      else if(p.kind==='arret')labels.push({text:String(p.label).slice(0,40),pt:p,prio:2,color:'#eaf7f4'});
+      else if(p.kind==='cible')labels.push({text:String(p.label).slice(0,40),pt:p,prio:3,color:'#eaf7f4'});
     }
     for(const c of dossierOverlay.communes){
-      if(!c.retenue||!c.centre)continue;const q=projectPoint(c.centre.lon,c.centre.lat);if(!q)continue;
-      const text=String(c.nom||'commune retenue').slice(0,32);context2d.font='700 12px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif';context2d.textBaseline='middle';
-      context2d.lineWidth=3.2;context2d.strokeStyle='rgba(6,18,24,.92)';context2d.strokeText(text,q.x+11,q.y+12);context2d.fillStyle='#c9ff9a';context2d.fillText(text,q.x+11,q.y+12);
+      if(!(c.retenue||c.exaequo||c.ancre)||!c.centre||!c.nom)continue;
+      const dupe=labels.some(l=>norm(l.text).includes(norm(c.nom)));
+      if(dupe)continue;
+      labels.push({text:String(c.nom).slice(0,40),pt:c.centre,prio:c.ancre&&!c.retenue&&!c.exaequo?5:4,color:c.exaequo?'#d5ff8a':c.ancre&&!c.retenue?'#7ec8ff':'#c9ff9a'});
     }
-    if(dossierOverlay.legend.length){
-      const compact=W<750;const lineH=15;const boxW=Math.min(compact?236:290,W-24);
-      const srcLines=dossierOverlay.source?Math.min(3,Math.ceil(dossierOverlay.source.length/(compact?44:58))):0;
-      const boxH=22+dossierOverlay.legend.length*lineH+srcLines*12+8;
-      const bx=12,by=compact?64:76;
-      context2d.fillStyle='rgba(4,16,22,.88)';context2d.strokeStyle='rgba(127,227,212,.45)';context2d.lineWidth=1;
-      context2d.beginPath();context2d.roundRect(bx,by,boxW,boxH,8);context2d.fill();context2d.stroke();
-      context2d.font='700 10px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif';context2d.textBaseline='middle';
-      context2d.fillStyle='#eaf7f4';context2d.fillText(String(dossierOverlay.label).slice(0,compact?38:50),bx+10,by+13);
-      let ly=by+28;context2d.font='11px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif';
-      for(const item of dossierOverlay.legend){
-        context2d.beginPath();context2d.arc(bx+15,ly,4,0,Math.PI*2);context2d.fillStyle=item.couleur||'#8be2bd';context2d.fill();
-        context2d.fillStyle='#d7ece8';context2d.fillText(String(item.label||'').slice(0,compact?34:44),bx+25,ly);ly+=lineH;
+    labels.sort((a,b)=>a.prio-b.prio);
+    const placed=legendBox?[{x:legendBox.x,y:legendBox.y,w:legendBox.w,h:legendBox.h}]:[];
+    const safeTop=dossierSafeTop();
+    const overlaps=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
+    let drawnLabels=0;
+    for(const label of labels){
+      if(drawnLabels>=24)break;
+      const q=projectPoint(label.pt.lon,label.pt.lat);if(!q)continue;
+      context2d.font='600 11px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif';
+      const textW=Math.ceil(context2d.measureText(label.text).width),textH=14;
+      const offsets=[[11,-8],[11,8],[-11,-8],[-11,8],[0,-20],[0,20],[0,-34],[0,34],[22,-22],[-22,-22],[22,22],[-22,22]];
+      let chosen=null;
+      for(const [ox,oy] of offsets){
+        let x=ox>=0?q.x+ox:q.x+ox-textW;
+        let y=q.y+oy-(oy<0?textH:0);
+        const box={x:x-2,y:y-2,w:textW+4,h:textH+4};
+        if(box.x<6||box.x+box.w>W-6||box.y<safeTop-4||box.y+box.h>H-8)continue;
+        if(placed.some(p=>overlaps(box,p)))continue;
+        chosen=box;break;
       }
-      if(dossierOverlay.source){
-        context2d.font='10px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif';context2d.fillStyle='#9dbfb9';
-        const chars=compact?50:64;const txt=dossierOverlay.source;
-        for(let i=0;i<srcLines;i++){context2d.fillText(txt.slice(i*chars,(i+1)*chars),bx+10,ly+i*12+2);}
-      }
+      if(!chosen)continue;
+      placed.push(chosen);drawnLabels+=1;
+      context2d.textBaseline='top';
+      context2d.lineWidth=3;context2d.strokeStyle='rgba(6,18,24,.94)';
+      context2d.strokeText(label.text,chosen.x+2,chosen.y+2);
+      context2d.fillStyle=label.color;context2d.fillText(label.text,chosen.x+2,chosen.y+2);
     }
     context2d.restore();
   }
@@ -377,7 +485,7 @@
     draw(context2d){drawDossierOverlay(context2d);drawThemeSymbols(context2d);drawRoute(context2d);mapTools.renderOverlay(context2d,{...camera(),project:(a,b)=>{const p=project(a,b);return {x:p[0],y:p[1],z:p[2]};}});},
     showDossierOverlay,clearDossierOverlay,getDossierOverlay:()=>dossierOverlay,
     pointer(type,event){const consumed=mapTools.onPointerEvent(type,event,camera());if(consumed){dirty=true;if(!mapTools.isActive())over.style.cursor='';}return consumed;},
-    hoverAt(event){if(mapTools.isActive())return true;const p=getPoint(event.clientX,event.clientY);if(!p?._atlasTyped)return false;hover=p;const tip=$('tooltip');tip.innerHTML=`<div class="mono accent">${p.legacyId?'DOSSIER FICTIF':p.legacyEventId?'SIGNAL DE DÉMONSTRATION':'OBSERVATION SYNTHÉTIQUE'}</div><strong>${esc(p.name)}</strong><div>${esc(num(p.measure.value))} ${esc(p.measure.unit)}</div><small>${p.atlasObservation?`${p.year||year} · `:''}${esc(p.measure.label)} · cliquer pour épingler</small>`;tip.style.display='block';tip.style.left=Math.min(W-245,event.clientX+17)+'px';tip.style.top=Math.max(12,Math.min(H-130,event.clientY+17))+'px';return true;},
+    hoverAt(event){if(dossierOverlay){const tip=document.getElementById('tooltip');if(tip)tip.style.display='none';return true;}if(mapTools.isActive())return true;const p=getPoint(event.clientX,event.clientY);if(!p?._atlasTyped)return false;hover=p;const tip=$('tooltip');tip.innerHTML=`<div class="mono accent">${p.legacyId?'DOSSIER FICTIF':p.legacyEventId?'SIGNAL DE DÉMONSTRATION':'OBSERVATION SYNTHÉTIQUE'}</div><strong>${esc(p.name)}</strong><div>${esc(num(p.measure.value))} ${esc(p.measure.unit)}</div><small>${p.atlasObservation?`${p.year||year} · `:''}${esc(p.measure.label)} · cliquer pour épingler</small>`;tip.style.display='block';tip.style.left=Math.min(W-245,event.clientX+17)+'px';tip.style.top=Math.max(12,Math.min(H-130,event.clientY+17))+'px';return true;},
     registerPanel(el,key,title){return shell.registerPanel(el,key,title,{onClose:()=>{panels.delete(key);el.remove();}});},
     beforeCameraChange(){if(!restoringCamera)shell.beforeCameraChange();},positionCard:(id,rect)=>shell.positionCard(id,rect),shell,mapTools,workspaces
   };

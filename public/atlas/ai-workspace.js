@@ -1511,6 +1511,26 @@
     return Math.max(1.4, Math.min(45, R / Math.max(1, baseR)));
   }
 
+  function fitDossierZoom(bbox) {
+    const parts = (Array.isArray(bbox) ? bbox.join(',') : String(bbox || '')).split(',').map(Number);
+    if (parts.length !== 4 || parts.some((entry) => !Number.isFinite(entry))) return 6;
+    const [w, s, e, n] = parts;
+    const cam = window.ATLAS_LIVE_CAMERA?.();
+    const W = Number(cam?.W) || Number(window.innerWidth) || 1440;
+    const H = Number(cam?.H) || Number(window.innerHeight) || 900;
+    const compact = W < 750;
+    const midLat = (s + n) / 2;
+    const halfLat = Math.max(1e-5, (n - s) * Math.PI / 360);
+    const halfLon = Math.max(1e-5, (e - w) * Math.PI / 360 * Math.max(0.2, Math.cos(midLat * Math.PI / 180)));
+    const reserveTop = compact ? Math.min(245, H * 0.31) : Math.min(170, H * 0.24);
+    const reserveBottom = compact ? Math.min(235, H * 0.31) : Math.min(180, H * 0.26);
+    const availW = Math.max(140, W - (compact ? 28 : 170));
+    const availH = Math.max(160, H - reserveTop - reserveBottom);
+    const R = Math.min(availW / (2 * halfLon), availH / (2 * halfLat)) * 0.88;
+    const baseR = Number(cam?.baseR) || Math.min(W * 0.46, H * (W < 750 ? 0.32 : 0.43));
+    return Math.max(0.65, Math.min(20000, R / Math.max(1, baseR)));
+  }
+
   function routeGlobe(payload, label) {
     if (!payload?.origin || !payload?.destination) return null;
     const origin = { lat: Number(payload.origin.lat), lon: Number(payload.origin.lon), label: payload.origin.label || null };
@@ -1634,7 +1654,7 @@
         const center = bboxCenter(action.bbox);
         if (center) { lat = center.lat; lon = center.lon; }
       }
-      const zoom = Number(action.zoom) > 0 ? Number(action.zoom) : (action.bbox ? fitRouteZoom(action.bbox) : 6);
+      const zoom = action.bbox ? fitDossierZoom(action.bbox) : (Number(action.zoom) > 0 ? Number(action.zoom) : 6);
       if (Number.isFinite(lat) && Number.isFinite(lon)) {
         window.ATLAS_EXPERIENCE?.focusZone?.({ lat, lon, zoom, label: action.label || 'Dossier métier' });
       }
