@@ -596,6 +596,28 @@ async function chargerGeneralistes(reader) {
   return null;
 }
 
+function libelleZonageArs(niveau) {
+  const map = { '1_ZIP': 'ZIP (zone d’intervention prioritaire)', '2_ZAC': 'ZAC (zone d’action complémentaire)', '3_HZ': 'hors zonage', '4_ZAR': 'ZAR (zone d’action régionale)', NC: 'non communiqué (NC)' };
+  return map[String(niveau || '')] || String(niveau || 'non renseigné');
+}
+
+async function chargerZonageArs(reader, dept, codes) {
+  const out = { byCode: {}, meta: null, error: null };
+  if (!dept) return out;
+  try {
+    const data = await reader.assetJson(`/atlas/referentiels/zonage-ars/medecins-${String(dept).toUpperCase()}.json`);
+    out.meta = { source: data.source?.nom || 'DataSanté / Atlasanté (data.gouv.fr)', producteur: data.source?.producteur || null, datasetUrl: data.source?.datasetUrl || null, resourceUrl: data.source?.resourceUrl || null, licence: data.source?.licence || 'Licence Ouverte 2.0', dateMaj: data.source?.dateMaj || null };
+    for (const code of codes.map(String)) {
+      const row = data?.communes?.[code];
+      if (row) out.byCode[code] = row;
+    }
+  } catch (e) {
+    out.error = String(e?.message || e);
+    reader.note(`zonage ARS médecins du département ${dept} indisponible (${out.error})`);
+  }
+  return out;
+}
+
 function generalistesCommune(rpps, code) {
   if (!rpps) return { generalistes: null, densite: null };
   const n = rpps.communes?.[String(code)];
@@ -2374,6 +2396,7 @@ async function casSante(reader, fetchImpl, ctx) {
   let rppsIndex = null;
   try { rppsIndex = await reader.assetJson('/atlas/referentiels/rpps/index.json'); } catch (e) { reader.note(`index RPPS indisponible (${e.message})`); }
   const rppsGen = await chargerGeneralistes(reader);
+  const zonageArs = await chargerZonageArs(reader, dept, cibles.map((c) => c.code));
   const criteres = {
     popMin: ctx.popMin ?? null,
     dvfMax: ctx.dvfMax ?? null,
@@ -2389,7 +2412,7 @@ async function casSante(reader, fetchImpl, ctx) {
     const fin = finess?.byCode?.[c.code];
     const cs = centres?.byCode?.[c.code];
     const gg = generalistesCommune(rppsGen, c.code);
-    return { code: c.code, nom: c.nom, centre: centreOf(c), pop: Number.isFinite(pop) ? pop : null, dvfMedian: dv.median ?? null, dvfVentes: dv.ventes ?? 0, riskEvenements: risk?.evenements ?? null, riskCellules: risk?.cellules ?? null, finessEtablissements: fin?.etablissements ?? null, finessCategories: fin?.categories || {}, centres: cs?.centres ?? null, centresGeneralistes: cs?.generalistes ?? null, generalistes: gg.generalistes, densite: densite100k(gg.generalistes, pop) };
+    return { code: c.code, nom: c.nom, centre: centreOf(c), pop: Number.isFinite(pop) ? pop : null, dvfMedian: dv.median ?? null, dvfVentes: dv.ventes ?? 0, riskEvenements: risk?.evenements ?? null, riskCellules: risk?.cellules ?? null, finessEtablissements: fin?.etablissements ?? null, finessCategories: fin?.categories || {}, centres: cs?.centres ?? null, centresGeneralistes: cs?.generalistes ?? null, generalistes: gg.generalistes, densite: densite100k(gg.generalistes, pop), zonageArs: zonageArs.byCode[String(c.code)] || null };
   });
   const minRisk = Math.min(...rows.map((r) => r.riskEvenements ?? Infinity));
   const maxDensite = Math.max(...rows.map((r) => r.densite ?? -Infinity));
@@ -2409,10 +2432,11 @@ async function casSante(reader, fetchImpl, ctx) {
   lines.push(`**Critères** : ${critLabels.length ? critLabels.join(' · ') : "aucun critère chiffré demandé — les communes sont comparées sans classement et aucun seuil n'est ajouté"}.`);
   if (around) lines.push(`**Périmètre « autour de ${around.anchor.nom} »** : rayon par défaut de ${around.radiusKm} km autour du chef-lieu (distance à vol d'oiseau) — ${around.communes.length} communes retenues sur ${around.total} dans ce rayon (maximum ${around.max}), triées par distance à ${around.anchor.nom}.`);
   lines.push(`**Sources** : population INSEE RP via geo.api.gouv.fr (${consult}) ; DVF files.data.gouv.fr ${dvf.years?.join(' et ') || '2024-2025'} (médiane €/m² par vente Maison/Appartement) ; risques Géorisques (${risks?.meta?.source || 'Géorisques WFS ouvert'}, relevé local du ${risks?.meta?.writtenAt || 'date non renseignée'}, maille ${risks?.meta?.grid ?? 0.02}°, ${risks ? fmtInt(risks.meta.totalCells) : '?'} cellules) ; FINESS (${finess?.source || 'open-finess'}, ${finess?.millesime || 'fichier open-finess enrichi data.gouv.fr daté du 2025-03-27, consulté le ' + consult}) ; centres de santé (${centres?.source || 'CNAM'}, ${centres?.millesime || 'millésime non renseigné'}) ; médecins généralistes = ${rppsGen?.source || 'Annuaire Santé RPPS'}, ressource ${rppsGen?.ressource || 'ps-libreacces-personne-activite.txt'}, millésime ${rppsGen?.millesime || 'non renseigné'}, ${fmtInt(rppsGen?.medecinsGeneralistes)} personnes distinctes (spécialités : ${(rppsGen?.specialites || []).join(', ') || 'non renseignées'}), rattachées à la commune de leur structure.`);
-  lines.push(`\n| Commune | Population | DVF médian | Risques Géorisques | FINESS (établissements) | Centres de santé (dont généralistes) | Généralistes RPPS (densité /100 000 hab.) |`);
-  lines.push(`|---|---|---|---|---|---|---|`);
+  lines.push(`\n| Commune | Population | DVF médian | Risques Géorisques | FINESS (établissements) | Centres de santé (dont généralistes) | Généralistes RPPS (densité /100 000 hab.) | Zonage ARS médecins (arrêté) |`);
+  lines.push(`|---|---|---|---|---|---|---|---|`);
   for (const r of rows) {
-    lines.push(`| ${r.nom} | ${fmtInt(r.pop) ?? 'non mesuré'} | ${r.dvfMedian != null ? `${fmtInt(r.dvfMedian)} €/m² (${r.dvfVentes} ventes)` : 'non mesuré'} | ${r.riskEvenements != null ? `${evenementsTxt(r.riskEvenements)} / ${cellulesTxt(r.riskCellules)}` : 'non mesuré'} | ${r.finessEtablissements != null ? fmtInt(r.finessEtablissements) : 'non mesuré'} | ${r.centres != null ? `${r.centres} (${r.centresGeneralistes} avec médecin généraliste)` : 'non mesuré'} | ${r.generalistes != null ? `${fmtInt(r.generalistes)} (${r.densite != null ? `${fmtDec(r.densite, 1)} /100 000 hab.` : 'densité non mesurée'})` : 'non mesuré'} |`);
+    const z = r.zonageArs;
+    lines.push(`| ${r.nom} | ${fmtInt(r.pop) ?? 'non mesuré'} | ${r.dvfMedian != null ? `${fmtInt(r.dvfMedian)} €/m² (${r.dvfVentes} ventes)` : 'non mesuré'} | ${r.riskEvenements != null ? `${evenementsTxt(r.riskEvenements)} / ${cellulesTxt(r.riskCellules)}` : 'non mesuré'} | ${r.finessEtablissements != null ? fmtInt(r.finessEtablissements) : 'non mesuré'} | ${r.centres != null ? `${r.centres} (${r.centresGeneralistes} avec médecin généraliste)` : 'non mesuré'} | ${r.generalistes != null ? `${fmtInt(r.generalistes)} (${r.densite != null ? `${fmtDec(r.densite, 1)} /100 000 hab.` : 'densité non mesurée'})` : 'non mesuré'} | ${z ? `${libelleZonageArs(z.niveau)}${z.dateArrete ? ` — arrêté ${z.dateArrete}` : ''}` : `non mesuré${zonageArs.error ? ` (${zonageArs.error})` : ''}`} |`);
   }
   if (hasCriteria && totalMeasured > 0) {
     lines.push(`\n**Classement (compromis classés, aucun ne remplit tout si un critère manque)** : ${ranked.map((r, i) => `${i + 1}. ${r.nom} — ${scoreOf(r)}/${totalMeasured} critères mesurés remplis${r.checks.some((x) => x.ok === false) ? ` (manque : ${r.checks.filter((x) => x.ok === false).map((x) => x.label).join(' ; ')})` : ''}${exaequo.includes(String(r.code)) ? ' — ex æquo' : ''}`).join(' · ')}.`);
@@ -2428,12 +2452,16 @@ async function casSante(reader, fetchImpl, ctx) {
     return `- ${c.nom} : ${etabsTxt(pts.etablissements)} FINESS${pts.etablissements ? ` — catégories : ${Object.entries(pts.categories).map(([k, v]) => `${k} (${v})`).join(', ')}` : ''}`;
   }).filter(Boolean);
   if (finessNoms.length) lines.push(`\n**Détail FINESS par commune**\n${finessNoms.join('\n')}`);
-  lines.push(`\n**Zones sous-dotées en offre de soins** : densité de généralistes mesurée par commune (RPPS, millésime ${rppsGen?.millesime || 'non renseigné'}) ; seuil de sous-dotation non fourni par la source, donc aucune commune n'est déclarée « sous-dotée » et aucun zonage n'est inventé. Ce seuil est publié par les ARS (zonages régionaux de l’offre de soins, arrêtés et documents ARS) ; ce qui manque : ces zonages ARS ne sont pas une couche ouverte branchée dans ce dossier, l’extrait RPPS ne contient aucun seuil.`);
-  reader.note(`médecins généralistes comptés depuis ${rppsGen?.source || 'RPPS'} (${rppsGen?.ressource || 'ps-libreacces-personne-activite.txt'}, millésime ${rppsGen?.millesime || 'non renseigné'}) : profession Médecin et libellé de savoir-faire de médecine générale, personnes distinctes par commune de structure ; densité pour 100 000 habitants calculée avec la population INSEE. Un médecin peut être rattaché à plusieurs communes. Aucun seuil de sous-dotation n'est fourni par la source : la densité est mesurée, pas le statut « sous-doté ».`);
+  if (zonageArs.meta) {
+    lines.push(`\n**Zonage ARS médecins (donnée ouverte, arrêtés régionaux)** : ${zonageArs.meta.source} — producteur ${zonageArs.meta.producteur || 'Atlasanté'}, licence ${zonageArs.meta.licence || 'Licence Ouverte 2.0'}, mise à jour ${zonageArs.meta.dateMaj || 'non renseignée'}, jeu ${zonageArs.meta.datasetUrl || 'data.gouv.fr'}. Niveau publié par l’ARS (zmed_niveau : ZIP, ZAC, hors zonage, ZAR, NC) et date de l’arrêté régional (zmed_date_arrete) par commune ; ATLAS ne calcule ni n’invente de seuil numérique de sous-dotation. Une commune NC n’a pas de zonage communiqué dans la source.`);
+  } else {
+    lines.push(`\n**Zonage ARS médecins** : non lu pour ce département (${zonageArs.error || 'référentiel ouvert absent'}) ; aucun seuil n’est inventé. La densité RPPS reste mesurée (millésime ${rppsGen?.millesime || 'non renseigné'}), sans statut « sous-doté » déclaré.`);
+  }
+  reader.note(`médecins généralistes comptés depuis ${rppsGen?.source || 'RPPS'} (${rppsGen?.ressource || 'ps-libreacces-personne-activite.txt'}, millésime ${rppsGen?.millesime || 'non renseigné'}) : profession Médecin et libellé de savoir-faire de médecine générale, personnes distinctes par commune de structure ; densité pour 100 000 habitants calculée avec la population INSEE. Un médecin peut être rattaché à plusieurs communes. Le zonage ZIP/ZAC/HZ est celui publié par l’arrêté ARS (${zonageArs.meta?.source || 'DataSanté / Atlasanté'}), sans seuil numérique recalculé par ATLAS.`);
   reader.note(`risques Géorisques comptés en somme des événements des cellules (maille 0,02°) dont le point tombe dans le contour communal ; « limités » est apprécié par comparaison relative entre les communes comparées, faute de seuil officiel unique, et ne compte que si le critère risques est demandé.`);
   lines.push(nonMesures(reader));
   lines.push(sourceLine(consult));
-  const dossier = { v: 1, scenario: 'sante', dept, deptLabel: ctx.deptLabel, consult, criteres, rows, bestCode, exaequo, ancreCode: around?.anchor?.code || null, sourceFiness: finess?.source || 'FINESS', finessMillesime: finess?.millesime || null, risquesMeta: risks?.meta || null, rppsGeneralistes: rppsGen ? { source: rppsGen.source, millesime: rppsGen.millesime, ressource: rppsGen.ressource, medecinsGeneralistes: rppsGen.medecinsGeneralistes, specialites: rppsGen.specialites } : null };
+  const dossier = { v: 1, scenario: 'sante', dept, deptLabel: ctx.deptLabel, consult, criteres, rows, bestCode, exaequo, ancreCode: around?.anchor?.code || null, sourceFiness: finess?.source || 'FINESS', finessMillesime: finess?.millesime || null, risquesMeta: risks?.meta || null, rppsGeneralistes: rppsGen ? { source: rppsGen.source, millesime: rppsGen.millesime, ressource: rppsGen.ressource, medecinsGeneralistes: rppsGen.medecinsGeneralistes, specialites: rppsGen.specialites } : null, zonageArsMeta: zonageArs.meta ? { source: zonageArs.meta.source, producteur: zonageArs.meta.producteur, datasetUrl: zonageArs.meta.datasetUrl, resourceUrl: zonageArs.meta.resourceUrl, licence: zonageArs.meta.licence, dateMaj: zonageArs.meta.dateMaj, error: zonageArs.error } : { error: zonageArs.error } };
   return { texte: lines.filter(Boolean).join('\n'), dossier };
 }
 
@@ -2445,9 +2473,10 @@ async function relanceSante(reader, fetchImpl, ctx, dossier, message) {
   if (cr.generaliste === undefined) cr.generaliste = false;
   let rows = (dossier.rows || []).map((r) => ({ ...r }));
   const rppsGen = await chargerGeneralistes(reader);
+  const zonageArs = await chargerZonageArs(reader, dossier.dept, rows.map((r) => r.code));
   rows = rows.map((r) => {
     const n = r.generalistes != null ? Number(r.generalistes) : generalistesCommune(rppsGen, r.code).generalistes;
-    return { ...r, generalistes: Number.isFinite(n) ? n : null, densite: densite100k(n, r.pop) };
+    return { ...r, generalistes: Number.isFinite(n) ? n : null, densite: densite100k(n, r.pop), zonageArs: zonageArs.byCode[String(r.code)] || r.zonageArs || null };
   });
   const changes = [];
   const justePop = RE_JUSTE_POPULATION.test(m);
@@ -2501,7 +2530,7 @@ async function relanceSante(reader, fetchImpl, ctx, dossier, message) {
         const dv = dvfNew.byCode?.[c.code] || {}; const risk = risksNew?.byCode?.[c.code]; const fin = finessNew?.byCode?.[c.code]; const cs = centresNew?.byCode?.[c.code];
         const popNew = Number.isFinite(Number(c.population)) ? Number(c.population) : null;
         const gg = generalistesCommune(rppsGen, c.code);
-        return { code: c.code, nom: c.nom, centre: centreOf(c), pop: popNew, dvfMedian: dv.median ?? null, dvfVentes: dv.ventes ?? 0, riskEvenements: risk?.evenements ?? null, riskCellules: risk?.cellules ?? null, finessEtablissements: fin?.etablissements ?? null, centres: cs?.centres ?? null, centresGeneralistes: cs?.generalistes ?? null, generalistes: gg.generalistes, densite: densite100k(gg.generalistes, popNew) };
+        return { code: c.code, nom: c.nom, centre: centreOf(c), pop: popNew, dvfMedian: dv.median ?? null, dvfVentes: dv.ventes ?? 0, riskEvenements: risk?.evenements ?? null, riskCellules: risk?.cellules ?? null, finessEtablissements: fin?.etablissements ?? null, centres: cs?.centres ?? null, centresGeneralistes: cs?.generalistes ?? null, generalistes: gg.generalistes, densite: densite100k(gg.generalistes, popNew), zonageArs: zonageArs.byCode[String(c.code)] || null };
       });
       cr.rayonKm = around.radiusKm; cr.autourDe = around.anchor.nom;
       changes.push(`périmètre élargi autour de ${around.anchor.nom} : rayon par défaut ${around.radiusKm} km, ${around.communes.length} communes retenues sur ${around.total} dans le rayon`);
@@ -2537,11 +2566,12 @@ async function relanceSante(reader, fetchImpl, ctx, dossier, message) {
     const avec = rows.filter((r) => Number(r.centres) > 0).map((r) => r.nom);
     lignes.push(`\n**Réponse** : ${avec.length ? `${avec.join(' et ')} ${avec.length > 1 ? 'ont' : 'a'} au moins un centre de santé` : 'aucune commune du dossier n’a de centre de santé'}${rows.filter((r) => Number(r.centresGeneralistes) > 0).length === 0 ? ' ; aucun n’a de médecin généraliste déclaré dans la source CNAM.' : '.'}`);
   } else {
-    lignes.push(`\n| Commune | Population | DVF médian | Risques Géorisques | Centres de santé | Généralistes RPPS (densité /100 000 hab.) |${hasChecks ? ' Critères |' : ''}`);
-    lignes.push(`|---|---|---|---|---|---|${hasChecks ? '---|' : ''}`);
+    lignes.push(`\n| Commune | Population | DVF médian | Risques Géorisques | Centres de santé | Généralistes RPPS (densité /100 000 hab.) | Zonage ARS médecins (arrêté) |${hasChecks ? ' Critères |' : ''}`);
+    lignes.push(`|---|---|---|---|---|---|---|${hasChecks ? '---|' : ''}`);
     for (const r of evalRows) {
       const verdict = popSeule ? `${fmtInt(r.pop) ?? 'non mesuré'} hab.` : hasChecks ? `${scoreOf(r)}/${totalMeasured}${exaequo.includes(String(r.code)) ? ' ex æquo' : ''}${r.checks.some((x) => x.ok === false) ? ` (manque : ${r.checks.filter((x) => x.ok === false).map((x) => x.label).join(' ; ')})` : ''}` : '—';
-      lignes.push(`| ${r.nom} | ${fmtInt(r.pop) ?? 'non mesuré'} | ${r.dvfMedian != null ? `${fmtInt(r.dvfMedian)} €/m² (${plur(r.dvfVentes, 'vente')})` : 'non mesuré'} | ${r.riskEvenements != null ? `${evenementsTxt(r.riskEvenements)} / ${cellulesTxt(r.riskCellules)}` : 'non mesuré'} | ${r.centres ?? 'non mesuré'} (${r.centresGeneralistes ?? '?'} avec médecin généraliste) | ${r.generalistes != null ? `${fmtInt(r.generalistes)} (${r.densite != null ? `${fmtDec(r.densite, 1)} /100 000 hab.` : 'densité non mesurée'})` : 'non mesuré'} |${hasChecks ? ` ${verdict} |` : ''}`);
+      const z = r.zonageArs;
+      lignes.push(`| ${r.nom} | ${fmtInt(r.pop) ?? 'non mesuré'} | ${r.dvfMedian != null ? `${fmtInt(r.dvfMedian)} €/m² (${plur(r.dvfVentes, 'vente')})` : 'non mesuré'} | ${r.riskEvenements != null ? `${evenementsTxt(r.riskEvenements)} / ${cellulesTxt(r.riskCellules)}` : 'non mesuré'} | ${r.centres ?? 'non mesuré'} (${r.centresGeneralistes ?? '?'} avec médecin généraliste) | ${r.generalistes != null ? `${fmtInt(r.generalistes)} (${r.densite != null ? `${fmtDec(r.densite, 1)} /100 000 hab.` : 'densité non mesurée'})` : 'non mesuré'} | ${z ? `${libelleZonageArs(z.niveau)}${z.dateArrete ? ` — arrêté ${z.dateArrete}` : ''}` : `non mesuré${zonageArs.error ? ` (${zonageArs.error})` : ''}`} |${hasChecks ? ` ${verdict} |` : ''}`);
     }
     if (hasChecks && totalMeasured > 0) {
       lignes.push(`\n**Classement recalculé** : ${ranked.map((r, i) => `${i + 1}. ${r.nom} — ${scoreOf(r)}/${totalMeasured} critères mesurés${exaequo.includes(String(r.code)) ? ' (ex æquo)' : ''}`).join(' · ')}.`);
@@ -2571,9 +2601,13 @@ async function relanceSante(reader, fetchImpl, ctx, dossier, message) {
       }
     }
   }
-  lignes.push(`\n**Zones sous-dotées en offre de soins** : densité de généralistes mesurée par commune (RPPS, millésime ${rppsGen?.millesime || 'non renseigné'}) ; seuil de sous-dotation non fourni par la source, donc aucune commune n'est déclarée « sous-dotée » et aucun zonage n'est inventé. Ce seuil est publié par les ARS (zonages régionaux de l’offre de soins, arrêtés et documents ARS) ; ce qui manque : ces zonages ARS ne sont pas une couche ouverte branchée dans ce dossier, l’extrait RPPS ne contient aucun seuil.`);
-  lignes.push(`\n**Limite** : la densité de généralistes pour 100 000 hab. est mesurée ; aucun seuil officiel de sous-dotation n'est fourni par la source RPPS.`);
-  lignes.push(`\n**Sources** : population INSEE RP (${dossier.consult || consult}) ; DVF files.data.gouv.fr ; Géorisques relevé local ${dossier.risquesMeta?.writtenAt || '2026-12-16'} ; FINESS ${dossier.finessMillesime || 'open-finess enrichi 2025-03-27'} ; centres de santé CNAM ; généralistes = ${rppsGen?.source || 'Annuaire Santé RPPS'}, millésime ${rppsGen?.millesime || 'non renseigné'}.`);
+  if (zonageArs.meta) {
+    lignes.push(`\n**Zonage ARS médecins (donnée ouverte, arrêtés régionaux)** : ${zonageArs.meta.source} — producteur ${zonageArs.meta.producteur || 'Atlasanté'}, licence ${zonageArs.meta.licence || 'Licence Ouverte 2.0'}, mise à jour ${zonageArs.meta.dateMaj || 'non renseignée'}, jeu ${zonageArs.meta.datasetUrl || 'data.gouv.fr'}. Niveau publié par l’ARS (zmed_niveau : ZIP, ZAC, hors zonage, ZAR, NC) et date de l’arrêté régional (zmed_date_arrete) par commune ; ATLAS ne calcule ni n’invente de seuil numérique de sous-dotation.`);
+  } else {
+    lignes.push(`\n**Zonage ARS médecins** : non lu pour ce département (${zonageArs.error || 'référentiel ouvert absent'}) ; aucun seuil n’est inventé. La densité RPPS reste mesurée (millésime ${rppsGen?.millesime || 'non renseigné'}).`);
+  }
+  lignes.push(`\n**Limite** : le zonage ZIP/ZAC/HZ est un classement régional publié par arrêté ARS ; la densité RPPS pour 100 000 hab. est une mesure distincte, sans seuil recalculé par ATLAS.`);
+  lignes.push(`\n**Sources** : population INSEE RP (${dossier.consult || consult}) ; DVF files.data.gouv.fr ; Géorisques relevé local ${dossier.risquesMeta?.writtenAt || '2026-12-16'} ; FINESS ${dossier.finessMillesime || 'open-finess enrichi 2025-03-27'} ; centres de santé CNAM ; généralistes = ${rppsGen?.source || 'Annuaire Santé RPPS'}, millésime ${rppsGen?.millesime || 'non renseigné'} ; zonage ARS = ${zonageArs.meta?.source || 'DataSanté / Atlasanté'}, mise à jour ${zonageArs.meta?.dateMaj || 'non renseignée'}.`);
   lignes.push(sourceLine(consult));
   return { texte: lignes.join('\n'), dossier: { ...dossier, criteres: cr, rows, consult, bestCode, exaequo, ancreCode: cr.autourDe ? (rows[0]?.code || null) : (dossier.ancreCode || null) } };
 }
@@ -3179,7 +3213,7 @@ async function repondreRelance(message, dossier, options = {}) {
   const texte = `${encoderDossier(dossierPourMarqueur(out.dossier))}\n\n${out.texte}\n\n${equipe?.texte || ''}\n\n${ligneCarte(carte)}`;
   const sousRequetesEquipe = Number(equipe?.sousRequetes) || 0;
   const sousRequetes = reader.used + sousRequetesEquipe;
-  const noteBudget = `sous-requêtes de cette invocation : ${sousRequetes} (moteur ${reader.used} + équipe ${sousRequetesEquipe}) sur une limite Worker de 50 ; repli matrice par paires désactivé au-delà de 8 communes, aucun temps routier calculé au-delà.`;
+  const noteBudget = `sous-requêtes de cette invocation : ${sousRequetes} (moteur ${reader.used} + équipe ${sousRequetesEquipe}) sur une limite Worker de 50 ; matrice OSRM découpée par lots de 8 destinations maximum, communes non mesurées écrites avec leur raison si le budget est épuisé.`;
   return { ok: true, scenario: out.dossier.scenario, dept: out.dossier.dept || null, texte: `${texte}\n\n_${noteBudget}_`, sousRequetes, sousRequetesMoteur: reader.used, sousRequetesEquipe, notes: [...reader.notes, noteBudget], relance: true, dossier: out.dossier, action: carte.action, carteResume: carte.resume || carte.raison };
 }
 
@@ -3255,7 +3289,7 @@ export async function repondreDossierMetier(message, options = {}) {
     const texte = `${encoderDossier(dossierPourMarqueur(out.dossier))}\n\n${out.texte}\n\n${equipe?.texte || ''}\n\n${ligneCarte(carte)}`;
     const sousRequetesEquipe = Number(equipe?.sousRequetes) || 0;
     const sousRequetes = reader.used + sousRequetesEquipe;
-    const noteBudget = `sous-requêtes de cette invocation : ${sousRequetes} (moteur ${reader.used} + équipe ${sousRequetesEquipe}) sur une limite Worker de 50 ; repli matrice par paires désactivé au-delà de 8 communes, aucun temps routier calculé au-delà.`;
+    const noteBudget = `sous-requêtes de cette invocation : ${sousRequetes} (moteur ${reader.used} + équipe ${sousRequetesEquipe}) sur une limite Worker de 50 ; matrice OSRM découpée par lots de 8 destinations maximum, communes non mesurées écrites avec leur raison si le budget est épuisé.`;
     return { ok: true, scenario, dept, texte: `${texte}\n\n_${noteBudget}_`, sousRequetes, sousRequetesMoteur: reader.used, sousRequetesEquipe, notes: [...reader.notes, noteBudget], dossier: out.dossier, action: carte.action, carteResume: carte.resume || carte.raison };
   } catch (error) {
     return { ok: false, scenario: null, texte: `**Dossier métier non abouti** : les sources nécessaires n'ont pas pu être lues (${String(error?.message || error).slice(0, 160)}). Aucun chiffre n'est inventé ; réessayez dans un instant.`, sousRequetes: 0, notes: [] };

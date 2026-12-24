@@ -44,7 +44,7 @@ test('étape 68 — cache : toutes les versions ATLAS de l’index et du chargem
     const text = await readFile(new URL(file, import.meta.url), 'utf8');
     const versions = [...text.matchAll(/\/atlas\/[^"'\s?]+\.(?:css|js)\?v=([0-9a-z]+)/gi)].map((m) => m[1]);
     assert.ok(versions.length > 0, `${file} charge des assets ATLAS versionnés`);
-    assert.deepEqual([...new Set(versions)], ['20261224d'], `${file} : une seule version du jour`);
+    assert.deepEqual([...new Set(versions)], ['20261224e'], `${file} : une seule version du jour`);
     assert.doesNotMatch(text, /20261216q|20261217a/, `${file} : plus d’ancienne version`);
   }
 });
@@ -65,10 +65,10 @@ test('étape 68 — santé : médecins généralistes RPPS comptés par commune,
   assert.match(out.texte, /Généralistes RPPS \(densité \/100 000 hab\.\)/);
   assert.match(out.texte, /19 \(114,0 \/100 000 hab\.\)/);
   assert.match(out.texte, /3 \(190,0 \/100 000 hab\.\)/);
-  assert.match(out.texte, /densité de généralistes mesurée par commune/);
-  assert.match(out.texte, /seuil de sous-dotation non fourni par la source/);
-  assert.match(out.texte, /publié par les ARS/);
-  assert.match(out.texte, /zonages régionaux de l’offre de soins/);
+  assert.match(out.texte, /densité pour 100 000 habitants calculée avec la population INSEE/);
+  assert.match(out.texte, /Zonage ARS médecins \(donnée ouverte, arrêtés régionaux\)/);
+  assert.match(out.texte, /ZIP|ZAC|non communiqué/);
+  assert.match(out.texte, /ATLAS ne calcule ni n’invente de seuil numérique de sous-dotation/);
   assert.doesNotMatch(out.texte, /non mesurable/i);
   assert.equal(out.dossier.rows[0].generalistes, 19);
   assert.ok(Math.abs(out.dossier.rows[0].densite - (19 / 16667) * 100000) < 0.05);

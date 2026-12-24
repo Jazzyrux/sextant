@@ -19,6 +19,7 @@ const FILO_SOURCES = [
 ];
 const args = process.argv.slice(2);
 const force = args.includes('--force');
+const skipFilo = args.includes('--skip-filo');
 const deptsArg = (args.find((a) => a.startsWith('--depts=')) || '').replace('--depts=', '');
 const deptsFiltre = deptsArg ? new Set(deptsArg.split(',').map((d) => d.trim().toUpperCase())) : null;
 
@@ -100,8 +101,8 @@ async function fetchPopulation(dept) {
   return new Map();
 }
 
-const filo = await loadFilosofi();
-const depts = [...filo.keys()].filter((d) => !deptsFiltre || deptsFiltre.has(d)).sort();
+const filo = skipFilo ? new Map() : await loadFilosofi();
+const depts = deptsFiltre ? [...deptsFiltre].sort() : [...filo.keys()].sort();
 console.log(`Départements à écrire : ${depts.length}`);
 let done = 0;
 for (const dept of depts) {

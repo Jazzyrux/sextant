@@ -127,8 +127,8 @@ test('étape 67 — tournée, santé, logistique : aucun seuil inventé, « just
   assert.ok(!sante.dossier.criteres.dvf, 'pas de critère DVF ajouté');
   assert.ok(!sante.dossier.criteres.risques, 'pas de critère risques ajouté');
   assert.equal(sante.dossier.criteres.popMin ?? null, null);
-  assert.match(sante.texte, /Zones sous-dotées en offre de soins\*\* : densité de généralistes mesurée par commune/);
-  assert.match(sante.texte, /seuil de sous-dotation non fourni/);
+  assert.match(sante.texte, /Zonage ARS médecins \(donnée ouverte, arrêtés régionaux\)/);
+  assert.match(sante.texte, /ne calcule ni n’invente de seuil numérique de sous-dotation/);
 
   const dossierSante = { ...sante.dossier, criteres: { dvf: true, dvfMax: 1300, risques: true }, rows: [
     { code: '08409', nom: 'Sedan', centre: { lon: 4.94, lat: 49.7 }, pop: 16667, dvfMedian: 1100, dvfVentes: 200, riskEvenements: 3, riskCellules: 2, centres: 1, centresGeneralistes: 1 },
