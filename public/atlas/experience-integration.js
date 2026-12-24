@@ -158,10 +158,10 @@
     window.ATLAS_BUILDINGS?.setEnabled?.(true);
     showDossierOverlay({...action,simulation:sim});
     ensureSimBanner(sim);
-    const zoom=Math.max(Number(sim.zoom)||16000,9000);
+    const zoomSim=Math.max(Number(sim.zoom)||16000,9000);
     const label=String(sim.label||'Simulation');
     place=label.slice(0,120);const labelEl=$('placeLabel');if(labelEl)labelEl.textContent=place;
-    focusZone({lat:Number(sim.site.lat),lon:Number(sim.site.lon),zoom,label});
+    focusZone({lat:Number(sim.site.lat),lon:Number(sim.site.lon),zoom:zoomSim,label});
     dirty=true;window.ATLAS_REDRAW?.();
     return true;
   }
