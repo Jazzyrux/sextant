@@ -94,7 +94,16 @@ function createContexteReader({ env, requestUrl, fetchImpl, maxNet = 8 }) {
     used += 1; const t0 = Date.now(); const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), timeoutMs);
     try {
       const res = await fetchImpl(url, { method, body, signal: ctrl.signal, redirect: 'follow', headers: { Accept: 'application/json', 'User-Agent': 'ATLAS/1.0 (contexte-decisif)', ...headers } });
-      if (!res.ok) { const e = new Error(`HTTP ${res.status}`); e.code = `HTTP_${res.status}`; throw e; }
+      if (!res.ok) {
+        let bodyStart = null;
+        try { bodyStart = (await res.text()).slice(0, 200); } catch { /* corps illisible */ }
+        const e = new Error(`HTTP ${res.status}`);
+        e.code = `HTTP_${res.status}`;
+        e.status = res.status;
+        e.wwwAuthenticate = res.headers.get('www-authenticate') || null;
+        e.bodyStart = bodyStart;
+        throw e;
+      }
       log(libelle, 1, { ms: Date.now() - t0 }); return res;
     } catch (e) {
       log(libelle, 1, { ms: Date.now() - t0, ok: false, echec: String(e.code || e.message || e).slice(0, 40) });
@@ -488,7 +497,7 @@ function texteVigilance(obj, prof = 0) {
   return '';
 }
 async function lireVigilanceMeteo(reader, lieu, token) {
-  const out = { ok: false, source: 'Vigilance Météo-France (API DonneesPubliquesVigilance)', url: 'https://public-api.meteofrance.fr/public/DPVigilance/v1/cartevigilance/encours', tokenPresent: Boolean(token), departement: lieu.dept || null, niveau: null, echeance: null, date: null, errors: [] };
+  const out = { ok: false, source: 'Vigilance Météo-France (API DonneesPubliquesVigilance)', url: 'https://public-api.meteofrance.fr/public/DPVigilance/v1/cartevigilance/encours', tokenPresent: Boolean(token), tokenLength: String(token || '').trim().length, departement: lieu.dept || null, niveau: null, echeance: null, date: null, errors: [] };
   if (!token) { out.errors.push('Vigilance : jeton absent du Worker (secret METEO_FRANCE_TOKEN non configuré) ; compte créé, validation e-mail en attente.'); return out; }
   if (!lieu.dept) { out.errors.push('Vigilance : département absent.'); return out; }
   try {
@@ -516,7 +525,12 @@ async function lireVigilanceMeteo(reader, lieu, token) {
     out.resume = (resume || '').slice(0, 300);
     out.ok = Boolean(trouves.length || out.niveau);
     if (!out.ok) out.errors.push(`Vigilance : département ${lieu.dept} absent de la réponse (clés lues : ${Object.keys(j).slice(0, 8).join(', ')}).`);
-  } catch (e) { out.errors.push(`Vigilance Météo-France : ${e.message}${e.code ? ` [${e.code}]` : ''}`); }
+  } catch (e) {
+    if (e.status) out.httpStatus = e.status;
+    if (e.wwwAuthenticate) out.wwwAuthenticate = e.wwwAuthenticate;
+    if (e.bodyStart != null) out.bodyStart = e.bodyStart;
+    out.errors.push(`Vigilance Météo-France : ${e.message}${e.code ? ` [${e.code}]` : ''}`);
+  }
   return out;
 }
 

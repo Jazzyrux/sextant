@@ -13,7 +13,7 @@ function fetchVigilance({ statut = 200 } = {}) {
     const u = String(url);
     if (u.includes('public-api.meteofrance.fr')) {
       appels.push({ url: u, headers: opts.headers || {} });
-      if (statut === 401) return new Response(JSON.stringify({ code: '900902', message: 'Invalid Credentials' }), { status: 401, headers: { 'Content-Type': 'application/json' } });
+      if (statut === 401) return new Response(JSON.stringify({ code: '900902', message: 'Invalid Credentials' }), { status: 401, headers: { 'Content-Type': 'application/json', 'WWW-Authenticate': 'Bearer realm="meteo-test"' } });
       return new Response(JSON.stringify({ update_time: '2026-12-24T05:00:06Z', vigilance: [{ domain_id: '08', couleur: 'jaune', phenomene: 'vent', echeance: '2026-12-24T16:00:00Z' }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
     }
     if (u.includes('api.open-meteo.com')) return new Response(JSON.stringify({ current: { time: '2026-12-24T09:00', temperature_2m: 4.2, precipitation: 0.4 }, daily: { time: ['2026-12-24'], temperature_2m_max: [5], temperature_2m_min: [-1], precipitation_sum: [1] } }), { status: 200 });
@@ -32,6 +32,7 @@ test('étape 79 : Vigilance API Key — en-tête apikey seul, jamais Authorizati
   assert.equal(h.Authorization, undefined, 'aucun Authorization avec une API Key');
   assert.equal(h.Accept, 'application/json');
   assert.equal(ctx.vigilance.ok, true);
+  assert.equal(ctx.vigilance.tokenLength, 'clef-api-test'.length);
   assert.equal(ctx.vigilance.niveau, 'jaune');
   assert.equal(ctx.vigilance.departement, '08');
   assert.equal(ctx.vigilance.date, '2026-12-24');
@@ -57,6 +58,11 @@ test('étape 79 : Vigilance HTTP 401 — aucune valeur inventée, erreur et bloc
   assert.equal(ctx.vigilance.ok, false);
   assert.equal(ctx.vigilance.niveau, null);
   assert.ok(ctx.vigilance.errors.some((e) => /HTTP 401/.test(e)));
+  assert.equal(ctx.vigilance.tokenLength, 'clef-refusee'.length);
+  assert.equal(ctx.vigilance.httpStatus, 401);
+  assert.equal(ctx.vigilance.wwwAuthenticate, 'Bearer realm="meteo-test"');
+  assert.match(ctx.vigilance.bodyStart, /900902/);
+  assert.ok(!JSON.stringify(ctx.vigilance).includes('clef-refusee'), 'la valeur du jeton ne sort jamais');
   const blocage = (ctx.blocages || []).find((b) => /Vigilance/i.test(b.source || ''));
   assert.ok(blocage, 'blocage vigilance présent');
   assert.match(blocage.raison, /HTTP 401/);
