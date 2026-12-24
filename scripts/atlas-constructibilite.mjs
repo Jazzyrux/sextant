@@ -1,0 +1,447 @@
+// Étape 79 — constructibilité parcellaire : réponse de métier (précalcul par commune, détail
+// parcellaire à la demande avec cache R2, contraintes réelles sourcées et datées, classement
+// d'implantation qui change quand une contrainte exclut la meilleure parcelle).
+// Zéro hardcode : code commune, département, géométries et sources viennent du dossier et des
+// référentiels découverts ; aucune URL de portail figée pour une commune.
+import fs from 'node:fs';
+
+const WFS_GPU = 'https://data.geopf.fr/wfs/ows';
+const CADASTRE = (code) => { const d = code.startsWith('97') ? code.slice(0, 3) : code.slice(0, 2); return `https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/${d}/${code}/cadastre-${code}-parcelles.json.gz`; };
+const norm = (v) => String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’']/g, ' ').replace(/\s+/g, ' ').trim();
+const todayIso = () => new Date().toISOString().slice(0, 10);
+const r1 = (n) => (Number.isFinite(Number(n)) ? Math.round(Number(n) * 10) / 10 : null);
+const r2 = (n) => (Number.isFinite(Number(n)) ? Math.round(Number(n) * 100) / 100 : null);
+const fmtInt = (n) => (Number.isFinite(Number(n)) ? Math.round(Number(n)).toLocaleString('fr-FR') : '?');
+function haversine(a, b) {
+  const R = 6371, rad = (x) => (x * Math.PI) / 180;
+  const dLat = rad(b.lat - a.lat), dLon = rad(b.lon - a.lon);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+function pointInRing(pt, ring) {
+  let inside = false; const [x, y] = pt;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
+    if (((yi > y) !== (yj > y)) && (x < ((xj - xi) * (y - yi)) / (yj - yi) + xi)) inside = !inside;
+  }
+  return inside;
+}
+function pointInPolygon(pt, geometry) {
+  if (!geometry) return false;
+  if (geometry.type === 'Polygon') return pointInRing(pt, geometry.coordinates[0]) && !geometry.coordinates.slice(1).some((h) => pointInRing(pt, h));
+  if (geometry.type === 'MultiPolygon') return geometry.coordinates.some((poly) => pointInRing(pt, poly[0]) && !poly.slice(1).some((h) => pointInRing(pt, h)));
+  return false;
+}
+function ringCentroid(ring) {
+  if (!Array.isArray(ring) || ring.length < 3) return null;
+  let a = 0, cx = 0, cy = 0;
+  for (let i = 0; i < ring.length - 1; i++) { const [x0, y0] = ring[i], [x1, y1] = ring[i + 1]; const c = x0 * y1 - x1 * y0; a += c; cx += (x0 + x1) * c; cy += (y0 + y1) * c; }
+  if (Math.abs(a) < 1e-14) { const n = ring.length - 1; let sx = 0, sy = 0; for (let i = 0; i < n; i++) { sx += ring[i][0]; sy += ring[i][1]; } return [sx / n, sy / n]; }
+  return [cx / (3 * a), cy / (3 * a)];
+}
+function centroidOfGeometry(g) {
+  if (!g) return null;
+  if (g.type === 'Point') return g.coordinates;
+  const polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
+  let best = null, bestArea = -1;
+  for (const poly of polys) {
+    const ring = poly?.[0]; if (!Array.isArray(ring) || ring.length < 4) continue;
+    let area = 0; for (let i = 0; i < ring.length - 1; i++) area += ring[i][0] * ring[i + 1][1] - ring[i + 1][0] * ring[i][1];
+    area = Math.abs(area) / 2; const c = ringCentroid(ring); if (c && area > bestArea) { best = c; bestArea = area; }
+  }
+  return best;
+}
+function bboxOfGeometry(g) {
+  let minLon = Infinity, minLat = Infinity, maxLon = -Infinity, maxLat = -Infinity;
+  const walk = (v) => { if (!Array.isArray(v)) return; if (typeof v[0] === 'number' && typeof v[1] === 'number') { const [x, y] = v; if (Number.isFinite(x) && Number.isFinite(y)) { if (x < minLon) minLon = x; if (x > maxLon) maxLon = x; if (y < minLat) minLat = y; if (y > maxLat) maxLat = y; } return; } for (const z of v) walk(z); };
+  walk(g?.coordinates); return Number.isFinite(minLon) ? [minLon, minLat, maxLon, maxLat] : null;
+}
+function median(values) { const a = values.filter(Number.isFinite).sort((x, y) => x - y); if (!a.length) return null; const m = Math.floor(a.length / 2); return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; }
+function normZone(t) {
+  const u = String(t || '').toUpperCase();
+  if (u.startsWith('AU')) return 'AU';
+  if (u.startsWith('U')) return 'U';
+  if (u.startsWith('A')) return 'A';
+  if (u.startsWith('N')) return 'N';
+  return 'autre';
+}
+function signatureConstraint(c) { return `${c.type}|${c.libelle}|${c.code || ''}`; }
+
+async function decompressGzip(buffer) {
+  const u8 = new Uint8Array(buffer);
+  if (u8[0] !== 0x1f || u8[1] !== 0x8b) return Buffer.from(u8).toString('utf8');
+  if (typeof DecompressionStream === 'undefined') throw new Error('décompression gzip indisponible dans ce runtime');
+  const stream = new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return new Response(stream).text();
+}
+
+function lieuDe(dossier) {
+  const rows = dossier?.rows || dossier?.resultats || dossier?.candidats || [];
+  const best = rows.find((r) => String(r.code || r.commune?.code || '') === String(dossier?.bestCode || '')) || rows[0] || {};
+  const commune = best.commune || best || {};
+  const centre = commune.centre || best.centre || {};
+  const code = String(commune.code || best.code || dossier?.bestCode || dossier?.code || dossier?.commune?.code || '').trim();
+  const dept = String(commune.dept || best.dept || commune.codeDepartement || dossier?.dept || (code ? (code.startsWith('97') ? code.slice(0, 3) : code.slice(0, 2)) : '')).toUpperCase();
+  const nom = commune.nom || best.nom || dossier?.commune?.nom || dossier?.nom || '';
+  const lat = Number(centre.lat ?? centre.coordinates?.[1] ?? dossier?.lat);
+  const lon = Number(centre.lon ?? centre.coordinates?.[0] ?? dossier?.lon);
+  return { code, dept, nom, lat: Number.isFinite(lat) ? lat : null, lon: Number.isFinite(lon) ? lon : null, population: commune.population ?? best.population ?? null };
+}
+
+function parseCadastre(geojson) {
+  const parcelles = [];
+  for (const f of geojson?.features || []) {
+    const p = f.properties || {};
+    const contenance = Number(p.contenance);
+    const centroid = centroidOfGeometry(f.geometry) || [NaN, NaN];
+    const bbox = bboxOfGeometry(f.geometry);
+    if (!bbox) continue;
+    parcelles.push({
+      id: String(p.id || `${p.code_dep || ''}${p.code_com || ''}${p.section || ''}${p.numero || ''}`),
+      section: p.section || null, numero: p.numero || null,
+      contenance: Number.isFinite(contenance) ? Math.round(contenance) : null,
+      lat: centroid[1], lon: centroid[0], bbox, geometry: f.geometry,
+      client: p.comptecommunal ? undefined : undefined,
+    });
+  }
+  return parcelles;
+}
+function statsParcelles(parcelles, seuil) {
+  const surfaces = parcelles.map((p) => p.contenance).filter(Number.isFinite);
+  const totalM2 = surfaces.reduce((s, v) => s + v, 0);
+  return {
+    total: parcelles.length, medianeM2: median(surfaces) != null ? Math.round(median(surfaces)) : null,
+    maxM2: surfaces.length ? Math.max(...surfaces) : null, totalM2: Math.round(totalM2),
+    auDessusSeuil: surfaces.filter((v) => v >= seuil).length, seuil,
+    surfaceMediane: median(surfaces) != null ? Math.round(median(surfaces)) : null,
+  };
+}
+
+async function fetchZones(bbox, fetchImpl = fetch) {
+  if (!bbox) return { publie: false, raison: 'emprise parcellaire absente', zones: [], url: null };
+  const [w, s, e, n] = bbox; const pad = 0.002;
+  const url = `${WFS_GPU}?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=${encodeURIComponent('wfs_du:zone_urba')}&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=${[w - pad, s - pad, e + pad, n + pad].join(',')},EPSG:4326`;
+  const res = await fetchImpl(url, { signal: AbortSignal.timeout(45000), headers: { Accept: 'application/json', 'User-Agent': 'ATLAS/1.0 (constructibilite)' } });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const j = await res.json(); const feats = Array.isArray(j.features) ? j.features : [];
+  const zones = feats.map((f) => ({
+    libelle: f.properties?.libelle || f.properties?.typezone || '?', libelleLong: f.properties?.libelong || null,
+    typezone: String(f.properties?.typezone || '').toUpperCase() || null, type: normZone(f.properties?.typezone),
+    partition: f.properties?.partition || null,
+    date: f.properties?.datvalid ? String(f.properties.datvalid).replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3') : (String(f.properties?.gpu_timestamp || '').slice(0, 10) || null),
+    geometry: f.geometry, bbox: bboxOfGeometry(f.geometry),
+  })).filter((z) => z.geometry && z.bbox);
+  return { publie: zones.length > 0, zones, url, tronque: feats.length >= 1000, date: zones.map((z) => z.date).filter(Boolean).sort().at(-1) || null };
+}
+function zoneDe(point, zones) {
+  let best = null;
+  for (const z of zones || []) {
+    const [w, s, e, n] = z.bbox;
+    if (point[0] < w || point[0] > e || point[1] < s || point[1] > n) continue;
+    if (!pointInPolygon(point, z.geometry)) continue;
+    if (!best) best = z;
+  }
+  return best;
+}
+
+function buildText(out) {
+  const L = [];
+  L.push(`## Constructibilité parcellaire — ${out.commune.nom || out.commune.code} (${out.commune.dept})`);
+  const p = out.parcelles;
+  L.push('### Parcellaire (précalcul hors requête)');
+  if (p?.total) {
+    L.push(`- ${fmtInt(p.total)} parcelle(s) cadastrale(s) ; surface médiane ${fmtInt(p.medianeM2)} m² ; plus grand tènement ${fmtInt(p.maxM2)} m² ; ${fmtInt(p.auDessusSeuil)} parcelle(s) au-dessus du seuil de ${fmtInt(p.seuil || 3000)} m².`);
+    L.push(`- Échelle : parcelle cadastrale (Etalab / DGFiP, archive communale) ; source : ${p.source || 'Etalab cadastre'} ; date : ${p.date || '?'} ; ${p.url || ''}`);
+  } else {
+    L.push(`- Aucun parcellaire exploitable : ${p?.error || p?.raison || 'agrégat absent'}${p?.date ? ` (constat du ${p.date})` : ''}.`);
+  }
+  const z = out.zones;
+  if (z?.publie) {
+    const rep = z.repartition || {};
+    L.push(`### Zonage PLU/GPU publié (échelle : zone de règlement)`);
+    L.push(`- ${fmtInt(z.parcellesAssignees || 0)} parcelle(s) rattachée(s) à une zone ; répartition : ` + ['U', 'AU', 'A', 'N'].map((k) => `${k} ${fmtInt(rep[k]?.parcelles || 0)} (${fmtInt(rep[k]?.surfaceM2 || 0)} m²)`).join(' · ') + '.');
+    L.push(`- Source : ${z.source || 'API Carto GPU (IGN) — WFS zone_urba'} ; date : ${z.date || '?'} ; ${z.url || ''}${z.tronque ? ' ; ATTENTION : plus de 1 000 polygones renvoyés, lecture tronquée (blocage daté).' : ''}`);
+  } else {
+    L.push('### Zonage PLU/GPU');
+    L.push(`- Zonage non publié pour cette commune : ${z?.raison || 'aucun polygone zone_urba retourné par le GPU dans l’emprise'}${z?.url ? ` — ${z.url}` : ''}${z?.date ? ` — constat du ${z.date}` : ''}.`);
+    if (z?.repli) L.push(`- Repli : ${z.repli}.`);
+  }
+  L.push('### Contraintes réelles sourcées et datées');
+  if (out.contraintes?.length) {
+    for (const c of out.contraintes.slice(0, 12)) {
+      L.push(`- **${c.type}** : ${c.libelle}${c.distanceM != null ? ` (${fmtInt(c.distanceM)} m)` : ''} — source : ${c.source} — date : ${c.date || '?'}${c.chemin ? ` — chemin : ${c.chemin}` : ''}${c.parcelles?.length ? ` — parcelles : ${c.parcelles.slice(0, 4).join(', ')}` : ''}${c.geometrie ? ' — géométrie posée sur la carte' : ' — rattachée au centre de la commune'}.`);
+    }
+  } else {
+    L.push(`- Aucune contrainte trouvée dans les référentiels interrogés (${(out.sourcesContraintes || []).map((s) => s.nom).join(' ; ') || 'aucun'}).`);
+  }
+  if (out.contraintesCommune?.length) L.push(`- Risques communaux (Géorisques GASPAR, liste sans géométrie parcellaire, rattachés au centre) : ${out.contraintesCommune.slice(0, 8).map((r) => r.libelle).join(' · ')} — source : ${out.contraintesCommune[0].source} — date : ${out.contraintesCommune[0].date || '?'} — chemin : ${out.contraintesCommune[0].chemin}.`);
+  L.push('### Candidats au seuil et classement');
+  if (out.classementAvant?.length) {
+    L.push('- Avant contrainte (classement par surface, zone U/AU privilégiée) : ' + out.classementAvant.slice(0, 5).map((c, i) => `${i + 1}. ${c.id} ${fmtInt(c.contenance)} m² ${c.zone || 'zone ?'}`).join(' · ') + '.');
+  } else L.push(`- Aucune parcelle au-dessus de ${fmtInt(out.seuil)} m² dans le parcellaire lu.`);
+  if (out.classement?.length) {
+    L.push('- Après exclusion : ' + out.classement.slice(0, 5).map((c, i) => `${i + 1}. ${c.id} ${fmtInt(c.contenance)} m² ${c.zone || 'zone ?'}`).join(' · ') + '.');
+  } else if (out.classementAvant?.length) L.push('- Après exclusion : aucune parcelle éligible.');
+  if (out.changement) {
+    L.push(`### Changement de décision`);
+    L.push(`- La meilleure parcelle **${out.changement.avant.id}** (${fmtInt(out.changement.avant.contenance)} m²) est exclue : ${out.changement.raison}. ${out.changement.apres ? `Le choix se porte sur **${out.changement.apres.id}** (${fmtInt(out.changement.apres.contenance)} m², ${out.changement.apres.zone || 'zone ?'}).` : 'Aucune parcelle de repli éligible.'}`);
+  }
+  if (out.blocages?.length) {
+    L.push('### Limites et blocages datés');
+    for (const b of out.blocages) L.push(`- ${b.source || b.type} : ${b.raison}${b.date ? ` — ${b.date}` : ''}${b.url ? ` — ${b.url}` : ''}`);
+  }
+  L.push(`_Sous-requêtes : ${out.sousRequetes} / ${out.comptes?.plafond || 10} ; cache détail : ${out.cache || 'non'} ; date de réponse : ${out.date}._`);
+  return L.join('\n');
+}
+
+export async function repondreConstructibilite(payload = {}, options = {}) {
+  const { env } = options;
+  const base = options.requestUrl || 'https://atlas.internal/';
+  const fetchImpl = options.fetchImpl || ((...a) => fetch(...a));
+  const LIMIT = Math.max(1, Math.min(10, Number(options.maxNet) || 10));
+  let used = 0; const journal = [];
+  const net = async (url, libelle, { timeoutMs = 45000, headers = {} } = {}) => {
+    if (used >= LIMIT) { journal.push({ libelle, url, ok: false, raison: 'budget atteint' }); const e = new Error('budget de sous-requêtes atteint'); e.code = 'BUDGET'; throw e; }
+    used += 1;
+    try {
+      const res = await fetchImpl(url, { headers: { Accept: 'application/json, */*', 'User-Agent': 'ATLAS/1.0 (constructibilite)', ...headers }, signal: AbortSignal.timeout(timeoutMs), redirect: 'follow' });
+      if (!res.ok) { const e = new Error(`HTTP ${res.status}`); e.status = res.status; throw e; }
+      journal.push({ libelle, url, ok: true });
+      return res;
+    } catch (e) { journal.push({ libelle, url, ok: false, raison: String(e.message || e) }); throw e; }
+  };
+  const asset = async (path, libelle) => {
+    if (!env?.ASSETS?.fetch) throw new Error('actifs statiques non reliés');
+    if (used >= LIMIT) { journal.push({ libelle: libelle || path, ok: false, raison: 'budget atteint' }); const e = new Error('budget de sous-requêtes atteint'); e.code = 'BUDGET'; throw e; }
+    used += 1;
+    try {
+      const res = await env.ASSETS.fetch(new Request(new URL(path, base), { method: 'GET' }));
+      if (!res.ok) { const e = new Error(`HTTP ${res.status}`); e.status = res.status; throw e; }
+      journal.push({ libelle: libelle || path, path, ok: true });
+      return await res.json();
+    } catch (e) { journal.push({ libelle: libelle || path, path, ok: false, raison: String(e.message || e) }); throw e; }
+  };
+  const t0 = Date.now();
+  const today = todayIso();
+  try {
+    const dossier = payload.dossier || null;
+    const commune = lieuDe(dossier);
+    const question = String(payload.question || '');
+    if (!commune.code) {
+      return { ok: false, texte: '## Constructibilité parcellaire — commune absente\nAucun code commune dans le dossier : aucune donnée inventée.', sousRequetes: used, comptes: { plafond: LIMIT, utilises: used }, date: today };
+    }
+    const seuilMatch = question.match(/(?:seuil|au moins|superficie|surface|minimum|>=|≥)\D{0,12}(\d[\d\s]{1,7})\s*m(?:²|2)?/i);
+    const seuil = Number(payload.seuil || (seuilMatch ? seuilMatch[1].replace(/\s/g, '') : 3000)) || 3000;
+    const blocages = [];
+    const sourcesContraintes = [];
+    // 1. Agrégat précalculé dans le pack officiel du département (1 sous-requête, ou 2 si repli fichier).
+    let agregat = null, agregatMeta = null;
+    if (commune.dept) {
+      try {
+        const pack = await asset(`/atlas/referentiels/officiel/officiel-${commune.dept}.json`, `pack officiel ${commune.dept}`);
+        agregat = pack?.constructibilite?.communes?.[commune.code] || null;
+        agregatMeta = pack?.constructibilite?.meta || pack?.meta?.constructibilite || null;
+        if (!agregat) {
+          try {
+            const file = await asset(`/atlas/referentiels/constructibilite/agregat-${commune.dept}.json`, `agrégat constructibilité ${commune.dept}`);
+            agregat = file?.communes?.[commune.code] || null;
+            agregatMeta = file?.meta || agregatMeta;
+          } catch (e) { blocages.push({ source: 'agrégat constructibilité', raison: `commune absente du pack et du fichier départemental (${e.message})`, date: today }); }
+        }
+      } catch (e) { blocages.push({ source: 'pack officiel', raison: `lecture impossible (${e.message})`, date: today }); }
+    }
+    // 2. Détail complet à la parcelle : cache R2 d'abord.
+    const cacheKey = `atlas-constructibilite/detail/${commune.code}.json`;
+    let detail = null, cache = 'absent';
+    const cacheR2 = env?.AI_SESSIONS;
+    if (cacheR2 && typeof cacheR2.get === 'function') {
+      try {
+        const obj = await cacheR2.get(cacheKey);
+        if (obj) {
+          const txt = await obj.text();
+          const parsed = JSON.parse(txt);
+          if (parsed && parsed.commune?.code === commune.code) { detail = parsed; cache = 'R2 (lecture)'; }
+        }
+      } catch (e) { journal.push({ libelle: 'cache R2', ok: false, raison: String(e.message || e) }); }
+    }
+    if (!detail) {
+      const urls = { cadastre: CADASTRE(commune.code) };
+      let parcelles = [], erreurCadastre = null, zones = null, monuments = null, sites = null, risques = null;
+      const [cadRes, monRes, siteRes, riskRes] = await Promise.allSettled([
+        (async () => {
+          const res = await net(urls.cadastre, 'cadastre Etalab — parcelles de la commune', { timeoutMs: 90000, headers: { Accept: 'application/json, application/gzip, */*' } });
+          const txt = await decompressGzip(await res.arrayBuffer());
+          return parseCadastre(JSON.parse(txt));
+        })(),
+        (async () => commune.dept ? await asset(`/atlas/referentiels/contraintes/monuments-${commune.dept}.json`, `monuments historiques ${commune.dept}`) : null)(),
+        (async () => commune.dept ? await asset(`/atlas/referentiels/contraintes/sites-${commune.dept}.json`, `sites classés/inscrits ${commune.dept}`) : null)(),
+        (async () => {
+          const res = await net(`https://www.georisques.gouv.fr/api/v1/gaspar/risques?code_insee=${encodeURIComponent(commune.code)}`, 'Géorisques GASPAR — risques commune');
+          return await res.json();
+        })(),
+      ]);
+      if (cadRes.status === 'fulfilled') parcelles = cadRes.value;
+      else { erreurCadastre = String(cadRes.reason?.message || cadRes.reason); blocages.push({ source: 'cadastre Etalab (archive communale)', raison: erreurCadastre.slice(0, 200), date: today, url: urls.cadastre, chemin: 'https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/<dept>/<code>/cadastre-<code>-parcelles.json.gz' }); }
+      // Zonage : emprise réelle des parcelles lues (ou centre du lieu), lecture WFS GPU comptée au budget.
+      let bboxZones = null;
+      if (parcelles.length) {
+        let w = Infinity, s2 = Infinity, e2 = -Infinity, n2 = -Infinity;
+        for (const p of parcelles) { const [x0, y0, x1, y1] = p.bbox; if (x0 < w) w = x0; if (x1 > e2) e2 = x1; if (y0 < s2) s2 = y0; if (y1 > n2) n2 = y1; }
+        bboxZones = [w, s2, e2, n2];
+      } else if (commune.lat != null && commune.lon != null) bboxZones = [commune.lon - 0.06, commune.lat - 0.05, commune.lon + 0.06, commune.lat + 0.05];
+      if (used >= LIMIT) { journal.push({ libelle: 'WFS GPU zone_urba', ok: false, raison: 'budget atteint' }); zones = { publie: false, raison: 'budget de sous-requêtes atteint avant la lecture du zonage', zones: [], url: null, date: today }; }
+      else {
+        used += 1;
+        try { zones = await fetchZones(bboxZones, fetchImpl); journal.push({ libelle: 'WFS GPU zone_urba', url: zones.url, ok: true }); }
+        catch (e) { journal.push({ libelle: 'WFS GPU zone_urba', url: `${WFS_GPU}?TYPENAME=wfs_du:zone_urba`, ok: false, raison: String(e.message || e) }); zones = { publie: false, raison: `WFS GPU zone_urba : ${String(e.message || e).slice(0, 160)}`, zones: [], url: `${WFS_GPU}?TYPENAME=wfs_du:zone_urba&bbox=emprise communale`, date: today }; }
+      }
+      if (monRes.status === 'fulfilled' && monRes.value) { monuments = monRes.value; sourcesContraintes.push({ nom: 'Base Mérimée (POP, ministère de la Culture)', date: monRes.value.writtenAt || '2026-12-15', chemin: `/atlas/referentiels/contraintes/monuments-${commune.dept}.json` }); }
+      else blocages.push({ source: 'monuments historiques', raison: `référentiel départemental illisible (${String(monRes.reason?.message || 'absent').slice(0, 120)})`, date: today });
+      if (siteRes.status === 'fulfilled' && siteRes.value) { sites = siteRes.value; sourcesContraintes.push({ nom: 'Sites classés et inscrits (ministère de la Transition écologique)', date: sites.readAt || today, chemin: `/atlas/referentiels/contraintes/sites-${commune.dept}.json` }); }
+      else if (String(siteRes.reason?.message || '').includes('404')) blocages.push({ source: 'sites classés/inscrits', raison: `aucun site classé ou inscrit publié dans le référentiel national découvert pour le département ${commune.dept} (jeu officiel « Sites classés inscrits » de 70 sites couvrant 4 départements ; HTTP 404 sur contraintes/sites-${commune.dept}.json)`, date: today });
+      else blocages.push({ source: 'sites classés/inscrits', raison: `référentiel départemental illisible (${String(siteRes.reason?.message || 'absent').slice(0, 120)})`, date: today });
+      if (riskRes.status === 'fulfilled') risques = riskRes.value;
+      else blocages.push({ source: 'Géorisques GASPAR', raison: `liste communale illisible (${String(riskRes.reason?.message || riskRes.reason).slice(0, 160)})`, date: today, url: `https://www.georisques.gouv.fr/api/v1/gaspar/risques?code_insee=${commune.code}` });
+
+      const parcellesStats = parcelles.length ? statsParcelles(parcelles, seuil) : null;
+      if (parcelles.length) {
+        let minLon = Infinity, minLat = Infinity, maxLon = -Infinity, maxLat = -Infinity;
+        for (const p of parcelles) { const [w, s, e, n] = p.bbox; if (w < minLon) minLon = w; if (e > maxLon) maxLon = e; if (s < minLat) minLat = s; if (n > maxLat) maxLat = n; }
+        parcellesStats.bbox = [minLon, minLat, maxLon, maxLat];
+      }
+      // Zonage : rattachement des parcelles aux polygones publiés.
+      let zonesOut = null;
+      const zonePoly = zones?.zones || [];
+      const repartition = { U: { parcelles: 0, surfaceM2: 0 }, AU: { parcelles: 0, surfaceM2: 0 }, A: { parcelles: 0, surfaceM2: 0 }, N: { parcelles: 0, surfaceM2: 0 }, autre: { parcelles: 0, surfaceM2: 0 } };
+      if (zones?.publie) {
+        for (const p of parcelles) {
+          const z = zoneDe([p.lon, p.lat], zonePoly);
+          p.zone = z?.libelle || null; p.zoneType = z?.type || null; p.zoneTypezone = z?.typezone || null; p.zoneLibelleLong = z?.libelleLong || null;
+          const k = p.zoneType || 'autre'; repartition[k].parcelles += 1; repartition[k].surfaceM2 += p.contenance || 0;
+        }
+        zonesOut = { publie: true, source: 'API Carto GPU (IGN) — WFS wfs_du:zone_urba', url: zones.url, date: zones.date || today, tronque: !!zones.tronque, zonesCount: zones.zones.length, parcellesAssignees: parcelles.filter((p) => p.zone).length, repartition, echelle: 'zone de règlement GPU (polygones publiés)' };
+      } else {
+        zonesOut = { publie: false, raison: zones?.raison || 'aucun polygone zone_urba retourné par le GPU dans l’emprise communale', url: zones?.url || null, date: zones?.date || today, parcellesAssignees: 0, repartition, repli: 'aucun PLU/GPU publié pour cette commune : la réponse reste parcellaire (cadastre) et le dit ; le PLU intercommunal/GPU n’est utilisé que s’il est publié au GPU.' };
+      }
+      // Contraintes : monuments (abords 500 m), sites (polygone), risques communaux (GASPAR).
+      const seuilCandidats = parcelles.filter((p) => p.contenance != null && p.contenance >= seuil);
+      const mhPoints = monuments?.points || [];
+      const siteList = sites?.sites || [];
+      const computeConstraints = (p) => {
+        const out = [];
+        if (mhPoints.length) {
+          let nearest = null;
+          for (const m of mhPoints) {
+            const d = haversine({ lat: p.lat, lon: p.lon }, { lat: Number(m[0]), lon: Number(m[1]) });
+            if (!nearest || d < nearest.km) nearest = { km: d, lat: Number(m[0]), lon: Number(m[1]), label: m[2] };
+          }
+          if (nearest && nearest.km <= 0.5) out.push({ type: 'monument_abords', libelle: nearest.label, distanceM: Math.round(nearest.km * 1000), lat: r2(nearest.lat), lon: r2(nearest.lon), rayonM: 500, source: 'Base Mérimée (POP, ministère de la Culture)', date: monuments?.writtenAt || '2026-12-15', chemin: `/atlas/referentiels/contraintes/monuments-${commune.dept}.json` });
+        }
+        for (const s of siteList) {
+          if (!Array.isArray(s.rings)) continue;
+          // rings stockés [lat, lon] ; test point dans le plus grand anneau (ou tout anneau).
+          const inside = s.rings.some((ring) => { const lonlat = ring.map(([la, lo]) => [lo, la]); return pointInRing([p.lon, p.lat], lonlat.concat([lonlat[0]])); });
+          if (inside) out.push({ type: 'site_classe_inscrit', libelle: s.libelle, code: s.code, protection: s.protection, date: s.date, source: 'Sites classés et inscrits (ministère de la Transition écologique / data.gouv.fr)', chemin: `/atlas/referentiels/contraintes/sites-${commune.dept}.json` });
+        }
+        return out;
+      };
+      for (const p of seuilCandidats) p.contraintes = computeConstraints(p);
+      // Classement avant : zone U/AU prioritaire puis surface ; après : hors contraintes excluantes.
+      const score = (p) => (p.contenance || 0) + (p.zoneType === 'U' ? 1e9 : p.zoneType === 'AU' ? 5e8 : 0);
+      const avant = [...seuilCandidats].sort((a, b) => score(b) - score(a) || String(a.id).localeCompare(String(b.id)));
+      const eligibles = avant.filter((p) => !(p.contraintes || []).length && (!zonesOut.publie || p.zoneType === 'U' || p.zoneType === 'AU'));
+      const exclus = avant.filter((p) => (p.contraintes || []).length);
+      const gap = (n) => (Math.abs(n) >= 1e9 ? 'U' : Math.abs(n) >= 5e8 ? 'AU' : 'hors U/AU');
+      const packCand = (p) => ({
+        id: p.id, section: p.section, numero: p.numero, contenance: p.contenance,
+        lat: r2(p.lat), lon: r2(p.lon), surface: p.contenance, zone: p.zone || p.zoneType || null, zoneType: p.zoneType || null, zoneLibelleLong: p.zoneLibelleLong || null,
+        contraintes: (p.contraintes || []).map((c) => ({ type: c.type, libelle: c.libelle, distanceM: c.distanceM ?? null, source: c.source, date: c.date || null })),
+        exclue: (p.contraintes || []).length > 0,
+        polygone: p.geometry ? (p.geometry.type === 'Polygon' ? p.geometry.coordinates[0] : p.geometry.coordinates?.[0]?.[0]) : null,
+      });
+      const classementAvant = avant.slice(0, 8).map(packCand);
+      const classement = eligibles.slice(0, 8).map(packCand);
+      const changement = exclus.length && avant.length && (avant[0].contraintes || []).length ? {
+        avant: packCand(avant[0]),
+        raison: avant[0].contraintes.map((c) => `${c.type}${c.libelle ? ` : ${c.libelle}` : ''}${c.distanceM != null ? ` (${c.distanceM} m, rayon ${c.rayonM || 500} m)` : ''} — ${c.source} — ${c.date || '?'}`).join(' ; '),
+        apres: eligibles[0] ? packCand(eligibles[0]) : null,
+        scoreAvant: gap(score(avant[0])), rangApres: eligibles.length,
+      } : null;
+      // Contraintes agrégées pour la carte et le texte.
+      const agg = new Map();
+      for (const p of seuilCandidats) for (const c of p.contraintes || []) {
+        const key = signatureConstraint(c);
+        if (!agg.has(key)) agg.set(key, { ...c, parcelles: [] });
+        agg.get(key).parcelles.push(p.id);
+      }
+      const contraintes = [...agg.values()];
+      const risquesDetail = (() => {
+        const list = Array.isArray(risques?.risques_detail) ? risques.risques_detail : Array.isArray(risques?.results) ? risques.results : [];
+        const seen = new Set(); const out = [];
+        for (const r of list) {
+          const lib = r.libelle_risque_long || r.libelle_risque || r.libelle || r.nom || r.type_risque || null;
+          if (!lib || seen.has(norm(lib))) continue; seen.add(norm(lib));
+          out.push({ type: 'risque_commune', libelle: lib, lat: commune.lat != null ? r2(commune.lat) : null, lon: commune.lon != null ? r2(commune.lon) : null, source: 'Géorisques GASPAR — risques par commune', date: String(risques?.date_maj || risques?.date || today).slice(0, 10), chemin: `https://www.georisques.gouv.fr/api/v1/gaspar/risques?code_insee=${commune.code}`, geometrie: false });
+        }
+        return out;
+      })();
+      const parcellesBase = agregat?.parcelles || parcellesStats;
+      detail = {
+        ok: true, commune: { code: commune.code, nom: commune.nom, dept: commune.dept, lat: r2(commune.lat), lon: r2(commune.lon), population: commune.population ?? null },
+        date: today, seuil,
+        parcelles: parcellesBase ? { ...parcellesBase, source: parcellesBase.source || 'Etalab / DGFiP — cadastre, archive communale des parcelles', url: parcellesBase.url || urls.cadastre, date: parcellesBase.date || today, echelle: parcellesBase.echelle || 'parcelle cadastrale', chemin: parcelles.length ? 'archive communale Etalab lue et décompressée dans l’invocation' : 'agrégat précalculé', ...(erreurCadastre ? { error: erreurCadastre } : {}) } : { total: 0, error: erreurCadastre || 'aucune parcelle', url: urls.cadastre, date: today, seuil },
+        zones: zonesOut,
+        contraintes, contraintesCommune: risquesDetail, sourcesContraintes,
+        classementAvant, classement, exclus: exclus.slice(0, 8).map(packCand), changement,
+        polygones: {
+          zones: zones?.publie ? zonePoly.slice(0, 80).map((z) => ({ libelle: z.libelle, type: z.type, typezone: z.typezone, geometry: z.geometry })) : [],
+          parcelles: avant.slice(0, 8).map(packCand),
+        },
+        detailComplet: parcelles.length > 0, parcellesLues: parcelles.length,
+        blocages,
+      };
+      cache = 'R2 (écriture)';
+      if (cacheR2 && typeof cacheR2.put === 'function') {
+        try { await cacheR2.put(cacheKey, JSON.stringify(detail), { httpMetadata: { contentType: 'application/json' } }); }
+        catch (e) { cache = 'R2 (écriture refusée)'; journal.push({ libelle: 'cache R2 écriture', ok: false, raison: String(e.message || e) }); }
+      } else cache = 'absent (liaison R2 AI_SESSIONS non liée)';
+    }
+    const out = { ...detail, cache, sousRequetes: used, comptes: { plafond: LIMIT, utilises: used, journal }, ms: Date.now() - t0 };
+    out.texte = buildText(out);
+    out.film = [
+      { etape: 'agrégat précalculé', fait: 'parcellaire lu dans le pack officiel', echelle: 'commune / parcelle' },
+      { etape: 'détail parcellaire', fait: `${fmtInt(out.parcelles?.total || 0)} parcelle(s), ${fmtInt(out.parcelles?.auDessusSeuil || 0)} au-dessus de ${fmtInt(out.seuil)} m²`, cache },
+      { etape: 'zonage', fait: out.zones?.publie ? `zonage publié, ${fmtInt(out.zones.parcellesAssignees)} parcelle(s) rattachée(s)` : `zonage non publié (${out.zones?.raison || '?'})` },
+      { etape: 'contraintes', fait: `${out.contraintes?.length || 0} contrainte(s) parcellaire(s), ${out.contraintesCommune?.length || 0} risque(s) communal(aux)` },
+      { etape: 'décision', fait: out.changement ? `la meilleure parcelle ${out.changement.avant.id} est exclue ; repli sur ${out.changement.apres?.id || 'aucune'}` : `meilleure parcelle ${out.classement?.[0]?.id || 'aucune'}` },
+    ];
+    out.indicateurs = [
+      ...(out.classementAvant || []).slice(0, 4).map((c) => ({ type: 'parcelle_candidate', lat: c.lat, lon: c.lon, label: `Parcelle ${c.id} — ${fmtInt(c.contenance)} m²${c.exclue ? ' (exclue)' : ''}`, exclusive: c.exclue, zone: c.zone })),
+      ...(out.contraintes || []).map((c) => ({ type: c.type, lat: c.lat ?? out.commune.lat, lon: c.lon ?? out.commune.lon, label: c.libelle, rayonM: c.rayonM || null, source: c.source, date: c.date || null, parcelles: c.parcelles || [] })),
+      ...(out.contraintesCommune || []).slice(0, 4).map((r) => ({ type: 'risque_commune', lat: r.lat, lon: r.lon, label: r.libelle, source: r.source, date: r.date })),
+    ];
+    return out;
+  } catch (error) {
+    return { ok: false, texte: `## Constructibilité parcellaire — indisponible\nLa passe n’a pas pu s’exécuter (${String(error?.message || error).slice(0, 180)}) : aucun chiffre inventé.`, sousRequetes: used, comptes: { plafond: LIMIT, utilises: used, journal }, date: today, echecs: [String(error?.message || error).slice(0, 200)] };
+  }
+}
+
+// Dimension statique pour le contexte décisif : zéro sous-requête réseau, lecture du pack officiel.
+export function dimensionConstructibilite(pack, code) {
+  const c = pack?.constructibilite?.communes?.[String(code || '')] || null;
+  const meta = pack?.constructibilite?.meta || pack?.meta?.constructibilite || null;
+  if (!c) return null;
+  const p = c.parcelles || null, z = c.zones || null;
+  if (!p && !z) return null;
+  const rep = z?.repartition || null;
+  return {
+    dimension: 'constructibilite', ok: !!(p?.total || z?.publie),
+    resume: [
+      p?.total ? `${fmtInt(p.total)} parcelles, médiane ${fmtInt(p.medianeM2)} m², max ${fmtInt(p.maxM2)} m², ${fmtInt(p.auDessusSeuil)} ≥ ${fmtInt(p.seuil)} m²` : 'parcellaire absent',
+      z?.publie ? `zonage publié U ${fmtInt(rep?.U?.parcelles || 0)} / AU ${fmtInt(rep?.AU?.parcelles || 0)} / A ${fmtInt(rep?.A?.parcelles || 0)} / N ${fmtInt(rep?.N?.parcelles || 0)}` : `zonage non publié (${z?.raison || 'non précalculé'})`,
+    ].join(' ; '),
+    parcelles: p ? { total: p.total, medianeM2: p.medianeM2, maxM2: p.maxM2, auDessusSeuil: p.auDessusSeuil, seuil: p.seuil, source: p.source || null, date: p.date || null, url: p.url || null, echelle: 'parcelle cadastrale (précalcul hors requête)' } : null,
+    zones: z ? { publie: z.publie, raison: z.raison || null, repartition: rep, parcellesAssignees: z.parcellesAssignees ?? null, source: z.source || null, date: z.date || null, url: z.url || null, echelle: 'zone de règlement GPU' } : null,
+    source: meta?.source || 'Etalab cadastre + API Carto GPU (IGN)', date: meta?.date || p?.date || null,
+  };
+}

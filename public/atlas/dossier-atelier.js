@@ -239,6 +239,56 @@
         ${e.comptesContexte ? `<p class="adp-small"><b>Comptes contexte (invocation 3)</b> : ${esc(String(e.comptesContexte.total))} / ${esc(String(e.comptesContexte.plafond))} sous-requête(s) — ${esc((e.comptesContexte.parSource || []).map((s) => `${s.source} ${s.appels}`).join(' ; ') || 'aucun appel')}</p>` : ''}
       </section>`);
     }
+    // Étape 79 — constructibilité parcellaire : agrégat précalculé, détail parcellaire, zonage GPU,
+    // contraintes réelles sourcées/datées et changement de classement quand la meilleure parcelle est exclue.
+    const cb = e.constructibilite;
+    if (cb) {
+      const cbi = cb.commune || {};
+      const pc = cb.parcelles || {};
+      const zb = cb.zones || {};
+      const fmtN = (v) => (v == null || !Number.isFinite(Number(v)) ? '?' : Math.round(Number(v)).toLocaleString('fr-FR'));
+      let svg = '';
+      try {
+        const polys = (cb.polygones?.parcelles || []).map((c) => ({ ...c, ring: c.polygone }));
+        const pts = [];
+        for (const c of polys) for (const pt of c.ring || []) if (Array.isArray(pt) && Number.isFinite(Number(pt[0])) && Number.isFinite(Number(pt[1]))) pts.push([Number(pt[0]), Number(pt[1])]);
+        for (const ct of cb.contraintes || []) if (ct.lat != null && ct.lon != null) pts.push([Number(ct.lon), Number(ct.lat)]);
+        if (pts.length >= 2) {
+          const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+          const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+          const W = 320, H = 190, pad = 14;
+          const sx = (x) => pad + ((x - minX) / (maxX - minX || 1e-6)) * (W - 2 * pad);
+          const sy = (y) => H - pad - ((y - minY) / (maxY - minY || 1e-6)) * (H - 2 * pad);
+          const bg = '#f3f1ea', strokeGood = '#1f7a4d', strokeBad = '#b3261e', strokeOther = '#8a877d';
+          const bestId = cb.changement?.apres?.id || cb.classement?.[0]?.id;
+          const shape = polys.map((c) => {
+            const d = (c.ring || []).map((pt, i) => `${i ? 'L' : 'M'}${sx(Number(pt[0])).toFixed(1)},${sy(Number(pt[1])).toFixed(1)}`).join(' ') + ' Z';
+            const col = c.exclue ? strokeBad : (c.id === bestId ? strokeGood : strokeOther);
+            const fill = c.exclue ? 'rgba(179,38,30,0.20)' : (c.id === bestId ? 'rgba(31,122,77,0.18)' : 'rgba(138,135,125,0.10)');
+            return `<path d="${d}" fill="${fill}" stroke="${col}" stroke-width="${c.id === bestId || c.exclue ? 2 : 1}"/>`;
+          }).join('');
+          const marks = (cb.contraintes || []).filter((ct) => ct.lat != null && ct.lon != null).slice(0, 8).map((ct) => `<circle cx="${sx(Number(ct.lon)).toFixed(1)}" cy="${sy(Number(ct.lat)).toFixed(1)}" r="4" fill="#b3261e"/><text x="${(sx(Number(ct.lon)) + 6).toFixed(1)}" y="${(sy(Number(ct.lat)) - 5).toFixed(1)}" font-size="8" fill="#b3261e">${esc(String(ct.type || 'contrainte'))}</text>`).join('');
+          svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Carte des parcelles candidates et contraintes" style="width:100%;max-width:420px;height:auto;border:1px solid #d8d4c8;border-radius:8px;background:${bg}">${shape}${marks}</svg><p class="adp-small">Carte : parcelles candidates (vert = retenue, rouge = exclue) et contraintes réelles (points rouges). Échelle parcellaire, coordonnées WGS84.</p>`;
+        }
+      } catch (_) { svg = ''; }
+      parts.push(`<section class="adp-sec" id="adpSecConstructibilite"><h3>Constructibilité parcellaire <span class="adp-count">${esc((cbi.nom || '') + ' · ' + (cbi.dept || ''))}</span></h3>
+        <p class="adp-note">Réponse de métier : agrégat parcellaire précalculé hors requête, détail cadastral complet lu à la demande (cache R2 ${esc(cb.cache || 'non')}), zonage GPU et contraintes réelles sourcées et datées. Échelle : parcelle cadastrale (Etalab / DGFiP) et zone de règlement (GPU / IGN).</p>
+        <article class="adp-card"><strong>Parcellaire — ${fmtN(pc.total)} parcelle(s) · médiane ${fmtN(pc.medianeM2)} m² · plus grand tènement ${fmtN(pc.maxM2)} m²</strong>
+          <p class="adp-small">${fmtN(pc.auDessusSeuil)} parcelle(s) ≥ seuil ${fmtN(pc.seuil || cb.seuil)} m² (${fmtN(pc.totalM2)} m² cadastrés). Source : ${esc(pc.source || 'Etalab cadastre')}${pc.date ? ` · date ${esc(pc.date)}` : ''}${pc.url ? ` · <a href="${esc(pc.url)}" target="_blank" rel="noopener">archive communale</a>` : ''}${pc.chemin ? ` · chemin : ${esc(pc.chemin)}` : ''}${pc.error ? ` · <b>erreur : ${esc(pc.error)}</b>` : ''}</p>
+          ${zb.publie ? `<p class="adp-small"><b>Zonage PLU/GPU publié</b> : U ${fmtN(zb.repartition?.U?.parcelles)} · AU ${fmtN(zb.repartition?.AU?.parcelles)} · A ${fmtN(zb.repartition?.A?.parcelles)} · N ${fmtN(zb.repartition?.N?.parcelles)} parcelle(s) ; ${fmtN(zb.parcellesAssignees)} rattachée(s). Source : ${esc(zb.source || 'API Carto GPU (IGN) — WFS zone_urba')}${zb.date ? ` · date ${esc(zb.date)}` : ''}${zb.tronque ? ' · lecture tronquée (> 1 000 polygones)' : ''}</p>` : `<p class="adp-small adp-err"><b>Zonage non publié pour cette commune</b> : ${esc(zb.raison || 'aucun polygone GPU retourné')}${zb.date ? ` — constat du ${esc(zb.date)}` : ''}${zb.repli ? ` — repli : ${esc(zb.repli)}` : ''}</p>`}</article>
+        ${cb.changement ? `<article class="adp-card" style="border-left:4px solid #b3261e"><strong>Changement de décision — la meilleure parcelle ${esc(cb.changement.avant.id)} (${fmtN(cb.changement.avant.contenance)} m², ${esc(cb.changement.avant.zone || 'zone ?')}) est exclue</strong>
+          <p class="adp-small"><b>Raison sourcée et datée</b> : ${esc(cb.changement.raison)}</p>
+          <p class="adp-small"><b>Nouveau classement</b> : ${cb.changement.apres ? `${esc(cb.changement.apres.id)} — ${fmtN(cb.changement.apres.contenance)} m² (${esc(cb.changement.apres.zone || 'zone ?')})` : 'aucune parcelle de repli éligible en zone U/AU'}.</p></article>` : ''}
+        ${svg}
+        <article class="adp-card"><strong>Parcelles candidates au seuil (${(cb.classementAvant || []).length} affichées)</strong>
+          <ul class="adp-list">${(cb.classementAvant || []).map((c, i) => `<li><b>${i + 1}. ${esc(c.id)}</b> — ${fmtN(c.contenance)} m² · zone ${esc(c.zone || 'non publiée')}${c.zoneLibelleLong ? ` (${esc(c.zoneLibelleLong)})` : ''}${c.exclue ? ` · <b style="color:#b3261e">EXCLUE : ${esc((c.contraintes || []).map((x) => `${x.type} ${x.libelle}${x.distanceM != null ? ` à ${x.distanceM} m` : ''}`).join(' ; '))}</b>` : ' · éligible'}</li>`).join('') || '<li>Aucune parcelle au-dessus du seuil.</li>'}</ul></article>
+        <article class="adp-card"><strong>Contraintes réelles (${(cb.contraintes || []).length} parcellaire(s), ${(cb.contraintesCommune || []).length} communale(s))</strong>
+          <ul class="adp-list">${(cb.contraintes || []).slice(0, 10).map((ct) => `<li><b>${esc(ct.type)}</b> : ${esc(ct.libelle)}${ct.distanceM != null ? ` (${fmtN(ct.distanceM)} m, rayon ${ct.rayonM || 500} m)` : ''} — ${esc(ct.source)}${ct.date ? ` · ${esc(ct.date)}` : ''}${ct.chemin ? ` · chemin : ${esc(ct.chemin)}` : ''}${ct.parcelles?.length ? ` · ${ct.parcelles.length} parcelle(s)` : ''}</li>`).join('') || '<li>Aucune contrainte parcellaire trouvée dans les référentiels interrogés.</li>'}</ul>
+          ${(cb.contraintesCommune || []).length ? `<p class="adp-small"><b>Géorisques GASPAR (commune, sans géométrie parcellaire)</b> : ${esc((cb.contraintesCommune || []).slice(0, 8).map((r) => r.libelle).join(' · '))} — ${esc(cb.contraintesCommune[0].source)} · ${esc(cb.contraintesCommune[0].date || '')} · chemin : ${esc(cb.contraintesCommune[0].chemin)}</p>` : ''}</article>
+        ${(cb.blocages || []).length ? `<details class="adp-details"><summary><b>Limites et blocages datés (${cb.blocages.length})</b></summary><ul class="adp-list">${cb.blocages.map((b) => `<li>${esc(b.source || b.type)} : ${esc(b.raison)}${b.date ? ` — ${esc(b.date)}` : ''}</li>`).join('')}</ul></details>` : ''}
+        <p class="adp-small"><b>Comptes constructibilité (invocation 4)</b> : ${esc(String(cb.sousRequetes ?? cb.comptes?.utilises ?? '?'))} / ${esc(String(cb.comptes?.plafond ?? 10))} sous-requête(s) — détail ${esc(cb.cache || 'non')}.</p>
+      </section>`);
+    }
     const sm = e.scenariosMasse;
     if (sm) {
       const maxBin = Math.max(1, ...(sm.histogramme || []).map((b) => b.count));

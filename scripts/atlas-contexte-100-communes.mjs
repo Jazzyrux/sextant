@@ -210,10 +210,10 @@ L.push('');
 if (resume.echecsRequete.length) { L.push('## Échecs d’invocation'); L.push(''); for (const e of resume.echecsRequete) L.push(`- ${e.nom} (${e.dept}) : HTTP ${e.httpStatus} — ${String(e.erreur || '').slice(0, 200)}`); L.push(''); }
 L.push('## Détail par commune');
 L.push('');
-L.push('| # | Code | Commune | Dept | OM | ok | HTTP | essais | sous-req | ms | nbval (urb/ch/met/pol/sai/ineg/eau/proj) |');
+L.push('| # | Code | Commune | Dept | OM | ok | HTTP | essais | sous-req | ms | nbval (urb/ch/met/pol/sai/ineg/con/eau/proj) |');
 L.push('|---:|---|---|---|---|---|---:|---:|---:|---:|---|');
 resultats.forEach((r, i) => {
-  const nb = ['urbanisme', 'chantiers', 'meteo', 'politique', 'saisonnalite', 'inegalites', 'eau', 'projections'].map((k) => r.nbval[k] ?? 0).join('/');
+  const nb = ['urbanisme', 'chantiers', 'meteo', 'politique', 'saisonnalite', 'inegalites', 'constructibilite', 'eau', 'projections'].map((k) => r.nbval[k] ?? 0).join('/');
   L.push(`| ${i + 1} | ${r.code} | ${r.nom} | ${r.dept} | ${r.outreMer ? 'oui' : 'non'} | ${r.ok ? 'oui' : 'non'} | ${r.httpStatus} | ${r.tentatives ?? 1} | ${r.sousRequetes ?? '?'} | ${r.ms} | ${nb} |`);
 });
 L.push('');

@@ -571,14 +571,28 @@ async function buildPacifique(communes) {
   return { byDept };
 }
 
+async function chargerConstructibilite() {
+  const dir = 'public/atlas/referentiels/constructibilite';
+  const byDept = new Map();
+  if (!existsSync(dir)) return { byDept, meta: { source: 'Etalab cadastre + API Carto GPU (IGN)', disponible: false, readAt: READ_AT } };
+  for (const f of readdirSync(dir).filter((x) => /^agregat-.+\.json$/.test(x))) {
+    try {
+      const doc = JSON.parse(readFileSync(join(dir, f), 'utf8'));
+      const dept = String(doc.dept || f.replace(/^agregat-|\.json$/g, '')).toUpperCase();
+      byDept.set(dept, { communes: doc.communes || {}, sources: doc.sources || null, updatedAt: doc.updatedAt || null, seuilM2: doc.seuilM2 ?? null });
+    } catch (e) { console.error(`agrégat constructibilité ${f} ignoré :`, e.message); }
+  }
+  return { byDept, meta: { source: 'Etalab / DGFiP — cadastre parcellaire (archives communales) + API Carto GPU (IGN) — WFS wfs_du:zone_urba', echelle: 'parcelle cadastrale et zone de règlement', precalcul: 'hors requête, par commune', readAt: READ_AT, depts: byDept.size } };
+}
+
 console.log('Construction des registres officiels…');
 const [rne, qpv, omphale, gdp, vig, sit, exp, fermes, communes] = await Promise.all([buildRne(), buildQpv(), buildOmphale(), buildGdp().catch((e) => { console.error('PIB régional ignoré :', e.message); return { byDept: {}, source: { ...SOURCES.eurostat, erreur: String(e.message || e) } }; }), fetchVigilanceBlock(), fetchSitadelBlock(), fetchExplore2Block(), fetchAccesFermesBlocks(), buildCommunes()]);
-const [revenus, bisonRegions, gtfs, pacifique] = await Promise.all([chargerRevenus(), buildBisonRegions(), buildGtfs(communes), buildPacifique(communes)]);
+const [revenus, bisonRegions, gtfs, pacifique, constructibilite] = await Promise.all([chargerRevenus(), buildBisonRegions(), buildGtfs(communes), buildPacifique(communes), chargerConstructibilite()]);
 const iris = chargerIris(revenus);
 const vigicrues = chargerVigicrues(communes);
 const hydro = await chargerHydro(communes);
 const blocages = [sit, vig, exp, ...fermes].filter(Boolean);
-const depts = new Set([...Object.keys(omphale.byDept), ...Object.keys(gdp.byDept), ...Object.keys(rne.out), ...qpv.byDept.keys(), ...communes.byDept.keys(), ...iris.byDept.keys(), ...gtfs.byDept.keys(), ...pacifique.byDept.keys()]);
+const depts = new Set([...Object.keys(omphale.byDept), ...constructibilite.byDept.keys(), ...Object.keys(gdp.byDept), ...Object.keys(rne.out), ...qpv.byDept.keys(), ...communes.byDept.keys(), ...iris.byDept.keys(), ...gtfs.byDept.keys(), ...pacifique.byDept.keys()]);
 const normalesRef = JSON.parse(readFileSync('public/atlas/referentiels/open-meteo-normales-1991-2020.json', 'utf8'));
 const normalesByDept = new Map((normalesRef.records || []).map((r) => [padDept(r.dep), r]));
 const normalesMeta = { source: normalesRef.source, sourceUrl: normalesRef.sourceUrl, readAt: normalesRef.readAt || null };
@@ -595,6 +609,7 @@ for (const dept of [...depts].sort()) {
       iris: iris.byDept.get(dept)?.source || { ...SOURCES.iris, readAt: READ_AT, disponible: false },
       vigicrues: vigicrues.meta,
       hydro: hydro.source,
+      constructibilite: constructibilite.meta,
       communes: communes.source,
       revenus: { ...revenus.deptSource, commune: 'INSEE — FiLoSoFi 2021 base communale (séries series-*.json)', metro: revenus.metro?.r ?? null },
       bisonRegions: bisonRegions.source,
@@ -614,6 +629,7 @@ for (const dept of [...depts].sort()) {
     pacifique: pacifique.byDept.get(dept) || null,
     vigicrues: { ...vigicrues.meta, features: vigicrues.byDept.get(dept) || [] },
     hydroStations: hydro.byDept.get(dept) || {},
+    constructibilite: { meta: { ...constructibilite.meta, dept, ...(constructibilite.byDept.get(dept) || {}) }, communes: constructibilite.byDept.get(dept)?.communes || {} },
   };
   writeFileSync(join(OUT, `officiel-${dept}.json`), JSON.stringify(doc));
 }

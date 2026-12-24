@@ -59,8 +59,11 @@ test('étape 75 : six rôles de spécialistes définis, sans question ni pays co
 
 test('étape 75 : contexte Sedan — 6 dimensions, eau réelle lue et posée, quartiers IRIS posés, manques dits', async () => {
   const ctx = await collecterContexte({ dossier: dossierSedan, question: 'Ouvrir une pharmacie ?', env: envAvec(), fetchImpl: fetchMock(), requestUrl: 'https://atlas.test/', maxNet: 8 });
-  assert.equal(ctx.dimensions.length, 6);
-  assert.equal(ctx.dimensionIds?.length || ctx.dimensions.map((d) => d.id).join(','), 'urbanisme,chantiers,meteo,politique,saisonnalite,inegalites');
+  // Étape 79 : la dimension constructibilité parcellaire s'ajoute quand l'agrégat est présent dans le pack.
+  const ids = ctx.dimensions.map((d) => d.id);
+  assert.equal(ctx.dimensions.length, ids.includes('constructibilite') ? 7 : 6);
+  assert.equal(ctx.dimensionIds?.length || ids.slice(0, 6).join(','), 'urbanisme,chantiers,meteo,politique,saisonnalite,inegalites');
+  if (ids.includes('constructibilite')) assert.ok(ctx.constructibilite?.parcelles?.total > 0);
   const eau = ctx.eau;
   assert.equal(eau.ok, true);
   assert.equal(eau.hauteurMm, 1180);

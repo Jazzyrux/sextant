@@ -2,6 +2,7 @@
 // questions et de leurs sources, puis simulation en masse locale (50 000 tirages, graine fixe).
 // Règle absolue : aucun fait inventé. Une source absente est dite « non trouvé » avec le chemin tenté.
 import { createHash } from 'node:crypto';
+import { dimensionConstructibilite } from './atlas-constructibilite.mjs';
 
 export const NB_SCENARIOS = 50000;
 const TIMEOUT_MS = 9000;
@@ -198,7 +199,8 @@ async function lireIrisQuartiers(reader, lieu, dossier, officiel = null) {
         const motif = /^97[1-6]|^98[4-8]/.test(String(lieu.dept)) && !/^97[24]$/.test(String(lieu.dept))
           ? 'FiLoSoFi n’est pas diffusé par l’INSEE pour ce territoire (Guadeloupe/Guyane/Mayotte/COM hors Martinique et La Réunion)'
           : 'aucune valeur publiée pour cette commune dans FiLoSoFi base communale ou départementale';
-        out.errors.push(`IRIS : aucun revenu médian publié pour cette commune (${feats.length} IRIS lus ; sources essayées : FiLoSoFi IRIS, base communale, base départementale Q221) — ${motif}.`);
+        out.errors.push(`IRIS : aucun revenu médian publié pour cette commune (${feats.length} IRIS lus ; sources essayées : FiLoSoFi IRIS, base communale, base départementale Q221, recensement INSEE sans revenu, data.gouv.fr sans jeu de revenu couvrant ce territoire ; constat daté du ${todayIso()}) — ${motif}.`);
+        out.raisonDate = todayIso();
       }
     }
   } catch (e) { out.errors.push(`IRIS indisponible : ${e.message}`); }
@@ -232,7 +234,24 @@ async function lireMeteo(reader, lieu, date, officiel = null) {
     const rec = (ref.records || []).find((x) => String(x.dep) === String(lieu.dept)) || null;
     if (rec) {
       out.normales = { source: ref.source, url: ref.sourceUrl, date: ref.readAt?.slice(0, 10) || '2026-12-15', maille: `département ${rec.dep} — chef-lieu ${rec.nom}`, monthlyTemp: rec.monthlyTemp, annualTemp: rec.annualTemp, note: 'modèle climatique MRI_AGCM3_2_S (CMIP6), pas des normales observées Météo-France' };
-    } else out.errors.push(`Normales climatiques : aucun point pour le département ${lieu.dept} (maille supérieure indisponible).`);
+    } else {
+      out.errors.push(`Normales climatiques : aucun point pour le département ${lieu.dept} (maille supérieure indisponible).`);
+      // Étape 79 — fermeture du reste 78 : climatologie mensuelle réelle NASA POWER au point (Saint-Martin, Saint-Barthélemy, TAAF 984).
+      if (Number.isFinite(Number(lieu.lat)) && Number.isFinite(Number(lieu.lon))) {
+        const u = `https://power.larc.nasa.gov/api/temporal/climatology/point?parameters=T2M&community=RE&longitude=${lieu.lon}&latitude=${lieu.lat}&format=JSON`;
+        try {
+          const resN = await reader.urlFetch(u, { libelle: 'NASA POWER — climatologie mensuelle (T2M) au point', headers: { Accept: 'application/json' }, timeoutMs: 9000 });
+          const jN = await resN.json();
+          const t = jN?.properties?.parameter?.T2M || null;
+          const moisN = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+          const monthlyTemp = moisN.map((m) => Number(t?.[m]));
+          if (monthlyTemp.every((x) => Number.isFinite(x))) {
+            out.normales = { source: 'NASA POWER — climatologie mensuelle (T2M, NASA Langley)', url: u, date: date || new Date().toISOString().slice(0, 10), maille: `point ${r2(lieu.lat)}, ${r2(lieu.lon)} (climatologie mensuelle NASA POWER)`, monthlyTemp, annualTemp: Number.isFinite(Number(t.ANN)) ? Number(t.ANN) : monthlyTemp.reduce((a, b) => a + b, 0) / 12, note: 'climatologie mensuelle NASA POWER (température à 2 m, moyenne 1991-2020 environ), remplacement réel de la maille départementale absente ; pas une série d’observations Météo-France' };
+            out.errors = out.errors.filter((x) => !/Normales climatiques/.test(x));
+          } else out.errors.push('NASA POWER : réponse sans 12 mois T2M exploitables.');
+        } catch (eN) { out.errors.push(`NASA POWER : ${eN.message}${eN.code ? ` [${eN.code}]` : ''}`); }
+      }
+    }
   } catch (e) { out.errors.push(`Normales climatiques : ${e.message}`); }
   return out;
 }
@@ -945,7 +964,7 @@ export async function collecterContexte({ dossier, equipe = null, question = '',
     : `${pacManque || ''} Aucune série mensuelle ni normale climatique mensuelle trouvée pour ce lieu${horsFrance ? '' : ` (Sitadel2 : ${sitadelTxt})`} ; aucune saisonnalité commerciale inventée.`;
   ajouter('saisonnalite', saisFaits.length ? 'partiel' : 'non trouvé', saisFaits,
     saisManque,
-    [...(horsFrance ? ['Wikipédia local', 'catalogue Socrata', 'presse locale'] : ['Open-Meteo Climate 1991-2020', 'SNCF Open Data — régularité mensuelle TER', 'Sitadel2 (séries mensuelles communales — reprise 2026-12-30)', 'INSEE / DVF mensuel']), 'ISPF (Polynésie française) — 10102, 10001, 10105', 'ISEE (Nouvelle-Calédonie) — RP 2025, emploi RP 2019', 'STSEE / INSEE (Wallis-et-Futuna) — RP 2023']);
+    [...(horsFrance ? ['Wikipédia local', 'catalogue Socrata', 'presse locale'] : ['Open-Meteo Climate 1991-2020', 'NASA POWER — climatologie mensuelle T2M au point (repli hors maille départementale)', 'SNCF Open Data — régularité mensuelle TER', 'Sitadel2 (séries mensuelles communales — reprise 2026-12-30)', 'INSEE / DVF mensuel']), 'ISPF (Polynésie française) — 10102, 10001, 10105', 'ISEE (Nouvelle-Calédonie) — RP 2025, emploi RP 2019', 'STSEE / INSEE (Wallis-et-Futuna) — RP 2023']);
 
   const inegFaits = [];
   if (iris.ok) {
@@ -1003,6 +1022,22 @@ export async function collecterContexte({ dossier, equipe = null, question = '',
   const projManque = `Trafic : Bison Futé/DIR ${bison?.ok ? 'lu' : 'non lu'} ; régularité TER SNCF ${sncfTrafic?.ok ? 'lue' : 'non lue'} ; génie civil SNCF ponts-route ${sncfOuvrages?.ok ? 'lu' : 'non lu'} ; Sitadel2 locaux non résidentiels : ${sitadelTxt} ; Explore2 : ${bExplore2 ? `${bExplore2.raison} (test ${bExplore2.dateTest})` : 'accès sur commande'}.${od ? '' : ' Registres officiels indisponibles pour ce lieu.'}`;
   const projectionsDimension = { id: 'projections', nom: 'Projections et tendances officielles', statut: projFaits.length ? 'trouvé' : 'non trouvé', faits: projFaits, manque: projManque, sourceCherchee: ['Insee Omphale 2026', 'Eurostat PIB NUTS 2', 'Bison Futé / DIR — DATEX II', 'SNCF Open Data — régularité TER, ponts-route', 'Explore2 / Drias'] };
 
+  // Étape 79 : dimension constructibilité parcellaire, lue dans l'agrégat précalculé du pack officiel (zéro sous-requête réseau).
+  const dimConstr = horsFrance ? null : dimensionConstructibilite(officiel?.data, lieu.code);
+  if (dimConstr) {
+    const pC = dimConstr.parcelles, zC = dimConstr.zones;
+    const faitsC = [];
+    if (pC?.total) faitsC.push(fait('constructibilite', 'Constructibilité parcellaire', `Parcellaire cadastral — ${lieu.nom}`, `${fmtInt(pC.total)} parcelles ; médiane ${fmtInt(pC.medianeM2)} m² ; plus grand tènement ${fmtInt(pC.maxM2)} m² ; ${fmtInt(pC.auDessusSeuil)} parcelles ≥ ${fmtInt(pC.seuil)} m²`, pC.source || 'Etalab cadastre', pC.date || date, pC.url || null, 'commune', { valeur: pC.total, echelle: pC.echelle, precalcule: true }));
+    if (zC?.publie) {
+      const rep = zC.repartition || {};
+      faitsC.push(fait('constructibilite', 'Constructibilité parcellaire', `Zonage PLU/GPU — ${lieu.nom}`, `parcelles par zone : U ${fmtInt(rep.U?.parcelles || 0)} · AU ${fmtInt(rep.AU?.parcelles || 0)} · A ${fmtInt(rep.A?.parcelles || 0)} · N ${fmtInt(rep.N?.parcelles || 0)} ; ${fmtInt(zC.parcellesAssignees || 0)} parcelle(s) rattachée(s) à une zone publiée`, zC.source || 'API Carto GPU (IGN)', zC.date || date, zC.url || null, 'commune', { echelle: zC.echelle }));
+    } else {
+      faitsC.push(fait('constructibilite', 'Constructibilité parcellaire', `Zonage PLU/GPU — ${lieu.nom}`, `zonage non publié pour cette commune : ${zC?.raison || 'aucun polygone GPU retourné'}`, 'API Carto GPU (IGN) — WFS zone_urba', zC?.date || date, zC?.url || null, 'commune', { publie: false }));
+    }
+    const dimension = { id: 'constructibilite', nom: 'Constructibilité parcellaire', statut: faitsC.length ? 'trouvé' : 'non trouvé', faits: faitsC, manque: faitsC.length ? null : 'aucun agrégat parcellaire précalculé pour cette commune', sourceCherchee: ['Etalab / DGFiP — cadastre parcellaire', 'API Carto GPU (IGN) — zonage PLU/GPU'], resume: dimConstr.resume, precalcule: true };
+    dimensions.push(dimension);
+    dimConstr.dimension = dimension;
+  }
   const specialistes = questionsSpecialistes(lieu, date, faits);
   const eauDimension = dimensions.find((d) => d.id === 'eau') || null;
   const sixDimensions = dimensions.filter((d) => d.id !== 'eau');
@@ -1018,7 +1053,7 @@ export async function collecterContexte({ dossier, equipe = null, question = '',
   }
   const couverture = couvertureDe(dimensions, projectionsDimension);
   const montant = {
-    lieu, date, pays: lieu.pays, dimensions: sixDimensions, eauDimension, projectionsDimension, faits: tousFaits, meteo, iris, eau, osm, siri, vigilance, bison, sncfTrafic, sncfOuvrages, pluGpu, sitadel, officiel: officielSlim, decouverte, blocages: blocagesDyn, presse: presseAnalysee, couverture,
+    lieu, date, pays: lieu.pays, dimensions: sixDimensions, eauDimension, projectionsDimension, constructibilite: dimConstr || null, faits: tousFaits, meteo, iris, eau, osm, siri, vigilance, bison, sncfTrafic, sncfOuvrages, pluGpu, sitadel, officiel: officielSlim, decouverte, blocages: blocagesDyn, presse: presseAnalysee, couverture,
     specialistes, manques, plu: plu ? { zone: plu.zone || null, typezone: plu.typezone || null, libelle: plu.libelle || null, date: plu.date || null, source: plu.source || null, url: plu.url || null, idurba: plu.idurba || null } : null,
     sourceDiscovery: {
       principe: 'Les spécialistes reçoivent un rôle (ce qu’ils vérifient, ce qu’ils rendent, ce qu’ils ne font jamais). Leurs questions et leurs sources ne sont pas des listes figées : ils lisent le lieu, le pays, la date, le métier et les faits déjà trouvés, puis découvrent les sources disponibles. Aucune liste de pays en dur : la découverte part du point géocodé, du pays et de la langue déduits du lieu.',

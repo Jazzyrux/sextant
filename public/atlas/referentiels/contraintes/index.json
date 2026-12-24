@@ -1,0 +1,29 @@
+{
+ "writtenAt": "2026-12-24",
+ "monuments": {
+  "source": {
+   "nom": "Base Mérimée (POP, ministère de la Culture)",
+   "url": "https://ministere-culture.s3.sbg.io.cloud.ovh.net/POP/merimee.csv",
+   "writtenAt": "2026-12-15",
+   "parts": 24
+  },
+  "total": 46685,
+  "matched": 42447,
+  "unmatched": 4238,
+  "depts": 103
+ },
+ "sites": {
+  "source": {
+   "nom": "Sites classés et inscrits (ministère de la Transition écologique / data.gouv.fr)",
+   "dataset": "Sites classés inscrits",
+   "datasetId": "673785802ddfd17942c40b6f",
+   "resourceTitle": "Téléchargement simple (Atom) du jeu et des documents associés via internet",
+   "url": "https://atom.geo-ide.developpement-durable.gouv.fr/atomArchive/GetResource?id=aa47c9f3-3f3e-4fc5-8d48-0f3ef2867da7&dataType=dataset",
+   "format": "esri shapefile (shp)",
+   "readAt": "2026-12-24"
+  },
+  "total": 70,
+  "placed": 70,
+  "depts": 4
+ }
+}

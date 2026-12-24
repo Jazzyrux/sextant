@@ -1861,10 +1861,40 @@
             if (error?.name !== 'AbortError') assistant.content += `\n\n_Contexte décisif indisponible (${String(error?.message || error).slice(0, 100)}) : aucun fait inventé._`;
           }
         }
+        // Passe 4 côté client : constructibilité parcellaire (précalcul + détail parcellaire sourcé,
+        // invocation Worker séparée, budget neuf ≤ 10 sous-requêtes) fusionnée dans l'écran du dossier.
+        if (suitePayload?.dossier && !controller.signal.aborted) {
+          const tCons = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+          try {
+            const consResponse = await fetcher('/api/ai/constructibilite', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+              body: JSON.stringify({ question: suitePayload.question || '', dossier: suitePayload.dossier }),
+              signal: controller.signal,
+            }, { tries: 1, delayMs: 200 });
+            if (consResponse.ok) {
+              const consData = await consResponse.json();
+              if (consData?.ok !== false) {
+                if (consData.texte) assistant.content += `\n\n${consData.texte}`;
+                const acts = Array.isArray(assistant.actions) ? assistant.actions : [];
+                const last = [...acts].reverse().find((a) => a && a.ecran);
+                if (last) {
+                  last.ecran.constructibilite = consData;
+                  last.ecran.film = [...(last.ecran.film || []), ...((consData.film || []).map((f) => ({ titre: `${f.etape} — ${f.fait}`, tour: 'Constructibilité', agent: 'Constructibilité parcellaire' })))];
+                  last.ecran.comptesConstructibilite = consData.comptes || null;
+                  window.ATLAS_DOSSIER?.load?.(last.ecran, last);
+                }
+                assistant.constructibiliteMsClient = Math.round(((typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now()) - tCons);
+              }
+            }
+          } catch (error) {
+            if (error?.name !== 'AbortError') assistant.content += `\n\n_Constructibilité parcellaire indisponible (${String(error?.message || error).slice(0, 100)}) : aucun chiffre inventé._`;
+          }
+        }
         const fullMs = Math.round(((typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now()) - t0);
         assistant.tourMs = fullMs;
-        assistant.tourDetail = { moteurMs: assistant.moteurMs ?? null, equipeMs: assistant.equipeMs ?? assistant.equipeMsClient ?? null, contexteMs: assistant.contexteMsClient ?? null };
-        const detail = [assistant.tourDetail.moteurMs != null ? `moteur ${(assistant.tourDetail.moteurMs / 1000).toFixed(2)} s` : null, assistant.tourDetail.equipeMs != null ? `équipe ${(assistant.tourDetail.equipeMs / 1000).toFixed(2)} s` : null, assistant.tourDetail.contexteMs != null ? `contexte ${(assistant.tourDetail.contexteMs / 1000).toFixed(2)} s` : null].filter(Boolean).join(' + ');
+        assistant.tourDetail = { moteurMs: assistant.moteurMs ?? null, equipeMs: assistant.equipeMs ?? assistant.equipeMsClient ?? null, contexteMs: assistant.contexteMsClient ?? null, constructibiliteMs: assistant.constructibiliteMsClient ?? null };
+        const detail = [assistant.tourDetail.moteurMs != null ? `moteur ${(assistant.tourDetail.moteurMs / 1000).toFixed(2)} s` : null, assistant.tourDetail.equipeMs != null ? `équipe ${(assistant.tourDetail.equipeMs / 1000).toFixed(2)} s` : null, assistant.tourDetail.contexteMs != null ? `contexte ${(assistant.tourDetail.contexteMs / 1000).toFixed(2)} s` : null, assistant.tourDetail.constructibiliteMs != null ? `constructibilité ${(assistant.tourDetail.constructibiliteMs / 1000).toFixed(2)} s` : null].filter(Boolean).join(' + ');
         assistant.content += `\n\n_⏱ Tour complet (envoi → texte affiché) : ${(fullMs / 1000).toFixed(2)} s${detail ? ` — ${detail}` : ''}._`;
         scheduleRender();
       }

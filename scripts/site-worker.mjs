@@ -13,6 +13,7 @@ import { createAtlasService } from './atlas-service.mjs';
 import { atlasComputeRoute } from './atlas-compute.mjs';
 import { estDossierMetier, extraireDossier, repondreDossierMetier, repondreSuiteEquipe } from './atlas-dossier-metier.mjs';
 import { repondreContexteDecisif } from './atlas-contexte-decisif.mjs';
+import { repondreConstructibilite } from './atlas-constructibilite.mjs';
 import {
   AI_CLOUD_KEYS,
   AI_KEYLESS_PROVIDERS,
@@ -4608,6 +4609,24 @@ async function aiContexteDecisifRoute(request, env) {
   return json(200, { ...result, ms: Date.now() - started });
 }
 
+async function aiConstructibiliteRoute(request, env) {
+  const origin = request.headers.get('Origin');
+  if (origin && origin !== new URL(request.url).origin)
+    return json(403, { error: 'Origine refusée', code: 'ORIGIN_DENIED' });
+  if (request.method !== 'POST') return json(405, { error: 'POST seulement', code: 'METHOD_NOT_ALLOWED' });
+  let body;
+  try {
+    const raw = await request.text();
+    if (raw.length > 512 * 1024) return json(413, { error: 'Dossier trop grand', code: 'BODY_TOO_LARGE' });
+    body = JSON.parse(raw || '{}');
+  } catch {
+    return json(400, { error: 'Corps JSON invalide', code: 'INVALID_JSON' });
+  }
+  const started = Date.now();
+  const result = await repondreConstructibilite(body, { env, requestUrl: request.url, fetchImpl: (...args) => fetch(...args), maxNet: 10 });
+  return json(200, { ...result, ms: Date.now() - started });
+}
+
 async function aiRoute(request, env, url, ctx = null) {
   const sub = url.pathname === '/api/ai' ? '/' : url.pathname.slice('/api/ai'.length).replace(/\/+$/, '') || '/';
   const method = request.method;
@@ -4636,6 +4655,10 @@ async function aiRoute(request, env, url, ctx = null) {
   if (sub === '/contexte-decisif') {
     if (method !== 'POST') return json(405, { error: 'POST seulement', code: 'METHOD_NOT_ALLOWED' });
     return aiContexteDecisifRoute(request, env);
+  }
+  if (sub === '/constructibilite') {
+    if (method !== 'POST') return json(405, { error: 'POST seulement', code: 'METHOD_NOT_ALLOWED' });
+    return aiConstructibiliteRoute(request, env);
   }
   if (sub === '/' || sub === '/insight') {
     if (method === 'GET' && sub === '/') return json(200, await aiStatusJson(env));

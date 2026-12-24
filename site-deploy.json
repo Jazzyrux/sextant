@@ -191,6 +191,11 @@
       "name": "scripts/atlas-contexte-decisif.mjs",
       "type": "esm",
       "path": "scripts/atlas-contexte-decisif.mjs"
+    },
+    {
+      "name": "scripts/atlas-constructibilite.mjs",
+      "type": "esm",
+      "path": "scripts/atlas-constructibilite.mjs"
     }
   ],
   "assetsDirectory": "dist",
