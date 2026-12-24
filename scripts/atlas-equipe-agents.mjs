@@ -1375,7 +1375,7 @@ export async function executerEquipeAgents(options = {}) {
     else if (reader.canUse(1)) {
       try { rpps = await reader.assetJson('/atlas/referentiels/rpps/generalistes-par-commune.json'); } catch (e) { agent.echecs.push(`RPPS indisponible : ${e.message}`); }
     }
-    const communesRpps = rpps?.communes ? Object.fromEntries(lieux.filter((l) => l.generalistes != null).map((l) => [String(l.code), l.generalistes])) : null;
+    const communesRpps = rpps?.communes && lieux.some((l) => l.generalistes != null) ? Object.fromEntries(lieux.filter((l) => l.generalistes != null).map((l) => [l.code, l.generalistes])) : null;
     for (const l of lieux) {
       let g = l.generalistes;
       if (g == null && communesRpps) g = Number(communesRpps[String(l.code)] ?? 0);
