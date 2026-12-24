@@ -1,0 +1,317 @@
+{
+ "schema": 1,
+ "dept": "45",
+ "updatedAt": "2026-12-24",
+ "sources": {
+  "cadastre": {
+   "nom": "Cadastre Etalab — parcelles par commune (GeoJSON gzip)",
+   "editeur": "Etalab / Direction générale des Finances publiques (DGFiP)",
+   "endpoint": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/{dept}/{code}/cadastre-{code}-parcelles.json.gz",
+   "licence": "Licence Ouverte 2.0"
+  },
+  "plu": {
+   "nom": "API Carto — GPU zone-urba (PLU/PLUi)",
+   "editeur": "IGN / DGALN — Géoportail de l’urbanisme",
+   "endpoint": "https://apicarto.ign.fr/api/gpu/zone-urba",
+   "licence": "Licence Ouverte 2.0"
+  }
+ },
+ "communes": {
+  "45075": {
+   "code": "45075",
+   "nom": "La Chapelle-Saint-Mesmin",
+   "dept": "45",
+   "population": 11017,
+   "cadastre": {
+    "total": 6099,
+    "conformesSeuils": {
+     "3000": 467
+    },
+    "medianeM2": 500,
+    "maxM2": 100852,
+    "totalM2": 7127247,
+    "moyenneM2": 1168.592720118052,
+    "readAt": "2026-12-24",
+    "source": "Cadastre Etalab (DGFiP), GeoJSON gzip par commune, jeu complet des parcelles",
+    "url": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/45/45075/cadastre-45075-parcelles.json.gz",
+    "error": null
+   },
+   "plu": {
+    "zone": "UR1",
+    "libelle": "zone urbaine résidentielle, secteur résidentiel urbain",
+    "typezone": "U",
+    "statut": "production",
+    "date": "20261001",
+    "partition": "DU_244500468",
+    "readAt": "2026-12-24",
+    "source": "API Carto GPU (IGN)",
+    "endpoint": "https://apicarto.ign.fr/api/gpu/zone-urba",
+    "url": "https://apicarto.ign.fr/api/gpu/zone-urba?geom=%7B%22type%22%3A%22Point%22%2C%22coordinates%22%3A%5B1.8324%2C47.8861%5D%7D",
+    "point": {
+     "lon": 1.8324,
+     "lat": 47.8861
+    },
+    "error": null
+   }
+  },
+  "45100": {
+   "code": "45100",
+   "nom": "Combleux",
+   "dept": "45",
+   "population": 547,
+   "cadastre": {
+    "total": 884,
+    "conformesSeuils": {
+     "3000": 31
+    },
+    "medianeM2": 338,
+    "maxM2": 81274,
+    "totalM2": 717759,
+    "moyenneM2": 811.9445701357466,
+    "readAt": "2026-12-24",
+    "source": "Cadastre Etalab (DGFiP), GeoJSON gzip par commune, jeu complet des parcelles",
+    "url": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/45/45100/cadastre-45100-parcelles.json.gz",
+    "error": null
+   },
+   "plu": {
+    "zone": "UC3",
+    "libelle": "zone urbaine de centralité de centre-bourg",
+    "typezone": "U",
+    "statut": "production",
+    "date": "20261001",
+    "partition": "DU_244500468",
+    "readAt": "2026-12-24",
+    "source": "API Carto GPU (IGN)",
+    "endpoint": "https://apicarto.ign.fr/api/gpu/zone-urba",
+    "url": "https://apicarto.ign.fr/api/gpu/zone-urba?geom=%7B%22type%22%3A%22Point%22%2C%22coordinates%22%3A%5B1.9847%2C47.8991%5D%7D",
+    "point": {
+     "lon": 1.9847,
+     "lat": 47.8991
+    },
+    "error": null
+   }
+  },
+  "45232": {
+   "code": "45232",
+   "nom": "Olivet",
+   "dept": "45",
+   "population": 23507,
+   "cadastre": {
+    "total": 18113,
+    "conformesSeuils": {
+     "3000": 1104
+    },
+    "medianeM2": 442,
+    "maxM2": 272102,
+    "totalM2": 20782828,
+    "moyenneM2": 1147.3984431071606,
+    "readAt": "2026-12-24",
+    "source": "Cadastre Etalab (DGFiP), GeoJSON gzip par commune, jeu complet des parcelles",
+    "url": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/45/45232/cadastre-45232-parcelles.json.gz",
+    "error": null
+   },
+   "plu": {
+    "zone": "N",
+    "libelle": "zone naturelle",
+    "typezone": "N",
+    "statut": "production",
+    "date": "20261001",
+    "partition": "DU_244500468",
+    "readAt": "2026-12-24",
+    "source": "API Carto GPU (IGN)",
+    "endpoint": "https://apicarto.ign.fr/api/gpu/zone-urba",
+    "url": "https://apicarto.ign.fr/api/gpu/zone-urba?geom=%7B%22type%22%3A%22Point%22%2C%22coordinates%22%3A%5B1.8913%2C47.8559%5D%7D",
+    "point": {
+     "lon": 1.8913,
+     "lat": 47.8559
+    },
+    "error": null
+   }
+  },
+  "45234": {
+   "code": "45234",
+   "nom": "Orléans",
+   "dept": "45",
+   "population": 116357,
+   "cadastre": {
+    "total": 30101,
+    "conformesSeuils": {
+     "3000": 895
+    },
+    "medianeM2": 278,
+    "maxM2": 690249,
+    "totalM2": 22838167,
+    "moyenneM2": 758.7178831268064,
+    "readAt": "2026-12-24",
+    "source": "Cadastre Etalab (DGFiP), GeoJSON gzip par commune, jeu complet des parcelles",
+    "url": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/45/45234/cadastre-45234-parcelles.json.gz",
+    "error": null
+   },
+   "plu": {
+    "zone": "UAE1",
+    "libelle": "zone d'activités économiques mixtes",
+    "typezone": "U",
+    "statut": "production",
+    "date": "20261001",
+    "partition": "DU_244500468",
+    "readAt": "2026-12-24",
+    "source": "API Carto GPU (IGN)",
+    "endpoint": "https://apicarto.ign.fr/api/gpu/zone-urba",
+    "url": "https://apicarto.ign.fr/api/gpu/zone-urba?geom=%7B%22type%22%3A%22Point%22%2C%22coordinates%22%3A%5B1.9122%2C47.8734%5D%7D",
+    "point": {
+     "lon": 1.9122,
+     "lat": 47.8734
+    },
+    "error": null
+   }
+  },
+  "45274": {
+   "code": "45274",
+   "nom": "Saint-Denis-en-Val",
+   "dept": "45",
+   "population": 7766,
+   "cadastre": {
+    "total": 5285,
+    "conformesSeuils": {
+     "3000": 733
+    },
+    "medianeM2": 823,
+    "maxM2": 825404,
+    "totalM2": 15488942,
+    "moyenneM2": 2930.7364238410596,
+    "readAt": "2026-12-24",
+    "source": "Cadastre Etalab (DGFiP), GeoJSON gzip par commune, jeu complet des parcelles",
+    "url": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/45/45274/cadastre-45274-parcelles.json.gz",
+    "error": null
+   },
+   "plu": {
+    "zone": "A",
+    "libelle": "zone agricole",
+    "typezone": "A",
+    "statut": "production",
+    "date": "20261001",
+    "partition": "DU_244500468",
+    "readAt": "2026-12-24",
+    "source": "API Carto GPU (IGN)",
+    "endpoint": "https://apicarto.ign.fr/api/gpu/zone-urba",
+    "url": "https://apicarto.ign.fr/api/gpu/zone-urba?geom=%7B%22type%22%3A%22Point%22%2C%22coordinates%22%3A%5B1.9714%2C47.8791%5D%7D",
+    "point": {
+     "lon": 1.9714,
+     "lat": 47.8791
+    },
+    "error": null
+   }
+  },
+  "45285": {
+   "code": "45285",
+   "nom": "Saint-Jean-de-la-Ruelle",
+   "dept": "45",
+   "population": 16768,
+   "cadastre": {
+    "total": 6395,
+    "conformesSeuils": {
+     "3000": 219
+    },
+    "medianeM2": 382,
+    "maxM2": 98906,
+    "totalM2": 4982030,
+    "moyenneM2": 779.0508209538702,
+    "readAt": "2026-12-24",
+    "source": "Cadastre Etalab (DGFiP), GeoJSON gzip par commune, jeu complet des parcelles",
+    "url": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/45/45285/cadastre-45285-parcelles.json.gz",
+    "error": null
+   },
+   "plu": {
+    "zone": "UR1",
+    "libelle": "zone urbaine résidentielle, secteur résidentiel urbain",
+    "typezone": "U",
+    "statut": "production",
+    "date": "20261001",
+    "partition": "DU_244500468",
+    "readAt": "2026-12-24",
+    "source": "API Carto GPU (IGN)",
+    "endpoint": "https://apicarto.ign.fr/api/gpu/zone-urba",
+    "url": "https://apicarto.ign.fr/api/gpu/zone-urba?geom=%7B%22type%22%3A%22Point%22%2C%22coordinates%22%3A%5B1.872%2C47.9101%5D%7D",
+    "point": {
+     "lon": 1.872,
+     "lat": 47.9101
+    },
+    "error": null
+   }
+  },
+  "45286": {
+   "code": "45286",
+   "nom": "Saint-Jean-le-Blanc",
+   "dept": "45",
+   "population": 9562,
+   "cadastre": {
+    "total": 4122,
+    "conformesSeuils": {
+     "3000": 239
+    },
+    "medianeM2": 620,
+    "maxM2": 273293,
+    "totalM2": 5986284,
+    "moyenneM2": 1452.2765647743813,
+    "readAt": "2026-12-24",
+    "source": "Cadastre Etalab (DGFiP), GeoJSON gzip par commune, jeu complet des parcelles",
+    "url": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/45/45286/cadastre-45286-parcelles.json.gz",
+    "error": null
+   },
+   "plu": {
+    "zone": "UR3",
+    "libelle": "zone urbaine résidentielle, secteur pavillonnaire",
+    "typezone": "U",
+    "statut": "production",
+    "date": "20261001",
+    "partition": "DU_244500468",
+    "readAt": "2026-12-24",
+    "source": "API Carto GPU (IGN)",
+    "endpoint": "https://apicarto.ign.fr/api/gpu/zone-urba",
+    "url": "https://apicarto.ign.fr/api/gpu/zone-urba?geom=%7B%22type%22%3A%22Point%22%2C%22coordinates%22%3A%5B1.9345%2C47.8825%5D%7D",
+    "point": {
+     "lon": 1.9345,
+     "lat": 47.8825
+    },
+    "error": null
+   }
+  },
+  "45298": {
+   "code": "45298",
+   "nom": "Saint-Pryvé-Saint-Mesmin",
+   "dept": "45",
+   "population": 6256,
+   "cadastre": {
+    "total": 4925,
+    "conformesSeuils": {
+     "3000": 466
+    },
+    "medianeM2": 556,
+    "maxM2": 134583,
+    "totalM2": 6905529,
+    "moyenneM2": 1402.1378680203045,
+    "readAt": "2026-12-24",
+    "source": "Cadastre Etalab (DGFiP), GeoJSON gzip par commune, jeu complet des parcelles",
+    "url": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/45/45298/cadastre-45298-parcelles.json.gz",
+    "error": null
+   },
+   "plu": {
+    "zone": "A",
+    "libelle": "zone agricole",
+    "typezone": "A",
+    "statut": "production",
+    "date": "20261001",
+    "partition": "DU_244500468",
+    "readAt": "2026-12-24",
+    "source": "API Carto GPU (IGN)",
+    "endpoint": "https://apicarto.ign.fr/api/gpu/zone-urba",
+    "url": "https://apicarto.ign.fr/api/gpu/zone-urba?geom=%7B%22type%22%3A%22Point%22%2C%22coordinates%22%3A%5B1.8448%2C47.8796%5D%7D",
+    "point": {
+     "lon": 1.8448,
+     "lat": 47.8796
+    },
+    "error": null
+   }
+  }
+ }
+}
