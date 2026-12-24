@@ -514,7 +514,11 @@ async function lireBisonFute(reader, lieu) {
 async function lireSncfRegularite(reader, lieu, region) {
   const out = { ok: false, source: 'SNCF Open Data — régularité mensuelle TER par région (API Explore v2.1)', url: null, date: null, region: region || null, taux: null, serie: [], taux12: [], errors: [] };
   if (!region) { out.errors.push('Régularité TER : région absente du dossier (source cherchée : SNCF Open Data regularite-mensuelle-ter).'); return out; }
-  const url = `https://data.sncf.com/api/explore/v2.1/catalog/datasets/regularite-mensuelle-ter/records?limit=12&order_by=date%20desc&where=${encodeURIComponent(`region="${region}"`)}`;
+  // Les libellés SNCF diffèrent par la ponctuation (« Nouvelle Aquitaine » vs « Nouvelle-Aquitaine ») :
+  // on interroge sur le premier mot significatif sans accent, puis on filtre sur le libellé normalisé complet.
+  const ascii = (v) => String(v).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const token = ascii(region).split(/[^A-Za-z]+/).find((x) => x.length >= 3) || ascii(region);
+  const url = `https://data.sncf.com/api/explore/v2.1/catalog/datasets/regularite-mensuelle-ter/records?limit=12&order_by=date%20desc&where=${encodeURIComponent(`region like "${token}"`)}`;
   out.url = url;
   try {
     const res = await reader.urlFetch(url, { libelle: 'SNCF Open Data — régularité mensuelle TER', headers: { Accept: 'application/json' } });

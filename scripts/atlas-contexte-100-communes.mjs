@@ -43,13 +43,22 @@ async function appelCommune(c, idx) {
   };
   const question = QUESTIONS[idx % QUESTIONS.length];
   const corps = JSON.stringify({ question, dossier, graine: SEED + idx });
-  let status = 0, json = null, err = null;
-  try {
-    const res = await fetch(`${BASE}/api/ai/contexte-decisif`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: corps, signal: AbortSignal.timeout(90000) });
-    status = res.status;
-    const txt = await res.text();
-    try { json = JSON.parse(txt); } catch { err = `JSON invalide (${txt.slice(0, 80)})`; }
-  } catch (e) { err = String(e.message || e); }
+  let status = 0, json = null, err = null, tentatives = 0;
+  const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+  for (let essai = 1; essai <= 4; essai++) {
+    tentatives = essai; status = 0; json = null; err = null;
+    try {
+      const res = await fetch(`${BASE}/api/ai/contexte-decisif`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: corps, signal: AbortSignal.timeout(90000) });
+      status = res.status;
+      const txt = await res.text();
+      if ([429, 502, 503, 504].includes(status) && essai < 4) { await pause(3000 * essai); continue; }
+      try { json = JSON.parse(txt); } catch { err = `JSON invalide (${txt.slice(0, 80)})`; }
+      break;
+    } catch (e) {
+      err = String(e.message || e);
+      if (essai < 4) { await pause(3500 * essai); continue; }
+    }
+  }
   const ms = Date.now() - t0;
   const ctx = json?.contexte || null;
   const dims = ctx ? [...(ctx.dimensions || []), ...(ctx.eauDimension ? [ctx.eauDimension] : []), ...(ctx.projectionsDimension ? [ctx.projectionsDimension] : [])] : [];
@@ -58,7 +67,7 @@ async function appelCommune(c, idx) {
   const sources = (ctx?.comptes?.parSource || []).map((s) => ({ source: s.source, appels: s.appels, echecs: s.echecs || [], ms: s.ms, agents: s.agents || [] }));
   return {
     code: c.code, nom: c.nom, dept: c.dept, outreMer: isOutreMer(c.dept), question, lat: c.lat, lon: c.lon, pop: c.pop,
-    ok: Boolean(json?.ok), httpStatus: status, ms, erreur: err || (json && !json.ok ? (json.echecs || [json.texte?.slice(0, 160)]) : null),
+    ok: Boolean(json?.ok), httpStatus: status, tentatives, ms, erreur: err || (json && !json.ok ? (json.echecs || [json.texte?.slice(0, 160)]) : null),
     sousRequetes: ctx?.sousRequetes ?? json?.sousRequetes ?? null, plafond: ctx?.comptes?.plafond ?? 10,
     nbval, statuts, couverture: ctx?.couverture || null, sources,
     simulation: json?.scenariosMasse ? { n: json.scenariosMasse.n, mediane: json.scenariosMasse.mediane, tempsMs: json.scenariosMasse.tempsMs, graine: json.scenariosMasse.graine } : null,
@@ -141,11 +150,11 @@ L.push('');
 if (resume.echecsRequete.length) { L.push('## Échecs d’invocation'); L.push(''); for (const e of resume.echecsRequete) L.push(`- ${e.nom} (${e.dept}) : HTTP ${e.httpStatus} — ${String(e.erreur || '').slice(0, 200)}`); L.push(''); }
 L.push('## Détail par commune');
 L.push('');
-L.push('| # | Code | Commune | Dept | OM | ok | HTTP | sous-req | ms | nbval (urb/ch/met/pol/sai/ineg/eau/proj) |');
-L.push('|---:|---|---|---|---|---|---:|---:|---:|---|');
+L.push('| # | Code | Commune | Dept | OM | ok | HTTP | essais | sous-req | ms | nbval (urb/ch/met/pol/sai/ineg/eau/proj) |');
+L.push('|---:|---|---|---|---|---|---:|---:|---:|---:|---|');
 resultats.forEach((r, i) => {
   const nb = ['urbanisme', 'chantiers', 'meteo', 'politique', 'saisonnalite', 'inegalites', 'eau', 'projections'].map((k) => r.nbval[k] ?? 0).join('/');
-  L.push(`| ${i + 1} | ${r.code} | ${r.nom} | ${r.dept} | ${r.outreMer ? 'oui' : 'non'} | ${r.ok ? 'oui' : 'non'} | ${r.httpStatus} | ${r.sousRequetes ?? '?'} | ${r.ms} | ${nb} |`);
+  L.push(`| ${i + 1} | ${r.code} | ${r.nom} | ${r.dept} | ${r.outreMer ? 'oui' : 'non'} | ${r.ok ? 'oui' : 'non'} | ${r.httpStatus} | ${r.tentatives ?? 1} | ${r.sousRequetes ?? '?'} | ${r.ms} | ${nb} |`);
 });
 L.push('');
 writeFileSync(OUT_MD, L.join('\n'));
