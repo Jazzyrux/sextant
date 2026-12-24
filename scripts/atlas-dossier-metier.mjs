@@ -3101,6 +3101,26 @@ function estNouvelleDemande(message, precedent, analyse) {
   return false;
 }
 
+// Ce qui reste dans le marqueur de dossier (limité à 8 000 caractères par le Worker) : de quoi relancer sans réseau, sans les textes d'équipe.
+function equipePrecedentSlim(e) {
+  const arts = (list) => (list || []).slice(0, 4).map((a) => ({ title: String(a.title || '').slice(0, 110), url: a.url, domain: a.domain, publishedAt: a.publishedAt }));
+  const iris = e?.iris ? {
+    byCode: Object.fromEntries(Object.entries(e.iris.byCode || {}).map(([k, v]) => [k, { population: v.population, age65: v.age65, age75: v.age75, revenuMedian: v.revenuMedian, tauxPauvrete: v.tauxPauvrete, menages: v.menages }])),
+    meta: e.iris.meta, errors: e.iris.errors || [],
+  } : null;
+  return {
+    v: 1, consult: e?.consult || null, scenario: e?.scenario || null,
+    actualites: e?.actualites ? { ...e.actualites, articles: arts(e.actualites.articles) } : null,
+    actualitesProjets: e?.actualitesProjets ? { ...e.actualitesProjets, articles: arts(e.actualitesProjets.articles) } : null,
+    iris, dvfAnnees: e?.dvfAnnees || null, rpps: e?.rpps || null, acces: e?.acces || null,
+    modele: e?.modele ? { disponibles: e.modele.disponibles, calls: e.modele.calls } : null,
+  };
+}
+
+function dossierPourMarqueur(d) {
+  return d?.equipe ? { ...d, equipe: equipePrecedentSlim(d.equipe) } : d;
+}
+
 async function enrichirAvecEquipe({ question, out, carte, options, precedent = null, relance = false }) {
   const { env, requestUrl } = options;
   const fetchImpl = options.fetchImpl || ((...args) => fetch(...args));
@@ -3208,7 +3228,7 @@ export async function repondreDossierMetier(message, options = {}) {
     out.dossier = { ...out.dossier, relances: 0 };
     const carte = construireCarte(out.dossier, { contours });
     const equipe = await enrichirAvecEquipe({ question: message, out, carte, options });
-    const texte = `${encoderDossier(out.dossier)}\n\n${out.texte}\n\n${equipe?.texte || ''}\n\n${ligneCarte(carte)}`;
+    const texte = `${encoderDossier(dossierPourMarqueur(out.dossier))}\n\n${out.texte}\n\n${equipe?.texte || ''}\n\n${ligneCarte(carte)}`;
     return { ok: true, scenario, dept, texte, sousRequetes: reader.used, notes: reader.notes, dossier: out.dossier, action: carte.action, carteResume: carte.resume || carte.raison };
   } catch (error) {
     return { ok: false, scenario: null, texte: `**Dossier métier non abouti** : les sources nécessaires n'ont pas pu être lues (${String(error?.message || error).slice(0, 160)}). Aucun chiffre n'est inventé ; réessayez dans un instant.`, sousRequetes: 0, notes: [] };
