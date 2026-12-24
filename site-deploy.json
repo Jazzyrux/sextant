@@ -196,6 +196,11 @@
       "name": "scripts/atlas-constructibilite.mjs",
       "type": "esm",
       "path": "scripts/atlas-constructibilite.mjs"
+    },
+    {
+      "name": "scripts/atlas-investissement.mjs",
+      "type": "esm",
+      "path": "scripts/atlas-investissement.mjs"
     }
   ],
   "assetsDirectory": "dist",

@@ -65,6 +65,8 @@
         }
         return;
       }
+      const invBtn = e.target.closest('[data-adp-invest]');
+      if (invBtn) { lancerInvestissement(); return; }
     });
     $('#atlasDossierTabs').addEventListener('click', (e) => {
       const tab = e.target.closest('[data-adp-tab]');
@@ -180,6 +182,36 @@
   }
 
   /* ---------- Rendu du panneau ---------- */
+  function htmlInvestissement(inv) {
+    if (!inv?.tours?.length) return '';
+    return inv.tours.map((t) => `<article class="adp-card" data-adp-invest-tour="${t.tour}"><strong>Tour ${t.tour} — ${esc(t.titre || '')}</strong>
+      <ul class="adp-list">${(t.faits || []).map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
+      ${t.decision ? `<p class="adp-small"><b>Décision</b> : ${esc(t.decision.parcelle || 'aucune')}${t.decision.surface ? ` (${esc(String(t.decision.surface))} m²)` : ''} — ${esc(t.decision.motif || '')}</p>` : ''}
+      ${t.changement ? `<p class="adp-small" style="color:#b3261e"><b>Bascule</b> : ${esc(t.changement.avant)} → ${esc(t.changement.apres)} — ${esc(t.changement.raison || '')} (source ${esc(t.changement.source || '?')}, ${esc(t.changement.date || '?')})</p>` : ''}
+      ${(t.blocages || []).length ? `<p class="adp-small adp-err"><b>Blocages datés</b> : ${esc(t.blocages.map((b) => `${b.source || 'source'} : ${b.raison} (${b.date || inv.date})`).join(' ; '))}</p>` : ''}
+    </article>`).join('') + `<p class="adp-small"><b>Mémoire du dossier</b> : ${esc(inv.cache || 'non')} · ${esc(String(inv.tours.length))}/3 tour(s) · comptes ${esc(String(inv.sousRequetes ?? '?'))} / ${esc(String(inv.comptes?.plafond ?? 10))}.</p>`;
+  }
+
+  async function lancerInvestissement() {
+    const cb = state.ecran?.constructibilite;
+    const body = $('#adpInvestBody');
+    if (!cb || !body) return;
+    const c = cb.commune || {};
+    const dossier = { bestCode: c.code, dept: c.dept, rows: [{ code: c.code, nom: c.nom, dept: c.dept, centre: { lat: c.lat, lon: c.lon } }] };
+    body.innerHTML = '<p class="adp-small">Calcul des trois tours (terrain, chiffrage, fait nouveau)…</p>';
+    let data = null;
+    try {
+      for (const tour of [1, 2, 3]) {
+        const res = await fetch('/api/ai/investissement', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ dossier, tour, constructibilite: cb, budgetFoncier: 21000 }) });
+        const j = await res.json();
+        if (!res.ok || j.ok === false) { body.innerHTML = `<p class="adp-small adp-err">${esc(j.texte || j.error || `HTTP ${res.status}`)}</p>`; return; }
+        data = j;
+      }
+      state.ecran.investissement = data;
+      body.innerHTML = htmlInvestissement(data);
+    } catch (e) { body.innerHTML = `<p class="adp-small adp-err">${esc(String(e.message || e))}</p>`; }
+  }
+
   function renderPanel() {
     ensureUI();
     const e = state.ecran;
@@ -286,7 +318,14 @@
           <ul class="adp-list">${(cb.contraintes || []).slice(0, 10).map((ct) => `<li><b>${esc(ct.type)}</b> : ${esc(ct.libelle)}${ct.distanceM != null ? ` (${fmtN(ct.distanceM)} m, rayon ${ct.rayonM || 500} m)` : ''} — ${esc(ct.source)}${ct.date ? ` · ${esc(ct.date)}` : ''}${ct.chemin ? ` · chemin : ${esc(ct.chemin)}` : ''}${ct.parcelles?.length ? ` · ${ct.parcelles.length} parcelle(s)` : ''}</li>`).join('') || '<li>Aucune contrainte parcellaire trouvée dans les référentiels interrogés.</li>'}</ul>
           ${(cb.contraintesCommune || []).length ? `<p class="adp-small"><b>Géorisques GASPAR (commune, sans géométrie parcellaire)</b> : ${esc((cb.contraintesCommune || []).slice(0, 8).map((r) => r.libelle).join(' · '))} — ${esc(cb.contraintesCommune[0].source)} · ${esc(cb.contraintesCommune[0].date || '')} · chemin : ${esc(cb.contraintesCommune[0].chemin)}</p>` : ''}</article>
         ${(cb.blocages || []).length ? `<details class="adp-details"><summary><b>Limites et blocages datés (${cb.blocages.length})</b></summary><ul class="adp-list">${cb.blocages.map((b) => `<li>${esc(b.source || b.type)} : ${esc(b.raison)}${b.date ? ` — ${esc(b.date)}` : ''}</li>`).join('')}</ul></details>` : ''}
+        ${cb.ppr ? `<p class="adp-small"><b>PPR approuvés (WFS Géorisques, couche ${esc(cb.ppr.couche || '?')})</b> : ${esc(cb.ppr.note || cb.ppr.raison || '?')}${cb.ppr.url ? ` · <a href="${esc(cb.ppr.url)}" target="_blank" rel="noopener">service WFS</a>` : ''} · date ${esc(cb.ppr.date || '')}</p>` : ''}
+        ${(cb.classement || []).length ? `<p class="adp-small"><b>Verdicts par parcelle</b> : ${esc((cb.classement || []).slice(0, 5).map((c2) => `${c2.id} — ${c2.verdict?.libelle || 'contraintes non publiées'}${c2.verdict?.raison ? ` (${c2.verdict.raison})` : ''}`).join(' ; '))}</p>` : ''}
         <p class="adp-small"><b>Comptes constructibilité (invocation 4)</b> : ${esc(String(cb.sousRequetes ?? cb.comptes?.utilises ?? '?'))} / ${esc(String(cb.comptes?.plafond ?? 10))} sous-requête(s) — détail ${esc(cb.cache || 'non')}.</p>
+      </section>`);
+      parts.push(`<section class="adp-sec" id="adpSecInvestissement"><h3>Décision d’investissement — 3 tours</h3>
+        <p class="adp-note">Tour 1 : terrain et verdicts de contraintes. Tour 2 : chiffrage DVF réel, taxe foncière réelle et hypothèses explicites [H]. Tour 3 : un fait nouveau (vente DVF) fait basculer le choix. Le dossier est gardé en mémoire R2.</p>
+        <button type="button" class="adp-btn" data-adp-invest>Dérouler les 3 tours</button>
+        <div id="adpInvestBody">${e.investissement ? htmlInvestissement(e.investissement) : ''}</div>
       </section>`);
     }
     const sm = e.scenariosMasse;

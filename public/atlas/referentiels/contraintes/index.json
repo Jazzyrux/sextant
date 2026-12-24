@@ -15,15 +15,28 @@
  "sites": {
   "source": {
    "nom": "Sites classés et inscrits (ministère de la Transition écologique / data.gouv.fr)",
-   "dataset": "Sites classés inscrits",
-   "datasetId": "673785802ddfd17942c40b6f",
-   "resourceTitle": "Téléchargement simple (Atom) du jeu et des documents associés via internet",
-   "url": "https://atom.geo-ide.developpement-durable.gouv.fr/atomArchive/GetResource?id=aa47c9f3-3f3e-4fc5-8d48-0f3ef2867da7&dataType=dataset",
-   "format": "esri shapefile (shp)",
-   "readAt": "2026-12-24"
+   "resources": 24,
+   "readAt": "2026-12-24",
+   "errors": [
+    {
+     "url": "https://telechargement.sigena.fr/download/5a02b20e-c0ae-45a9-ae70-96c610a2c71b",
+     "dataset": "Nouvelle-Aquitaine : Sites classés",
+     "raison": "format non reconnu (ni ZIP ni GeoJSON)"
+    },
+    {
+     "url": "https://telechargement.sigloire.fr/download/da8e95c0-d067-11de-b18a-00004f6210c3",
+     "dataset": "Sites Classés en Pays de la Loire",
+     "raison": "format non reconnu (ni ZIP ni GeoJSON)"
+    },
+    {
+     "url": "https://telechargement.picto-occitanie.fr/download/b6c97d8f-0ca1-4ae8-9891-ace43cea698e",
+     "dataset": "[DREAL OCCITANIE] Sites classés ou inscrits en Occitanie",
+     "raison": "format non reconnu (ni ZIP ni GeoJSON)"
+    }
+   ]
   },
-  "total": 70,
-  "placed": 70,
-  "depts": 4
+  "total": 5537,
+  "placed": 5537,
+  "depts": 10
  }
 }

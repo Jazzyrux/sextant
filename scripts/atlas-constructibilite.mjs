@@ -66,6 +66,55 @@ function normZone(t) {
   return 'autre';
 }
 function signatureConstraint(c) { return `${c.type}|${c.libelle}|${c.code || ''}`; }
+function dateFrToIso(v) {
+  const m = String(v || '').trim().match(/^(\d{2})-(\d{2})-(\d{4})$/);
+  return m ? `${m[3]}-${m[2]}-${m[1]}` : (String(v || '').slice(0, 10) || null);
+}
+async function lirePprWfs(net, commune) {
+  const out = { lu: false, source: 'Géorisques WFS — PPR approuvés (DGPR / BRGM)', url: null, couche: null, couchesDecouvertes: [], features: [], communes: 0, risques: [], date: todayIso(), raison: null };
+  try {
+    const j = await (await net(`https://www.data.gouv.fr/api/1/datasets/?q=${encodeURIComponent('PPRN PPRT France métropolitaine DROM-COM')}&page_size=5`, 'data.gouv — découverte du service PPR')).json();
+    const ds = (j.data || []).find((d) => /PPR/i.test(d.title || '')) || (j.data || [])[0];
+    const res = (ds?.resources || []).find((r) => /wms/i.test(String(r.format || '')) && r.url) || (ds?.resources || []).find((r) => r.url);
+    if (!res?.url) throw new Error('service WFS PPR introuvable dans la découverte data.gouv');
+    const wfs = new URL(res.url).origin + '/services';
+    out.url = wfs;
+    const xml = await (await net(`${wfs}?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetCapabilities`, 'Géorisques WFS — capacités PPR')).text();
+    const layers = [...new Set([...String(xml).matchAll(/<Name>([^<]*APPROUV)<\/Name>/g)].map((m) => m[1]).filter((n) => /PPR/i.test(n)))];
+    out.couchesDecouvertes = layers.slice(0, 12);
+    if (!layers.length) throw new Error('aucune couche PPR approuvée dans les capacités WFS');
+    const couche = layers.find((n) => /INOND/i.test(n)) || layers[0];
+    out.couche = couche;
+    if (commune.lat == null || commune.lon == null) throw new Error('centre commune absent pour la lecture PPR');
+    const bbox = `${commune.lat - 0.1},${commune.lon - 0.1},${commune.lat + 0.1},${commune.lon + 0.1},EPSG:4326`;
+    const fUrl = `${wfs}?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=${encodeURIComponent(couche)}&SRSNAME=EPSG:4326&outputFormat=geojson&COUNT=200&bbox=${bbox}`;
+    const resF = await net(fUrl, `Géorisques WFS — ${couche}`);
+    const jf = await resF.json();
+    const feats = Array.isArray(jf.features) ? jf.features : [];
+    const vus = new Set();
+    for (const f of feats) {
+      const pr = f.properties || {};
+      const lib = pr.lib_pprn || pr.libelle || pr.nom || 'PPR sans nom';
+      const risque = pr.lib_risque || pr.type_risque || 'risque non précisé';
+      const geo = f.geometry && ['Polygon', 'MultiPolygon'].includes(f.geometry.type) ? f.geometry : null;
+      if (!geo) { out.raison = `emprise PPR publiée sans géométrie exploitable (${lib})`; continue; }
+      const apro = dateFrToIso(pr.dat_approbation || pr.dat_modification || pr.dat_prescription) || out.date;
+      const code = String(pr.cod_commune || pr.code_insee || '').trim();
+      if (code) vus.add(code);
+      out.features.push({
+        type: 'ppr_approuve', libelle: `${lib} — ${risque}${pr.lib_alea ? ` (${pr.lib_alea})` : ''}`,
+        plan: lib, risque, code: pr.cod_nat || null, commune: pr.lib_commune || null,
+        date: apro, source: out.source, url: fUrl, chemin: `géométrie WFS PPR ${couche} (centroïde de parcelle)`,
+        geometry: geo, bbox: bboxOfGeometry(geo), bloquant: /inond|submersion|feu|mouvement|avalanche/i.test(risque),
+      });
+      if (pr.lib_risque && !out.risques.includes(pr.lib_risque)) out.risques.push(pr.lib_risque);
+    }
+    out.communes = vus.size;
+    out.lu = true;
+    out.note = feats.length ? `${feats.length} emprise(s) PPR lue(s) dans l’emprise communale (${vus.size} commune(s))` : 'aucune emprise PPR approuvée publiée dans l’emprise communale (couche lue)';
+  } catch (e) { out.raison = String(e.message || e).slice(0, 200); out.lu = false; }
+  return out;
+}
 
 async function decompressGzip(buffer) {
   const u8 = new Uint8Array(buffer);
@@ -175,6 +224,10 @@ function buildText(out) {
     L.push(`- Aucune contrainte trouvée dans les référentiels interrogés (${(out.sourcesContraintes || []).map((s) => s.nom).join(' ; ') || 'aucun'}).`);
   }
   if (out.contraintesCommune?.length) L.push(`- Risques communaux (Géorisques GASPAR, liste sans géométrie parcellaire, rattachés au centre) : ${out.contraintesCommune.slice(0, 8).map((r) => r.libelle).join(' · ')} — source : ${out.contraintesCommune[0].source} — date : ${out.contraintesCommune[0].date || '?'} — chemin : ${out.contraintesCommune[0].chemin}.`);
+  if (out.ppr) L.push(`- PPR approuvés (WFS Géorisques, couche ${out.ppr.couche || '?'}${out.ppr.lu ? '' : ' non lue'}) : ${out.ppr.note || out.ppr.raison || '?'}${out.ppr.url ? ` — ${out.ppr.url}` : ''} — date ${out.ppr.date || '?'}.`);
+  if (out.classement?.length) {
+    for (const c of out.classement.slice(0, 5)) L.push(`- Verdict ${c.id} : **${c.verdict?.libelle || 'contraintes non publiées'}**${c.verdict?.raison ? ` — ${c.verdict.raison}` : ''}.`);
+  }
   L.push('### Candidats au seuil et classement');
   if (out.classementAvant?.length) {
     L.push('- Avant contrainte (classement par surface, zone U/AU privilégiée) : ' + out.classementAvant.slice(0, 5).map((c, i) => `${i + 1}. ${c.id} ${fmtInt(c.contenance)} m² ${c.zone || 'zone ?'}`).join(' · ') + '.');
@@ -266,8 +319,8 @@ export async function repondreConstructibilite(payload = {}, options = {}) {
     }
     if (!detail) {
       const urls = { cadastre: CADASTRE(commune.code) };
-      let parcelles = [], erreurCadastre = null, zones = null, monuments = null, sites = null, risques = null;
-      const [cadRes, monRes, siteRes, riskRes] = await Promise.allSettled([
+      let parcelles = [], erreurCadastre = null, zones = null, monuments = null, sites = null, risques = null, ppr = null;
+      const [cadRes, monRes, siteRes, riskRes, pprRes] = await Promise.allSettled([
         (async () => {
           const res = await net(urls.cadastre, 'cadastre Etalab — parcelles de la commune', { timeoutMs: 90000, headers: { Accept: 'application/json, application/gzip, */*' } });
           const txt = await decompressGzip(await res.arrayBuffer());
@@ -279,6 +332,7 @@ export async function repondreConstructibilite(payload = {}, options = {}) {
           const res = await net(`https://www.georisques.gouv.fr/api/v1/gaspar/risques?code_insee=${encodeURIComponent(commune.code)}`, 'Géorisques GASPAR — risques commune');
           return await res.json();
         })(),
+        lirePprWfs(net, commune),
       ]);
       if (cadRes.status === 'fulfilled') parcelles = cadRes.value;
       else { erreurCadastre = String(cadRes.reason?.message || cadRes.reason); blocages.push({ source: 'cadastre Etalab (archive communale)', raison: erreurCadastre.slice(0, 200), date: today, url: urls.cadastre, chemin: 'https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/<dept>/<code>/cadastre-<code>-parcelles.json.gz' }); }
@@ -302,6 +356,9 @@ export async function repondreConstructibilite(payload = {}, options = {}) {
       else blocages.push({ source: 'sites classés/inscrits', raison: `référentiel départemental illisible (${String(siteRes.reason?.message || 'absent').slice(0, 120)})`, date: today });
       if (riskRes.status === 'fulfilled') risques = riskRes.value;
       else blocages.push({ source: 'Géorisques GASPAR', raison: `liste communale illisible (${String(riskRes.reason?.message || riskRes.reason).slice(0, 160)})`, date: today, url: `https://www.georisques.gouv.fr/api/v1/gaspar/risques?code_insee=${commune.code}` });
+      ppr = pprRes.status === 'fulfilled' ? pprRes.value : { lu: false, source: 'Géorisques WFS — PPR approuvés (DGPR / BRGM)', features: [], raison: String(pprRes.reason?.message || pprRes.reason || 'lecture PPR impossible').slice(0, 200), date: today };
+      if (ppr.lu) sourcesContraintes.push({ nom: ppr.source, date: ppr.date || today, chemin: `WFS Géorisques — couche ${ppr.couche || 'PPR approuvés'}` });
+      else blocages.push({ source: 'Géorisques WFS — PPR approuvés', raison: ppr.raison || 'lecture PPR indisponible', date: today });
 
       const parcellesStats = parcelles.length ? statsParcelles(parcelles, seuil) : null;
       if (parcelles.length) {
@@ -335,13 +392,20 @@ export async function repondreConstructibilite(payload = {}, options = {}) {
             const d = haversine({ lat: p.lat, lon: p.lon }, { lat: Number(m[0]), lon: Number(m[1]) });
             if (!nearest || d < nearest.km) nearest = { km: d, lat: Number(m[0]), lon: Number(m[1]), label: m[2] };
           }
-          if (nearest && nearest.km <= 0.5) out.push({ type: 'monument_abords', libelle: nearest.label, distanceM: Math.round(nearest.km * 1000), lat: r2(nearest.lat), lon: r2(nearest.lon), rayonM: 500, source: 'Base Mérimée (POP, ministère de la Culture)', date: monuments?.writtenAt || '2026-12-15', chemin: `/atlas/referentiels/contraintes/monuments-${commune.dept}.json` });
+          if (nearest && nearest.km <= 0.5) out.push({ type: 'monument_abords', libelle: nearest.label, distanceM: Math.round(nearest.km * 1000), lat: r2(nearest.lat), lon: r2(nearest.lon), rayonM: 500, source: 'Base Mérimée (POP, ministère de la Culture)', date: monuments?.writtenAt || '2026-12-15', chemin: `/atlas/referentiels/contraintes/monuments-${commune.dept}.json (rayon 500 m, distance ${Math.round(nearest.km * 1000)} m)`, geometrie: false, bloquant: true });
         }
         for (const s of siteList) {
           if (!Array.isArray(s.rings)) continue;
           // rings stockés [lat, lon] ; test point dans le plus grand anneau (ou tout anneau).
           const inside = s.rings.some((ring) => { const lonlat = ring.map(([la, lo]) => [lo, la]); return pointInRing([p.lon, p.lat], lonlat.concat([lonlat[0]])); });
-          if (inside) out.push({ type: 'site_classe_inscrit', libelle: s.libelle, code: s.code, protection: s.protection, date: s.date, source: 'Sites classés et inscrits (ministère de la Transition écologique / data.gouv.fr)', chemin: `/atlas/referentiels/contraintes/sites-${commune.dept}.json` });
+          if (inside) out.push({ type: 'site_classe_inscrit', libelle: s.libelle, code: s.code, protection: s.protection, date: s.date, source: 'Sites classés et inscrits (ministère de la Transition écologique / data.gouv.fr)', chemin: `/atlas/referentiels/contraintes/sites-${commune.dept}.json (polygone du site, centroïde de parcelle)`, geometrie: true, bloquant: true });
+        }
+        for (const f of ppr?.features || []) {
+          if (!f.bbox || !f.geometry) continue;
+          const [w2, s2, e2, n2] = f.bbox;
+          if (p.lon < w2 || p.lon > e2 || p.lat < s2 || p.lat > n2) continue;
+          if (!pointInPolygon([p.lon, p.lat], f.geometry)) continue;
+          out.push({ type: f.type, libelle: f.libelle, code: f.code, date: f.date, source: f.source, url: f.url, chemin: f.chemin, geometrie: true, bloquant: f.bloquant !== false });
         }
         return out;
       };
@@ -352,15 +416,25 @@ export async function repondreConstructibilite(payload = {}, options = {}) {
       const eligibles = avant.filter((p) => !(p.contraintes || []).length && (!zonesOut.publie || p.zoneType === 'U' || p.zoneType === 'AU'));
       const exclus = avant.filter((p) => (p.contraintes || []).length);
       const gap = (n) => (Math.abs(n) >= 1e9 ? 'U' : Math.abs(n) >= 5e8 ? 'AU' : 'hors U/AU');
+      const sourcesCompletes = !!(monRes.status === 'fulfilled' && monRes.value && siteRes.status === 'fulfilled' && siteRes.value && ppr?.lu);
+      const verdictDe = (p) => {
+        const cs = p.contraintes || [];
+        if (cs.some((c) => c.bloquant !== false)) return { statut: 'bloquee', libelle: 'bloquée', raison: cs.filter((c) => c.bloquant !== false).map((c) => `${c.type} : ${c.libelle} — ${c.source} — ${c.date || '?'} — ${c.chemin || ''}`).join(' ; '), sources: cs.map((c) => ({ type: c.type, source: c.source, date: c.date || null, chemin: c.chemin || null, geometrie: !!c.geometrie })) };
+        if (cs.length) return { statut: 'constructible_sous_conditions', libelle: 'constructible sous conditions', raison: cs.map((c) => `${c.type} : ${c.libelle} — ${c.source} — ${c.date || '?'} — ${c.chemin || ''}`).join(' ; '), sources: cs.map((c) => ({ type: c.type, source: c.source, date: c.date || null, chemin: c.chemin || null, geometrie: !!c.geometrie })) };
+        if (!sourcesCompletes) return { statut: 'contraintes_non_publiees', libelle: 'contraintes non publiées', raison: 'aucune contrainte trouvée, mais au moins une source de contraintes n’est pas publiée ou lisible (monuments, sites classés/inscrits ou PPR) : jamais « libre » par défaut', sources: [{ source: 'sources de contraintes', date: today, chemin: null, geometrie: false }] };
+        return { statut: 'constructible', libelle: 'constructible', raison: 'aucune contrainte dans les sources publiées lues (monuments, sites, PPR)', sources: [] };
+      };
       const packCand = (p) => ({
         id: p.id, section: p.section, numero: p.numero, contenance: p.contenance,
         lat: r2(p.lat), lon: r2(p.lon), surface: p.contenance, zone: p.zone || p.zoneType || null, zoneType: p.zoneType || null, zoneLibelleLong: p.zoneLibelleLong || null,
-        contraintes: (p.contraintes || []).map((c) => ({ type: c.type, libelle: c.libelle, distanceM: c.distanceM ?? null, source: c.source, date: c.date || null })),
+        contraintes: (p.contraintes || []).map((c) => ({ type: c.type, libelle: c.libelle, distanceM: c.distanceM ?? null, source: c.source, date: c.date || null, chemin: c.chemin || null, geometrie: !!c.geometrie, bloquant: c.bloquant !== false, url: c.url || null })),
         exclue: (p.contraintes || []).length > 0,
+        verdict: verdictDe(p),
         polygone: p.geometry ? (p.geometry.type === 'Polygon' ? p.geometry.coordinates[0] : p.geometry.coordinates?.[0]?.[0]) : null,
       });
       const classementAvant = avant.slice(0, 8).map(packCand);
       const classement = eligibles.slice(0, 8).map(packCand);
+      const verdicts = classementAvant.length ? { [classementAvant[0].id]: classementAvant[0].verdict?.statut || null } : {};
       const changement = exclus.length && avant.length && (avant[0].contraintes || []).length ? {
         avant: packCand(avant[0]),
         raison: avant[0].contraintes.map((c) => `${c.type}${c.libelle ? ` : ${c.libelle}` : ''}${c.distanceM != null ? ` (${c.distanceM} m, rayon ${c.rayonM || 500} m)` : ''} — ${c.source} — ${c.date || '?'}`).join(' ; '),
@@ -391,8 +465,9 @@ export async function repondreConstructibilite(payload = {}, options = {}) {
         date: today, seuil,
         parcelles: parcellesBase ? { ...parcellesBase, source: parcellesBase.source || 'Etalab / DGFiP — cadastre, archive communale des parcelles', url: parcellesBase.url || urls.cadastre, date: parcellesBase.date || today, echelle: parcellesBase.echelle || 'parcelle cadastrale', chemin: parcelles.length ? 'archive communale Etalab lue et décompressée dans l’invocation' : 'agrégat précalculé', ...(erreurCadastre ? { error: erreurCadastre } : {}) } : { total: 0, error: erreurCadastre || 'aucune parcelle', url: urls.cadastre, date: today, seuil },
         zones: zonesOut,
+        ppr: ppr ? { lu: ppr.lu, source: ppr.source, url: ppr.url, couche: ppr.couche, couchesDecouvertes: ppr.couchesDecouvertes || [], features: (ppr.features || []).length, communes: ppr.communes || 0, risques: ppr.risques || [], note: ppr.note || ppr.raison || null, date: ppr.date || today } : null,
         contraintes, contraintesCommune: risquesDetail, sourcesContraintes,
-        classementAvant, classement, exclus: exclus.slice(0, 8).map(packCand), changement,
+        classementAvant, classement, verdicts, exclus: exclus.slice(0, 8).map(packCand), changement,
         polygones: {
           zones: zones?.publie ? zonePoly.slice(0, 80).map((z) => ({ libelle: z.libelle, type: z.type, typezone: z.typezone, geometry: z.geometry })) : [],
           parcelles: avant.slice(0, 8).map(packCand),

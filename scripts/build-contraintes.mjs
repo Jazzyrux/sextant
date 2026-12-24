@@ -57,18 +57,44 @@ async function buildMonuments() {
   };
 }
 
-async function discoverSitesUrl() {
-  const j = await fetchJson(`https://www.data.gouv.fr/api/1/datasets/?q=${encodeURIComponent('Sites classés inscrits')}&page_size=8`);
-  for (const d of j.data || []) {
-    for (const r of d.resources || []) {
-      const url = r.url || '';
-      if (/shp|shapefile/i.test(String(r.format || '')) && /atomArchive/i.test(url) && /internet/i.test(r.title || '')) {
-        return { dataset: d.title, datasetId: d.id, resourceTitle: r.title, url, format: r.format };
+async function discoverSitesResources() {
+  const urls = [];
+  const seen = new Set();
+  const queries = ['sites classés', 'sites inscrits', 'sites classés inscrits'];
+  for (const q of queries) {
+    for (let page = 1; page <= 2; page++) {
+      let j;
+      try { j = await fetchJson(`https://www.data.gouv.fr/api/1/datasets/?q=${encodeURIComponent(q)}&page_size=100&page=${page}`); } catch { break; }
+      const list = j.data || [];
+      if (!list.length) break;
+      for (const d of list) {
+        const titreD = String(d.title || '');
+        if (/projet|pdesi|patrimoniaux|itinéraire|espace et itinéraire/i.test(titreD)) continue;
+        if (!/site/i.test(titreD) || !/(class|inscrit)/i.test(titreD)) continue;
+        for (const r of d.resources || []) {
+          const url = String(r.url || '');
+          const fmt = String(r.format || '').toLowerCase();
+          const titre = String(r.title || '');
+          if (!url || /intranet|\.e2\.rie\.gouv\.fr/i.test(url)) continue;
+          const shp = /shp|shape|mapinfo|tab/i.test(fmt) || /atomArchive/i.test(url) || /\.zip(\?|$)/i.test(url);
+          const json = /geojson/i.test(fmt) || /geojson/i.test(url) || /\.json(\?|$)/i.test(url);
+          if (!shp && !json) continue;
+          if (/pdesi|patrimoniaux|projet/i.test(titre + ' ' + titreD)) continue;
+          if (seen.has(url)) continue;
+          seen.add(url);
+          urls.push({ dataset: d.title, datasetId: d.id, resourceTitle: r.title, url, format: r.format, kind: shp ? 'shp' : 'geojson' });
+          if (urls.length >= 24) break;
+        }
+        if (urls.length >= 24) break;
       }
+      if (urls.length >= 24 || list.length < 100) break;
     }
+    if (urls.length >= 24) break;
   }
-  throw new Error('Jeu « Sites classés inscrits » introuvable sur data.gouv.fr (ressource shapefile)');
+  if (!urls.length) throw new Error('Jeu « Sites classés / inscrits » introuvable sur data.gouv.fr');
+  return urls;
 }
+
 
 function parseDbf(buf) {
   const n = buf.readUInt32LE(4), hl = buf.readUInt16LE(8), rl = buf.readUInt16LE(10);
@@ -101,49 +127,105 @@ function parseShp(buf) {
       const numPoints = buf.readInt32LE(p); p += 4;
       const parts = []; for (let i = 0; i < numParts; i++) { parts.push(buf.readInt32LE(p)); p += 4; }
       const pts = []; for (let i = 0; i < numPoints; i++) { const x = buf.readDoubleLE(p), y = buf.readDoubleLE(p + 8); p += 16; pts.push([x, y]); }
-      const rings = parts.map((start, idx) => pts.slice(start, idx + 1 < parts.length ? parts[idx + 1] : pts.length));
+      const rings = parts.map((start, ix) => pts.slice(start, ix + 1 < parts.length ? parts[ix + 1] : pts.length));
       shapes.push({ rings });
     } else shapes.push(null);
     off += 8 + cl * 2;
   }
   return shapes;
 }
+
 async function buildSites() {
-  const found = await discoverSitesUrl();
-  const tmp = `/tmp/e79-sites-${process.pid}`;
-  await fsp.mkdir(tmp, { recursive: true });
-  const zip = path.join(tmp, 'sites.zip');
-  const res = await fetch(found.url, { signal: AbortSignal.timeout(60000), headers: { 'User-Agent': 'ATLAS/1.0 (contraintes)' } });
-  if (!res.ok) throw new Error(`HTTP ${res.status} téléchargement sites`);
-  await fsp.writeFile(zip, Buffer.from(await res.arrayBuffer()));
-  execFileSync('unzip', ['-o', '-q', zip, '-d', tmp]);
-  const dir = path.join(tmp, 'dataset');
-  const files = fs.readdirSync(dir);
-  const shpName = files.find((f) => f.toLowerCase().endsWith('.shp'));
-  const dbfName = files.find((f) => f.toLowerCase().endsWith('.dbf'));
-  const rows = parseDbf(fs.readFileSync(path.join(dir, dbfName)));
-  const shapes = parseShp(fs.readFileSync(path.join(dir, shpName)));
+  const foundList = await discoverSitesResources();
+  const tmpRoot = `/tmp/e80-sites-${process.pid}`;
+  await fsp.mkdir(tmpRoot, { recursive: true });
   const byDept = new Map();
-  let placed = 0;
-  for (let i = 0; i < rows.length; i++) {
-    const r = rows[i], sh = shapes[i];
-    if (!sh || !sh.rings.length) continue;
-    const insee = String(r.INSEE || '').split(/[,\s]+/).filter((x) => /^\d{5}|^2[AB]\d{3}/i.test(x));
-    const depts = [...new Set(insee.map(deptOfInsee).filter(Boolean))];
-    const rec = {
-      code: r.CODE || null, libelle: r.LIBELLE || null, protection: r.PROTECTION || null, date: r.DATE || null,
-      surface: r.SURFACE || null, commune: r.COMMUNE || null, departement: r.DEPARTEMEN || null,
-      rings: sh.rings.map((ring) => ring.map(([x, y]) => [Math.round(y * 1e5) / 1e5, Math.round(x * 1e5) / 1e5])),
-    };
+  let total = 0, placed = 0; const errors = [];
+  const pick = (r, re) => { const k = Object.keys(r).find((x) => re.test(x)); return k ? String(r[k] || '').trim() : ''; };
+  const ajouter = (rec, inseeRaw, deptRaw) => {
+    const insee = String(inseeRaw || '').split(/[,;\s]+/).filter((x) => /^\d{5}|^2[AB]\d{3}/i.test(x));
+    const depts = [...new Set([...insee.map(deptOfInsee), ...String(deptRaw || '').split(/[,;\s]+/).map((x) => x.trim().toUpperCase()).filter((x) => /^(\d{2,3}|2A|2B)$/.test(x))].filter(Boolean))];
+    const recFinal = { ...rec, rings: rec.rings.map((ring) => ring.map(([x, y]) => [Math.round(y * 1e5) / 1e5, Math.round(x * 1e5) / 1e5])) };
     placed += 1;
-    for (const d of depts) {
-      if (!byDept.has(d)) byDept.set(d, []);
-      byDept.get(d).push(rec);
-    }
+    for (const d of depts) { if (!byDept.has(d)) byDept.set(d, []); byDept.get(d).push(recFinal); }
+  };
+  for (let idx = 0; idx < foundList.length; idx++) {
+    const found = foundList[idx]; const tmp = path.join(tmpRoot, `r${idx}`);
+    try {
+      if (found.kind === 'geojson') {
+        const j = await fetchJson(found.url, { headers: { Accept: 'application/json' } });
+        for (const f of j.features || []) {
+          const r = f.properties || {};
+          if (!f.geometry) continue;
+          total += 1;
+          const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : [];
+          const rings = [];
+          for (const poly of polys) for (const ring of poly) rings.push(ring.map(([x, y]) => [x, y]));
+          if (!rings.length) continue;
+          ajouter({
+            code: pick(r, /^(code|num|id)/i) || null, libelle: pick(r, /^(libelle|nom|site)/i) || null, protection: pick(r, /protection|statut|classe|type/i) || null,
+            date: pick(r, /^date/i) || null, surface: pick(r, /surface/i) || null, commune: pick(r, /commune/i) || null, departement: pick(r, /dep|dept|insee/i) || null,
+            rings,
+          }, pick(r, /insee|code_commune|code_insee/i), pick(r, /dep|dept|insee/i));
+        }
+        continue;
+      }
+      await fsp.mkdir(tmp, { recursive: true });
+      const zip = path.join(tmp, 'sites.zip');
+      const res = await fetch(found.url, { signal: AbortSignal.timeout(90000), headers: { 'User-Agent': 'ATLAS/1.0 (contraintes)' } });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const buf = Buffer.from(await res.arrayBuffer());
+      if (buf[0] === 0x50 && buf[1] === 0x4b) {
+        await fsp.writeFile(zip, buf);
+        execFileSync('unzip', ['-o', '-q', zip, '-d', tmp]);
+      } else {
+        // parfois un fichier unique .shp ou un JSON direct
+        if (buf.slice(0, 1).toString() === '{') {
+          const j = JSON.parse(buf.toString('utf8'));
+          for (const f of j.features || []) {
+            if (!f.geometry) continue; total += 1;
+            const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : [];
+            const rings = []; for (const poly of polys) for (const ring of poly) rings.push(ring.map(([x, y]) => [x, y]));
+            if (!rings.length) continue; const r = f.properties || {};
+            ajouter({ code: pick(r, /^(code|num|id)/i) || null, libelle: pick(r, /^(libelle|nom|site)/i) || null, protection: pick(r, /protection|statut|classe|type/i) || null, date: pick(r, /^date/i) || null, surface: pick(r, /surface/i) || null, commune: pick(r, /commune/i) || null, departement: pick(r, /dep|dept|insee/i) || null, rings }, pick(r, /insee|code_commune|code_insee/i), pick(r, /dep|dept|insee/i));
+          }
+          continue;
+        }
+        throw new Error('format non reconnu (ni ZIP ni GeoJSON)');
+      }
+      const walk = async (dir) => {
+        const out = [];
+        for (const e of await fsp.readdir(dir, { withFileTypes: true })) {
+          const full = path.join(dir, e.name);
+          if (e.isDirectory()) out.push(...await walk(full));
+          else out.push(full);
+        }
+        return out;
+      };
+      const files = await walk(tmp);
+      const shpFiles = files.filter((f) => f.toLowerCase().endsWith('.shp'));
+      for (const shpPath of shpFiles) {
+        const dbfPath = shpPath.replace(/\.shp$/i, '.dbf');
+        if (!fs.existsSync(dbfPath)) continue;
+        const rows = parseDbf(fs.readFileSync(dbfPath));
+        const shapes = parseShp(fs.readFileSync(shpPath));
+        for (let i = 0; i < rows.length; i++) {
+          const r = rows[i], sh = shapes[i];
+          if (!sh || !sh.rings.length) continue;
+          total += 1;
+          ajouter({
+            code: pick(r, /^CODE|^NUM|^ID/i) || null, libelle: pick(r, /LIBELLE|^NOM|SITE/i) || null, protection: pick(r, /PROTECTION|STATUT|CLASSE|TYPE/i) || null,
+            date: pick(r, /^DATE/i) || null, surface: pick(r, /SURFACE/i) || null, commune: pick(r, /COMMUNE/i) || null, departement: pick(r, /DEPART/i) || null,
+            rings: sh.rings,
+          }, pick(r, /INSEE|CODE_COMMUNE|CODE_INSEE/i), pick(r, /DEPART|DEPT/i));
+        }
+      }
+    } catch (e) { errors.push({ url: found.url, dataset: found.dataset, raison: String(e.message || e).slice(0, 160) }); }
+    finally { await fsp.rm(tmp, { recursive: true, force: true }).catch(() => {}); }
   }
-  for (const [d, arr] of byDept) await fsp.writeFile(path.join(OUT, `sites-${d}.json`), JSON.stringify({ dept: d, sites: arr }));
-  await fsp.rm(tmp, { recursive: true, force: true });
-  return { source: { nom: 'Sites classés et inscrits (ministère de la Transition écologique / data.gouv.fr)', dataset: found.dataset, datasetId: found.datasetId, resourceTitle: found.resourceTitle, url: found.url, format: found.format, readAt: TODAY }, total: rows.length, placed, depts: byDept.size };
+  for (const [d, arr] of byDept) await fsp.writeFile(path.join(OUT, `sites-${d}.json`), JSON.stringify({ dept: d, sites: arr, readAt: TODAY, source: 'Sites classés et inscrits (ministère de la Transition écologique / data.gouv.fr)' }));
+  await fsp.rm(tmpRoot, { recursive: true, force: true }).catch(() => {});
+  return { source: { nom: 'Sites classés et inscrits (ministère de la Transition écologique / data.gouv.fr)', resources: foundList.length, readAt: TODAY, errors }, total, placed, depts: byDept.size };
 }
 
 await fsp.mkdir(OUT, { recursive: true });
