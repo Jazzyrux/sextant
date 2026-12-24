@@ -64,6 +64,8 @@ test('étape 66 — une conversation existante ouvre un nouveau dossier quand le
   assert.equal(d2.scenario, 'sante');
   assert.equal(d2.dept, '08');
   assert.match(second.texte, /Maison de santé — Ardennes \(08\)/);
+  assert.equal(first.dossier.criteres.popMin, null, 'aucun seuil de population ajouté quand il n’est pas demandé');
+  assert.doesNotMatch(first.texte, /population ≥ 8\s000/);
   assert.equal(second.action?.action, 'dossier');
   assert.ok(second.action.communes.some((c) => c.contour && c.contour.length >= 4), 'limites communales posées sur la carte');
   assert.ok(second.action.points.some((p) => p.kind === 'commune'));
@@ -194,6 +196,78 @@ test('étape 66 — « communes autour » rend les voisines dans le rayon par d�
   assert.ok(out.dossier.rows.some((r) => r.nom === 'Rethel') === false, 'Rethel à plus de 20 km reste hors rayon');
   assert.match(out.texte, /rayon par défaut de 20 km autour de Sedan/);
   assert.ok(out.action.communes.length >= 4);
+});
+
+test('étape 66 — « métropole grenobloise » résolue en EPCI (Grenoble-Alpes-Métropole, 38) sans liste figée', async () => {
+  const seen = [];
+  const fetchImpl = async (url) => {
+    const u = String(url); seen.push(u);
+    if (u.includes('geo.api.gouv.fr/departements')) return Response.json([{ nom: 'Isère', code: '38' }]);
+    if (u.includes('geo.api.gouv.fr/communes?nom=grenobl')) return Response.json([{ nom: 'Grenoble', code: '38185', codeDepartement: '38', codeEpci: '200040715', centre: { type: 'Point', coordinates: [5.72, 45.18] }, population: 158000 }]);
+    if (u.includes('geo.api.gouv.fr/epcis/200040715/communes')) return Response.json([
+      { nom: 'Grenoble', code: '38185', population: 158000, centre: { type: 'Point', coordinates: [5.72, 45.18] } },
+      { nom: 'Échirolles', code: '38151', population: 37000, centre: { type: 'Point', coordinates: [5.71, 45.14] } },
+    ]);
+    if (u.includes('geo.api.gouv.fr/epcis/200040715')) return Response.json({ nom: 'Grenoble-Alpes-Métropole', code: '200040715' });
+    if (u.includes('recherche-entreprises.api.gouv.fr')) return Response.json({ total_results: 1, results: [{ siren: '900000001', nom_complet: 'Transports des Alpes', tranche_effectif_salarie: '12', siege: { commune: '38185', libelle_commune: 'Grenoble', departement: '38', date_creation: '2001-01-01', adresse: '1 rue des Alpes 38000 Grenoble', coordonnees: '45.18,5.72' }, matching_etablissements: [{ commune: '38185', libelle_commune: 'Grenoble', siret: '90000000100011' }], nombre_etablissements_ouverts: 2 }] });
+    throw new Error(`réseau inattendu : ${u}`);
+  };
+  const out = await repondreDossierMetier('Prospection de transporteurs de la métropole grenobloise (logiciel de gestion de flotte).', { env: {}, requestUrl: 'https://atlas.internal/', fetchImpl });
+  assert.equal(out.ok, true);
+  assert.equal(out.scenario, 'prospection');
+  assert.equal(out.dept, '38');
+  assert.match(out.texte, /Grenoble-Alpes-Métropole \(38\)/);
+  assert.match(out.texte, /EPCI 200040715/);
+  assert.match(out.texte, /Transports des Alpes/);
+  assert.ok(seen.some((u) => u.includes('recherche-entreprises') && u.includes('epci=200040715')), 'la requête entreprises est filtrée sur l’EPCI');
+  assert.ok(out.action.communes.length >= 1);
+});
+
+test('étape 66 — « moins de 30 min de l’A10 » n’est pas remplacé par Orléans, « 3 000 m² » est noté non mesuré', async () => {
+  const p = (lon, lat) => ({ type: 'Point', coordinates: [lon, lat] });
+  const fetchImpl = async (url) => {
+    const u = String(url);
+    if (u.includes('geo.api.gouv.fr/departements')) return Response.json([{ nom: 'Loiret', code: '45' }]);
+    if (u.includes('codeDepartement=45')) return Response.json([
+      { nom: 'Orléans', code: '45234', population: 116000, centre: p(1.9, 47.9), contour: { type: 'Polygon', coordinates: [[[1.88, 47.88], [1.92, 47.88], [1.92, 47.92], [1.88, 47.92], [1.88, 47.88]]] } },
+      { nom: 'Fleury-les-Aubrais', code: '45147', population: 21804, centre: p(1.92, 47.93), contour: { type: 'Polygon', coordinates: [[[1.9, 47.92], [1.94, 47.92], [1.94, 47.95], [1.9, 47.95], [1.9, 47.92]]] } },
+      { nom: 'Villemandeur', code: '45338', population: 7078, centre: p(2.72, 47.99), contour: { type: 'Polygon', coordinates: [[[2.7, 47.97], [2.74, 47.97], [2.74, 48.01], [2.7, 48.01], [2.7, 47.97]]] } },
+    ]);
+    if (/itineraire|route|nav\.|data\.gouv\.fr/.test(u)) throw new Error(`aucun trajet routier attendu pour l’A10 : ${u}`);
+    throw new Error(`réseau inattendu : ${u}`);
+  };
+  const out = await repondreDossierMetier("Je cherche un entrepôt logistique autour d'Orléans (45), à moins de 30 min de l'A10, surface de 3 000 m².", { env, requestUrl: 'https://atlas.internal/', fetchImpl });
+  assert.equal(out.scenario, 'logistique');
+  assert.equal(out.dossier.criteres.refAutoroute, 'A10');
+  assert.equal(out.dossier.criteres.refNom, 'A10');
+  assert.equal(out.dossier.criteres.surfaceM2, 3000);
+  assert.ok(out.dossier.rows.every((r) => r.accessMin === null), 'aucun temps vers Orléans substitué');
+  assert.match(out.texte, /Accès à A10\*\* : non mesuré/);
+  assert.doesNotMatch(out.texte, /Accessibilité routière → Orléans/);
+  assert.match(out.texte, /Surface de 3\s000 m² demandée\*\* : notée dans les critères, non vérifiée/);
+  assert.ok(out.dossier.rows.length >= 2, 'les communes autour d’Orléans sont comparées');
+  assert.equal(out.action?.action, 'dossier');
+});
+
+test('étape 66 — relance logistique : seuils population et accès lus (déjà couverts le cas échéant), surface notée', async () => {
+  const dossier = {
+    v: 1, scenario: 'logistique', dept: '45', deptLabel: 'Loiret (45)', consult: '2026-12-24',
+    criteres: { popMin: 20000, maxAccessMin: 30, refNom: 'Orléans', refAutoroute: null, surfaceM2: null },
+    rows: [
+      { code: '45234', nom: 'Orléans', centre: { lon: 1.9, lat: 47.9 }, pop: 116000, dvfMedian: 2100, dvfVentes: 500, riskEvenements: 10, riskCellules: 2, accessMin: 0, accessKm: 0 },
+      { code: '45147', nom: 'Fleury-les-Aubrais', centre: { lon: 1.92, lat: 47.93 }, pop: 21804, dvfMedian: 1700, dvfVentes: 300, riskEvenements: 4, riskCellules: 1, accessMin: 9, accessKm: 3.2 },
+      { code: '45338', nom: 'Villemandeur', centre: { lon: 2.72, lat: 47.99 }, pop: 7078, dvfMedian: 1600, dvfVentes: 100, riskEvenements: 2, riskCellules: 1, accessMin: 74, accessKm: 109.7 },
+    ],
+  };
+  const out = await repondreDossierMetier('Ajoute plus de 15 000 habitants, une surface de 3 000 m² et un accès de 30 min maximum.', { env: {}, requestUrl: 'https://atlas.internal/', fetchImpl: osrmFetch, historique: histDossier(dossier) });
+  assert.equal(out.relance, true);
+  assert.equal(out.dossier.criteres.surfaceM2, 3000);
+  assert.equal(out.dossier.criteres.popMin, 20000);
+  assert.equal(out.dossier.criteres.maxAccessMin, 30);
+  assert.match(out.texte, /seuil population > 15\s000 hab\. déjà couvert par le seuil du dossier/);
+  assert.match(out.texte, /accès ≤ 30 min déjà couvert par le seuil du dossier/);
+  assert.match(out.texte, /Surface de 3\s000 m² demandée/);
+  assert.match(out.texte, /non mesurée/);
 });
 
 test('étape 66 — relance prospection : les 20 plus gros avec leur adresse', async () => {
