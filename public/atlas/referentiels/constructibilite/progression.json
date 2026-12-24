@@ -1,0 +1,395 @@
+{
+ "schema": 1,
+ "updatedAt": "2026-12-24T13:28:58.233Z",
+ "nextPass": "2026-12-31",
+ "tranches": 8,
+ "depts": {
+  "10": {
+   "zones": {
+    "ok": true,
+    "fetchedAt": "2026-12-24T13:19:36.138Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 431,
+    "zonesPubliees": 154,
+    "raison": null,
+    "ms": 112400
+   },
+   "updatedAt": "2026-12-24T13:19:36.138Z"
+  },
+  "17": {
+   "zones": {
+    "ok": true,
+    "fetchedAt": "2026-12-24T13:08:30.135Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 462,
+    "zonesPubliees": 433,
+    "raison": null,
+    "ms": 144002
+   },
+   "updatedAt": "2026-12-24T13:08:30.135Z"
+  },
+  "18": {
+   "zones": {
+    "ok": true,
+    "fetchedAt": "2026-12-24T13:19:16.864Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 286,
+    "zonesPubliees": 81,
+    "raison": null,
+    "ms": 93121
+   },
+   "updatedAt": "2026-12-24T13:19:16.864Z"
+  },
+  "26": {
+   "zones": {
+    "ok": true,
+    "fetchedAt": "2026-12-24T13:07:55.596Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 362,
+    "zonesPubliees": 324,
+    "raison": null,
+    "ms": 109459
+   },
+   "updatedAt": "2026-12-24T13:07:55.596Z"
+  },
+  "27": {
+   "zones": {
+    "ok": true,
+    "fetchedAt": "2026-12-24T13:20:10.312Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 585,
+    "zonesPubliees": 251,
+    "raison": null,
+    "ms": 146567
+   },
+   "updatedAt": "2026-12-24T13:20:10.313Z"
+  },
+  "32": {
+   "zones": {
+    "ok": true,
+    "fetchedAt": "2026-12-24T13:10:14.786Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 458,
+    "zonesPubliees": 423,
+    "raison": null,
+    "ms": 139188
+   },
+   "updatedAt": "2026-12-24T13:10:14.786Z"
+  },
+  "33": {
+   "zones": {
+    "ok": true,
+    "fetchedAt": "2026-12-24T13:24:09.612Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 534,
+    "zonesPubliees": 359,
+    "raison": null,
+    "ms": 292745
+   },
+   "updatedAt": "2026-12-24T13:24:09.612Z"
+  },
+  "40": {
+   "zones": {
+    "ok": true,
+    "fetchedAt": "2026-12-24T13:12:57.618Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 327,
+    "zonesPubliees": 324,
+    "raison": null,
+    "ms": 267481
+   },
+   "updatedAt": "2026-12-24T13:12:57.618Z"
+  },
+  "41": {
+   "zones": {
+    "ok": true,
+    "fetchedAt": "2026-12-24T13:21:12.322Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 267,
+    "zonesPubliees": 116,
+    "raison": null,
+    "ms": 96183
+   },
+   "updatedAt": "2026-12-24T13:21:12.322Z"
+  },
+  "48": {
+   "zones": {
+    "ok": true,
+    "fetchedAt": "2026-12-24T13:10:58.307Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 152,
+    "zonesPubliees": 139,
+    "raison": null,
+    "ms": 124267
+   },
+   "updatedAt": "2026-12-24T13:10:58.307Z"
+  },
+  "49": {
+   "zones": {
+    "ok": true,
+    "deja": true,
+    "fetchedAt": "2026-12-24T13:20:10.315Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 176,
+    "zonesPubliees": 170,
+    "raison": null,
+    "ms": 0
+   },
+   "updatedAt": "2026-12-24T13:20:10.315Z"
+  },
+  "56": {
+   "zones": {
+    "ok": true,
+    "fetchedAt": "2026-12-24T13:15:18.415Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 249,
+    "zonesPubliees": 227,
+    "raison": null,
+    "ms": 381785
+   },
+   "updatedAt": "2026-12-24T13:15:18.415Z"
+  },
+  "57": {
+   "zones": {
+    "ok": true,
+    "fetchedAt": "2026-12-24T13:22:46.109Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 725,
+    "zonesPubliees": 518,
+    "raison": null,
+    "ms": 155792
+   },
+   "updatedAt": "2026-12-24T13:22:46.109Z"
+  },
+  "64": {
+   "zones": {
+    "ok": true,
+    "fetchedAt": "2026-12-24T13:15:11.725Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 545,
+    "zonesPubliees": 475,
+    "raison": null,
+    "ms": 296929
+   },
+   "updatedAt": "2026-12-24T13:15:11.725Z"
+  },
+  "65": {
+   "zones": {
+    "ok": true,
+    "fetchedAt": "2026-12-24T13:22:22.635Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 469,
+    "zonesPubliees": 402,
+    "raison": null,
+    "ms": 91721
+   },
+   "updatedAt": "2026-12-24T13:22:22.635Z"
+  },
+  "72": {
+   "zones": {
+    "ok": true,
+    "fetchedAt": "2026-12-24T13:13:34.548Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 352,
+    "zonesPubliees": 350,
+    "raison": null,
+    "ms": 156240
+   },
+   "updatedAt": "2026-12-24T13:13:34.548Z"
+  },
+  "73": {
+   "zones": {
+    "ok": true,
+    "fetchedAt": "2026-12-24T13:28:36.472Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 273,
+    "zonesPubliees": 272,
+    "raison": null,
+    "ms": 444148
+   },
+   "updatedAt": "2026-12-24T13:28:36.472Z"
+  },
+  "80": {
+   "zones": {
+    "ok": true,
+    "fetchedAt": "2026-12-24T13:14:40.511Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 771,
+    "zonesPubliees": 650,
+    "raison": null,
+    "ms": 102891
+   },
+   "updatedAt": "2026-12-24T13:14:40.511Z"
+  },
+  "81": {
+   "zones": {
+    "ok": true,
+    "fetchedAt": "2026-12-24T13:28:58.232Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 314,
+    "zonesPubliees": 307,
+    "raison": null,
+    "ms": 395596
+   },
+   "updatedAt": "2026-12-24T13:28:58.232Z"
+  },
+  "88": {
+   "zones": {
+    "ok": true,
+    "fetchedAt": "2026-12-24T13:15:33.484Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 506,
+    "zonesPubliees": 416,
+    "raison": null,
+    "ms": 118933
+   },
+   "updatedAt": "2026-12-24T13:15:33.484Z"
+  },
+  "89": {
+   "zones": {
+    "ok": true,
+    "fetchedAt": "2026-12-24T13:26:36.174Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 423,
+    "zonesPubliees": 361,
+    "raison": null,
+    "ms": 230063
+   },
+   "updatedAt": "2026-12-24T13:26:36.174Z"
+  },
+  "971": {
+   "zones": {
+    "ok": true,
+    "fetchedAt": "2026-12-24T13:15:49.278Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 32,
+    "zonesPubliees": 32,
+    "raison": null,
+    "ms": 68765
+   },
+   "updatedAt": "2026-12-24T13:15:49.278Z"
+  },
+  "972": {
+   "zones": {
+    "ok": true,
+    "fetchedAt": "2026-12-24T13:26:33.254Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 34,
+    "zonesPubliees": 34,
+    "raison": null,
+    "ms": 143640
+   },
+   "updatedAt": "2026-12-24T13:26:33.254Z"
+  },
+  "984": {
+   "zones": {
+    "ok": true,
+    "deja": true,
+    "fetchedAt": "2026-12-24T13:15:11.726Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 5,
+    "zonesPubliees": 0,
+    "raison": null,
+    "ms": 0
+   },
+   "updatedAt": "2026-12-24T13:15:11.726Z"
+  },
+  "986": {
+   "zones": {
+    "ok": true,
+    "deja": true,
+    "fetchedAt": "2026-12-24T13:26:33.255Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 3,
+    "zonesPubliees": 0,
+    "raison": null,
+    "ms": 0
+   },
+   "updatedAt": "2026-12-24T13:26:33.255Z"
+  },
+  "01": {
+   "zones": {
+    "ok": true,
+    "fetchedAt": "2026-12-24T13:08:54.039Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 391,
+    "zonesPubliees": 364,
+    "raison": null,
+    "ms": 167911
+   },
+   "updatedAt": "2026-12-24T13:08:54.039Z"
+  },
+  "09": {
+   "zones": {
+    "ok": true,
+    "fetchedAt": "2026-12-24T13:08:56.629Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 325,
+    "zonesPubliees": 273,
+    "raison": null,
+    "ms": 170507
+   },
+   "updatedAt": "2026-12-24T13:08:56.629Z"
+  },
+  "02": {
+   "zones": {
+    "ok": true,
+    "fetchedAt": "2026-12-24T13:20:50.912Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 797,
+    "zonesPubliees": 298,
+    "raison": null,
+    "ms": 187163
+   },
+   "updatedAt": "2026-12-24T13:20:50.912Z"
+  }
+ },
+ "tranchesFaites": {
+  "0": {
+   "slice": "0/8",
+   "doneAt": "2026-12-24T13:15:49.280Z",
+   "date": "2026-12-24",
+   "depts": 14,
+   "ok": 14,
+   "echecs": 0,
+   "prochaineTranche": "2026-12-31"
+  },
+  "1": {
+   "slice": "1/8",
+   "doneAt": "2026-12-24T13:28:58.233Z",
+   "date": "2026-12-24",
+   "depts": 14,
+   "ok": 14,
+   "echecs": 0,
+   "prochaineTranche": "2026-12-31"
+  }
+ }
+}

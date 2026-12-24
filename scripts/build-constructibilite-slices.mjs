@@ -27,6 +27,12 @@ async function main() {
   const depts = allDepts.filter((_, i) => i % sliceN === sliceI);
   let prog = { schema: 1, updatedAt: null, nextPass, tranches: sliceN, depts: {} };
   try { prog = { ...prog, ...JSON.parse(await fs.readFile(PROG, 'utf8')) }; prog.tranches = sliceN; } catch {}
+  prog.tranchesFaites = prog.tranchesFaites || {};
+  const sliceKey = String(sliceI);
+  if (prog.tranchesFaites[sliceKey]?.slice === `${sliceI}/${sliceN}` && prog.tranchesFaites[sliceKey]?.doneAt) {
+    console.log(JSON.stringify({ tranche: `${sliceI}/${sliceN}`, dejaFaite: true, doneAt: prog.tranchesFaites[sliceKey].doneAt, prochaineTranche: nextPass }));
+    return;
+  }
   const out = { tranche: `${sliceI}/${sliceN}`, date: today, depts: [] };
   let pos = 0;
   async function worker() {
@@ -37,10 +43,17 @@ async function main() {
       let agg = null; try { agg = JSON.parse(await fs.readFile(aggPath, 'utf8')); } catch {}
       const communes = agg?.communes ? Object.keys(agg.communes) : [];
       const zonesPubliees = communes.filter((c) => agg.communes[c]?.zones?.publie === true).length;
-      const deja = prog.depts[dept]?.zones?.ok === true && communes.length > 0 && zonesPubliees > 0;
+      const zonesCompletes = communes.length > 0 && communes.every((c) => agg.communes[c]?.zones != null);
+      const deja = (prog.depts[dept]?.zones?.ok === true && communes.length > 0 && zonesPubliees > 0) || zonesCompletes;
       if (deja) {
+        if (!prog.depts[dept]?.zones?.ok) {
+          const entry0 = { ok: true, deja: true, fetchedAt: new Date().toISOString(), date: today, nextPass, communes: communes.length, zonesPubliees, raison: null, ms: 0 };
+          prog.depts[dept] = { ...(prog.depts[dept] || {}), zones: entry0, updatedAt: new Date().toISOString() };
+          prog.updatedAt = new Date().toISOString();
+          await fs.writeFile(PROG, JSON.stringify(prog, null, 1));
+        }
         out.depts.push({ dept, ok: true, deja: true, communes: communes.length, zonesPubliees });
-        console.log(`${dept} OK (cache progression) ${communes.length} communes, ${zonesPubliees} zonage(s)`);
+        console.log(`${dept} OK (cache progression/agrégat) ${communes.length} communes, ${zonesPubliees} zonage(s)`);
         continue;
       }
       const t0 = Date.now();
@@ -78,11 +91,17 @@ async function main() {
       prog.depts[dept] = { ...(prog.depts[dept] || {}), zones: entry, updatedAt: new Date().toISOString() };
       prog.updatedAt = new Date().toISOString();
       await fs.writeFile(PROG, JSON.stringify(prog, null, 1));
-      out.depts.push({ dept, ...entry });
-      console.log(`${dept} ${ok ? 'OK' : 'ECHEC'} ${cs2.length} communes, ${zp2} zonage(s) ${Math.round(entry.ms / 1000)} s${raison ? ` — ${raison.slice(0, 140)}` : ''}`);
+      const sizeNow = (await fs.stat(PROG)).size;
+      out.depts.push({ dept, ...entry, progressionBytes: sizeNow });
+      console.log(`${dept} ${ok ? 'OK' : 'ECHEC'} ${cs2.length} communes, ${zp2} zonage(s) ${Math.round(entry.ms / 1000)} s, progression ${sizeNow} o${raison ? ` — ${raison.slice(0, 140)}` : ''}`);
     }
   }
   await Promise.all(Array.from({ length: Math.min(CONC, depts.length) }, worker));
-  console.log(JSON.stringify({ tranche: out.tranche, date: out.date, depts: out.depts.length, ok: out.depts.filter((x) => x.ok).length, echecs: out.depts.filter((x) => !x.ok).length, prochaineTranche: nextPass }));
+  const okN = out.depts.filter((x) => x.ok).length, koN = out.depts.filter((x) => !x.ok).length;
+  prog.tranchesFaites[sliceKey] = { slice: `${sliceI}/${sliceN}`, doneAt: new Date().toISOString(), date: today, depts: out.depts.length, ok: okN, echecs: koN, prochaineTranche: nextPass };
+  prog.updatedAt = new Date().toISOString();
+  await fs.writeFile(PROG, JSON.stringify(prog, null, 1));
+  const size = (await fs.stat(PROG)).size;
+  console.log(JSON.stringify({ tranche: out.tranche, date: out.date, depts: out.depts.length, ok: okN, echecs: koN, prochaineTranche: nextPass, progressionBytes: size }));
 }
 await main();
