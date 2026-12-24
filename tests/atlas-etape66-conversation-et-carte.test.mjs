@@ -68,3 +68,125 @@ test('étape 66 — une conversation existante ouvre un nouveau dossier quand le
   assert.ok(second.action.communes.some((c) => c.contour && c.contour.length >= 4), 'limites communales posées sur la carte');
   assert.ok(second.action.points.some((p) => p.kind === 'commune'));
 });
+
+const marqueur = (d) => `<!--ATLAS-DOSSIER:${Buffer.from(JSON.stringify(d), 'utf8').toString('base64')}-->`;
+const histDossier = (d) => [{ role: 'assistant', content: marqueur(d) }];
+const osrmFetch = async (url) => {
+  const u = String(url);
+  if (u.includes('www.data.gouv.fr/api/1/dataservices')) {
+    if (/itineraire/i.test(u)) return Response.json({ data: [{ title: 'API Géoplateforme - Calcul d’itinéraire', base_api_url: 'https://nav.exemple.test/navigation', business_documentation_url: 'https://docs.exemple.test/nav' }] });
+    return Response.json({ data: [] });
+  }
+  if (u.includes('nav.exemple.test/navigation/getcapabilities')) {
+    return Response.json({ operations: [{ id: 'route', description: 'calcul d’itinéraire', url: '/route?' }], resources: [{ id: 'test-engine', availableOperations: [{ id: 'route', availableParameters: [{ id: 'profile', values: ['car', 'pedestrian'], defaultValue: 'car' }] }] }] });
+  }
+  if (u.includes('docs.exemple.test/nav')) return new Response('<html><body><a href="/navigation/itineraire">Itinéraire</a></body></html>', { headers: { 'Content-Type': 'text/html' } });
+  if (u.includes('/table/v1/')) {
+    const coords = u.split('/table/v1/')[1].split('?')[0].split('/').slice(1).join('/');
+    const n = coords.split(';').length;
+    const distances = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => (i === j ? 0 : (Math.abs(i - j) + 1) * 4000)));
+    const durations = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => (i === j ? 0 : (Math.abs(i - j) + 1) * 300)));
+    return Response.json({ code: 'Ok', distances, durations });
+  }
+  if (u.includes('geo.api.gouv.fr/communes')) return Response.json([]);
+  throw new Error(`réseau inattendu : ${u}`);
+};
+
+test('étape 66 — relances tournée : 3 arrêts, population > 20 000 (Garches sort), ordre et temps redonnés', async () => {
+  const centre = (lon, lat) => ({ lon, lat });
+  const dossier = {
+    v: 1, scenario: 'tournee', dept: '92', deptLabel: 'Hauts-de-Seine (92)', consult: '2026-12-24',
+    criteres: { popMin: 15000, maxPharma: 10, maxDurationMin: 120, nStops: 4 },
+    depart: { code: '92022', nom: 'Chaville', centre: centre(2.19, 48.81) },
+    candidats: [
+      { code: '92022', nom: 'Chaville', population: 20400, pharmacies: 3, centre: centre(2.19, 48.81) },
+      { code: '92033', nom: 'Garches', population: 17743, pharmacies: 4, centre: centre(2.18, 48.84) },
+      { code: '92072', nom: 'Sèvres', population: 23500, pharmacies: 5, centre: centre(2.22, 48.82) },
+      { code: '92048', nom: 'Meudon', population: 45000, pharmacies: 6, centre: centre(2.24, 48.81) },
+      { code: '92075', nom: 'Vanves', population: 28000, pharmacies: 5, centre: centre(2.29, 48.82) },
+      { code: '92012', nom: 'Boulogne-Billancourt', population: 120000, pharmacies: 8, centre: centre(2.25, 48.83) },
+    ],
+    picks: ['92048', '92072', '92075', '92012'], legs: [],
+  };
+  const out = await repondreDossierMetier('Réduis à 3 arrêts et garde les communes de plus de 20 000 habitants.', { env: {}, requestUrl: 'https://atlas.internal/', fetchImpl: osrmFetch, historique: histDossier(dossier) });
+  assert.equal(out.relance, true);
+  assert.equal(out.dossier.criteres.nStops, 3);
+  assert.equal(out.dossier.criteres.popMin, 20000);
+  assert.equal(out.dossier.picks.length, 3);
+  assert.doesNotMatch(out.texte, /Garches/);
+  assert.match(out.texte, /population > 20\s000/);
+  assert.match(out.texte, /nombre d'arrêts ramené à 3/);
+  assert.equal(out.action?.action, 'dossier');
+  const ordre = await repondreDossierMetier("Donne-moi l'ordre de passage et le temps de trajet réel.", { env: {}, requestUrl: 'https://atlas.internal/', fetchImpl: osrmFetch, historique: histDossier(out.dossier) });
+  assert.match(ordre.texte, /Ordre de passage optimisé et temps de trajet réel par tronçon/);
+  assert.match(ordre.texte, /Total bouclé/);
+  assert.doesNotMatch(ordre.texte, /aucun seuil reconnu/i);
+});
+
+test('étape 66 — relances implantation : communes qui passent classées par prix, concurrents de celle qui passe', async () => {
+  const dossier = {
+    v: 1, scenario: 'implantation', dept: '28', deptLabel: 'Eure-et-Loir (28)', naf: '10.71C', consult: '2026-12-24',
+    criteres: { popMin: 8000, maxConcurrents: 2, dvfMax: 1500, maxMinutes: null },
+    rows: [
+      { commune: { code: '28085', nom: 'Châteaudun', population: 12830, centre: { lon: 1.34, lat: 48.07 } }, pop: 12830, total: 1, noms: [{ nom: 'Boulangerie A', siren: '111' }], dvfMedian: 1242, dvfVentes: 320, dvfAnnees: '2024-2025' },
+      { commune: { code: '28229', nom: 'Mainvilliers', population: 10629, centre: { lon: 1.46, lat: 48.45 } }, pop: 10629, total: 1, noms: [{ nom: 'Boulangerie B', siren: '222' }], dvfMedian: 1400, dvfVentes: 259, dvfAnnees: '2024-2025' },
+      { commune: { code: '28347', nom: 'Saint-Lubin-des-Joncherets', population: 4116, centre: { lon: 1.2, lat: 48.77 } }, pop: 4116, total: 1, noms: [{ nom: 'Boulangerie C', siren: '333' }], dvfMedian: 1552, dvfVentes: 72, dvfAnnees: '2024-2025' },
+    ],
+  };
+  const prix = await repondreDossierMetier('Quelles communes passent, et laquelle est la moins chère au m² ?', { env: {}, requestUrl: 'https://atlas.internal/', fetchImpl: osrmFetch, historique: histDossier(dossier) });
+  assert.match(prix.texte, /Communes qui passent tous les critères \(2\)/);
+  assert.match(prix.texte, /Châteaudun \(1\s242\s€\/m²\)/);
+  assert.match(prix.texte, /La moins chère au m² parmi celles qui passent\*\* : Châteaudun/);
+  assert.doesNotMatch(prix.texte, /aucun seuil reconnu/i);
+  const conc = await repondreDossierMetier('Montre-moi les concurrents de la commune qui passe.', { env: {}, requestUrl: 'https://atlas.internal/', fetchImpl: osrmFetch, historique: histDossier(dossier) });
+  assert.match(conc.texte, /Concurrents NAF 10\.71C de la commune qui passe \(Châteaudun\)/);
+  assert.match(conc.texte, /Boulangerie A — SIREN 111/);
+});
+
+test('étape 66 — relance M&A : deux meilleures comparées sur le prix au m² et la distance depuis Le Havre', async () => {
+  const dossier = {
+    v: 1, scenario: 'mna', dept: '76', deptLabel: 'Seine-Maritime (76)', naf: '81.22Z', consult: '2026-12-24',
+    criteres: { dateMax: '2015-01-01', minEtab: 2, tranches: ['21', '22'] },
+    cibles: [
+      { rang: 1, siren: '100', nom: 'Alpha', trancheLabel: '20 à 49 salariés', dvfMedian: 1100, dvfVentes: 50, commune: { code: '76114', nom: 'Cléon', centre: { lon: 1.04, lat: 49.31 } } },
+      { rang: 2, siren: '200', nom: 'Beta', trancheLabel: '20 à 49 salariés', dvfMedian: 1300, dvfVentes: 40, commune: { code: '76600', nom: 'Le Havre', centre: { lon: 0.11, lat: 49.49 } } },
+      { rang: 3, siren: '300', nom: 'Gamma', trancheLabel: '20 à 49 salariés', dvfMedian: 900, dvfVentes: 30, commune: { code: '76400', nom: 'Fécamp', centre: { lon: 0.37, lat: 49.76 } } },
+    ],
+  };
+  const fetchImpl = async (url) => {
+    const u = String(url);
+    if (u.includes('geo.api.gouv.fr/communes')) return Response.json(dossier.cibles.map((c) => ({ nom: c.commune.nom, code: c.commune.code, centre: { type: 'Point', coordinates: [c.commune.centre.lon, c.commune.centre.lat] } })));
+    throw new Error(`réseau inattendu : ${u}`);
+  };
+  const out = await repondreDossierMetier('Compare les deux meilleures sur le prix au m² et la distance au Havre.', { env: {}, requestUrl: 'https://atlas.internal/', fetchImpl, historique: histDossier(dossier) });
+  assert.match(out.texte, /deux meilleures cibles comparées/);
+  assert.match(out.texte, /distance à Le Havre/);
+  assert.doesNotMatch(out.texte, /Alpha[^\n]*\n[^\n]*Gamma/);
+  assert.doesNotMatch(out.texte, /Gamma/);
+  assert.match(out.texte, /Alpha/);
+  assert.match(out.texte, /Beta/);
+  assert.match(out.texte, /Alpha est la moins chère au m² \(1\s100\s€\/m²\)/);
+  assert.match(out.texte, /Beta est la plus proche de Le Havre/);
+});
+
+test('étape 66 — relance prospection : les 20 plus gros avec leur adresse', async () => {
+  const resultats = Array.from({ length: 30 }, (_, i) => ({
+    siren: String(100000000 + i), nom: `Transport ${i + 1}`, code: '38185', commune: 'Grenoble', centre: { lon: 5.72, lat: 45.18 },
+    tranche: i < 5 ? '53' : i < 12 ? '41' : '12', trancheLabel: i < 5 ? '10 000 salariés et plus' : i < 12 ? '500 à 999 salariés' : '20 à 49 salariés',
+  }));
+  const dossier = { v: 1, scenario: 'prospection', dept: '38', deptLabel: 'Isère (38)', naf: '49.41A', consult: '2026-12-24', criteres: { tranches: ['11', '12'] }, resultats, total: 30 };
+  const fetchImpl = async (url) => {
+    const u = String(url);
+    if (u.includes('recherche-entreprises.api.gouv.fr')) {
+      return Response.json({ total_results: 30, results: resultats.map((r) => ({ siren: r.siren, nom_complet: r.nom, tranche_effectif_salarie: r.tranche, siege: { commune: r.code, libelle_commune: r.commune, adresse: `${r.nom}, 12 rue des Camions, 38000 Grenoble` } })) });
+    }
+    throw new Error(`réseau inattendu : ${u}`);
+  };
+  const out = await repondreDossierMetier('Donne-moi les 20 plus gros avec leur adresse.', { env: {}, requestUrl: 'https://atlas.internal/', fetchImpl, historique: histDossier(dossier) });
+  assert.match(out.texte, /Les 20 plus gros employeurs du filtre/);
+  assert.equal((out.texte.match(/\| \d+ \| Transport/g) || []).length, 20);
+  assert.match(out.texte, /Adresse/);
+  assert.match(out.texte, /12 rue des Camions, 38000 Grenoble/);
+  assert.match(out.texte, /\| 1 \| Transport 1 \|/);
+  assert.doesNotMatch(out.texte, /Transport 30/);
+});
