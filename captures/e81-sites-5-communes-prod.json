@@ -1,0 +1,102 @@
+{
+  "date": "2026-12-24T15:25:27.715Z",
+  "base": "https://sextant-application-wgbp6l.freebuff.site",
+  "verifications": [
+    {
+      "code": "2A004",
+      "nom": "Ajaccio",
+      "http": 200,
+      "ok": true,
+      "sitesTotal": 21,
+      "perimetres": 21,
+      "perimetresAvecNomUrl": 21,
+      "exemple": {
+        "nom": "AC2_Escalier du Roi d'Aragon",
+        "date": "20150101",
+        "url": "https://georchestra.dreal-corse.din.developpement-durable.gouv.fr/geoserver/wfs?service=WFS&version=1.1.0&request=GetFeature&typeName=dreal:sites_classes&outputFormat=application/json&SRSNAME=EPSG:4326",
+        "perimetre": true
+      },
+      "blocage": null
+    },
+    {
+      "code": "29232",
+      "nom": "Quimper",
+      "http": 200,
+      "ok": true,
+      "sitesTotal": 164,
+      "perimetres": 164,
+      "perimetresAvecNomUrl": 25,
+      "exemple": {
+        "nom": "IMMEUBLES DE LA PLACE TERRE-AU-DUC",
+        "date": "19621226",
+        "url": "https://geobretagne.fr/geoserver/dreal_b/ows?service=WFS&version=1.1.0&request=GetFeature&typeName=dreal_b:sites_classes&outputFormat=application/json&SRSNAME=EPSG:4326",
+        "perimetre": true
+      },
+      "blocage": {
+        "source": "sites classés/inscrits",
+        "raison": "référentiel départemental illisible (budget de sous-requêtes atteint)",
+        "date": "2026-12-24"
+      }
+    },
+    {
+      "code": "63113",
+      "nom": "Clermont-Ferrand",
+      "http": 200,
+      "ok": true,
+      "sitesTotal": 20,
+      "perimetres": 20,
+      "perimetresAvecNomUrl": 20,
+      "exemple": {
+        "nom": "Gorges de la Monne",
+        "date": null,
+        "url": "https://catalogue.open-datara.fr/api/data/b30b7550-31d2-11df-80a3-0030485c9eb6?srs=EPSG:4326",
+        "perimetre": true
+      },
+      "blocage": {
+        "source": "sites classés/inscrits",
+        "raison": "référentiel départemental illisible (budget de sous-requêtes atteint)",
+        "date": "2026-12-24"
+      }
+    },
+    {
+      "code": "67482",
+      "nom": "Strasbourg",
+      "http": 200,
+      "ok": true,
+      "sitesTotal": 80,
+      "perimetres": 80,
+      "perimetresAvecNomUrl": 25,
+      "exemple": {
+        "nom": "**********",
+        "date": null,
+        "url": "https://atom.geo-ide.developpement-durable.gouv.fr/atomArchive/GetResource?id=9a81cd48-c9cf-4ba8-811f-ebb6b91446c3&dataType=dataset",
+        "perimetre": true
+      },
+      "blocage": {
+        "source": "sites classés/inscrits",
+        "raison": "référentiel départemental illisible (budget de sous-requêtes atteint)",
+        "date": "2026-12-24"
+      }
+    },
+    {
+      "code": "59350",
+      "nom": "Lille",
+      "http": 200,
+      "ok": true,
+      "sitesTotal": 371,
+      "perimetres": 371,
+      "perimetresAvecNomUrl": 25,
+      "exemple": {
+        "nom": "BUSIGNY",
+        "date": null,
+        "url": "https://atom.geo-ide.developpement-durable.gouv.fr/atomArchive/GetResource?id=237e241e-73af-479a-8dec-c567e303299e&dataType=dataset",
+        "perimetre": true
+      },
+      "blocage": {
+        "source": "sites classés/inscrits",
+        "raison": "référentiel départemental illisible (budget de sous-requêtes atteint)",
+        "date": "2026-12-24"
+      }
+    }
+  ]
+}

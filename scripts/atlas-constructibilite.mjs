@@ -371,7 +371,7 @@ export async function repondreConstructibilite(payload = {}, options = {}) {
       if (monRes.status === 'fulfilled' && monRes.value) { monuments = monRes.value; sourcesContraintes.push({ nom: 'Base Mérimée (POP, ministère de la Culture)', date: monRes.value.writtenAt || '2026-12-15', chemin: `/atlas/referentiels/contraintes/monuments-${commune.dept}.json` }); }
       else blocages.push({ source: 'monuments historiques', raison: `référentiel départemental illisible (${String(monRes.reason?.message || 'absent').slice(0, 120)})`, date: today });
       if (siteRes.status === 'fulfilled' && siteRes.value) { sites = siteRes.value; sourcesContraintes.push({ nom: 'Sites classés et inscrits (ministère de la Transition écologique)', date: sites.readAt || today, chemin: `/atlas/referentiels/contraintes/sites-${commune.dept}.json` }); }
-      else if (String(siteRes.reason?.message || '').includes('404')) blocages.push({ source: 'sites classés/inscrits', raison: `aucun site classé ou inscrit publié dans le référentiel national découvert pour le département ${commune.dept} (jeu officiel « Sites classés inscrits » de 70 sites couvrant 4 départements ; HTTP 404 sur contraintes/sites-${commune.dept}.json)`, date: today });
+      else if (String(siteRes.reason?.message || '').includes('404')) blocages.push({ source: 'sites classés/inscrits', raison: `aucun périmètre « sites classés ou inscrits » publié ou exploitable pour le département ${commune.dept} (référentiel national découvert : 96 départements métropolitains, territoires d’outre-mer sans source publiée au 2026-12-24 ; HTTP 404 sur contraintes/sites-${commune.dept}.json)`, date: today });
       else blocages.push({ source: 'sites classés/inscrits', raison: `référentiel départemental illisible (${String(siteRes.reason?.message || 'absent').slice(0, 120)})`, date: today });
       // GASPAR n'est plus appelé par le Worker (aucun appel Géorisques à la demande) : la liste communale reste absente et datée.
 
@@ -409,13 +409,27 @@ export async function repondreConstructibilite(payload = {}, options = {}) {
         for (const r of ringsLonLat) for (const [x, y] of r) { if (x < w) w = x; if (x > e) e = x; if (y < so) so = y; if (y > n) n = y; }
         return { ...s, ringsLonLat, bbox: [w, so, e, n] };
       }).filter((s) => s.ringsLonLat.length && Number.isFinite(s.bbox[0]));
+      // Index spatial des monuments (cellules 0,01° ≈ 1 km) : évite O(parcelles × monuments) sur les communes lourdes.
+      const mhGrid = new Map();
+      for (const m of mhPoints) {
+        const la = Number(m[0]), lo = Number(m[1]);
+        if (!Number.isFinite(la) || !Number.isFinite(lo)) continue;
+        const k = `${Math.floor(la * 100)}:${Math.floor(lo * 100)}`;
+        if (!mhGrid.has(k)) mhGrid.set(k, []);
+        mhGrid.get(k).push(m);
+      }
       const computeConstraints = (p) => {
         const out = [];
-        if (mhPoints.length) {
+        if (mhPoints.length && Number.isFinite(p.lat) && Number.isFinite(p.lon)) {
           let nearest = null;
-          for (const m of mhPoints) {
-            const d = haversine({ lat: p.lat, lon: p.lon }, { lat: Number(m[0]), lon: Number(m[1]) });
-            if (!nearest || d < nearest.km) nearest = { km: d, lat: Number(m[0]), lon: Number(m[1]), label: m[2] };
+          const gy = Math.floor(p.lat * 100), gx = Math.floor(p.lon * 100);
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+            const cell = mhGrid.get(`${gy + dy}:${gx + dx}`);
+            if (!cell) continue;
+            for (const m of cell) {
+              const d = haversine({ lat: p.lat, lon: p.lon }, { lat: Number(m[0]), lon: Number(m[1]) });
+              if (!nearest || d < nearest.km) nearest = { km: d, lat: Number(m[0]), lon: Number(m[1]), label: m[2] };
+            }
           }
           if (nearest && nearest.km <= 0.5) out.push({ type: 'monument_abords', libelle: nearest.label, distanceM: Math.round(nearest.km * 1000), lat: r2(nearest.lat), lon: r2(nearest.lon), rayonM: 500, source: 'Base Mérimée (POP, ministère de la Culture)', date: monuments?.writtenAt || '2026-12-15', chemin: `/atlas/referentiels/contraintes/monuments-${commune.dept}.json (rayon 500 m, distance ${Math.round(nearest.km * 1000)} m)`, geometrie: false, bloquant: true });
         }
@@ -423,7 +437,7 @@ export async function repondreConstructibilite(payload = {}, options = {}) {
           const [sw, ss, se, sn] = s.bbox;
           if (p.lon < sw || p.lon > se || p.lat < ss || p.lat > sn) continue;
           const inside = s.ringsLonLat.some((ring) => pointInRing([p.lon, p.lat], ring));
-          if (inside) out.push({ type: 'site_classe_inscrit', libelle: s.libelle, code: s.code, protection: s.protection, date: s.date, source: 'Sites classés et inscrits (ministère de la Transition écologique / data.gouv.fr)', chemin: `/atlas/referentiels/contraintes/sites-${commune.dept}.json (polygone du site, centroïde de parcelle)`, geometrie: true, bloquant: true });
+          if (inside) out.push({ type: 'site_classe_inscrit', libelle: s.libelle, code: s.code, protection: s.protection, date: s.date, source: 'Sites classés et inscrits (ministère de la Transition écologique / data.gouv.fr)', url: s.url || null, dataset: s.source || null, chemin: `/atlas/referentiels/contraintes/sites-${commune.dept}.json (polygone du site, centroïde de parcelle)`, geometrie: true, bloquant: true });
         }
         for (const f of ppr?.features || []) {
           if (!f.bbox || !f.geometry) continue;
@@ -483,6 +497,7 @@ export async function repondreConstructibilite(payload = {}, options = {}) {
         zones: zonesOut,
         ppr: ppr ? { lu: ppr.lu, source: ppr.source, url: ppr.url, couche: ppr.couche, couchesDecouvertes: ppr.couchesDecouvertes || [], features: (ppr.features || []).length, communes: ppr.communes || 0, risques: ppr.risques || [], note: ppr.note || ppr.raison || null, raison: ppr.raison || null, date: ppr.date || today, recupereLe: ppr.recupereLe || null, nextPass: ppr.nextPass || null, chemin: ppr.chemin || null } : null,
         contraintes, contraintesCommune: risquesDetail, sourcesContraintes,
+        sites: sites ? { source: 'Sites classés et inscrits (ministère de la Transition écologique / data.gouv.fr)', date: sites.readAt || today, total: siteList.length, perimetres: sitePolygones.length, echantillon: siteList.slice(0, 25).map((s) => ({ nom: s.libelle || s.code || 'site', code: s.code || null, date: s.date || sites.readAt || today, sourceUrl: s.url || null, dataset: s.source || null, protection: s.protection || null, perimetre: Array.isArray(s.rings) && s.rings.length > 0, sommets: (s.rings || []).reduce((n, r) => n + r.length, 0) })) } : null,
         classementAvant, classement, verdicts, exclus: exclus.slice(0, 8).map(packCand), changement,
         polygones: {
           zones: zones?.publie ? zonePoly.slice(0, 80).map((z) => ({ libelle: z.libelle, type: z.type, typezone: z.typezone, geometry: z.geometry })) : [],
@@ -498,6 +513,15 @@ export async function repondreConstructibilite(payload = {}, options = {}) {
       } else cache = 'absent (liaison R2 AI_SESSIONS non liée)';
     }
     const out = { ...detail, cache, sousRequetes: used, comptes: { plafond: LIMIT, utilises: used, journal }, ms: Date.now() - t0 };
+    if (!out.sites && commune.dept) {
+      try {
+        const sp = await asset(`/atlas/referentiels/contraintes/sites-${commune.dept}.json`, `sites classés/inscrits ${commune.dept}`);
+        const sl = sp?.sites || [];
+        const perims = sl.filter((x) => Array.isArray(x.rings) && x.rings.length).length;
+        out.sites = { source: 'Sites classés et inscrits (ministère de la Transition écologique / data.gouv.fr)', date: sp?.readAt || today, total: sl.length, perimetres: perims, echantillon: sl.slice(0, 25).map((x) => ({ nom: x.libelle || x.code || 'site', code: x.code || null, date: x.date || sp?.readAt || today, sourceUrl: x.url || null, dataset: x.source || null, protection: x.protection || null, perimetre: Array.isArray(x.rings) && x.rings.length > 0, sommets: (x.rings || []).reduce((n, r) => n + r.length, 0) })) };
+        out.sousRequetes = used; out.comptes = { plafond: LIMIT, utilises: used, journal };
+      } catch { /* le pack sites absent reste un blocage daté déjà écrit */ }
+    }
     out.texte = buildText(out);
     out.film = [
       { etape: 'agrégat précalculé', fait: 'parcellaire lu dans le pack officiel', echelle: 'commune / parcelle' },

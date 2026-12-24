@@ -17,10 +17,16 @@
    "nom": "Sites classés et inscrits (ministère de la Transition écologique / data.gouv.fr)",
    "resources": 30,
    "readAt": "2026-12-24",
-   "errors": []
+   "errors": [
+    {
+     "url": "https://atom.geo-ide.developpement-durable.gouv.fr/atomArchive/GetResource?id=f9437591-aac2-41d8-ae2a-5d7d4aee6b84&dataType=dataset",
+     "dataset": "Assiettes surfaciques liées aux servitudes relatives aux sites inscrits et classés",
+     "raison": "HTTP 504"
+    }
+   ]
   },
-  "total": 8310,
-  "placed": 8310,
+  "total": 8234,
+  "placed": 8234,
   "depts": 96,
   "nonCouverts": [
    {

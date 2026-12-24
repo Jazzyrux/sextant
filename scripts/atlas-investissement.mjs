@@ -11,6 +11,80 @@ const fmtEur = (n) => (Number.isFinite(Number(n)) ? `${Math.round(Number(n)).toL
 const norm = (v) => String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 const median = (a) => { const x = a.filter(Number.isFinite).sort((p, q) => p - q); if (!x.length) return null; const m = Math.floor(x.length / 2); return x.length % 2 ? x[m] : (x[m - 1] + x[m]) / 2; };
 
+
+const ROLES = {
+  implantation: { nom: 'Specialiste implantation', criteres: ['surface utile', 'prix foncier reel DVF', 'contraintes parcellaires', 'enveloppe fonciere [H]'] },
+  mna: { nom: 'Specialiste M&A / reprise de site', criteres: ['surface du site existant', 'prix de reprise DVF', 'contraintes parcellaires', 'enveloppe de reprise [H]'] },
+  franchise: { nom: 'Specialiste franchise', criteres: ['zone de chalandise (population)', 'concurrence proche', 'surface du local', 'prix foncier DVF'] },
+  prospection: { nom: 'Specialiste prospection', criteres: ['bassin d entreprises (population)', 'effectifs et etablissements', 'surface du local', 'prix foncier DVF'] },
+  tournee: { nom: 'Specialiste tournee', criteres: ['densite de rendez-vous (population)', 'temps de trajet', 'surface du local', 'prix foncier DVF'] },
+  rh: { nom: 'Specialiste RH', criteres: ['acces et transports', 'logement (population)', 'surface du local', 'prix foncier DVF'] },
+  autre: { nom: 'Specialiste generaliste', criteres: ['surface utile', 'prix foncier reel DVF', 'contraintes parcellaires', 'enveloppe [H]'] },
+};
+export function detecterMetier(payload = {}) {
+  const hist = Array.isArray(payload.historique) ? payload.historique.filter((m) => m.role === 'user').map((m) => m.content || '').join(' ') : '';
+  const brut = norm(`${payload.metier || ''} ${payload.role || ''} ${payload.question || ''} ${payload.relance || ''} ${hist}`);
+  if (/m&a|m a\b|reprise|acquisition|ceder|céder|rachat/.test(brut)) return 'mna';
+  if (/franchise|chalandise|concurrent/.test(brut)) return 'franchise';
+  if (/prospection|prospect|bassin d.entreprise|effectif/.test(brut)) return 'prospection';
+  if (/tourn[eé]e|rendez-vous|rdv|temps de trajet/.test(brut)) return 'tournee';
+  if (/\brh\b|recrutement|salari|logement|transport|acces/.test(brut)) return 'rh';
+  if (/implanta|entrep[oô]t|terrain|parcelle|b[âa]tir|local/.test(brut)) return 'implantation';
+  if (payload.metier && ROLES[payload.metier]) return payload.metier;
+  return brut.trim() ? 'autre' : 'implantation';
+}
+function communeDepuisTexte(txt = '') {
+  const m = String(txt).match(/(?:[àa]|sur|pour|de)\s+([A-ZÀ-Ý][\p{L}'’\- ]{1,35})/u);
+  if (!m) return null;
+  const nom = m[1].split(/\s+(?:pour|avec|dans|en|afin|une|un|le|la|les)\b/i)[0].replace(/[.,;:]+$/, '').trim();
+  return nom.length >= 2 ? nom : null;
+}
+async function resoudreCommune(payload = {}, net) {
+  const dossier = payload.dossier || {};
+  const rows = dossier.rows || dossier.resultats || dossier.candidats || [];
+  const best = rows.find((r) => String(r.code || r.commune?.code || '') === String(dossier.bestCode || '')) || rows[0] || null;
+  if (best) {
+    const commune = best.commune || best;
+    const code = String(commune.code || best.code || dossier.bestCode || dossier.code || '').trim();
+    if (code) return { code, nom: commune.nom || best.nom || '', dept: String(commune.dept || best.dept || '').toUpperCase(), lat: Number(commune.centre?.lat ?? commune.lat ?? best.lat), lon: Number(commune.centre?.lon ?? commune.lon ?? best.lon), population: commune.population ?? best.pop ?? null };
+  }
+  if (payload.commune && typeof payload.commune === 'object' && payload.commune.code) return resoudreCommune({ dossier: { bestCode: payload.commune.code, rows: [payload.commune] } }, net);
+  const codeDirect = String(payload.code || (typeof payload.commune === 'string' && /^\d[\dAB]{4}$/i.test(payload.commune) ? payload.commune : '') || dossier.bestCode || dossier.code || '').trim();
+  let nom = typeof payload.commune === 'string' && !/^\d/.test(payload.commune) ? payload.commune : (payload.communeNom || payload.commune?.nom || dossier.nom || '');
+  const historique = Array.isArray(payload.historique) ? payload.historique : [];
+  const textes = [payload.relance, payload.question, ...historique.filter((m) => m.role === 'user').map((m) => m.content).reverse()].filter(Boolean);
+  // Nom de commune : fourni explicitement, sinon extrait du message courant puis de l'historique (jamais une liste ecrite en dur).
+  if (codeDirect) {
+    const url = `https://geo.api.gouv.fr/communes/${encodeURIComponent(codeDirect)}?fields=code,nom,centre,codeDepartement,population&format=json`;
+    const j = await (await net(url, 'geo.api — commune par code')).json();
+    const lat = Number(j.centre?.coordinates?.[1]), lon = Number(j.centre?.coordinates?.[0]);
+    return { code: String(j.code || codeDirect), nom: j.nom || '', dept: String(j.codeDepartement || '').toUpperCase(), lat, lon, population: j.population ?? null };
+  }
+  if (!nom) for (const t of textes) { const c = communeDepuisTexte(t); if (c) { nom = c; break; } }
+  if (nom) {
+    const url = `https://geo.api.gouv.fr/communes?nom=${encodeURIComponent(nom)}&fields=code,nom,centre,codeDepartement,population&format=json&limit=1`;
+    const arr = await (await net(url, 'geo.api — commune par nom')).json();
+    if (Array.isArray(arr) && arr[0]) {
+      const j = arr[0]; const lat = Number(j.centre?.coordinates?.[1]), lon = Number(j.centre?.coordinates?.[0]);
+      return { code: String(j.code), nom: j.nom || nom, dept: String(j.codeDepartement || '').toUpperCase(), lat, lon, population: j.population ?? null };
+    }
+  }
+  if (Number.isFinite(Number(payload.lat)) && Number.isFinite(Number(payload.lon))) {
+    const url = `https://geo.api.gouv.fr/communes?lat=${payload.lat}&lon=${payload.lon}&fields=code,nom,centre,codeDepartement,population&format=json`;
+    const arr = await (await net(url, 'geo.api — commune par point')).json();
+    if (Array.isArray(arr) && arr[0]) { const j = arr[0]; return { code: String(j.code), nom: j.nom || '', dept: String(j.codeDepartement || '').toUpperCase(), lat: Number(payload.lat), lon: Number(payload.lon), population: j.population ?? null }; }
+  }
+  return { code: '', nom: nom || '', dept: '', lat: null, lon: null, population: null };
+}
+function choisirSelonRole(chiffrages = [], metier = 'implantation') {
+  if (metier === 'implantation' || !ROLES[metier]) return choisirParcelle(chiffrages);
+  const eligibles = chiffrages.filter((c) => c.foncier?.reel != null && c.entre_enveloppe !== false);
+  const score = (c) => (README_ZONE_BONUS[c.zone] || 0) + (Number(c.surface) || 0) / 1000;
+  if (!eligibles.length) return [...chiffrages].filter((c) => c.foncier?.reel != null).sort((a, b) => (a.foncier.reel - b.foncier.reel) || String(a.parcelle).localeCompare(String(b.parcelle)))[0] || null;
+  return [...eligibles].sort((a, b) => score(b) - score(a) || String(a.parcelle).localeCompare(String(b.parcelle)))[0] || null;
+}
+const README_ZONE_BONUS = { U: 100, AU: 50 };
+
 export function mutationsDvf(rows = []) {
   const by = new Map();
   for (const r of rows) {
@@ -116,7 +190,8 @@ async function chargerDvf(annees, code, net) {
 }
 
 function texteInvestissement(state) {
-  const L = [`## Décision d’investissement — ${state.commune?.nom || state.code} (${state.code})`];
+  const L = [`## Décision d’investissement — ${state.nom || state.commune?.nom || state.code} (${state.code})`];
+  L.push(`- Métier : **${state.metier || 'implantation'}** — rôle : ${state.role || 'spécialiste'} ; critères : ${(state.criteres || []).join(', ')}.`);
   L.push(`- Tours enregistrés : ${state.tours.length}/3 ; dossier mémoire : ${state.cache || 'non'} ; date : ${state.date}.`);
   for (const t of state.tours) {
     L.push(`### Tour ${t.tour} — ${t.titre}`);
@@ -125,6 +200,8 @@ function texteInvestissement(state) {
     if (t.changement) L.push(`- Changement : ${t.changement.avant} → ${t.changement.apres} — ${t.changement.raison}`);
     for (const b of t.blocages || []) L.push(`- Blocage daté : ${b.source || 'source'} — ${b.raison} (${b.date || state.date})`);
   }
+  if (state.faitsReels?.length) { L.push('### Faits réels (source, date, URL)'); for (const f of state.faitsReels.slice(-12)) L.push(`- [R] ${f.libelle} — source : ${f.source} — date : ${f.date || '?'}${f.url ? ` — ${f.url}` : ''}`); }
+  if (state.hypotheses?.length) { L.push('### Hypothèses [H]'); for (const h of state.hypotheses) L.push(`- ${h.marque || '[H]'} ${h.code ? `${h.code} ` : ''}${h.texte}`); }
   return L.join('\n');
 }
 
@@ -145,28 +222,32 @@ export async function repondreInvestissement(payload = {}, options = {}) {
     } catch (e) { journal.push({ libelle, url, ok: false, raison: String(e.message || e) }); throw e; }
   };
   const dossier = payload.dossier || {};
-  const rows = dossier.rows || dossier.resultats || dossier.candidats || [];
-  const best = rows.find((r) => String(r.code || r.commune?.code || '') === String(dossier.bestCode || '')) || rows[0] || {};
-  const commune = best.commune || best || {};
-  const code = String(commune.code || best.code || dossier.bestCode || dossier.code || dossier.commune?.code || '').trim();
-  const nom = commune.nom || best.nom || dossier.commune?.nom || dossier.nom || '';
-  const dept = String(commune.dept || best.dept || dossier.dept || (code ? (code.startsWith('97') ? code.slice(0, 3) : code.slice(0, 2)) : '')).toUpperCase();
   const today = todayIso();
+  const metier = detecterMetier(payload);
+  const role = ROLES[metier] || ROLES.autre;
+  let resolved = null;
+  try { resolved = await resoudreCommune(payload, net); } catch (e) { journal.push({ libelle: 'résolution commune', ok: false, raison: String(e.message || e) }); }
+  const code = String(resolved?.code || '').trim();
+  const nom = resolved?.nom || '';
+  const dept = String(resolved?.dept || '').toUpperCase();
   if (!code) return { ok: false, texte: '## Décision d’investissement — commune absente\nAucun code commune : aucun chiffre inventé.', tours: [], sousRequetes: used, comptes: { plafond: LIMIT, utilises: used, journal }, date: today };
-  const cacheKey = `atlas-investissement/dossier/${code}.json`;
+  const dossierResolu = payload.dossier?.rows?.length ? payload.dossier : { bestCode: code, rows: [{ code, nom, dept, centre: { lat: resolved.lat, lon: resolved.lon }, population: resolved.population }] };
+  const cacheKey = `atlas-investissement/dossier/${code}${metier === 'implantation' ? '' : `-${metier}`}.json`;
   let state = null; let cache = 'absent';
   if (env?.AI_SESSIONS && typeof env.AI_SESSIONS.get === 'function') {
     try { const obj = await env.AI_SESSIONS.get(cacheKey); if (obj) { const parsed = JSON.parse(await obj.text()); if (parsed?.code === code) { state = parsed; cache = 'R2 (lecture)'; } } } catch (e) { journal.push({ libelle: 'cache R2', ok: false, raison: String(e.message || e) }); }
   }
-  if (!state) state = { code, nom, dept, date: today, tours: [], dossier, constructibilite: null };
+  if (!state) state = { code, nom, dept, date: today, metier, role: role.nom, criteres: role.criteres, relances: [], tours: [], dossier: dossierResolu, constructibilite: null, faitsReels: [], hypotheses: [] };
+  if (!state.metier) { state.metier = metier; state.role = role.nom; state.criteres = role.criteres; }
   const tour = Math.max(1, Math.min(3, Number(payload.tour) || (state.tours.length + 1)));
+  if (payload.relance) state.relances.push({ tour, texte: String(payload.relance).slice(0, 400) });
   const budgetFoncier = Number(payload.budgetFoncier) || 21000;
   const blocages = [];
   try {
     if (tour === 1) {
       let cb = payload.constructibilite || state.constructibilite;
       if (!cb) {
-        cb = await repondreConstructibilite({ ...payload, dossier }, { env, fetchImpl, requestUrl: options.requestUrl, maxNet: 10 });
+        cb = await repondreConstructibilite({ ...payload, dossier: dossierResolu }, { env, fetchImpl, requestUrl: options.requestUrl, maxNet: 10 });
       }
       state.constructibilite = cb;
       const best = cb.classement?.[0] || cb.classementAvant?.find((c) => !c.exclue) || null;
@@ -182,7 +263,7 @@ export async function repondreInvestissement(payload = {}, options = {}) {
       };
       state.tours = state.tours.filter((x) => x.tour !== 1); state.tours.push(t); state.tours.sort((a, b) => a.tour - b.tour);
     } else if (tour === 2) {
-      const cb = state.constructibilite || (await repondreConstructibilite({ ...payload, dossier }, { env, fetchImpl, requestUrl: options.requestUrl, maxNet: 10 }));
+      const cb = state.constructibilite || (await repondreConstructibilite({ ...payload, dossier: dossierResolu }, { env, fetchImpl, requestUrl: options.requestUrl, maxNet: 10 }));
       state.constructibilite = cb;
       const annees2 = payload.anneesTour2 || [2023, 2024];
       const dvf = await chargerDvf(annees2, code, net);
@@ -192,7 +273,7 @@ export async function repondreInvestissement(payload = {}, options = {}) {
       try { taxe = await chargerTaxe(code, net); } catch (e) { blocages.push({ source: 'taxe foncière', raison: String(e.message || e).slice(0, 160), date: today }); }
       const candidats = (cb.classement || []).filter((c) => c.verdict?.statut !== 'bloquee');
       const chiffrages = candidats.map((c) => chiffrerParcelle(c, prix, { budgetFoncier, tauxTfpbCumule: taxe?.taux_tfpb_cumule_2026_pct ?? null, tauxTfpnbCumule: taxe?.taux_tfpnb_cumule_2026_pct ?? null }));
-      const choix = choisirParcelle(chiffrages);
+      const choix = choisirSelonRole(chiffrages, metier);
       const t = {
         tour: 2, titre: 'Chiffrage réel et hypothèses explicites', date: today,
         faits: [
@@ -205,13 +286,26 @@ export async function repondreInvestissement(payload = {}, options = {}) {
         chiffrages,
         dvf: { ...dvf, comparaisons: comps.slice(0, 12) },
         taxe,
-        decision: choix ? { parcelle: choix.parcelle, surface: choix.surface, motif: `meilleure surface éligible dans l’enveloppe foncière [H] de ${fmtEur(budgetFoncier)} ; foncier réel ${fmtEur(choix.foncier?.reel)}` } : null,
+        role: role.nom, criteres: role.criteres,
+        faitsReels: [
+          ...comps.slice(0, 6).map((c) => ({ type: 'dvf', libelle: `Vente terrain ${c.date} — ${fmtEur(c.valeur_fonciere)} / ${c.surface_terrain} m² = ${c.prix_m2_terrain} €/m²`, source: c.source, date: c.date, url: 'https://www.data.gouv.fr/api/1/datasets/demandes-de-valeurs-foncieres-geolocalisees/', id: c.id_mutation })),
+          ...(taxe ? [{ type: 'taxe_fonciere', libelle: `Taxe foncière 2026 : TFPB cumulée ${taxe.taux_tfpb_cumule_2026_pct ?? '?'} % ; TFPNB cumulée ${taxe.taux_tfpnb_cumule_2026_pct ?? '?'} %`, source: taxe.source, date: taxe.date, url: taxe.url }] : []),
+          ...(choix ? [{ type: 'prix_reference', libelle: `Prix médian terrain comparable : ${prix != null ? `${r2(prix)} €/m²` : 'non calculable'}`, source: 'DVF géolocalisées (DGFiP / data.gouv.fr)', date: comps[0]?.date || today, url: 'https://www.data.gouv.fr/api/1/datasets/demandes-de-valeurs-foncieres-geolocalisees/' }] : []),
+        ],
+        hypotheses: [
+          { code: 'H1', texte: 'viabilisation 35 €/m²', marque: '[H]' },
+          { code: 'H2', texte: 'aménagement 10 €/m²', marque: '[H]' },
+          { code: 'H3', texte: 'instruction ADS 2 mois (aucune source communale publiée)', marque: '[H]' },
+          { code: 'H4', texte: 'base taxable = 0,5 % de la valeur foncière', marque: '[H]' },
+          { code: 'H5', texte: `enveloppe foncière ${fmtEur(budgetFoncier)}`, marque: '[H]' },
+        ],
+        decision: choix ? { parcelle: choix.parcelle, surface: choix.surface, motif: `${role.nom} : ${role.criteres.join(', ')} — choix dans l’enveloppe foncière [H] de ${fmtEur(budgetFoncier)} ; foncier réel ${fmtEur(choix.foncier?.reel)}` } : null,
         blocages,
       };
       state.tours = state.tours.filter((x) => x.tour !== 2); state.tours.push(t); state.tours.sort((a, b) => a.tour - b.tour);
       state.taxe = taxe;
     } else {
-      const cb = state.constructibilite || (await repondreConstructibilite({ ...payload, dossier }, { env, fetchImpl, requestUrl: options.requestUrl, maxNet: 10 }));
+      const cb = state.constructibilite || (await repondreConstructibilite({ ...payload, dossier: dossierResolu }, { env, fetchImpl, requestUrl: options.requestUrl, maxNet: 10 }));
       state.constructibilite = cb;
       const annee3 = payload.anneeTour3 || 2025;
       const dvf3 = await chargerDvf([annee3], code, net);
@@ -221,7 +315,7 @@ export async function repondreInvestissement(payload = {}, options = {}) {
       const taxe = state.taxe || null;
       const candidats = (cb.classement || []).filter((c) => c.verdict?.statut !== 'bloquee');
       const chiffrages = candidats.map((c) => chiffrerParcelle(c, prix, { budgetFoncier, tauxTfpbCumule: taxe?.taux_tfpb_cumule_2026_pct ?? null, tauxTfpnbCumule: taxe?.taux_tfpnb_cumule_2026_pct ?? null }));
-      const choix = choisirParcelle(chiffrages);
+      const choix = choisirSelonRole(chiffrages, metier);
       const avant = state.tours.find((x) => x.tour === 2)?.decision?.parcelle || null;
       const changement = choix && avant && choix.parcelle !== avant ? {
         avant, apres: choix.parcelle,
@@ -238,12 +332,27 @@ export async function repondreInvestissement(payload = {}, options = {}) {
         chiffrages,
         dvf: { ...dvf3, comparaisons: comps3.slice(0, 12) },
         taxe,
-        decision: choix ? { parcelle: choix.parcelle, surface: choix.surface, motif: `meilleure surface éligible dans l’enveloppe foncière [H] de ${fmtEur(budgetFoncier)} après le fait nouveau ; foncier réel ${fmtEur(choix.foncier?.reel)}` } : null,
+        role: role.nom, criteres: role.criteres,
+        faitsReels: [
+          ...(newSale ? [{ type: 'dvf_nouveau', libelle: `Nouvelle vente DVF ${newSale.date} — ${fmtEur(newSale.valeur_fonciere)} / ${newSale.surface_terrain} m² = ${newSale.prix_m2_terrain} €/m²`, source: newSale.source, date: newSale.date, url: 'https://www.data.gouv.fr/api/1/datasets/demandes-de-valeurs-foncieres-geolocalisees/', id: newSale.id_mutation }] : []),
+          ...(state.taxe ? [{ type: 'taxe_fonciere', libelle: `Taxe foncière 2026 : TFPNB cumulée ${state.taxe.taux_tfpnb_cumule_2026_pct ?? '?'} %`, source: state.taxe.source, date: state.taxe.date, url: state.taxe.url }] : []),
+        ],
+        hypotheses: [
+          { code: 'H1', texte: 'viabilisation 35 €/m²', marque: '[H]' },
+          { code: 'H2', texte: 'aménagement 10 €/m²', marque: '[H]' },
+          { code: 'H3', texte: 'instruction ADS 2 mois (aucune source communale publiée)', marque: '[H]' },
+          { code: 'H4', texte: 'base taxable = 0,5 % de la valeur foncière', marque: '[H]' },
+          { code: 'H5', texte: `enveloppe foncière ${fmtEur(budgetFoncier)}`, marque: '[H]' },
+        ],
+        decision: choix ? { parcelle: choix.parcelle, surface: choix.surface, motif: `${role.nom} : ${role.criteres.join(', ')} — décision après le fait nouveau dans l’enveloppe [H] de ${fmtEur(budgetFoncier)} ; foncier réel ${fmtEur(choix.foncier?.reel)}` } : null,
         changement,
         blocages: [...blocages, ...(dvf3.tronque ? [{ source: 'DVF', raison: 'lecture tronquée à 100 lignes', date: today }] : [])],
       };
       state.tours = state.tours.filter((x) => x.tour !== 3); state.tours.push(t); state.tours.sort((a, b) => a.tour - b.tour);
     }
+    const dernier = state.tours[state.tours.length - 1];
+    const ajouterUniques = (cle, arr) => { for (const x of arr || []) { const k = `${x.type || x.code}:${x.libelle || x.texte}`; if (!state[cle].some((y) => `${y.type || y.code}:${y.libelle || y.texte}` === k)) state[cle].push(x); } };
+    if (dernier) { ajouterUniques('faitsReels', dernier.faitsReels || (state.tours[1]?.faitsReels || [])); ajouterUniques('hypotheses', dernier.hypotheses || (state.tours[1]?.hypotheses || [])); }
     state.cache = cache === 'absent' ? 'écrit' : cache;
     if (env?.AI_SESSIONS && typeof env.AI_SESSIONS.put === 'function') {
       try { await env.AI_SESSIONS.put(cacheKey, JSON.stringify(state), { httpMetadata: { contentType: 'application/json' } }); }

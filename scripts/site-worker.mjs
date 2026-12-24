@@ -4388,6 +4388,17 @@ async function aiChatRoute(request, env, ctx = null) {
   const context = body?.context && typeof body.context === 'object' && !Array.isArray(body.context) ? body.context : {};
   const dernierMessageUtilisateur = [...clean].reverse().find((entry) => entry.role === 'user');
   const dossierConversation = extraireDossier(clean);
+  const investissementEnCours = clean.some((m) => m.role === 'assistant' && /Décision d.investissement|Dossier d.investissement/i.test(String(m.content || '')));
+  const demandeInvestissement = dernierMessageUtilisateur && (investissementEnCours || /dossier.{0,25}investissement|ouvre (un|le) dossier|dossier.{0,20}(implantation|m&a|franchise|prospection|tourn[ée]e|\brh\b)|relance.{0,20}(dvf|vente|prix|taxe|ppr|concurrent|travaux)/i.test(String(dernierMessageUtilisateur.content || '')));
+  if (demandeInvestissement) {
+    const toursDeja = clean.filter((m) => m.role === 'assistant' && /Décision d.investissement/i.test(String(m.content || ''))).length;
+    const invest = await repondreInvestissement({
+      question: dernierMessageUtilisateur.content, historique: clean,
+      relance: toursDeja >= 2 ? dernierMessageUtilisateur.content : undefined,
+      budgetFoncier: body?.budgetFoncier,
+    }, { env, requestUrl: request.url, fetchImpl: (...args) => fetch(...args), maxNet: 10 });
+    if (invest?.texte) return aiChatStreamDossier({ ...invest, scenario: 'investissement', dept: invest.dept, action: null }, Date.now());
+  }
   if (dernierMessageUtilisateur && (estDossierMetier(dernierMessageUtilisateur.content) || dossierConversation)) {
     const startedDossier = Date.now();
     const callModel = await aiEquipeModele(env);

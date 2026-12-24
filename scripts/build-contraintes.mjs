@@ -214,7 +214,7 @@ async function buildSites() {
     placed += 1;
     for (const d of depts) { if (!byDept.has(d)) byDept.set(d, []); byDept.get(d).push(recFinal); }
   };
-  const ingererGeojson = (j) => {
+  const ingererGeojson = (j, sourceUrl = null, sourceDataset = null) => {
     for (const f of j.features || []) {
       const r = f.properties || {};
       if (!f.geometry) continue;
@@ -226,7 +226,7 @@ async function buildSites() {
       ajouter({
         code: pick(r, /^(code|num|gid|id)/i) || null, libelle: pick(r, /^(libelle|nom|site)/i) || null, protection: pick(r, /protection|statut|classe|type/i) || (/class/i.test(String(r.nomgen || '')) ? 'Classé' : /inscrit/i.test(String(r.nomgen || '')) ? 'Inscrit' : null),
         date: pick(r, /^date/i) || null, surface: pick(r, /surface/i) || null, commune: pick(r, /commune/i) || null, departement: pick(r, /dep|dept|insee/i) || null,
-        rings,
+        url: sourceUrl, source: sourceDataset, rings,
       }, pick(r, /insee|code_commune|code_insee/i), pick(r, /dep|dept|insee/i));
     }
   };
@@ -235,7 +235,7 @@ async function buildSites() {
     try {
       if (found.kind === 'geojson' || found.kind === 'wfs') {
         const j = await fetchJson(found.url, { headers: { Accept: 'application/json' } });
-        ingererGeojson(j);
+        ingererGeojson(j, found.url, found.dataset);
         continue;
       }
       await fsp.mkdir(tmp, { recursive: true });
@@ -249,7 +249,7 @@ async function buildSites() {
       } else {
         // parfois un fichier unique .shp ou un JSON direct
         if (buf.slice(0, 1).toString() === '{') {
-          ingererGeojson(JSON.parse(buf.toString('utf8')));
+          ingererGeojson(JSON.parse(buf.toString('utf8')), found.url, found.dataset);
           continue;
         }
         const m = String(found.url).match(/^https?:\/\/telechargement\.([^/]+)\/download\/([^/?#]+)/i);
@@ -258,7 +258,7 @@ async function buildSites() {
           const apiUrl = `https://catalogue.${m[1]}/api/data/${m[2]}?srs=EPSG:4326`;
           try {
             const j = await fetchJson(apiUrl, { headers: { Accept: 'application/json', 'User-Agent': 'ATLAS/1.0 (contraintes)' } });
-            if (Array.isArray(j?.features) && j.features.length) { ingererGeojson(j); okCatalogue = true; }
+            if (Array.isArray(j?.features) && j.features.length) { ingererGeojson(j, apiUrl, found.dataset); okCatalogue = true; }
           } catch { /* essaye le message ci-dessous */ }
         }
         if (okCatalogue) continue;
@@ -281,6 +281,7 @@ async function buildSites() {
         if (!dbfPath) continue;
         const rows = parseDbf(fs.readFileSync(dbfPath));
         const shapes = parseShp(fs.readFileSync(shpPath));
+        const sourceUrl = found.url, sourceDataset = found.dataset;
         for (let i = 0; i < rows.length; i++) {
           const r = rows[i], sh = shapes[i];
           if (!sh || !sh.rings.length) continue;
@@ -288,7 +289,7 @@ async function buildSites() {
           ajouter({
             code: pick(r, /^CODE|^NUM|^ID/i) || null, libelle: pick(r, /LIBELLE|^NOM|SITE/i) || null, protection: pick(r, /PROTECTION|STATUT|CLASSE|TYPE/i) || null,
             date: pick(r, /^DATE/i) || null, surface: pick(r, /SURFACE/i) || null, commune: pick(r, /COMMUNE/i) || null, departement: pick(r, /DEPART/i) || null,
-            rings: ringsVersWgs84(sh.rings),
+            url: sourceUrl, source: sourceDataset, rings: ringsVersWgs84(sh.rings),
           }, pick(r, /INSEE|CODE_COMMUNE|CODE_INSEE/i), pick(r, /DEPART|DEPT/i));
         }
       }
