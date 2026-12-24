@@ -1725,6 +1725,46 @@ function chooseScenario(message, naf) {
   return null;
 }
 
+function codesDepartementMentionnes(message) {
+  const raw = String(message ?? '');
+  const found = [];
+  const add = (code) => { const c = String(code || '').toUpperCase(); if (c && !found.includes(c)) found.push(c); };
+  for (const m of raw.matchAll(/\((2[AB]|\d{2,3})\)/gi)) add(m[1]);
+  for (const m of raw.matchAll(/\bd[ée]partement\s*(?:n[°o]\s*)?(?:du\s+|de\s+|des\s+|d['’]|le\s+|la\s+)?(2[AB]|\d{2,3})\b/gi)) add(m[1]);
+  for (const m of raw.matchAll(/\b(?:dans\s+le|sur\s+le|du|en|vers\s+le)\s+(2[AB]|\d{2,3})\b/gi)) add(m[1]);
+  return found;
+}
+
+// Une demande qui change de métier ou de zone ouvre un nouveau dossier ; une relance garde le dossier courant.
+function estNouvelleDemande(message, precedent, analyse) {
+  if (!analyse?.scenario) return false;
+  if (analyse.scenario !== precedent.scenario) return true;
+  const codes = codesDepartementMentionnes(message);
+  if (codes.length && precedent.dept && !codes.includes(String(precedent.dept).toUpperCase())) return true;
+  const m = norm(message);
+  const demandeInitiale = /\b(?:ouvrir|ouvre|je veux|je cherche|il me faut|prospection|prospecte|organise|prepare|cherche|trouve|lancer|lance)\b/.test(m);
+  if (!demandeInitiale) return false;
+  const nomsDossier = new Set();
+  for (const r of [...(precedent.rows || []), ...(precedent.cibles || []), ...(precedent.resultats || []), ...(precedent.candidats || [])]) {
+    const n = normLoose(r?.commune?.nom || r?.nom || '');
+    if (n) nomsDossier.add(n);
+  }
+  for (const code of precedent.picks || []) {
+    const c = (precedent.candidats || []).find((x) => String(x.code) === String(code));
+    if (c?.nom) nomsDossier.add(normLoose(c.nom));
+  }
+  if (precedent.refNom) nomsDossier.add(normLoose(precedent.refNom));
+  const candidats = extraireCandidatsLieux(message);
+  for (const cand of candidats) {
+    const n = normLoose(cand);
+    if (n.length < 3) continue;
+    if ([...nomsDossier].some((x) => x === n || x.includes(n) || n.includes(x))) continue;
+    if (/\b(?:commune|communes|habitant|habitants|concurrent|concurrents|salarie|salaries|effectif|arrete|arrets|pharmac|pharmacie|boulangerie|entrepot|logistique|tournee|maison|sante)\b/.test(n)) continue;
+    return true;
+  }
+  return false;
+}
+
 async function repondreRelance(message, dossier, options = {}) {
   const { env, requestUrl } = options;
   const fetchImpl = options.fetchImpl || ((...args) => fetch(...args));
@@ -1746,11 +1786,11 @@ export async function repondreDossierMetier(message, options = {}) {
   const fetchImpl = options.fetchImpl || ((...args) => fetch(...args));
   try {
     const precedent = extraireDossier(options.historique);
-    if (precedent) {
+    const analyse = analyserMetier(message);
+    if (precedent && !estNouvelleDemande(message, precedent, analyse)) {
       const out = await repondreRelance(message, precedent, options);
       return out;
     }
-    const analyse = analyserMetier(message);
     const nafExplicit = (String(message).match(/\b\d{2}\.\d{2}[A-Z]\b/i) || [null])[0]?.toUpperCase() || null;
     const scenario = analyse.scenario || chooseScenario(message, nafExplicit);
     const naf = analyse.naf || nafExplicit;
