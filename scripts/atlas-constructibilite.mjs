@@ -218,10 +218,10 @@ export async function repondreConstructibilite(payload = {}, options = {}) {
       return res;
     } catch (e) { journal.push({ libelle, url, ok: false, raison: String(e.message || e) }); throw e; }
   };
+  // Les packs précalculés (asset statique) ne consomment pas le budget de sous-requêtes réseau (10) :
+  // le détail lourd stable est servi par les packs par département ; seul le dynamique (WFS cadastre) compte.
   const asset = async (path, libelle) => {
     if (!env?.ASSETS?.fetch) throw new Error('actifs statiques non reliés');
-    if (used >= LIMIT) { journal.push({ libelle: libelle || path, ok: false, raison: 'budget atteint' }); const e = new Error('budget de sous-requêtes atteint'); e.code = 'BUDGET'; throw e; }
-    used += 1;
     try {
       const res = await env.ASSETS.fetch(new Request(new URL(path, base), { method: 'GET' }));
       if (!res.ok) { const e = new Error(`HTTP ${res.status}`); e.status = res.status; throw e; }
@@ -275,9 +275,13 @@ export async function repondreConstructibilite(payload = {}, options = {}) {
     if (!detail) {
       const urls = { cadastre: CADASTRE(commune.code) };
       let parcelles = [], erreurCadastre = null, zones = null, monuments = null, sites = null, risques = null, ppr = null;
-      // 1) PPR et inondation : lecture exclusive du pack départemental (le Worker n'appelle jamais Géorisques).
-      let pprPack = null, pprIndex = null, pprErr = null;
+      // 1) PPR et inondation : lecture exclusive du pack de détail départemental (précalculé par tranches), repli pack PPR.
+      let detailPack = null;
       if (commune.dept) {
+        try { detailPack = await asset(`/atlas/referentiels/contraintes/detail-${commune.dept}.json`, `pack de détail ${commune.dept}`); } catch { detailPack = null; }
+      }
+      let pprPack = detailPack?.ppr || null, pprIndex = null, pprErr = null;
+      if (!pprPack && commune.dept) {
         try { pprPack = await asset(`/atlas/referentiels/contraintes/ppr-${commune.dept}.json`, `pack PPR/inondation ${commune.dept}`); }
         catch (e) { pprErr = e; }
       }
@@ -348,8 +352,8 @@ export async function repondreConstructibilite(payload = {}, options = {}) {
       if (erreurCadastre && !parcelles.length) blocages.push({ source: 'cadastre', raison: erreurCadastre.slice(0, 200), date: today, url: urls.cadastre, chemin: wfsCfg ? `WFS ${wfsCfg.couche} par tuiles + cache R2, puis archive communale` : 'archive communale Etalab' });
       // 3) Monuments et sites : packs départementaux uniquement.
       const [monRes, siteRes] = await Promise.allSettled([
-        (async () => commune.dept ? await asset(`/atlas/referentiels/contraintes/monuments-${commune.dept}.json`, `monuments historiques ${commune.dept}`) : null)(),
-        (async () => commune.dept ? await asset(`/atlas/referentiels/contraintes/sites-${commune.dept}.json`, `sites classés/inscrits ${commune.dept}`) : null)(),
+        detailPack?.monuments ? Promise.resolve(detailPack.monuments) : (async () => commune.dept ? await asset(`/atlas/referentiels/contraintes/monuments-${commune.dept}.json`, `monuments historiques ${commune.dept}`) : null)(),
+        detailPack?.sites ? Promise.resolve(detailPack.sites) : (async () => commune.dept ? await asset(`/atlas/referentiels/contraintes/sites-${commune.dept}.json`, `sites classés/inscrits ${commune.dept}`) : null)(),
       ]);
       // Zonage : emprise réelle des parcelles lues (ou centre du lieu), lecture WFS GPU comptée au budget.
       let bboxZones = null;

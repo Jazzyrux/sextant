@@ -1,0 +1,42 @@
+{
+  "base": "https://sextant-application-wgbp6l.freebuff.site/",
+  "viewport": "390x844",
+  "tours": [
+    {
+      "slug": "quimper-franchise",
+      "tour": 1,
+      "text": "Ouvre un dossier pour une franchise à Quimper, budget 48 000 €",
+      "path": "/workspace/chats/876f666a964d520857e624b4/captures/e82-live/quimper-franchise-t1.png",
+      "url": "https://sextant-application-wgbp6l.freebuff.site/",
+      "time": "2026-12-24T16:11:40.421Z",
+      "metier": "franchise — rôle : Specialiste franchise ",
+      "decision": "292320000F0365 (30843 m²) — meilleure parcelle éligible au seuil après contraintes",
+      "bascule": null,
+      "done": true
+    },
+    {
+      "slug": "quimper-franchise",
+      "tour": 2,
+      "text": "Chiffre le dossier avec les prix DVF et la taxe foncière.",
+      "path": "/workspace/chats/876f666a964d520857e624b4/captures/e82-live/quimper-franchise-t2.png",
+      "url": "https://sextant-application-wgbp6l.freebuff.site/",
+      "time": "2026-12-24T16:11:45.067Z",
+      "metier": "franchise — rôle : Specialiste franchise ",
+      "decision": "292320000G0453 (5566 m²) — Specialiste franchise : zone de chalandise (population), concurrence proche, surface du local, prix foncier DVF — choix dans l’enveloppe foncière [H] de 48 000 € ; foncier réel 55 660 €",
+      "bascule": null,
+      "done": true
+    },
+    {
+      "slug": "quimper-franchise",
+      "tour": 3,
+      "text": "Relance : une nouvelle vente DVF 2025 est publiée sur la commune, que change-t-elle ?",
+      "path": "/workspace/chats/876f666a964d520857e624b4/captures/e82-live/quimper-franchise-t3.png",
+      "url": "https://sextant-application-wgbp6l.freebuff.site/",
+      "time": "2026-12-24T16:11:48.958Z",
+      "metier": "franchise — rôle : Specialiste franchise ",
+      "decision": "292320000F0365 (30843 m²) — Specialiste franchise : zone de chalandise (population), concurrence proche, surface du local, prix foncier DVF — décision après le fait nouveau dans l’enveloppe [H] de 48 000 € ; foncier réel 26 833 €",
+      "bascule": "292320000G0453 → 292320000F0365 — fait nouveau : vente DVF 2025-01-15 (2025-320376) à 0.87 €/m² sur 46239 m², source DVF géolocalisées (DGFiP / data.gouv.fr) ; le foncier de 292320000F0365 devient 26 833 € et tient dans l’enveloppe [H] de 48 000 € — source DVF géolocalisées (DGFiP / data.gouv.fr) — date 2025-01-15.",
+      "done": true
+    }
+  ]
+}

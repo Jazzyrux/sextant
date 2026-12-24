@@ -4389,12 +4389,18 @@ async function aiChatRoute(request, env, ctx = null) {
   const dernierMessageUtilisateur = [...clean].reverse().find((entry) => entry.role === 'user');
   const dossierConversation = extraireDossier(clean);
   const investissementEnCours = clean.some((m) => m.role === 'assistant' && /Décision d.investissement|Dossier d.investissement/i.test(String(m.content || '')));
-  const demandeInvestissement = dernierMessageUtilisateur && (investissementEnCours || /dossier.{0,25}investissement|ouvre (un|le) dossier|dossier.{0,20}(implantation|m&a|franchise|prospection|tourn[ée]e|\brh\b)|relance.{0,20}(dvf|vente|prix|taxe|ppr|concurrent|travaux)/i.test(String(dernierMessageUtilisateur.content || '')));
+  const txtMission = String(dernierMessageUtilisateur?.content || '');
+  const intentionMission = /(je cherche|je veux|je souhaite|je prépare|j'ouvre|ouvre (un|le) dossier|trouve[- ]moi|reprendre|implanter|ouvrir un|dossier)/i.test(txtMission) && /(local|terrain|garage|fonds|boulangerie|commerce|entrep[oô]t|franchise|prospection|tourn[ée]e|rendez-vous|\brh\b|recrut|m&a|reprise|acquisition|implantation)/i.test(txtMission);
+  const demandeInvestissement = dernierMessageUtilisateur && (investissementEnCours || intentionMission || /dossier.{0,25}investissement|ouvre (un|le) dossier|dossier.{0,20}(implantation|m&a|franchise|prospection|tourn[ée]e|\brh\b)|relance.{0,20}(dvf|vente|prix|taxe|ppr|concurrent|travaux)/i.test(txtMission));
   if (demandeInvestissement) {
+    const txtDernier = String(dernierMessageUtilisateur?.content || '');
+    const nouvelleMission = !investissementEnCours || /^(ouvre\b|je cherche\b|je veux\b|je souhaite\b|je pr[ée]pare\b|reprendre\b|j'ouvre\b|trouve[- ]moi\b|nouvelle mission\b)/i.test(txtDernier);
     const toursDeja = clean.filter((m) => m.role === 'assistant' && /Décision d.investissement/i.test(String(m.content || ''))).length;
     const invest = await repondreInvestissement({
-      question: dernierMessageUtilisateur.content, historique: clean,
-      relance: toursDeja >= 2 ? dernierMessageUtilisateur.content : undefined,
+      question: txtDernier, historique: clean,
+      tour: nouvelleMission ? 1 : undefined,
+      effacerCache: nouvelleMission,
+      relance: !nouvelleMission && toursDeja >= 2 ? txtDernier : undefined,
       budgetFoncier: body?.budgetFoncier,
     }, { env, requestUrl: request.url, fetchImpl: (...args) => fetch(...args), maxNet: 10 });
     if (invest?.texte) return aiChatStreamDossier({ ...invest, scenario: 'investissement', dept: invest.dept, action: null }, Date.now());

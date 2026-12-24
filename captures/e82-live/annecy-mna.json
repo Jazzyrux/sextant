@@ -1,0 +1,42 @@
+{
+  "base": "https://sextant-application-wgbp6l.freebuff.site/",
+  "viewport": "390x844",
+  "tours": [
+    {
+      "slug": "annecy-mna",
+      "tour": 1,
+      "text": "Je veux reprendre un garage à Annecy, budget 48 000 €",
+      "path": "/workspace/chats/876f666a964d520857e624b4/captures/e82-live/annecy-mna-t1.png",
+      "url": "https://sextant-application-wgbp6l.freebuff.site/",
+      "time": "2026-12-24T16:12:46.326Z",
+      "metier": "mna — rôle : Specialiste M&A / reprise de site ",
+      "decision": "740100280A0246 (3675 m²) — meilleure parcelle éligible au seuil après contraintes",
+      "bascule": null,
+      "done": true
+    },
+    {
+      "slug": "annecy-mna",
+      "tour": 2,
+      "text": "Chiffre le dossier avec les prix DVF et la taxe foncière.",
+      "path": "/workspace/chats/876f666a964d520857e624b4/captures/e82-live/annecy-mna-t2.png",
+      "url": "https://sextant-application-wgbp6l.freebuff.site/",
+      "time": "2026-12-24T16:12:51.683Z",
+      "metier": "mna — rôle : Specialiste M&A / reprise de site ",
+      "decision": "740100280A0270 (3011 m²) — Specialiste M&A / reprise de site : surface du site existant, prix de reprise DVF, contraintes parcellaires, enveloppe de reprise [H] — choix dans l’enveloppe foncière [H] de 48 000 € ; foncier réel 3 226 949 €",
+      "bascule": null,
+      "done": true
+    },
+    {
+      "slug": "annecy-mna",
+      "tour": 3,
+      "text": "Relance : une nouvelle vente DVF 2025 est publiée sur la commune, que change-t-elle ?",
+      "path": "/workspace/chats/876f666a964d520857e624b4/captures/e82-live/annecy-mna-t3.png",
+      "url": "https://sextant-application-wgbp6l.freebuff.site/",
+      "time": "2026-12-24T16:12:55.603Z",
+      "metier": "mna — rôle : Specialiste M&A / reprise de site ",
+      "decision": "740100280A0270 (3011 m²) — Specialiste M&A / reprise de site : surface du site existant, prix de reprise DVF, contraintes parcellaires, enveloppe de reprise [H] — décision après le fait nouveau dans l’enveloppe [H] de 48 000 € ; foncier réel 3 226 949 €",
+      "bascule": "Aucune nouvelle vente DVF 2025 publiable (date, prix/m² et surface requis) : décision inchangée, prix de référence conservé (1071.72 €/m²).",
+      "done": true
+    }
+  ]
+}

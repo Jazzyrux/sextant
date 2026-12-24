@@ -1,0 +1,42 @@
+{
+  "base": "https://sextant-application-wgbp6l.freebuff.site/",
+  "viewport": "390x844",
+  "tours": [
+    {
+      "slug": "lemans-boulangerie",
+      "tour": 1,
+      "text": "Je cherche un local pour une boulangerie à Le Mans, budget 48 000 €",
+      "path": "/workspace/chats/876f666a964d520857e624b4/captures/e82-live/lemans-boulangerie-t1.png",
+      "url": "https://sextant-application-wgbp6l.freebuff.site/",
+      "time": "2026-12-24T16:04:52.300Z",
+      "metier": "implantation — rôle : Specialiste implantation ",
+      "decision": "72181000PV0022 (9895 m²) — meilleure parcelle éligible au seuil après contraintes",
+      "bascule": null,
+      "done": true
+    },
+    {
+      "slug": "lemans-boulangerie",
+      "tour": 2,
+      "text": "Chiffre le dossier avec les prix DVF et la taxe foncière.",
+      "path": "/workspace/chats/876f666a964d520857e624b4/captures/e82-live/lemans-boulangerie-t2.png",
+      "url": "https://sextant-application-wgbp6l.freebuff.site/",
+      "time": "2026-12-24T16:04:57.727Z",
+      "metier": "implantation — rôle : Specialiste implantation ",
+      "decision": "72181000PV0021 (8288 m²) — Specialiste implantation : surface utile, prix foncier reel DVF, contraintes parcellaires, enveloppe fonciere [H] — choix dans l’enveloppe foncière [H] de 48 000 € ; foncier réel 3 804 109 €",
+      "bascule": null,
+      "done": true
+    },
+    {
+      "slug": "lemans-boulangerie",
+      "tour": 3,
+      "text": "Relance : une nouvelle vente DVF 2025 est publiée sur la commune, que change-t-elle ?",
+      "path": "/workspace/chats/876f666a964d520857e624b4/captures/e82-live/lemans-boulangerie-t3.png",
+      "url": "https://sextant-application-wgbp6l.freebuff.site/",
+      "time": "2026-12-24T16:05:01.800Z",
+      "metier": "implantation — rôle : Specialiste implantation ",
+      "decision": "72181000PV0022 (9895 m²) — Specialiste implantation : surface utile, prix foncier reel DVF, contraintes parcellaires, enveloppe fonciere [H] — décision après le fait nouveau dans l’enveloppe [H] de 48 000 € ; foncier réel 0 €",
+      "bascule": "72181000PV0021 → 72181000PV0022 — fait nouveau : vente DVF ? (?) à ? €/m² sur ? m², source DVF ; le foncier de 72181000PV0022 devient 0 € et tient dans l’enveloppe [H] de 48 000 € — source DVF géolocalisées — date 2026-12-24.",
+      "done": true
+    }
+  ]
+}

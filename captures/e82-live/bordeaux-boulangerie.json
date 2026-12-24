@@ -1,0 +1,42 @@
+{
+  "base": "https://sextant-application-wgbp6l.freebuff.site/",
+  "viewport": "390x844",
+  "tours": [
+    {
+      "slug": "bordeaux-boulangerie",
+      "tour": 1,
+      "text": "Je cherche un local pour une boulangerie à Bordeaux, budget 48 000 €",
+      "path": "/workspace/chats/876f666a964d520857e624b4/captures/e82-live/bordeaux-boulangerie-t1.png",
+      "url": "https://sextant-application-wgbp6l.freebuff.site/",
+      "time": "2026-12-24T16:00:48.310Z",
+      "metier": "implantation — rôle : Specialiste implantation ",
+      "decision": "33063000AD0006 (5846 m²) — meilleure parcelle éligible au seuil après contraintes",
+      "bascule": null,
+      "done": true
+    },
+    {
+      "slug": "bordeaux-boulangerie",
+      "tour": 2,
+      "text": "Chiffre le dossier avec les prix DVF et la taxe foncière.",
+      "path": "/workspace/chats/876f666a964d520857e624b4/captures/e82-live/bordeaux-boulangerie-t2.png",
+      "url": "https://sextant-application-wgbp6l.freebuff.site/",
+      "time": "2026-12-24T16:00:55.154Z",
+      "metier": "implantation — rôle : Specialiste implantation ",
+      "decision": "33063000AD0006 (5846 m²) — Specialiste implantation : surface utile, prix foncier reel DVF, contraintes parcellaires, enveloppe fonciere [H] — choix dans l’enveloppe foncière [H] de 48 000 € ; foncier réel 321 530 €",
+      "bascule": null,
+      "done": true
+    },
+    {
+      "slug": "bordeaux-boulangerie",
+      "tour": 3,
+      "text": "Relance : une nouvelle vente DVF 2025 est publiée sur la commune, que change-t-elle ?",
+      "path": "/workspace/chats/876f666a964d520857e624b4/captures/e82-live/bordeaux-boulangerie-t3.png",
+      "url": "https://sextant-application-wgbp6l.freebuff.site/",
+      "time": "2026-12-24T16:00:59.841Z",
+      "metier": "implantation — rôle : Specialiste implantation ",
+      "decision": "33063000AD0006 (5846 m²) — Specialiste implantation : surface utile, prix foncier reel DVF, contraintes parcellaires, enveloppe fonciere [H] — décision après le fait nouveau dans l’enveloppe [H] de 48 000 € ; foncier réel 0 €",
+      "bascule": null,
+      "done": true
+    }
+  ]
+}

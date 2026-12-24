@@ -1,0 +1,39 @@
+{
+  "base": "https://sextant-application-wgbp6l.freebuff.site/",
+  "viewport": "390x844",
+  "tours": [
+    {
+      "slug": "lyon-tournee",
+      "tour": 1,
+      "text": "Je prépare une tournée commerciale autour de Lyon, budget 48 000 €",
+      "path": "/workspace/chats/876f666a964d520857e624b4/captures/e82-live/lyon-tournee-t1.png",
+      "url": "https://sextant-application-wgbp6l.freebuff.site/",
+      "time": "2026-12-24T15:50:33.487Z",
+      "decision": null,
+      "bascule": null,
+      "ok": true
+    },
+    {
+      "slug": "lyon-tournee",
+      "tour": 2,
+      "text": "Chiffre le dossier avec les prix DVF et la taxe foncière.",
+      "path": "/workspace/chats/876f666a964d520857e624b4/captures/e82-live/lyon-tournee-t2.png",
+      "url": "https://sextant-application-wgbp6l.freebuff.site/",
+      "time": "2026-12-24T15:50:37.026Z",
+      "decision": null,
+      "bascule": null,
+      "ok": true
+    },
+    {
+      "slug": "lyon-tournee",
+      "tour": 3,
+      "text": "Relance : une nouvelle vente DVF 2025 est publiée sur la commune, que change-t-elle ?",
+      "path": "/workspace/chats/876f666a964d520857e624b4/captures/e82-live/lyon-tournee-t3.png",
+      "url": "https://sextant-application-wgbp6l.freebuff.site/",
+      "time": "2026-12-24T15:50:40.808Z",
+      "decision": null,
+      "bascule": null,
+      "ok": true
+    }
+  ]
+}

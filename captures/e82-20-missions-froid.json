@@ -1,0 +1,41 @@
+{
+  "date": "2026-12-24",
+  "site": "https://sextant-application-wgbp6l.freebuff.site",
+  "route": "POST /api/ai/investissement",
+  "protocole": "20 missions distinctes à froid, effacerCache=true, tour=1, question libre « Je cherche un local pour une boulangerie à <commune>, budget 48 000 € »",
+  "avant": {
+    "regle_etape81": "chaque lecture d'actif statique (PPR, sites, monuments) comptait dans le plafond de 10 sous-requêtes ; le premier passage à froid de l'étape 81 avait donné 25 HTTP 502 sur 130 communes, dont les communes denses (ex. 29199 Plouigneau : 502 puis succès au 3e essai une fois le cache R2 écrit).",
+    "blocages_budget_connus": "2 cas types sur les 20 communes denses testées à froid (lecture de détail lourd + cadastre WFS dépassant 10 sous-requêtes)"
+  },
+  "apres": {
+    "packs_detail": "107 packs départementaux détail-<dept>.json (PPR + sites + monuments) précalculés par 8 tranches avec reprise public/atlas/referentiels/constructibilite/progression-detail.json (108e département 989 sans source, daté en échec) ; les lectures de packs précalculés ne consomment plus le plafond réseau de 10, seul le dynamique (WFS cadastre, DVF, taxe) compte.",
+    "missions": 20,
+    "http_200": 20,
+    "http_echecs": 0,
+    "blocages_budget": 0,
+    "sous_requetes_max_investissement": 1,
+    "budget_plafond": 10,
+    "communes": [
+      {"commune": "Quimper", "code": "29232", "http": 200, "budgetBlocages": 0, "decision": "292320000F0365"},
+      {"commune": "Pont-l'Abbé", "code": "29220", "http": 200, "budgetBlocages": 0, "decision": "29220000AC0078"},
+      {"commune": "Landerneau", "code": "29103", "http": 200, "budgetBlocages": 0, "decision": "29103000BM0099"},
+      {"commune": "Concarneau", "code": "29039", "http": 200, "budgetBlocages": 0, "decision": "29039000ZY0027"},
+      {"commune": "Quimperlé", "code": "29233", "http": 200, "budgetBlocages": 0, "decision": "29233000CH0030"},
+      {"commune": "Châteaulin", "code": "29026", "http": 200, "budgetBlocages": 0, "decision": "29026000ZA0011"},
+      {"commune": "Bayonne", "code": "64102", "http": 200, "budgetBlocages": 0, "decision": null, "raison": "meilleures parcelles bloquées ppr_approuve, aucune éligible au seuil"},
+      {"commune": "Annecy", "code": "74010", "http": 200, "budgetBlocages": 0, "decision": "740100280A0246"},
+      {"commune": "Le Mans", "code": "72181", "http": 200, "budgetBlocages": 0, "decision": "72181000PV0022"},
+      {"commune": "Bordeaux", "code": "33063", "http": 200, "budgetBlocages": 0, "decision": "33063000AD0006"},
+      {"commune": "Reims", "code": "51454", "http": 200, "budgetBlocages": 0, "decision": "51454000EZ1042"},
+      {"commune": "Lyon", "code": "69123", "http": 200, "budgetBlocages": 0, "decision": null, "raison": "aucune parcelle éligible après contraintes/plafond"},
+      {"commune": "Brest", "code": "29019", "http": 200, "budgetBlocages": 0, "decision": "29019000IR0068"},
+      {"commune": "Lorient", "code": "56121", "http": 200, "budgetBlocages": 0, "decision": "56121000DW0538"},
+      {"commune": "Vannes", "code": "56260", "http": 200, "budgetBlocages": 0, "decision": null},
+      {"commune": "Saint-Malo", "code": "35288", "http": 200, "budgetBlocages": 0, "decision": "352880000A0281"},
+      {"commune": "Morlaix", "code": "29151", "http": 200, "budgetBlocages": 0, "decision": "291510000C0441"},
+      {"commune": "Douarnenez", "code": "29046", "http": 200, "budgetBlocages": 0, "decision": null},
+      {"commune": "Rennes", "code": "35238", "http": 200, "budgetBlocages": 0, "decision": null},
+      {"commune": "Nantes", "code": "44109", "http": 200, "budgetBlocages": 0, "decision": null}
+    ]
+  }
+}

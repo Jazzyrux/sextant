@@ -1,0 +1,42 @@
+{
+  "base": "https://sextant-application-wgbp6l.freebuff.site/",
+  "viewport": "390x844",
+  "tours": [
+    {
+      "slug": "reims-tournee",
+      "tour": 1,
+      "text": "Je prépare une tournée commerciale autour de Reims, budget 48 000 €",
+      "path": "/workspace/chats/876f666a964d520857e624b4/captures/e82-live/reims-tournee-t1.png",
+      "url": "https://sextant-application-wgbp6l.freebuff.site/",
+      "time": "2026-12-24T16:01:06.592Z",
+      "metier": "tournee — rôle : Specialiste tournee ",
+      "decision": "51454000EZ1042 (3799 m²) — meilleure parcelle éligible au seuil après contraintes",
+      "bascule": null,
+      "done": true
+    },
+    {
+      "slug": "reims-tournee",
+      "tour": 2,
+      "text": "Chiffre le dossier avec les prix DVF et la taxe foncière.",
+      "path": "/workspace/chats/876f666a964d520857e624b4/captures/e82-live/reims-tournee-t2.png",
+      "url": "https://sextant-application-wgbp6l.freebuff.site/",
+      "time": "2026-12-24T16:01:14.117Z",
+      "metier": "tournee — rôle : Specialiste tournee ",
+      "decision": "51454000EZ1042 (3799 m²) — Specialiste tournee : densite de rendez-vous (population), temps de trajet, surface du local, prix foncier DVF — choix dans l’enveloppe foncière [H] de 48 000 € ; foncier réel 1 099 526 €",
+      "bascule": null,
+      "done": true
+    },
+    {
+      "slug": "reims-tournee",
+      "tour": 3,
+      "text": "Relance : une nouvelle vente DVF 2025 est publiée sur la commune, que change-t-elle ?",
+      "path": "/workspace/chats/876f666a964d520857e624b4/captures/e82-live/reims-tournee-t3.png",
+      "url": "https://sextant-application-wgbp6l.freebuff.site/",
+      "time": "2026-12-24T16:01:17.420Z",
+      "metier": "tournee — rôle : Specialiste tournee ",
+      "decision": "51454000EZ1042 (3799 m²) — Specialiste tournee : densite de rendez-vous (population), temps de trajet, surface du local, prix foncier DVF — décision après le fait nouveau dans l’enveloppe [H] de 48 000 € ; foncier réel 0 €",
+      "bascule": null,
+      "done": true
+    }
+  ]
+}

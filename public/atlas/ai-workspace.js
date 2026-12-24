@@ -420,7 +420,7 @@
           <div class="aiw-composer-wrap">
             <div class="aiw-suggestions" id="aiw-suggestions"></div>
             <form class="aiw-composer" id="aiw-form">
-              <textarea id="aiw-input" rows="1" placeholder="Analyse, couche ou trajet…" aria-label="Message à ATLAS IA"></textarea>
+              <textarea id="aiw-input" rows="1" placeholder="Mission, commune, adresse ou question…" aria-label="Message à ATLAS IA"></textarea>
               <button type="submit" class="aiw-send" id="aiw-send">Envoyer</button>
               <button type="button" class="aiw-stop" id="aiw-stop" hidden>Arrêter</button>
             </form>

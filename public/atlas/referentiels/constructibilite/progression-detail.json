@@ -1,0 +1,1140 @@
+{
+ "date": "2026-12-24",
+ "tranchesFaites": {
+  "0": {
+   "date": "2026-12-24",
+   "depts": 14,
+   "ok": 14,
+   "echecs": 0
+  },
+  "1": {
+   "date": "2026-12-24",
+   "depts": 14,
+   "ok": 14,
+   "echecs": 0
+  },
+  "2": {
+   "date": "2026-12-24",
+   "depts": 13,
+   "ok": 13,
+   "echecs": 0
+  },
+  "3": {
+   "date": "2026-12-24",
+   "depts": 14,
+   "ok": 14,
+   "echecs": 0
+  },
+  "4": {
+   "date": "2026-12-24",
+   "depts": 14,
+   "ok": 14,
+   "echecs": 0
+  },
+  "5": {
+   "date": "2026-12-24",
+   "depts": 13,
+   "ok": 13,
+   "echecs": 0
+  },
+  "6": {
+   "date": "2026-12-24",
+   "depts": 14,
+   "ok": 14,
+   "echecs": 0
+  },
+  "7": {
+   "date": "2026-12-24",
+   "depts": 13,
+   "ok": 12,
+   "echecs": 1
+  }
+ },
+ "depts": {
+  "10": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 701495,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "11": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 6506506,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "12": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 3536165,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "13": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 5264801,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "14": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 1455477,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "15": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 940120,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "16": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 856163,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "17": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 3779519,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "18": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 1012982,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "19": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 764756,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "21": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 1052518,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "22": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 3626149,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "23": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 473656,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "24": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 1706929,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "25": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 983773,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "26": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 2836264,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "27": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 1063824,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "28": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 678332,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "29": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 4387811,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "30": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 4301250,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "31": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 5273490,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "32": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 2567730,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "33": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 2140837,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "34": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 7409634,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "35": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 4027179,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "36": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 1065827,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "37": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 999618,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "38": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 4901761,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "39": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 1146407,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "40": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 730734,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "41": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 815974,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "42": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 1419597,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "43": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 1006214,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "44": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 2525385,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "45": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 743170,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "46": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 2481385,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "47": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 945223,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "48": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 1502046,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "49": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 1697463,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "50": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 4313466,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "51": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 1381618,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "52": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 252710,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "53": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 433659,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "54": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 1150971,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "55": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 1383683,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "56": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 2526244,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "57": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 1028885,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "58": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 918233,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "59": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 2869948,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "60": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 1857885,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "61": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 1109555,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "62": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 3659971,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "63": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 1086095,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "64": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 1871400,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "65": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 3579391,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "66": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 3740746,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "67": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 1673505,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "68": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 1044542,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "69": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 1824832,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "70": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 881658,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "71": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 891769,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "72": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 1140052,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "73": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 5123555,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "74": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 3063181,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "75": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 193917,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": false
+   }
+  },
+  "76": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 2220638,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "77": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 1787183,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "78": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 2261253,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "79": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 545183,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "80": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 1948461,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "81": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 6021292,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "82": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 3262064,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "83": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 2708492,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "84": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 2622440,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "85": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 2817502,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "86": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 607602,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "87": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 657465,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "88": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 1043432,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "89": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 1206465,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "90": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 271742,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "91": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 1818242,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "92": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 300664,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "93": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 231508,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "94": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 380168,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "95": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 1106971,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "971": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 3294228,
+   "sources": {
+    "ppr": true,
+    "sites": false,
+    "monuments": true
+   }
+  },
+  "972": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 3720488,
+   "sources": {
+    "ppr": true,
+    "sites": false,
+    "monuments": true
+   }
+  },
+  "973": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 2014496,
+   "sources": {
+    "ppr": true,
+    "sites": false,
+    "monuments": true
+   }
+  },
+  "974": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 2125970,
+   "sources": {
+    "ppr": true,
+    "sites": false,
+    "monuments": true
+   }
+  },
+  "975": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 8494,
+   "sources": {
+    "ppr": true,
+    "sites": false,
+    "monuments": true
+   }
+  },
+  "976": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 217779,
+   "sources": {
+    "ppr": true,
+    "sites": false,
+    "monuments": true
+   }
+  },
+  "977": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 4987,
+   "sources": {
+    "ppr": true,
+    "sites": false,
+    "monuments": true
+   }
+  },
+  "978": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 170880,
+   "sources": {
+    "ppr": true,
+    "sites": false,
+    "monuments": true
+   }
+  },
+  "984": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 4262,
+   "sources": {
+    "ppr": true,
+    "sites": false,
+    "monuments": false
+   }
+  },
+  "986": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 4319,
+   "sources": {
+    "ppr": true,
+    "sites": false,
+    "monuments": false
+   }
+  },
+  "987": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 4296,
+   "sources": {
+    "ppr": true,
+    "sites": false,
+    "monuments": false
+   }
+  },
+  "988": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 4284,
+   "sources": {
+    "ppr": true,
+    "sites": false,
+    "monuments": false
+   }
+  },
+  "989": {
+   "ok": false,
+   "date": "2026-12-24",
+   "raison": "aucune source de détail précalculée"
+  },
+  "01": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 1356329,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "02": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 3033568,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "03": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 702428,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "04": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 1916605,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "05": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 2306845,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "06": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 2742013,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "07": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 3124228,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "08": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 687782,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "09": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 2738219,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "2A": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 2775590,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  },
+  "2B": {
+   "ok": true,
+   "date": "2026-12-24",
+   "bytes": 1858396,
+   "sources": {
+    "ppr": true,
+    "sites": true,
+    "monuments": true
+   }
+  }
+ }
+}

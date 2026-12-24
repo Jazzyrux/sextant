@@ -22,19 +22,30 @@ const ROLES = {
   autre: { nom: 'Specialiste generaliste', criteres: ['surface utile', 'prix foncier reel DVF', 'contraintes parcellaires', 'enveloppe [H]'] },
 };
 export function detecterMetier(payload = {}) {
-  const hist = Array.isArray(payload.historique) ? payload.historique.filter((m) => m.role === 'user').map((m) => m.content || '').join(' ') : '';
-  const brut = norm(`${payload.metier || ''} ${payload.role || ''} ${payload.question || ''} ${payload.relance || ''} ${hist}`);
-  if (/m&a|m a\b|reprise|acquisition|ceder|céder|rachat/.test(brut)) return 'mna';
-  if (/franchise|chalandise|concurrent/.test(brut)) return 'franchise';
-  if (/prospection|prospect|bassin d.entreprise|effectif/.test(brut)) return 'prospection';
-  if (/tourn[eé]e|rendez-vous|rdv|temps de trajet/.test(brut)) return 'tournee';
-  if (/\brh\b|recrutement|salari|logement|transport|acces/.test(brut)) return 'rh';
-  if (/implanta|entrep[oô]t|terrain|parcelle|b[âa]tir|local/.test(brut)) return 'implantation';
-  if (payload.metier && ROLES[payload.metier]) return payload.metier;
-  return brut.trim() ? 'autre' : 'implantation';
+  const users = Array.isArray(payload.historique) ? payload.historique.filter((m) => m.role === 'user').map((m) => String(m.content || '')) : [];
+  const classer = (brut) => {
+    if (/m&a|m a\b|reprise|reprendre|acquisition|ceder|céder|rachat/.test(brut)) return 'mna';
+    if (/franchise|chalandise|concurrent/.test(brut)) return 'franchise';
+    if (/prospection|prospect|bassin d.entreprise|effectif/.test(brut)) return 'prospection';
+    if (/tourn[eé]e|rendez-vous|rdv|temps de trajet/.test(brut)) return 'tournee';
+    if (/\brh\b|recrutement|salari|logement|transport|acces/.test(brut)) return 'rh';
+    if (/implanta|entrep[oô]t|terrain|parcelle|b[âa]tir|local/.test(brut)) return 'implantation';
+    return 'autre';
+  };
+  const actuel = norm(`${payload.metier || ''} ${payload.role || ''} ${payload.question || ''} ${payload.relance || ''}`);
+  let m = classer(actuel);
+  if (m === 'autre') {
+    // Le métier se déduit d'abord du message courant ; sinon des messages de la mission en cours seulement (2 derniers),
+    // jamais des missions précédentes du fil.
+    const q = norm(payload.question || '');
+    const precedents = users.filter((u) => norm(u) !== q).slice(-2).join(' ');
+    if (precedents.trim()) m = classer(norm(precedents));
+  }
+  if (m === 'autre' && payload.metier && ROLES[payload.metier]) return payload.metier;
+  return actuel.trim() ? m : 'implantation';
 }
 function communeDepuisTexte(txt = '') {
-  const m = String(txt).match(/(?:[àa]|sur|pour|de)\s+([A-ZÀ-Ý][\p{L}'’\- ]{1,35})/u);
+  const m = String(txt).match(/(?:[àa]|sur|pour|de|vers|autour de)\s+([A-ZÀ-Ý][\p{L}'’\- ]{1,35})/u);
   if (!m) return null;
   const nom = m[1].split(/\s+(?:pour|avec|dans|en|afin|une|un|le|la|les)\b/i)[0].replace(/[.,;:]+$/, '').trim();
   return nom.length >= 2 ? nom : null;
@@ -193,6 +204,8 @@ function texteInvestissement(state) {
   const L = [`## Décision d’investissement — ${state.nom || state.commune?.nom || state.code} (${state.code})`];
   L.push(`- Métier : **${state.metier || 'implantation'}** — rôle : ${state.role || 'spécialiste'} ; critères : ${(state.criteres || []).join(', ')}.`);
   L.push(`- Tours enregistrés : ${state.tours.length}/3 ; dossier mémoire : ${state.cache || 'non'} ; date : ${state.date}.`);
+  const dernierTour = state.tours[state.tours.length - 1];
+  if (dernierTour?.changement) L.push(`### Ce qui a changé depuis le tour précédent`, `- **${dernierTour.changement.avant} → ${dernierTour.changement.apres}** — ${dernierTour.changement.raison} — source ${dernierTour.changement.source || 'DVF'} — date ${dernierTour.changement.date || state.date}.`);
   for (const t of state.tours) {
     L.push(`### Tour ${t.tour} — ${t.titre}`);
     for (const x of t.faits || []) L.push(`- ${x}`);
@@ -230,9 +243,13 @@ export async function repondreInvestissement(payload = {}, options = {}) {
   const code = String(resolved?.code || '').trim();
   const nom = resolved?.nom || '';
   const dept = String(resolved?.dept || '').toUpperCase();
-  if (!code) return { ok: false, texte: '## Décision d’investissement — commune absente\nAucun code commune : aucun chiffre inventé.', tours: [], sousRequetes: used, comptes: { plafond: LIMIT, utilises: used, journal }, date: today };
+  if (!code) return { ok: false, besoinPrecision: 'commune', questionAmbigue: 'Dans quelle commune, quelle adresse ou quel point se situe la mission ?', texte: '## Dossier d’investissement — une précision\nDans quelle commune, quelle adresse ou quel point se situe la mission ? Aucun chiffre inventé avant cette réponse.', tours: [], sousRequetes: used, comptes: { plafond: LIMIT, utilises: used, journal }, date: today };
+  if (metier === 'autre' && !payload.metier) return { ok: false, besoinPrecision: 'metier', questionAmbigue: 'Quel métier préparez-vous (implantation, reprise/M&A, franchise, prospection, tournée, RH) ?', texte: '## Dossier d’investissement — une précision\nQuel métier préparez-vous (implantation, reprise/M&A, franchise, prospection, tournée, RH) ? Un seul métier suffit pour lancer le dossier.', tours: [], sousRequetes: used, comptes: { plafond: LIMIT, utilises: used, journal }, date: today };
   const dossierResolu = payload.dossier?.rows?.length ? payload.dossier : { bestCode: code, rows: [{ code, nom, dept, centre: { lat: resolved.lat, lon: resolved.lon }, population: resolved.population }] };
   const cacheKey = `atlas-investissement/dossier/${code}${metier === 'implantation' ? '' : `-${metier}`}.json`;
+  if (payload.effacerCache && env?.AI_SESSIONS?.delete) {
+    for (const k of [cacheKey, `atlas-constructibilite/e80v5/${code}.json`]) { try { await env.AI_SESSIONS.delete(k); } catch (e) { journal.push({ libelle: 'effacement cache', ok: false, raison: String(e.message || e) }); } }
+  }
   let state = null; let cache = 'absent';
   if (env?.AI_SESSIONS && typeof env.AI_SESSIONS.get === 'function') {
     try { const obj = await env.AI_SESSIONS.get(cacheKey); if (obj) { const parsed = JSON.parse(await obj.text()); if (parsed?.code === code) { state = parsed; cache = 'R2 (lecture)'; } } } catch (e) { journal.push({ libelle: 'cache R2', ok: false, raison: String(e.message || e) }); }
@@ -241,7 +258,9 @@ export async function repondreInvestissement(payload = {}, options = {}) {
   if (!state.metier) { state.metier = metier; state.role = role.nom; state.criteres = role.criteres; }
   const tour = Math.max(1, Math.min(3, Number(payload.tour) || (state.tours.length + 1)));
   if (payload.relance) state.relances.push({ tour, texte: String(payload.relance).slice(0, 400) });
-  const budgetFoncier = Number(payload.budgetFoncier) || 21000;
+  const histUser = Array.isArray(payload.historique) ? payload.historique.filter((m) => m.role === 'user').map((m) => m.content || '').join(' ') : '';
+  const budgetTxt = `${payload.question || ''} ${payload.relance || ''} ${histUser}`.match(/budget[^0-9]{0,20}(\d[\d\s.]{2,})/i);
+  const budgetFoncier = Number(payload.budgetFoncier) || (budgetTxt ? Number(budgetTxt[1].replace(/[\s.]/g, '')) : 0) || 21000;
   const blocages = [];
   try {
     if (tour === 1) {
@@ -303,7 +322,7 @@ export async function repondreInvestissement(payload = {}, options = {}) {
         blocages,
       };
       state.tours = state.tours.filter((x) => x.tour !== 2); state.tours.push(t); state.tours.sort((a, b) => a.tour - b.tour);
-      state.taxe = taxe;
+      state.taxe = taxe; state.prixReference = prix;
     } else {
       const cb = state.constructibilite || (await repondreConstructibilite({ ...payload, dossier: dossierResolu }, { env, fetchImpl, requestUrl: options.requestUrl, maxNet: 10 }));
       state.constructibilite = cb;
@@ -311,21 +330,23 @@ export async function repondreInvestissement(payload = {}, options = {}) {
       const dvf3 = await chargerDvf([annee3], code, net);
       const comps3 = dvf3.comparaisons || [];
       const newSale = [...comps3].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')))[0] || null;
-      const prix = newSale?.prix_m2_terrain ?? null;
+      // Un fait nouveau n'est valide que s'il porte une date, un prix au m² et une surface publiés : jamais de prix 0 par défaut.
+      const newSaleValide = !!(newSale && newSale.date && Number(newSale.prix_m2_terrain) > 0 && Number(newSale.surface_terrain) > 0);
+      const prix = newSaleValide ? Number(newSale.prix_m2_terrain) : (state.prixReference ?? null);
       const taxe = state.taxe || null;
       const candidats = (cb.classement || []).filter((c) => c.verdict?.statut !== 'bloquee');
       const chiffrages = candidats.map((c) => chiffrerParcelle(c, prix, { budgetFoncier, tauxTfpbCumule: taxe?.taux_tfpb_cumule_2026_pct ?? null, tauxTfpnbCumule: taxe?.taux_tfpnb_cumule_2026_pct ?? null }));
       const choix = choisirSelonRole(chiffrages, metier);
       const avant = state.tours.find((x) => x.tour === 2)?.decision?.parcelle || null;
-      const changement = choix && avant && choix.parcelle !== avant ? {
+      const changement = newSaleValide && choix && avant && choix.parcelle !== avant ? {
         avant, apres: choix.parcelle,
-        raison: `fait nouveau : vente DVF ${newSale?.date || '?'} (${newSale?.id_mutation || '?'}) à ${newSale?.prix_m2_terrain ?? '?'} €/m² sur ${newSale?.surface_terrain ?? '?'} m², source ${newSale?.source || 'DVF'} ; le foncier de ${choix.parcelle} devient ${fmtEur(choix.foncier?.reel)} et tient dans l’enveloppe [H] de ${fmtEur(budgetFoncier)}`,
-        source: newSale?.source || 'DVF géolocalisées', date: newSale?.date || today,
+        raison: `fait nouveau : vente DVF ${newSale.date} (${newSale.id_mutation || 'sans identifiant'}) à ${r2(newSale.prix_m2_terrain)} €/m² sur ${newSale.surface_terrain} m², source ${newSale.source || 'DVF'} ; le foncier de ${choix.parcelle} devient ${fmtEur(choix.foncier?.reel)} et tient dans l’enveloppe [H] de ${fmtEur(budgetFoncier)}`,
+        source: newSale.source || 'DVF géolocalisées', date: newSale.date,
       } : null;
       const t = {
         tour: 3, titre: 'Fait nouveau et bascule de la décision', date: today,
         faits: [
-          newSale ? `Nouvelle vente DVF ${newSale.date} : ${fmtEur(newSale.valeur_fonciere)} pour ${newSale.surface_terrain} m² = ${newSale.prix_m2_terrain} €/m² (${newSale.id_mutation})` : 'Aucune vente de terrain comparable dans la nouvelle année lue.',
+          newSaleValide ? `Nouvelle vente DVF ${newSale.date} : ${fmtEur(newSale.valeur_fonciere)} pour ${newSale.surface_terrain} m² = ${r2(newSale.prix_m2_terrain)} €/m² (${newSale.id_mutation || 'sans identifiant'})` : `Aucune nouvelle vente DVF ${annee3} publiable (date, prix/m² et surface requis) : décision inchangée, prix de référence conservé (${prix != null ? `${r2(prix)} €/m²` : 'non calculable'}).`,
           `Prix de référence mis à jour : ${prix != null ? `${r2(prix)} €/m²` : 'non calculable'} (${annee3}).`,
           ...chiffrages.slice(0, 4).map((c) => `${c.parcelle} : ${c.surface} m², foncier ${fmtEur(c.foncier?.reel)}, total ${fmtEur(c.total?.reel_plus_hypotheses)}, dans l’enveloppe : ${c.entre_enveloppe ? 'oui' : 'non'}`),
         ],
