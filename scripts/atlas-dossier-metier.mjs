@@ -1941,15 +1941,16 @@ function criteresSanteActifs(cr) {
   if (cr.popMin != null) list.push(`population > ${fmtInt(cr.popMin)} hab.`);
   if (cr.dvf && cr.dvfMax != null) list.push(`DVF médian < ${fmtInt(cr.dvfMax)} €/m²`);
   if (cr.risques) list.push('risques Géorisques limités');
-  if (cr.generaliste) list.push('médecins généralistes (non mesuré, hors classement)');
+  if (cr.generaliste) list.push('densité de généralistes la plus élevée (RPPS, seuil de sous-dotation non fourni)');
   return list;
 }
 
-function checksSante(r, cr, minRisk) {
+function checksSante(r, cr, minRisk, maxDensite = null) {
   const checks = [];
   if (cr.popMin != null) checks.push({ ok: r.pop != null ? r.pop > cr.popMin : null, label: `population > ${fmtInt(cr.popMin)}`, detail: r.pop != null ? `${fmtInt(r.pop)} hab.` : 'non mesuré' });
   if (cr.dvf && cr.dvfMax != null) checks.push({ ok: r.dvfMedian != null ? r.dvfMedian < cr.dvfMax : null, label: `DVF médian < ${fmtInt(cr.dvfMax)} €/m²`, detail: r.dvfMedian != null ? `${fmtInt(r.dvfMedian)} €/m²` : 'non mesuré' });
   if (cr.risques) checks.push({ ok: r.riskEvenements != null ? r.riskEvenements === minRisk : null, label: 'risques Géorisques limités', detail: r.riskEvenements != null ? `${evenementsTxt(r.riskEvenements)} / ${cellulesTxt(r.riskCellules)}` : 'non mesuré' });
+  if (cr.generaliste) checks.push({ ok: r.densite != null && maxDensite != null ? Math.abs(r.densite - maxDensite) < 1e-9 : null, label: 'densité de généralistes la plus élevée', detail: r.generalistes != null && r.densite != null ? `${r.generalistes} généraliste(s), ${fmtDec(r.densite, 1)} pour 100 000 hab.` : 'non mesuré' });
   return checks;
 }
 
@@ -1965,6 +1966,7 @@ async function casSante(reader, fetchImpl, ctx) {
   const centres = await centresSanteParCommune(reader, dept, cibles).catch((e) => { reader.note(`centres de santé indisponibles (${e.message})`); return null; });
   let rppsIndex = null;
   try { rppsIndex = await reader.assetJson('/atlas/referentiels/rpps/index.json'); } catch (e) { reader.note(`index RPPS indisponible (${e.message})`); }
+  const rppsGen = await chargerGeneralistes(reader);
   const criteres = {
     popMin: ctx.popMin ?? null,
     dvfMax: ctx.dvfMax ?? null,
@@ -1979,13 +1981,15 @@ async function casSante(reader, fetchImpl, ctx) {
     const risk = risks?.byCode?.[c.code];
     const fin = finess?.byCode?.[c.code];
     const cs = centres?.byCode?.[c.code];
-    return { code: c.code, nom: c.nom, centre: centreOf(c), pop: Number.isFinite(pop) ? pop : null, dvfMedian: dv.median ?? null, dvfVentes: dv.ventes ?? 0, riskEvenements: risk?.evenements ?? null, riskCellules: risk?.cellules ?? null, finessEtablissements: fin?.etablissements ?? null, finessCategories: fin?.categories || {}, centres: cs?.centres ?? null, centresGeneralistes: cs?.generalistes ?? null };
+    const gg = generalistesCommune(rppsGen, c.code);
+    return { code: c.code, nom: c.nom, centre: centreOf(c), pop: Number.isFinite(pop) ? pop : null, dvfMedian: dv.median ?? null, dvfVentes: dv.ventes ?? 0, riskEvenements: risk?.evenements ?? null, riskCellules: risk?.cellules ?? null, finessEtablissements: fin?.etablissements ?? null, finessCategories: fin?.categories || {}, centres: cs?.centres ?? null, centresGeneralistes: cs?.generalistes ?? null, generalistes: gg.generalistes, densite: densite100k(gg.generalistes, pop) };
   });
   const minRisk = Math.min(...rows.map((r) => r.riskEvenements ?? Infinity));
-  const rowsEval = rows.map((r) => ({ ...r, checks: checksSante(r, criteres, minRisk) }));
+  const maxDensite = Math.max(...rows.map((r) => r.densite ?? -Infinity));
+  const rowsEval = rows.map((r) => ({ ...r, checks: checksSante(r, criteres, minRisk, Number.isFinite(maxDensite) ? maxDensite : null) }));
   const scoreOf = (r) => r.checks.filter((x) => x.ok === true).length;
   const measuredOf = (r) => r.checks.filter((x) => x.ok !== null).length;
-  const hasCriteria = criteres.popMin != null || (criteres.dvf && criteres.dvfMax != null) || criteres.risques;
+  const hasCriteria = criteres.popMin != null || (criteres.dvf && criteres.dvfMax != null) || criteres.risques || criteres.generaliste;
   const ranked = hasCriteria ? [...rowsEval].sort((a, b) => scoreOf(b) - scoreOf(a) || (b.pop || 0) - (a.pop || 0)) : [...rowsEval];
   const totalMeasured = ranked[0] ? measuredOf(ranked[0]) : 0;
   const topScore = ranked[0] ? scoreOf(ranked[0]) : 0;
@@ -1997,11 +2001,11 @@ async function casSante(reader, fetchImpl, ctx) {
   lines.push(`## Maison de santé — ${ctx.deptLabel} : comparaison ${cibles.map((c) => c.nom).join(' / ')}`);
   lines.push(`**Critères** : ${critLabels.length ? critLabels.join(' · ') : "aucun critère chiffré demandé — les communes sont comparées sans classement et aucun seuil n'est ajouté"}.`);
   if (around) lines.push(`**Périmètre « autour de ${around.anchor.nom} »** : rayon par défaut de ${around.radiusKm} km autour du chef-lieu (distance à vol d'oiseau) — ${around.communes.length} communes retenues sur ${around.total} dans ce rayon (maximum ${around.max}), triées par distance à ${around.anchor.nom}.`);
-  lines.push(`**Sources** : population INSEE RP via geo.api.gouv.fr (${consult}) ; DVF files.data.gouv.fr ${dvf.years?.join(' et ') || '2024-2025'} (médiane €/m² par vente Maison/Appartement) ; risques Géorisques (${risks?.meta?.source || 'Géorisques WFS ouvert'}, relevé local du ${risks?.meta?.writtenAt || 'date non renseignée'}, maille ${risks?.meta?.grid ?? 0.02}°, ${risks ? fmtInt(risks.meta.totalCells) : '?'} cellules) ; FINESS (${finess?.source || 'open-finess'}, ${finess?.millesime || 'fichier open-finess enrichi data.gouv.fr daté du 2025-03-27, consulté le ' + consult}) ; centres de santé (${centres?.source || 'CNAM'}, ${centres?.millesime || 'millésime non renseigné'}) ; RPPS (${rppsIndex?.provider || 'Annuaire Santé RPPS'}, relevé du ${rppsIndex?.writtenAt || 'date non renseignée'}, ${fmtInt(rppsIndex?.count)} points).`);
-  lines.push(`\n| Commune | Population | DVF médian | Risques Géorisques | FINESS (établissements) | Centres de santé (dont généralistes) |`);
-  lines.push(`|---|---|---|---|---|---|`);
+  lines.push(`**Sources** : population INSEE RP via geo.api.gouv.fr (${consult}) ; DVF files.data.gouv.fr ${dvf.years?.join(' et ') || '2024-2025'} (médiane €/m² par vente Maison/Appartement) ; risques Géorisques (${risks?.meta?.source || 'Géorisques WFS ouvert'}, relevé local du ${risks?.meta?.writtenAt || 'date non renseignée'}, maille ${risks?.meta?.grid ?? 0.02}°, ${risks ? fmtInt(risks.meta.totalCells) : '?'} cellules) ; FINESS (${finess?.source || 'open-finess'}, ${finess?.millesime || 'fichier open-finess enrichi data.gouv.fr daté du 2025-03-27, consulté le ' + consult}) ; centres de santé (${centres?.source || 'CNAM'}, ${centres?.millesime || 'millésime non renseigné'}) ; médecins généralistes = ${rppsGen?.source || 'Annuaire Santé RPPS'}, ressource ${rppsGen?.ressource || 'ps-libreacces-personne-activite.txt'}, millésime ${rppsGen?.millesime || 'non renseigné'}, ${fmtInt(rppsGen?.medecinsGeneralistes)} personnes distinctes (spécialités : ${(rppsGen?.specialites || []).join(', ') || 'non renseignées'}), rattachées à la commune de leur structure.`);
+  lines.push(`\n| Commune | Population | DVF médian | Risques Géorisques | FINESS (établissements) | Centres de santé (dont généralistes) | Généralistes RPPS (densité /100 000 hab.) |`);
+  lines.push(`|---|---|---|---|---|---|---|`);
   for (const r of rows) {
-    lines.push(`| ${r.nom} | ${fmtInt(r.pop) ?? 'non mesuré'} | ${r.dvfMedian != null ? `${fmtInt(r.dvfMedian)} €/m² (${r.dvfVentes} ventes)` : 'non mesuré'} | ${r.riskEvenements != null ? `${evenementsTxt(r.riskEvenements)} / ${cellulesTxt(r.riskCellules)}` : 'non mesuré'} | ${r.finessEtablissements != null ? fmtInt(r.finessEtablissements) : 'non mesuré'} | ${r.centres != null ? `${r.centres} (${r.centresGeneralistes} avec médecin généraliste)` : 'non mesuré'} |`);
+    lines.push(`| ${r.nom} | ${fmtInt(r.pop) ?? 'non mesuré'} | ${r.dvfMedian != null ? `${fmtInt(r.dvfMedian)} €/m² (${r.dvfVentes} ventes)` : 'non mesuré'} | ${r.riskEvenements != null ? `${evenementsTxt(r.riskEvenements)} / ${cellulesTxt(r.riskCellules)}` : 'non mesuré'} | ${r.finessEtablissements != null ? fmtInt(r.finessEtablissements) : 'non mesuré'} | ${r.centres != null ? `${r.centres} (${r.centresGeneralistes} avec médecin généraliste)` : 'non mesuré'} | ${r.generalistes != null ? `${fmtInt(r.generalistes)} (${r.densite != null ? `${fmtDec(r.densite, 1)} /100 000 hab.` : 'densité non mesurée'})` : 'non mesuré'} |`);
   }
   if (hasCriteria && totalMeasured > 0) {
     lines.push(`\n**Classement (compromis classés, aucun ne remplit tout si un critère manque)** : ${ranked.map((r, i) => `${i + 1}. ${r.nom} — ${scoreOf(r)}/${totalMeasured} critères mesurés remplis${r.checks.some((x) => x.ok === false) ? ` (manque : ${r.checks.filter((x) => x.ok === false).map((x) => x.label).join(' ; ')})` : ''}${exaequo.includes(String(r.code)) ? ' — ex æquo' : ''}`).join(' · ')}.`);
@@ -2017,12 +2021,12 @@ async function casSante(reader, fetchImpl, ctx) {
     return `- ${c.nom} : ${etabsTxt(pts.etablissements)} FINESS${pts.etablissements ? ` — catégories : ${Object.entries(pts.categories).map(([k, v]) => `${k} (${v})`).join(', ')}` : ''}`;
   }).filter(Boolean);
   if (finessNoms.length) lines.push(`\n**Détail FINESS par commune**\n${finessNoms.join('\n')}`);
-  lines.push(`\n**Zones sous-dotées en offre de soins** : non mesuré — aucune délimitation officielle de zones sous-dotées n'est présente dans les sources lues ; aucun zonage n'est inventé.`);
-  reader.note(`médecins généralistes pour 10 000 habitants (RPPS) non mesurable : le référentiel local RPPS (${fmtInt(rppsIndex?.count)} points) ne conserve ni spécialité ni catégorie par point (format [lat, lon]), donc impossible de compter les généralistes par commune sans une nouvelle extraction catégorisée ; aucun chiffre RPPS par commune n'est inventé. À défaut, la colonne « centres de santé » donne les centres avec spécialité « Médecin généraliste » (source CNAM) et le FINESS le nombre d'établissements sanitaires et médico-sociaux de la commune.`);
+  lines.push(`\n**Zones sous-dotées en offre de soins** : densité de généralistes mesurée par commune (RPPS, millésime ${rppsGen?.millesime || 'non renseigné'}) ; seuil de sous-dotation non fourni par la source, donc aucune commune n'est déclarée « sous-dotée » et aucun zonage n'est inventé.`);
+  reader.note(`médecins généralistes comptés depuis ${rppsGen?.source || 'RPPS'} (${rppsGen?.ressource || 'ps-libreacces-personne-activite.txt'}, millésime ${rppsGen?.millesime || 'non renseigné'}) : profession Médecin et libellé de savoir-faire de médecine générale, personnes distinctes par commune de structure ; densité pour 100 000 habitants calculée avec la population INSEE. Un médecin peut être rattaché à plusieurs communes. Aucun seuil de sous-dotation n'est fourni par la source : la densité est mesurée, pas le statut « sous-doté ».`);
   reader.note(`risques Géorisques comptés en somme des événements des cellules (maille 0,02°) dont le point tombe dans le contour communal ; « limités » est apprécié par comparaison relative entre les communes comparées, faute de seuil officiel unique, et ne compte que si le critère risques est demandé.`);
   lines.push(nonMesures(reader));
   lines.push(sourceLine(consult));
-  const dossier = { v: 1, scenario: 'sante', dept, deptLabel: ctx.deptLabel, consult, criteres, rows, bestCode, exaequo, ancreCode: around?.anchor?.code || null, sourceFiness: finess?.source || 'FINESS', finessMillesime: finess?.millesime || null, risquesMeta: risks?.meta || null };
+  const dossier = { v: 1, scenario: 'sante', dept, deptLabel: ctx.deptLabel, consult, criteres, rows, bestCode, exaequo, ancreCode: around?.anchor?.code || null, sourceFiness: finess?.source || 'FINESS', finessMillesime: finess?.millesime || null, risquesMeta: risks?.meta || null, rppsGeneralistes: rppsGen ? { source: rppsGen.source, millesime: rppsGen.millesime, ressource: rppsGen.ressource, medecinsGeneralistes: rppsGen.medecinsGeneralistes, specialites: rppsGen.specialites } : null };
   return { texte: lines.filter(Boolean).join('\n'), dossier };
 }
 
@@ -2033,6 +2037,11 @@ async function relanceSante(reader, fetchImpl, ctx, dossier, message) {
   if (cr.dvf === undefined) cr.dvf = cr.dvfMax != null;
   if (cr.generaliste === undefined) cr.generaliste = false;
   let rows = (dossier.rows || []).map((r) => ({ ...r }));
+  const rppsGen = await chargerGeneralistes(reader);
+  rows = rows.map((r) => {
+    const n = r.generalistes != null ? Number(r.generalistes) : generalistesCommune(rppsGen, r.code).generalistes;
+    return { ...r, generalistes: Number.isFinite(n) ? n : null, densite: densite100k(n, r.pop) };
+  });
   const changes = [];
   const justePop = RE_JUSTE_POPULATION.test(m);
   if (justePop) {
@@ -2061,7 +2070,7 @@ async function relanceSante(reader, fetchImpl, ctx, dossier, message) {
     if (!cr.risques) { cr.risques = true; changes.push('critère risques Géorisques ajouté'); }
   }
   if (/(?:generaliste|medecin)/.test(m) && !/sans contrainte|sans generaliste/.test(m) && !justePop) {
-    if (!cr.generaliste) { cr.generaliste = true; changes.push('critère médecins généralistes demandé : non mesuré (hors classement)'); }
+    if (!cr.generaliste) { cr.generaliste = true; changes.push('critère médecins généralistes demandé : densité RPPS mesurée pour 100 000 hab. (seuil de sous-dotation non fourni)'); }
   }
   if (/(?:acc[eè]s|min(?:utes?)?)\s*(?:de\s+|≤\s*|<=)?\s*\d+\s*min|\d+\s*min(?:utes?)?\s*(?:max|maximum)/.test(m)) {
     changes.push("accès routier demandé : non mesuré dans un dossier maison de santé (aucune distance routière n'y est calculée) ; hors classement");
@@ -2083,17 +2092,20 @@ async function relanceSante(reader, fetchImpl, ctx, dossier, message) {
         const old = existing.get(String(c.code));
         if (old) return old;
         const dv = dvfNew.byCode?.[c.code] || {}; const risk = risksNew?.byCode?.[c.code]; const fin = finessNew?.byCode?.[c.code]; const cs = centresNew?.byCode?.[c.code];
-        return { code: c.code, nom: c.nom, centre: centreOf(c), pop: Number.isFinite(Number(c.population)) ? Number(c.population) : null, dvfMedian: dv.median ?? null, dvfVentes: dv.ventes ?? 0, riskEvenements: risk?.evenements ?? null, riskCellules: risk?.cellules ?? null, finessEtablissements: fin?.etablissements ?? null, centres: cs?.centres ?? null, centresGeneralistes: cs?.generalistes ?? null };
+        const popNew = Number.isFinite(Number(c.population)) ? Number(c.population) : null;
+        const gg = generalistesCommune(rppsGen, c.code);
+        return { code: c.code, nom: c.nom, centre: centreOf(c), pop: popNew, dvfMedian: dv.median ?? null, dvfVentes: dv.ventes ?? 0, riskEvenements: risk?.evenements ?? null, riskCellules: risk?.cellules ?? null, finessEtablissements: fin?.etablissements ?? null, centres: cs?.centres ?? null, centresGeneralistes: cs?.generalistes ?? null, generalistes: gg.generalistes, densite: densite100k(gg.generalistes, popNew) };
       });
       cr.rayonKm = around.radiusKm; cr.autourDe = around.anchor.nom;
       changes.push(`périmètre élargi autour de ${around.anchor.nom} : rayon par défaut ${around.radiusKm} km, ${around.communes.length} communes retenues sur ${around.total} dans le rayon`);
     }
   }
   const minRisk = Math.min(...rows.map((r) => r.riskEvenements ?? Infinity));
-  const evalRows = rows.map((r) => ({ ...r, checks: checksSante(r, cr, minRisk) }));
+  const maxDensite = Math.max(...rows.map((r) => r.densite ?? -Infinity));
+  const evalRows = rows.map((r) => ({ ...r, checks: checksSante(r, cr, minRisk, Number.isFinite(maxDensite) ? maxDensite : null) }));
   const scoreOf = (r) => r.checks.filter((x) => x.ok === true).length;
   const measuredOf = (r) => r.checks.filter((x) => x.ok !== null).length;
-  const hasChecks = cr.popMin != null || (cr.dvf && cr.dvfMax != null) || cr.risques;
+  const hasChecks = cr.popMin != null || (cr.dvf && cr.dvfMax != null) || cr.risques || cr.generaliste;
   const popSeule = cr.seulementPopulation && !hasChecks;
   const ranked = popSeule
     ? [...evalRows].sort((a, b) => (b.pop || 0) - (a.pop || 0))
@@ -2118,11 +2130,11 @@ async function relanceSante(reader, fetchImpl, ctx, dossier, message) {
     const avec = rows.filter((r) => Number(r.centres) > 0).map((r) => r.nom);
     lignes.push(`\n**Réponse** : ${avec.length ? `${avec.join(' et ')} ${avec.length > 1 ? 'ont' : 'a'} au moins un centre de santé` : 'aucune commune du dossier n’a de centre de santé'}${rows.filter((r) => Number(r.centresGeneralistes) > 0).length === 0 ? ' ; aucun n’a de médecin généraliste déclaré dans la source CNAM.' : '.'}`);
   } else {
-    lignes.push(`\n| Commune | Population | DVF médian | Risques Géorisques | Centres de santé |${hasChecks ? ' Critères |' : ''}`);
-    lignes.push(`|---|---|---|---|---|${hasChecks ? '---|' : ''}`);
+    lignes.push(`\n| Commune | Population | DVF médian | Risques Géorisques | Centres de santé | Généralistes RPPS (densité /100 000 hab.) |${hasChecks ? ' Critères |' : ''}`);
+    lignes.push(`|---|---|---|---|---|---|${hasChecks ? '---|' : ''}`);
     for (const r of evalRows) {
       const verdict = popSeule ? `${fmtInt(r.pop) ?? 'non mesuré'} hab.` : hasChecks ? `${scoreOf(r)}/${totalMeasured}${exaequo.includes(String(r.code)) ? ' ex æquo' : ''}${r.checks.some((x) => x.ok === false) ? ` (manque : ${r.checks.filter((x) => x.ok === false).map((x) => x.label).join(' ; ')})` : ''}` : '—';
-      lignes.push(`| ${r.nom} | ${fmtInt(r.pop) ?? 'non mesuré'} | ${r.dvfMedian != null ? `${fmtInt(r.dvfMedian)} €/m² (${plur(r.dvfVentes, 'vente')})` : 'non mesuré'} | ${r.riskEvenements != null ? `${evenementsTxt(r.riskEvenements)} / ${cellulesTxt(r.riskCellules)}` : 'non mesuré'} | ${r.centres ?? 'non mesuré'} (${r.centresGeneralistes ?? '?'} avec médecin généraliste) |${hasChecks ? ` ${verdict} |` : ''}`);
+      lignes.push(`| ${r.nom} | ${fmtInt(r.pop) ?? 'non mesuré'} | ${r.dvfMedian != null ? `${fmtInt(r.dvfMedian)} €/m² (${plur(r.dvfVentes, 'vente')})` : 'non mesuré'} | ${r.riskEvenements != null ? `${evenementsTxt(r.riskEvenements)} / ${cellulesTxt(r.riskCellules)}` : 'non mesuré'} | ${r.centres ?? 'non mesuré'} (${r.centresGeneralistes ?? '?'} avec médecin généraliste) | ${r.generalistes != null ? `${fmtInt(r.generalistes)} (${r.densite != null ? `${fmtDec(r.densite, 1)} /100 000 hab.` : 'densité non mesurée'})` : 'non mesuré'} |${hasChecks ? ` ${verdict} |` : ''}`);
     }
     if (hasChecks && totalMeasured > 0) {
       lignes.push(`\n**Classement recalculé** : ${ranked.map((r, i) => `${i + 1}. ${r.nom} — ${scoreOf(r)}/${totalMeasured} critères mesurés${exaequo.includes(String(r.code)) ? ' (ex æquo)' : ''}`).join(' · ')}.`);
@@ -2152,9 +2164,9 @@ async function relanceSante(reader, fetchImpl, ctx, dossier, message) {
       }
     }
   }
-  lignes.push(`\n**Zones sous-dotées en offre de soins** : non mesuré — aucune délimitation officielle de zones sous-dotées n'est présente dans les sources lues.`);
-  lignes.push(`\n**Non mesuré** : médecins généralistes pour 10 000 habitants (RPPS) non mesurable (référentiel local sans spécialité par point)${cr.generaliste ? ' ; demandé mais non mesuré, donc hors classement' : ''}.`);
-  lignes.push(`\n**Sources** : population INSEE RP (${dossier.consult || consult}) ; DVF files.data.gouv.fr ; Géorisques relevé local ${dossier.risquesMeta?.writtenAt || '2026-12-16'} ; FINESS ${dossier.finessMillesime || 'open-finess enrichi 2025-03-27'} ; centres de santé CNAM.`);
+  lignes.push(`\n**Zones sous-dotées en offre de soins** : densité de généralistes mesurée par commune (RPPS, millésime ${rppsGen?.millesime || 'non renseigné'}) ; seuil de sous-dotation non fourni par la source, donc aucune commune n'est déclarée « sous-dotée » et aucun zonage n'est inventé.`);
+  lignes.push(`\n**Limite** : la densité de généralistes pour 100 000 hab. est mesurée ; aucun seuil officiel de sous-dotation n'est fourni par la source RPPS.`);
+  lignes.push(`\n**Sources** : population INSEE RP (${dossier.consult || consult}) ; DVF files.data.gouv.fr ; Géorisques relevé local ${dossier.risquesMeta?.writtenAt || '2026-12-16'} ; FINESS ${dossier.finessMillesime || 'open-finess enrichi 2025-03-27'} ; centres de santé CNAM ; généralistes = ${rppsGen?.source || 'Annuaire Santé RPPS'}, millésime ${rppsGen?.millesime || 'non renseigné'}.`);
   lignes.push(sourceLine(consult));
   return { texte: lignes.join('\n'), dossier: { ...dossier, criteres: cr, rows, consult, bestCode, exaequo, ancreCode: cr.autourDe ? (rows[0]?.code || null) : (dossier.ancreCode || null) } };
 }
