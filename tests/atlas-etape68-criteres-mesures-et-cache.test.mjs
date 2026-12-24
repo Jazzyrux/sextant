@@ -67,6 +67,8 @@ test('étape 68 — santé : médecins généralistes RPPS comptés par commune,
   assert.match(out.texte, /3 \(190,0 \/100 000 hab\.\)/);
   assert.match(out.texte, /densité de généralistes mesurée par commune/);
   assert.match(out.texte, /seuil de sous-dotation non fourni par la source/);
+  assert.match(out.texte, /publié par les ARS/);
+  assert.match(out.texte, /zonages régionaux de l’offre de soins/);
   assert.doesNotMatch(out.texte, /non mesurable/i);
   assert.equal(out.dossier.rows[0].generalistes, 19);
   assert.ok(Math.abs(out.dossier.rows[0].densite - (19 / 16667) * 100000) < 0.05);
@@ -125,8 +127,10 @@ test('étape 68 — logistique : surface parcellaire cadastrale et zonage PLU me
   assert.match(out.texte, /Zone PLU\/GPU \(chef-lieu\)/);
   assert.match(out.texte, /2 \/ 3 parcelles \(max 5\s000 m²\)/);
   assert.match(out.texte, /UC1 \(U\) — zone urbaine de centralité métropolitaine/);
-  assert.equal(out.dossier.rows[0].cadastre.conformes, 2);
-  assert.equal(out.dossier.rows[0].plu.zone, 'UC1');
+  assert.equal(out.dossier.rows[0].cadastre.conformes, 895);
+  assert.equal(out.dossier.rows[0].cadastre.total, 30101);
+  assert.equal(out.dossier.rows[0].cadastre.origine, 'agrégat statique');
+  assert.equal(out.dossier.rows[0].plu.zone, 'UAE1');
 });
 
 test('étape 68 — OSRM réel dans les comparaisons M&A, « hab. » sans double point', async () => {
