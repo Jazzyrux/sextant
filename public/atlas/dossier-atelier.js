@@ -140,12 +140,17 @@
       affiche: v.affiche, value: Number(v.valeur),
       color: colorFor(Number(v.valeur), min, max), radius: 7.5,
     }));
+    const communes = vals.flatMap((v) => (Array.isArray(v.contours) ? v.contours : []).filter((r) => Array.isArray(r) && r.length >= 4).slice(0, 6).map((r, i) => ({
+      nom: String(v.lieu || 'Périmètre').replace(/^QPV\s+/i, ''), centre: { lat: Number(v.lat), lon: Number(v.lon) }, contour: r, retenue: true, ring: i,
+    }))).slice(0, 60);
     const minV = vals.find((v) => Number(v.valeur) === min), maxV = vals.find((v) => Number(v.valeur) === max);
     const ok = ex.showDossierOverlay?.({
-      type: 'dossierOverlay', points,
+      type: 'dossierOverlay', points, communes,
       label: `${ind.label} — ${ind.agentNom}`,
       source: `Source : ${ind.source}${ind.date ? ` (${ind.date})` : ''} · agent ${ind.agentNom}`,
-      legend: [
+      legend: communes.length
+        ? [{ couleur: colorFor(max, min, max), label: `Périmètre officiel (${ind.unite || 'géométrie'}) — ${communes.length} contour(s) posés sur la carte` }]
+        : [
         { couleur: colorFor(min, min, max), label: `min — ${minV?.lieu || ''} : ${minV?.affiche || ''}` },
         { couleur: colorFor(max, min, max), label: `max — ${maxV?.lieu || ''} : ${maxV?.affiche || ''}` },
       ],
