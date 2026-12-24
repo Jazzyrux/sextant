@@ -48,18 +48,18 @@ async function appelCommune(c, idx) {
   const corps = JSON.stringify({ question, dossier, graine: SEED + idx });
   let status = 0, json = null, err = null, tentatives = 0;
   const pause = (ms) => new Promise((r) => setTimeout(r, ms));
-  for (let essai = 1; essai <= 4; essai++) {
+  for (let essai = 1; essai <= 6; essai++) {
     tentatives = essai; status = 0; json = null; err = null;
     try {
       const res = await fetch(`${BASE}/api/ai/contexte-decisif`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: corps, signal: AbortSignal.timeout(90000) });
       status = res.status;
       const txt = await res.text();
-      if ([429, 502, 503, 504].includes(status) && essai < 4) { await pause(3000 * essai); continue; }
+      if ([429, 502, 503, 504].includes(status) && essai < 6) { await pause(5000 * essai); continue; }
       try { json = JSON.parse(txt); } catch { err = `JSON invalide (${txt.slice(0, 80)})`; }
       break;
     } catch (e) {
       err = String(e.message || e);
-      if (essai < 4) { await pause(3500 * essai); continue; }
+      if (essai < 6) { await pause(5000 * essai); continue; }
     }
   }
   const ms = Date.now() - t0;
@@ -100,7 +100,7 @@ const echantillon = tirage.slice(0, COUNT);
 const extraOm = EXTRA_OM > 0 ? shuffle(om.filter((c) => !echantillon.some((x) => x.code === c.code))).slice(0, EXTRA_OM) : [];
 const listeAppels = [...echantillon.map((c) => ({ ...c, _extraOm: false })), ...extraOm.map((c) => ({ ...c, _extraOm: true }))];
 const debutAppels = Date.now();
-const resultats = await pool(listeAppels, CONCURRENCY, (c, i) => ({ ...(await appelCommune(c, i)), extraOm: c._extraOm }));
+const resultats = await pool(listeAppels, CONCURRENCY, async (c, i) => ({ ...(await appelCommune(c, i)), extraOm: c._extraOm }));
 const dureeRequetesMs = Date.now() - debutAppels;
 
 const echecsParSource = new Map();
@@ -130,7 +130,7 @@ let comparaison = null;
 if (COMPARE && existsSync(COMPARE)) {
   try {
     const prev = JSON.parse(readFileSync(COMPARE, 'utf8'));
-    comparaison = { source: COMPARE, date: prev.date || null, graine: prev.graine ?? null, parDimension: {} };
+    comparaison = { source: COMPARE, date: prev.resume?.date || null, graine: prev.resume?.graine ?? null, parDimension: {} };
     for (const id of dimIds) {
       const a = prev.resume?.parDimension?.[id] || null; const b = parDimensionBase[id];
       comparaison.parDimension[id] = { avant: a, apres: b, ecartNbval: a ? b.nbvalTotal - a.nbvalTotal : null, ecartCommunesAvecValeur: a ? b.communesAvecValeur - a.communesAvecValeur : null };
@@ -166,6 +166,15 @@ L.push('| Dimension | nbval total | nbval médian / commune | communes avec vale
 L.push('|---|---:|---:|---:|---:|');
 for (const [id, d] of Object.entries(parDimension)) L.push(`| ${id} | ${d.nbvalTotal} | ${d.nbvalMedian} | ${d.communesAvecValeur} | ${d.communesSansValeur} |`);
 L.push('');
+const extraBase = resultats.filter((r) => r.extraOm);
+if (extraBase.length) {
+  L.push(`## Les ${extraBase.length} communes DROM-COM supplémentaires`);
+  L.push('');
+  L.push('| Dimension | nbval total | communes avec valeur | sur |');
+  L.push('|---|---:|---:|---:|');
+  for (const id of dimIds) { const vals = extraBase.map((r) => r.nbval[id] ?? 0); const avec = vals.filter((v) => v > 0).length; L.push(`| ${id} | ${vals.reduce((s, v) => s + v, 0)} | ${avec} | ${extraBase.length} |`); }
+  L.push('');
+}
 L.push('## Repli de revenu (échelle publiée écrite à l’écran)');
 L.push('');
 L.push(`- **${fallbackRevenus.length} communes** sur ${resultats.length} utilisent une échelle de repli FiLoSoFi : ${Object.entries(fallbackParEchelle).map(([k, v]) => `${k} ${v}`).join(', ') || 'aucune'}.`);

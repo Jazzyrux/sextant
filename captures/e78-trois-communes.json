@@ -1,0 +1,550 @@
+[
+  {
+    "code": "62205",
+    "nom": "Campagne-lès-Wardrecques",
+    "dept": "62",
+    "http": 200,
+    "ok": true,
+    "ms": 9666,
+    "sousRequetes": 10,
+    "fallbackRevenu": {
+      "echelle": "commune",
+      "libelle": "revenu commune 2021, INSEE FiLoSoFi, IRIS non publié",
+      "revenuMedian": 23910
+    },
+    "nbval": {
+      "urbanisme": 2,
+      "chantiers": 9,
+      "meteo": 2,
+      "politique": 1,
+      "saisonnalite": 2,
+      "inegalites": 1,
+      "eau": 2,
+      "projections": 4
+    },
+    "statuts": {
+      "urbanisme": "trouvé",
+      "chantiers": "trouvé",
+      "meteo": "trouvé",
+      "politique": "trouvé",
+      "saisonnalite": "partiel",
+      "inegalites": "trouvé",
+      "eau": "trouvé",
+      "projections": "trouvé"
+    },
+    "manques": {
+      "urbanisme": {
+        "manque": "Sitadel2 — logements autorisés et commencés (SDES / DiDo) : Sitadel2 : reprise programmée au 2026-12-30T07:45:00.000Z (HTTP 400 avant cette date) — appel écrit, aucun appel réseau avant l’ouverture. ; ANRU/NPNRU : pas de registre national courant ouvert au 2026-12-24 (data.gouv : 15 jeux, régionaux/locaux : Périmètres de projet NPNRU | Budget Annexe du NPNRU - Tours | Orthophotographie Secteur NPNRU Matoury - MATOURY 2024) ; QPV 2024 lu comme substitut officiel (test 2026-12-24, https://www.data.gouv.fr/api/1/datasets/?q=NPNRU) ; PLU/GPU : lu ; QPV 2024 lu.",
+        "sourceCherchee": [
+          "Sitadel2 (data.gouv / DiDo)",
+          "ANRU / NPNRU",
+          "API Carto GPU (IGN)",
+          "QPV 2024 (data.gouv)",
+          "presse datée"
+        ]
+      },
+      "chantiers": {
+        "manque": "Durée et emprise non publiées dans OSM, Bison Futé ou les alertes quand elles manquent : non extrapolées. GTFS statique : 4 flux lu(s) via les statistiques officielles transport.data.gouv.fr (routes, arrêts, trajets, période ; les horaires arrêt par arrêt ne sont pas chargés) ; SIRI Lite / GTFS-RT Service Alerts lu. Trafic/génie civil : Bison Futé/DIR lu (reprise bornée 1) ; SNCF ponts-route non lu (budget ou hors France).",
+        "sourceCherchee": [
+          "OpenStreetMap travaux (Overpass, géométrie linéaire)",
+          "Bison Futé / DIR — DATEX II (trafic et génie civil routier)",
+          "SNCF Open Data — ponts-route, SIRI Lite / GTFS-RT",
+          "presse datée"
+        ]
+      },
+      "meteo": {
+        "manque": "Prévision Open-Meteo lue ; vigilance officielle Météo-France non lue : jeton absent du Worker (secret METEO_FRANCE_TOKEN) ; HTTP 401 — {\"code\":\"900902\",\"message\":\"Missing Credentials\",\"description\":\"Invalid Credentials. Make sure your API invocation call has a header: 'Authorization : ; compte créé le 2026-12-24, validation e-mail en attente, jeton non généré (secret Worker prévu : METEO_FRANCE_TOKEN) (test 2026-12-24).",
+        "sourceCherchee": [
+          "Open-Meteo Forecast (monde)",
+          "Open-Meteo Climate 1991-2020",
+          "Vigilance Météo-France (API DonneesPubliquesVigilance)"
+        ]
+      },
+      "politique": {
+        "manque": "Nuance politique non publiée dans le RNE : non inventée ; résultats par bureau de vote / nuance : aucun jeu national courant par bureau trouvé au 2026-12-24 (data.gouv : 43 jeux, locaux uniquement : Élections législatives 2024 - Résultats du 1er tour par bureau de vote | Élections municipales 2026 - Résultats du 1er tour par bureau de vote | Élections municipales 2020 - Résultats du 1er tour par bureau de vote) ; nuance non publiée dans le RNE — aucune nuance déduite du nom (test 2026-12-24, https://www.data.gouv.fr/api/1/datasets/?q=résultats élections bureau de vote) — aucune nuance déduite du nom. RNE lu : composition, âge, parité, maire.",
+        "sourceCherchee": [
+          "RNE — data.gouv.fr",
+          "résultats par bureau (non lus)",
+          "presse datée"
+        ]
+      },
+      "saisonnalite": {
+        "manque": "Normale thermique mensuelle lue ; série mensuelle de régularité TER lue (2026-11) ; série mensuelle communale Sitadel2 : Sitadel2 — logements autorisés et commencés (SDES / DiDo) : Sitadel2 : reprise programmée au 2026-12-30T07:45:00.000Z (HTTP 400 avant cette date) — appel écrit, aucun appel réseau avant l’ouverture. ; aucune série mensuelle de ventes ou fréquentation trouvée : aucune saisonnalité commerciale inventée.",
+        "sourceCherchee": [
+          "Open-Meteo Climate 1991-2020",
+          "SNCF Open Data — régularité mensuelle TER",
+          "Sitadel2 (séries mensuelles communales — reprise 2026-12-30)",
+          "INSEE / DVF mensuel",
+          "ISPF (Polynésie française) — 10102, 10001, 10105",
+          "ISEE (Nouvelle-Calédonie) — RP 2025, emploi RP 2019",
+          "STSEE / INSEE (Wallis-et-Futuna) — RP 2023"
+        ]
+      },
+      "inegalites": {
+        "manque": "Revenu lu à l’échelle commune : revenu commune 2021, INSEE FiLoSoFi, IRIS non publié ; référence médiane départementale 2021 (20 720 €/an) ; IRIS non publié pour cette commune (1 IRIS lus dans l’agrégat) ; écart quartiers non calculable ; QPV 2024 lus (0, géométrie sur la carte) ; activité par IRIS non lue.",
+        "sourceCherchee": [
+          "INSEE FiLoSoFi IRIS",
+          "INSEE FiLoSoFi base communale",
+          "INSEE FiLoSoFi base départementale (Q221)",
+          "INSEE RP IRIS",
+          "QPV 2024 (data.gouv)"
+        ]
+      },
+      "eau": {
+        "manque": "Seuils HydroPortail non lus (HydroPortail : bloc valeurs de seuils absent de la page station.) ; projections hydrologiques Explore2 bloquées : portail joignable (HTTP 200) ; inscription /commande/creationcompte ouverte mais compte non activé au 2026-12-24 (validation manuelle) ; données Explore2 (NetCDF) livrées sur commande, aucune API ouverte sans compte — reprise dès activation du compte (test 2026-12-24) ; hauteur, min/max et seuils lus.",
+        "sourceCherchee": [
+          "Vigicrues / SCHAPI",
+          "Hub’Eau hydrométrie (API v2)",
+          "HydroPortail — seuils de crue",
+          "Explore2 / Drias"
+        ]
+      },
+      "projections": {
+        "manque": "Trafic : Bison Futé/DIR lu ; régularité TER SNCF lue ; génie civil SNCF ponts-route non lu ; Sitadel2 locaux non résidentiels : Sitadel2 — logements autorisés et commencés (SDES / DiDo) : Sitadel2 : reprise programmée au 2026-12-30T07:45:00.000Z (HTTP 400 avant cette date) — appel écrit, aucun appel réseau avant l’ouverture. ; Explore2 : portail joignable (HTTP 200) ; inscription /commande/creationcompte ouverte mais compte non activé au 2026-12-24 (validation manuelle) ; données Explore2 (NetCDF) livrées sur commande, aucune API ouverte sans compte — reprise dès activation du compte (test 2026-12-24).",
+        "sourceCherchee": [
+          "Insee Omphale 2026",
+          "Eurostat PIB NUTS 2",
+          "Bison Futé / DIR — DATEX II",
+          "SNCF Open Data — régularité TER, ponts-route",
+          "Explore2 / Drias"
+        ]
+      }
+    },
+    "couverture": {
+      "parDimension": {
+        "urbanisme": {
+          "statut": "trouvé",
+          "faits": 2,
+          "officiel": 2,
+          "presse": 0,
+          "manquant": 0
+        },
+        "chantiers": {
+          "statut": "trouvé",
+          "faits": 9,
+          "officiel": 9,
+          "presse": 0,
+          "manquant": 0
+        },
+        "meteo": {
+          "statut": "trouvé",
+          "faits": 2,
+          "officiel": 2,
+          "presse": 0,
+          "manquant": 0
+        },
+        "politique": {
+          "statut": "trouvé",
+          "faits": 1,
+          "officiel": 1,
+          "presse": 0,
+          "manquant": 0
+        },
+        "saisonnalite": {
+          "statut": "partiel",
+          "faits": 2,
+          "officiel": 2,
+          "presse": 0,
+          "manquant": 1
+        },
+        "inegalites": {
+          "statut": "trouvé",
+          "faits": 1,
+          "officiel": 1,
+          "presse": 0,
+          "manquant": 0
+        },
+        "eau": {
+          "statut": "trouvé",
+          "faits": 2,
+          "officiel": 2,
+          "presse": 0,
+          "manquant": 0
+        },
+        "projections": {
+          "statut": "trouvé",
+          "faits": 4,
+          "officiel": 4,
+          "presse": 0,
+          "manquant": 0
+        }
+      },
+      "resume": {
+        "officiel": 23,
+        "presse": 0,
+        "manquant": 1,
+        "dimensions": 8
+      }
+    },
+    "simulation": {
+      "n": 50000,
+      "mediane": 138,
+      "tempsMs": 0,
+      "graine": 20261225
+    }
+  },
+  {
+    "code": "98729",
+    "nom": "Moorea-Maiao",
+    "dept": "987",
+    "http": 200,
+    "ok": true,
+    "ms": 1548,
+    "sousRequetes": 8,
+    "fallbackRevenu": null,
+    "nbval": {
+      "urbanisme": 1,
+      "chantiers": 5,
+      "meteo": 1,
+      "politique": 1,
+      "saisonnalite": 3,
+      "inegalites": 1,
+      "eau": 1,
+      "projections": 3
+    },
+    "statuts": {
+      "urbanisme": "trouvé",
+      "chantiers": "trouvé",
+      "meteo": "trouvé",
+      "politique": "trouvé",
+      "saisonnalite": "partiel",
+      "inegalites": "trouvé",
+      "eau": "non trouvé",
+      "projections": "trouvé"
+    },
+    "manques": {
+      "urbanisme": {
+        "manque": "Sitadel2 — logements autorisés et commencés (SDES / DiDo) : Sitadel2 : reprise programmée au 2026-12-30T07:45:00.000Z (HTTP 400 avant cette date) — appel écrit, aucun appel réseau avant l’ouverture. ; ANRU/NPNRU : pas de registre national courant ouvert au 2026-12-24 (data.gouv : 15 jeux, régionaux/locaux : Périmètres de projet NPNRU | Budget Annexe du NPNRU - Tours | Orthophotographie Secteur NPNRU Matoury - MATOURY 2024) ; QPV 2024 lu comme substitut officiel (test 2026-12-24, https://www.data.gouv.fr/api/1/datasets/?q=NPNRU) ; PLU/GPU : non trouvé (PLU/GPU : aucun zonage publié au point demandé.) ; QPV 2024 lu.",
+        "sourceCherchee": [
+          "Sitadel2 (data.gouv / DiDo)",
+          "ANRU / NPNRU",
+          "API Carto GPU (IGN)",
+          "QPV 2024 (data.gouv)",
+          "presse datée"
+        ]
+      },
+      "chantiers": {
+        "manque": "Durée et emprise non publiées dans OSM, Bison Futé ou les alertes quand elles manquent : non extrapolées. GTFS statique : aucun flux GTFS indexé pour cette commune ; SIRI Lite / GTFS-RT Service Alerts lu. Trafic/génie civil : Bison Futé/DIR lu ; SNCF ponts-route lu.",
+        "sourceCherchee": [
+          "OpenStreetMap travaux (Overpass, géométrie linéaire)",
+          "Bison Futé / DIR — DATEX II (trafic et génie civil routier)",
+          "SNCF Open Data — ponts-route, SIRI Lite / GTFS-RT",
+          "presse datée"
+        ]
+      },
+      "meteo": {
+        "manque": "Prévision Open-Meteo lue ; vigilance officielle Météo-France non lue : jeton absent du Worker (secret METEO_FRANCE_TOKEN) ; HTTP 401 — {\"code\":\"900902\",\"message\":\"Missing Credentials\",\"description\":\"Invalid Credentials. Make sure your API invocation call has a header: 'Authorization : ; compte créé le 2026-12-24, validation e-mail en attente, jeton non généré (secret Worker prévu : METEO_FRANCE_TOKEN) (test 2026-12-24).",
+        "sourceCherchee": [
+          "Open-Meteo Forecast (monde)",
+          "Open-Meteo Climate 1991-2020",
+          "Vigilance Météo-France (API DonneesPubliquesVigilance)"
+        ]
+      },
+      "politique": {
+        "manque": "Nuance politique non publiée dans le RNE : non inventée ; résultats par bureau de vote / nuance : aucun jeu national courant par bureau trouvé au 2026-12-24 (data.gouv : 43 jeux, locaux uniquement : Élections législatives 2024 - Résultats du 1er tour par bureau de vote | Élections municipales 2026 - Résultats du 1er tour par bureau de vote | Élections municipales 2020 - Résultats du 1er tour par bureau de vote) ; nuance non publiée dans le RNE — aucune nuance déduite du nom (test 2026-12-24, https://www.data.gouv.fr/api/1/datasets/?q=résultats élections bureau de vote) — aucune nuance déduite du nom. RNE lu : composition, âge, parité, maire.",
+        "sourceCherchee": [
+          "RNE — data.gouv.fr",
+          "résultats par bureau (non lus)",
+          "presse datée"
+        ]
+      },
+      "saisonnalite": {
+        "manque": "Série mensuelle locale lue (ISPF — Institut de la statistique de la Polynésie française : Indicateurs salariés CPS par mois) ; population/emploi locaux lus quand publiés ; aucune série mensuelle de ventes trouvée.",
+        "sourceCherchee": [
+          "Open-Meteo Climate 1991-2020",
+          "SNCF Open Data — régularité mensuelle TER",
+          "Sitadel2 (séries mensuelles communales — reprise 2026-12-30)",
+          "INSEE / DVF mensuel",
+          "ISPF (Polynésie française) — 10102, 10001, 10105",
+          "ISEE (Nouvelle-Calédonie) — RP 2025, emploi RP 2019",
+          "STSEE / INSEE (Wallis-et-Futuna) — RP 2023"
+        ]
+      },
+      "inegalites": {
+        "manque": "IRIS : aucun revenu médian publié pour cette commune (0 IRIS lus ; sources essayées : FiLoSoFi IRIS, base communale, base départementale Q221) — FiLoSoFi n’est pas diffusé par l’INSEE pour ce territoire (Guadeloupe/Guyane/Mayotte/COM hors Martinique et La Réunion).",
+        "sourceCherchee": [
+          "INSEE FiLoSoFi IRIS",
+          "INSEE FiLoSoFi base communale",
+          "INSEE FiLoSoFi base départementale (Q221)",
+          "INSEE RP IRIS",
+          "QPV 2024 (data.gouv)"
+        ]
+      },
+      "eau": {
+        "manque": "Hub’Eau : aucune station à moins de 20 km (précalcul national des 6 578 stations).",
+        "sourceCherchee": [
+          "Vigicrues / SCHAPI",
+          "Hub’Eau hydrométrie (API v2)",
+          "HydroPortail — seuils de crue",
+          "Explore2 / Drias"
+        ]
+      },
+      "projections": {
+        "manque": "Trafic : Bison Futé/DIR lu ; régularité TER SNCF non lue ; génie civil SNCF ponts-route lu ; Sitadel2 locaux non résidentiels : Sitadel2 — logements autorisés et commencés (SDES / DiDo) : Sitadel2 : reprise programmée au 2026-12-30T07:45:00.000Z (HTTP 400 avant cette date) — appel écrit, aucun appel réseau avant l’ouverture. ; Explore2 : portail joignable (HTTP 200) ; inscription /commande/creationcompte ouverte mais compte non activé au 2026-12-24 (validation manuelle) ; données Explore2 (NetCDF) livrées sur commande, aucune API ouverte sans compte — reprise dès activation du compte (test 2026-12-24).",
+        "sourceCherchee": [
+          "Insee Omphale 2026",
+          "Eurostat PIB NUTS 2",
+          "Bison Futé / DIR — DATEX II",
+          "SNCF Open Data — régularité TER, ponts-route",
+          "Explore2 / Drias"
+        ]
+      }
+    },
+    "couverture": {
+      "parDimension": {
+        "urbanisme": {
+          "statut": "trouvé",
+          "faits": 1,
+          "officiel": 1,
+          "presse": 0,
+          "manquant": 0
+        },
+        "chantiers": {
+          "statut": "trouvé",
+          "faits": 5,
+          "officiel": 5,
+          "presse": 0,
+          "manquant": 0
+        },
+        "meteo": {
+          "statut": "trouvé",
+          "faits": 1,
+          "officiel": 1,
+          "presse": 0,
+          "manquant": 0
+        },
+        "politique": {
+          "statut": "trouvé",
+          "faits": 1,
+          "officiel": 1,
+          "presse": 0,
+          "manquant": 0
+        },
+        "saisonnalite": {
+          "statut": "partiel",
+          "faits": 3,
+          "officiel": 3,
+          "presse": 0,
+          "manquant": 1
+        },
+        "inegalites": {
+          "statut": "trouvé",
+          "faits": 1,
+          "officiel": 1,
+          "presse": 0,
+          "manquant": 0
+        },
+        "eau": {
+          "statut": "non trouvé",
+          "faits": 1,
+          "officiel": 1,
+          "presse": 0,
+          "manquant": 2
+        },
+        "projections": {
+          "statut": "trouvé",
+          "faits": 3,
+          "officiel": 3,
+          "presse": 0,
+          "manquant": 0
+        }
+      },
+      "resume": {
+        "officiel": 16,
+        "presse": 0,
+        "manquant": 3,
+        "dimensions": 8
+      }
+    },
+    "simulation": {
+      "n": 50000,
+      "mediane": 1820,
+      "tempsMs": 0,
+      "graine": 20261328
+    }
+  },
+  {
+    "code": "97203",
+    "nom": "Basse-Pointe",
+    "dept": "972",
+    "http": 200,
+    "ok": true,
+    "ms": 8265,
+    "sousRequetes": 10,
+    "fallbackRevenu": {
+      "echelle": "commune",
+      "libelle": "revenu commune 2021, INSEE FiLoSoFi, IRIS non publié",
+      "revenuMedian": 16490
+    },
+    "nbval": {
+      "urbanisme": 2,
+      "chantiers": 8,
+      "meteo": 2,
+      "politique": 1,
+      "saisonnalite": 1,
+      "inegalites": 1,
+      "eau": 1,
+      "projections": 5
+    },
+    "statuts": {
+      "urbanisme": "trouvé",
+      "chantiers": "trouvé",
+      "meteo": "trouvé",
+      "politique": "trouvé",
+      "saisonnalite": "partiel",
+      "inegalites": "trouvé",
+      "eau": "trouvé",
+      "projections": "trouvé"
+    },
+    "manques": {
+      "urbanisme": {
+        "manque": "Sitadel2 — logements autorisés et commencés (SDES / DiDo) : Sitadel2 : reprise programmée au 2026-12-30T07:45:00.000Z (HTTP 400 avant cette date) — appel écrit, aucun appel réseau avant l’ouverture. ; ANRU/NPNRU : pas de registre national courant ouvert au 2026-12-24 (data.gouv : 15 jeux, régionaux/locaux : Périmètres de projet NPNRU | Budget Annexe du NPNRU - Tours | Orthophotographie Secteur NPNRU Matoury - MATOURY 2024) ; QPV 2024 lu comme substitut officiel (test 2026-12-24, https://www.data.gouv.fr/api/1/datasets/?q=NPNRU) ; PLU/GPU : lu ; QPV 2024 lu.",
+        "sourceCherchee": [
+          "Sitadel2 (data.gouv / DiDo)",
+          "ANRU / NPNRU",
+          "API Carto GPU (IGN)",
+          "QPV 2024 (data.gouv)",
+          "presse datée"
+        ]
+      },
+      "chantiers": {
+        "manque": "Durée et emprise non publiées dans OSM, Bison Futé ou les alertes quand elles manquent : non extrapolées. GTFS statique : 3 flux lu(s) via les statistiques officielles transport.data.gouv.fr (routes, arrêts, trajets, période ; les horaires arrêt par arrêt ne sont pas chargés) ; SIRI Lite / GTFS-RT Service Alerts lu. Trafic/génie civil : Bison Futé/DIR lu ; SNCF ponts-route lu.",
+        "sourceCherchee": [
+          "OpenStreetMap travaux (Overpass, géométrie linéaire)",
+          "Bison Futé / DIR — DATEX II (trafic et génie civil routier)",
+          "SNCF Open Data — ponts-route, SIRI Lite / GTFS-RT",
+          "presse datée"
+        ]
+      },
+      "meteo": {
+        "manque": "Prévision Open-Meteo lue ; vigilance officielle Météo-France non lue : jeton absent du Worker (secret METEO_FRANCE_TOKEN) ; HTTP 401 — {\"code\":\"900902\",\"message\":\"Missing Credentials\",\"description\":\"Invalid Credentials. Make sure your API invocation call has a header: 'Authorization : ; compte créé le 2026-12-24, validation e-mail en attente, jeton non généré (secret Worker prévu : METEO_FRANCE_TOKEN) (test 2026-12-24).",
+        "sourceCherchee": [
+          "Open-Meteo Forecast (monde)",
+          "Open-Meteo Climate 1991-2020",
+          "Vigilance Météo-France (API DonneesPubliquesVigilance)"
+        ]
+      },
+      "politique": {
+        "manque": "Nuance politique non publiée dans le RNE : non inventée ; résultats par bureau de vote / nuance : aucun jeu national courant par bureau trouvé au 2026-12-24 (data.gouv : 43 jeux, locaux uniquement : Élections législatives 2024 - Résultats du 1er tour par bureau de vote | Élections municipales 2026 - Résultats du 1er tour par bureau de vote | Élections municipales 2020 - Résultats du 1er tour par bureau de vote) ; nuance non publiée dans le RNE — aucune nuance déduite du nom (test 2026-12-24, https://www.data.gouv.fr/api/1/datasets/?q=résultats élections bureau de vote) — aucune nuance déduite du nom. RNE lu : composition, âge, parité, maire.",
+        "sourceCherchee": [
+          "RNE — data.gouv.fr",
+          "résultats par bureau (non lus)",
+          "presse datée"
+        ]
+      },
+      "saisonnalite": {
+        "manque": "Normale thermique mensuelle lue ; série mensuelle communale Sitadel2 : Sitadel2 — logements autorisés et commencés (SDES / DiDo) : Sitadel2 : reprise programmée au 2026-12-30T07:45:00.000Z (HTTP 400 avant cette date) — appel écrit, aucun appel réseau avant l’ouverture. ; aucune série mensuelle de ventes ou fréquentation trouvée : aucune saisonnalité commerciale inventée.",
+        "sourceCherchee": [
+          "Open-Meteo Climate 1991-2020",
+          "SNCF Open Data — régularité mensuelle TER",
+          "Sitadel2 (séries mensuelles communales — reprise 2026-12-30)",
+          "INSEE / DVF mensuel",
+          "ISPF (Polynésie française) — 10102, 10001, 10105",
+          "ISEE (Nouvelle-Calédonie) — RP 2025, emploi RP 2019",
+          "STSEE / INSEE (Wallis-et-Futuna) — RP 2023"
+        ]
+      },
+      "inegalites": {
+        "manque": "Revenu lu à l’échelle commune : revenu commune 2021, INSEE FiLoSoFi, IRIS non publié ; référence médiane départementale 2021 (19 770 €/an) ; IRIS non publié pour cette commune (1 IRIS lus dans l’agrégat) ; écart quartiers non calculable ; QPV 2024 lus (0, géométrie sur la carte) ; activité par IRIS non lue.",
+        "sourceCherchee": [
+          "INSEE FiLoSoFi IRIS",
+          "INSEE FiLoSoFi base communale",
+          "INSEE FiLoSoFi base départementale (Q221)",
+          "INSEE RP IRIS",
+          "QPV 2024 (data.gouv)"
+        ]
+      },
+      "eau": {
+        "manque": "Seuils HydroPortail non lus (HydroPortail : bloc valeurs de seuils absent de la page station.) ; projections hydrologiques Explore2 bloquées : portail joignable (HTTP 200) ; inscription /commande/creationcompte ouverte mais compte non activé au 2026-12-24 (validation manuelle) ; données Explore2 (NetCDF) livrées sur commande, aucune API ouverte sans compte — reprise dès activation du compte (test 2026-12-24) ; hauteur, min/max et seuils lus.",
+        "sourceCherchee": [
+          "Vigicrues / SCHAPI",
+          "Hub’Eau hydrométrie (API v2)",
+          "HydroPortail — seuils de crue",
+          "Explore2 / Drias"
+        ]
+      },
+      "projections": {
+        "manque": "Trafic : Bison Futé/DIR lu ; régularité TER SNCF non lue ; génie civil SNCF ponts-route lu ; Sitadel2 locaux non résidentiels : Sitadel2 — logements autorisés et commencés (SDES / DiDo) : Sitadel2 : reprise programmée au 2026-12-30T07:45:00.000Z (HTTP 400 avant cette date) — appel écrit, aucun appel réseau avant l’ouverture. ; Explore2 : portail joignable (HTTP 200) ; inscription /commande/creationcompte ouverte mais compte non activé au 2026-12-24 (validation manuelle) ; données Explore2 (NetCDF) livrées sur commande, aucune API ouverte sans compte — reprise dès activation du compte (test 2026-12-24).",
+        "sourceCherchee": [
+          "Insee Omphale 2026",
+          "Eurostat PIB NUTS 2",
+          "Bison Futé / DIR — DATEX II",
+          "SNCF Open Data — régularité TER, ponts-route",
+          "Explore2 / Drias"
+        ]
+      }
+    },
+    "couverture": {
+      "parDimension": {
+        "urbanisme": {
+          "statut": "trouvé",
+          "faits": 2,
+          "officiel": 2,
+          "presse": 0,
+          "manquant": 0
+        },
+        "chantiers": {
+          "statut": "trouvé",
+          "faits": 8,
+          "officiel": 8,
+          "presse": 0,
+          "manquant": 0
+        },
+        "meteo": {
+          "statut": "trouvé",
+          "faits": 2,
+          "officiel": 2,
+          "presse": 0,
+          "manquant": 0
+        },
+        "politique": {
+          "statut": "trouvé",
+          "faits": 1,
+          "officiel": 1,
+          "presse": 0,
+          "manquant": 0
+        },
+        "saisonnalite": {
+          "statut": "partiel",
+          "faits": 1,
+          "officiel": 1,
+          "presse": 0,
+          "manquant": 1
+        },
+        "inegalites": {
+          "statut": "trouvé",
+          "faits": 1,
+          "officiel": 1,
+          "presse": 0,
+          "manquant": 0
+        },
+        "eau": {
+          "statut": "trouvé",
+          "faits": 1,
+          "officiel": 1,
+          "presse": 0,
+          "manquant": 0
+        },
+        "projections": {
+          "statut": "trouvé",
+          "faits": 5,
+          "officiel": 5,
+          "presse": 0,
+          "manquant": 0
+        }
+      },
+      "resume": {
+        "officiel": 21,
+        "presse": 0,
+        "manquant": 1,
+        "dimensions": 8
+      }
+    },
+    "simulation": {
+      "n": 50000,
+      "mediane": 232,
+      "tempsMs": 0,
+      "graine": 20261354
+    }
+  }
+]

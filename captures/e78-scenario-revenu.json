@@ -1,0 +1,284 @@
+{
+  "question": "Ouvrir un commerce ?",
+  "commune": {
+    "code": "24386",
+    "nom": "Saint-Cernin-de-l'Herm",
+    "dept": "24"
+  },
+  "graine": 780017,
+  "n": 50000,
+  "date": "2026-12-24T10:06:24.049Z",
+  "sousRequetes": 10,
+  "iris": {
+    "fallback": {
+      "echelle": "commune",
+      "annee": 2021,
+      "libelle": "revenu commune 2021, INSEE FiLoSoFi, IRIS non publié"
+    },
+    "commune": {
+      "population": 195,
+      "revenuMedian": 18110,
+      "tauxPauvrete": null,
+      "iris": 1
+    },
+    "reference": {
+      "echelle": "département",
+      "libelle": "médiane départementale 2021",
+      "revenuMedian": 21410,
+      "annee": 2021
+    }
+  },
+  "avantSansRevenu": {
+    "mediane": 18,
+    "p10": 17,
+    "p90": 18,
+    "min": 16,
+    "max": 19,
+    "tempsMs": 43.88,
+    "paramsUsed": [
+      "regularite_ter",
+      "ouvrages_sncf",
+      "projection_omphale",
+      "hauteur_eau",
+      "meteo_evenement"
+    ],
+    "avantApres": [
+      {
+        "libelle": "Sans contexte décisif (population actuelle × 10 % [H])",
+        "valeur": 19,
+        "source": "population lue 193"
+      },
+      {
+        "libelle": "Avec contexte retenu (tendances centrales des paramètres sourcés)",
+        "valeur": 17,
+        "variationPct": -10.7,
+        "source": "Régularité TER — Nouvelle-Aquitaine ; Ouvrages d’art SNCF à moins de 25 km ; Projection de population Omphale (2023→2030) ; Hauteur d’eau — La Thèze à Saint-Martin-le-Redon - Boussac ; Événement météo prévu (gel, pluie ≥ 5 mm ou ≥ 30 °C)"
+      }
+    ]
+  },
+  "avecRepliCommune": {
+    "mediane": 15,
+    "p10": 14,
+    "p90": 15,
+    "min": 14,
+    "max": 16,
+    "tempsMs": 59.33,
+    "paramsUsed": [
+      "regularite_ter",
+      "ouvrages_sncf",
+      "projection_omphale",
+      "revenu_iris",
+      "hauteur_eau",
+      "meteo_evenement"
+    ],
+    "avantApres": [
+      {
+        "libelle": "Sans contexte décisif (population actuelle × 10 % [H])",
+        "valeur": 19,
+        "source": "population lue 193"
+      },
+      {
+        "libelle": "Avec contexte retenu (tendances centrales des paramètres sourcés)",
+        "valeur": 15,
+        "variationPct": -24.1,
+        "source": "Régularité TER — Nouvelle-Aquitaine ; Ouvrages d’art SNCF à moins de 25 km ; Projection de population Omphale (2023→2030) ; Revenu commune / référence ; Hauteur d’eau — La Thèze à Saint-Martin-le-Redon - Boussac ; Événement météo prévu (gel, pluie ≥ 5 mm ou ≥ 30 °C)"
+      }
+    ],
+    "sensibilite": [
+      {
+        "id": "ouvrages_sncf",
+        "nom": "Ouvrages d’art SNCF à moins de 25 km",
+        "swingPct": 6.3,
+        "bas": 14,
+        "haut": 15.3,
+        "source": "SNCF Open Data — liste des ponts-route (génie civil, API Explore v2.1)",
+        "plage": "0.92 → 1 ×"
+      },
+      {
+        "id": "regularite_ter",
+        "nom": "Régularité TER — Nouvelle-Aquitaine",
+        "swingPct": 3.7,
+        "bas": 14.6,
+        "haut": 15.3,
+        "source": "SNCF Open Data — régularité mensuelle TER par région (API Explore v2.1)",
+        "plage": "82.86 → 91.79 %"
+      },
+      {
+        "id": "projection_omphale",
+        "nom": "Projection de population Omphale (2023→2030)",
+        "swingPct": 1.8,
+        "bas": 14.5,
+        "haut": 14.8,
+        "source": "Insee — Omphale 2026, scénario central",
+        "plage": "0 → 0.48 %/an"
+      },
+      {
+        "id": "revenu_iris",
+        "nom": "Revenu commune / référence",
+        "swingPct": 0,
+        "bas": 14.7,
+        "haut": 14.7,
+        "source": "INSEE FiLoSoFi 2021 — base communale (IRIS non publié)",
+        "plage": "0.85 → 0.85 ×"
+      },
+      {
+        "id": "hauteur_eau",
+        "nom": "Hauteur d’eau — La Thèze à Saint-Martin-le-Redon - Boussac",
+        "swingPct": 0,
+        "bas": 14.7,
+        "haut": 14.7,
+        "source": "Hub’Eau hydrométrie (Eaufrance / OFB) — API v2",
+        "plage": "349 → 354 mm"
+      },
+      {
+        "id": "meteo_evenement",
+        "nom": "Événement météo prévu (gel, pluie ≥ 5 mm ou ≥ 30 °C)",
+        "swingPct": 0,
+        "bas": 14.7,
+        "haut": 14.7,
+        "source": "Open-Meteo Forecast API (modèle public mondial)",
+        "plage": "0 → 0 probabilité/jour"
+      }
+    ],
+    "params": [
+      {
+        "id": "regularite_ter",
+        "nom": "Régularité TER — Nouvelle-Aquitaine",
+        "source": "SNCF Open Data — régularité mensuelle TER par région (API Explore v2.1)",
+        "date": "2026-11",
+        "min": 82.86,
+        "max": 91.79,
+        "tendance": 83.85,
+        "unite": "%",
+        "used": true,
+        "mois": 12,
+        "hypothesis": "Effet de la régularité TER sur la clientèle : chaque point sous 100 % fait perdre 0,5 % [H] (facteur = 1 − (100 − taux)/100 × 0,5)."
+      },
+      {
+        "id": "ouvrages_sncf",
+        "nom": "Ouvrages d’art SNCF à moins de 25 km",
+        "source": "SNCF Open Data — liste des ponts-route (génie civil, API Explore v2.1)",
+        "date": "2026-12-24",
+        "min": 0.92,
+        "max": 1,
+        "tendance": 0.96,
+        "unite": "×",
+        "used": true,
+        "nbOuvrages": 23,
+        "hypothesis": "Ouvrages d’art SNCF (liste des ponts-route) à moins de 25 km : contrainte d’accès de 0 à 8 %, tendance −4 % [H]."
+      },
+      {
+        "id": "projection_omphale",
+        "nom": "Projection de population Omphale (2023→2030)",
+        "source": "Insee — Omphale 2026, scénario central",
+        "date": "2023–2030",
+        "min": 0,
+        "max": 0.48,
+        "tendance": 0.24,
+        "unite": "%/an",
+        "horizon": 5,
+        "used": true,
+        "hypothesis": "Trajectoire centrale Omphale déclinée en taux annuels publiés (plage min/max des taux annuels de la série) ; effet sur la clientèle à élasticité 1 [H]."
+      },
+      {
+        "id": "revenu_iris",
+        "nom": "Revenu commune / référence",
+        "source": "INSEE FiLoSoFi 2021 — base communale (IRIS non publié)",
+        "date": "2021",
+        "min": 0.85,
+        "max": 0.85,
+        "tendance": 0.85,
+        "unite": "×",
+        "used": true,
+        "echelle": "commune",
+        "valeurSource": 18110,
+        "reference": {
+          "libelle": "médiane départementale 2021",
+          "revenuMedian": 21410
+        },
+        "hypothesis": "Revenu médian communal FiLoSoFi 2021 (18 110 €/an) rapporté à la médiane départementale 2021 (21 410 €/an) = 0.85 ×, élasticité 1 [H] ; échelle publiée « revenu commune 2021, INSEE FiLoSoFi, IRIS non publié », valeur unique, aucune plage IRIS inventée."
+      },
+      {
+        "id": "hauteur_eau",
+        "nom": "Hauteur d’eau — La Thèze à Saint-Martin-le-Redon - Boussac",
+        "source": "Hub’Eau hydrométrie (Eaufrance / OFB) — API v2",
+        "date": "2026-12-24",
+        "min": 349,
+        "max": 354,
+        "tendance": 349,
+        "unite": "mm",
+        "station": {
+          "code": "O834402001",
+          "nom": "La Thèze à Saint-Martin-le-Redon - Boussac",
+          "cours": "La Thèze",
+          "lat": 44.52,
+          "lon": 1.02,
+          "distanceKm": 15.3
+        },
+        "seuilCrueMm": null,
+        "used": true,
+        "hypothesis": "Si la hauteur tirée dépasse le maximum observé sur la série lue, perte d’activité de 5 % [H] ; aucun seuil de crue inventé."
+      },
+      {
+        "id": "meteo_evenement",
+        "nom": "Événement météo prévu (gel, pluie ≥ 5 mm ou ≥ 30 °C)",
+        "source": "Open-Meteo Forecast API (modèle public mondial)",
+        "date": "2026-12-24",
+        "min": 0,
+        "max": 0,
+        "tendance": 0,
+        "unite": "probabilité/jour",
+        "used": true,
+        "jours": 5,
+        "gel": 0,
+        "pluie": 0,
+        "chaud": 0,
+        "hypothesis": "Aucun événement prévu sur les jours lus : probabilité observée 0, aucun effet inventé."
+      }
+    ]
+  },
+  "ecartMediane": -3,
+  "ecartPct": -16.7,
+  "effetRevenuSeul": null,
+  "paramRevenuAvant": {
+    "id": "revenu_iris",
+    "nom": "Revenu du quartier / commune",
+    "source": "INSEE FiLoSoFi IRIS",
+    "min": null,
+    "max": null,
+    "tendance": null,
+    "unite": "×",
+    "used": false,
+    "unknown": "non trouvé (IRIS absents ou sans revenu publié, aucune valeur communale ou départementale FiLoSoFi publiée) : paramètre inconnu, sort du tirage"
+  },
+  "paramRevenuApres": {
+    "id": "revenu_iris",
+    "nom": "Revenu commune / référence",
+    "source": "INSEE FiLoSoFi 2021 — base communale (IRIS non publié)",
+    "date": "2021",
+    "min": 0.85,
+    "max": 0.85,
+    "tendance": 0.85,
+    "unite": "×",
+    "used": true,
+    "echelle": "commune",
+    "valeurSource": 18110,
+    "reference": {
+      "libelle": "médiane départementale 2021",
+      "revenuMedian": 21410
+    },
+    "hypothesis": "Revenu médian communal FiLoSoFi 2021 (18 110 €/an) rapporté à la médiane départementale 2021 (21 410 €/an) = 0.85 ×, élasticité 1 [H] ; échelle publiée « revenu commune 2021, INSEE FiLoSoFi, IRIS non publié », valeur unique, aucune plage IRIS inventée."
+  },
+  "sensibiliteRevenu": {
+    "avant": null,
+    "apres": {
+      "id": "revenu_iris",
+      "nom": "Revenu commune / référence",
+      "swingPct": 0,
+      "bas": 14.7,
+      "haut": 14.7,
+      "source": "INSEE FiLoSoFi 2021 — base communale (IRIS non publié)",
+      "plage": "0.85 → 0.85 ×"
+    }
+  }
+}
