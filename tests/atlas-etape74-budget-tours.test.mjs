@@ -223,6 +223,12 @@ test('étape 74 — Outre-mer : audit par territoire, sources publiées, Mayotte
     assert.equal(OUTRE_MER_AUDIT.territoires[d].population.statut, 'branché');
   }
   assert.match(OUTRE_MER_AUDIT.territoires['972'].revenu.source, /FiLoSoFi 2021/);
+  assert.equal(OUTRE_MER_AUDIT.territoires['972'].revenu.statut, 'branché');
+  assert.equal(OUTRE_MER_AUDIT.territoires['974'].revenu.statut, 'branché');
+  const s972 = JSON.parse(await readFile(new URL('../public/atlas/referentiels/insee/series-972.json', import.meta.url), 'utf8'));
+  const s974 = JSON.parse(await readFile(new URL('../public/atlas/referentiels/insee/series-974.json', import.meta.url), 'utf8'));
+  assert.ok(Object.values(s972.communes).every((c) => c.rev && c.rev['2021']), 'Martinique : revenu médian FiLoSoFi 2021 branché');
+  assert.ok(Object.values(s974.communes).every((c) => c.rev && c.rev['2021']), 'La Réunion : revenu médian FiLoSoFi 2021 branché');
   assert.match(OUTRE_MER_AUDIT.territoires['971'].revenu.statut, /non publié/);
   const a = auditOutreMer('976');
   assert.equal(a.nom, 'Mayotte');

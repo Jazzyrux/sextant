@@ -71,13 +71,15 @@ test('étape 73 — zonage ARS : 104 agrégats par département issus du jeu ouv
   assert.match(build, /t-zonages-com\.csv/);
 });
 
-test('étape 73 — Outre-mer : séries population 2017-2024 de Saint-Denis (974), pas de revenu FiLoSoFi, pas de tendance inventée', async () => {
+test('étape 73/74 — Outre-mer : séries population 2017-2024 de Saint-Denis (974) et revenu FiLoSoFi 2021 branché, aucun chiffre inventé', async () => {
   const reader = { async assetJson(path) { return JSON.parse(await readFile(new URL(`../public${path}`, import.meta.url), 'utf8')); } };
   const out = await chargerSeriesInsee(reader, '974', ['97411', '99999']);
   const pop = out.byCode['97411']?.pop;
   assert.ok(pop && Object.keys(pop).length === 8, 'population 2017-2024');
   assert.ok(pop['2017'] > 100000 && pop['2024'] > 100000);
-  assert.equal(out.byCode['97411']?.rev, undefined, 'pas de revenu FiLoSoFi pour la Réunion');
+  const rev = out.byCode['97411']?.rev;
+  assert.ok(rev && Object.keys(rev).length === 5, 'revenu médian FiLoSoFi 2017-2021 branché pour La Réunion');
+  assert.ok(rev['2021'] > 15000 && rev['2021'] < 25000);
   assert.equal(out.byCode['99999'], undefined);
 });
 
