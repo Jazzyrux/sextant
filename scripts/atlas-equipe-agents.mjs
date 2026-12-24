@@ -12,7 +12,7 @@
 import { queryZoneTravel } from '../src/layers/franceIgn/zoneBusiness.js';
 
 const TIMEOUT_MS = 12000;
-const MAX_NET = 16;
+const MAX_NET = 12;
 const AGENT_BUDGET = 12;
 const MODEL_MAX_CALLS = 3;
 
@@ -162,9 +162,10 @@ export function parseGdelt(payload) {
   return items;
 }
 
-export async function rechercherActualites(reader, query, querySecteur = null) {
+export async function rechercherActualites(reader, query, querySecteur = null, opts = {}) {
   const q = String(query || '').trim().slice(0, 200);
   const qs = String(querySecteur || '').trim().slice(0, 160);
+  const light = opts.light === true;
   const readAt = new Date().toISOString();
   if (!q) return { ok: false, query: q, readAt, articles: [], tried: [], reason: 'requête vide' };
   const google = `https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=fr&gl=FR&ceid=FR:fr`;
@@ -191,12 +192,14 @@ export async function rechercherActualites(reader, query, querySecteur = null) {
     } catch (error) { return { source: 'GDELT DOC 2.0', ok: false, reason: String(error?.message || error).slice(0, 80), articles: [], url: gdelt }; }
   };
   const bingSecteur = qs && qs !== q ? `https://www.bing.com/news/search?q=${encodeURIComponent(qs)}&format=rss&setlang=fr` : null;
+  // RSS d’abord (utile et rapide) ; GDELT seulement si les RSS ne donnent rien, pour rester sous la limite de sous-requêtes du Worker.
   const sources = await Promise.all([
     runRss('Google News RSS', google),
     runRss('Bing News RSS', bing),
-    runGdelt(),
     ...(bingSecteur ? [runRss(`Bing News RSS (secteur « ${qs} »)`, bingSecteur)] : []),
   ]);
+  if (!light && !sources.some((s) => s.articles?.length) && reader.canUse(1)) sources.push(await runGdelt());
+  else sources.push({ source: light ? 'GDELT DOC 2.0' : 'GDELT DOC 2.0', ok: false, reason: 'non interrogé (les flux RSS ont répondu ou budget réservé)', articles: [], url: gdelt });
   const tried = sources.map((s) => s.ok ? { source: s.source, ok: true, count: s.count } : { source: s.source, ok: false, reason: s.reason });
   const all = [];
   const seen = new Set();
@@ -1136,7 +1139,7 @@ export async function executerEquipeAgents(options = {}) {
     // Relance sans nouvelle requête réseau : pas de recherche ciblée si les actualités sont reprises.
   } else if (questionProjets && retenue && reader.canUse(3)) {
     const deptCourt = String(deptLabel || '').replace(/\(\d+[A-Z0-9]*\)/gi, '').replace(/\s+/g, ' ').trim();
-    const seconde = await rechercherActualites(reader, `${retenue.nom}${deptCourt ? ` ${deptCourt}` : ''} permis chantier ouverture fermeture projet`);
+    const seconde = await rechercherActualites(reader, `${retenue.nom}${deptCourt ? ` ${deptCourt}` : ''} permis chantier ouverture fermeture projet`, null, { light: true });
     ctx.actualitesProjets = seconde;
     if (seconde.ok && seconde.articles.length) {
       const agent = agentParId.passeFutur;
@@ -1155,7 +1158,7 @@ export async function executerEquipeAgents(options = {}) {
   const simulation = construireSimulation({ lieux, retenue, carte, scenarios: ctx.scenarios, consult, actualites: ctx.actualites, acces: ctx.acces });
 
   // 7) Synthèse écrite, chiffrée et sourcée.
-  const texte = syntheseEquipe(ctx, { simulation, modelLog });
+  const texte = syntheseEquipe(ctx, { simulation, modelLog, sousRequetes: reader.used });
 
   // 8) Dossier compact pour les relances et la preuve.
   const equipeDossier = {
@@ -1236,7 +1239,7 @@ function construireSimulation({ lieux, retenue, carte, scenarios, consult, actua
 
 /* ---------- Synthèse lisible ---------- */
 
-function syntheseEquipe(ctx, { simulation, modelLog }) {
+function syntheseEquipe(ctx, { simulation, modelLog, sousRequetes = 0 }) {
   const L = [];
   const nomsAgents = ctx.agents.map((a) => a.nom);
   L.push(`## Équipe d’agents — ${ctx.agents.length} agent(s), 2 tours`);
@@ -1244,6 +1247,7 @@ function syntheseEquipe(ctx, { simulation, modelLog }) {
     ? `**Modèle** : ${[modelLog.provider, modelLog.model].filter(Boolean).join(' · ') || 'modèle branché'} — ${modelLog.calls} appel(s) court(s) JSON (tour 1 questions, tour 2 confrontation), ${modelLog.ok} réussi(s).`
     : `**Modèle** : indisponible pour cette invocation (${modelLog.errors.slice(0, 2).join(' ; ') || 'aucun appel abouti'}) — les questions sont dérivées directement des chiffres mesurés, sans invention.`;
   L.push(modeleTxt);
+  L.push(`**Budget réseau de l’équipe** : ${sousRequetes} / ${MAX_NET} sous-requêtes (hors moteur dossier ; limite du Worker ≈ 50 par invocation).`);
   L.push(`**Agents actifs** : ${nomsAgents.join(' · ')}.`);
   L.push('');
   L.push('| Agent | Ce qu’il a mesuré (chiffres réels) | Source et date | Échec / limite |');
