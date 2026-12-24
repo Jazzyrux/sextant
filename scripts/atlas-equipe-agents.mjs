@@ -12,7 +12,7 @@
 import { queryZoneTravel } from '../src/layers/franceIgn/zoneBusiness.js';
 
 const TIMEOUT_MS = 12000;
-const MAX_NET = 12;
+const MAX_NET = 18;
 const AGENT_BUDGET = 12;
 const MODEL_MAX_CALLS = 3;
 
@@ -84,21 +84,36 @@ function createAgentReader({ env, requestUrl, fetchImpl }) {
     return data;
   }
   async function urlFetch(url, { headers = {}, timeoutMs = TIMEOUT_MS, libelle = 'lecture' } = {}) {
-    if (used >= MAX_NET) throw new Error('budget de sous-requêtes de l’équipe atteint avant cet appel');
+    if (used >= MAX_NET) {
+      const err = new Error('budget de sous-requêtes de l’équipe atteint avant cet appel');
+      err.code = 'BUDGET';
+      throw err;
+    }
     used += 1;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
       const res = await fetchImpl(url, { signal: controller.signal, redirect: 'follow', headers: { Accept: '*/*', 'User-Agent': 'ATLAS/1.0 (equipe-agents)', ...headers } });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) {
+        const err = new Error(`HTTP ${res.status}`);
+        err.code = `HTTP_${res.status}`;
+        throw err;
+      }
       return res;
     } catch (error) {
-      throw error?.name === 'AbortError' ? new Error('délai dépassé') : error;
+      if (error?.name === 'AbortError') {
+        const err = new Error(`délai dépassé (${Math.round(timeoutMs / 1000)} s)`);
+        err.code = 'TIMEOUT';
+        throw err;
+      }
+      if (!error?.code) error.code = 'RESEAU';
+      throw error;
     } finally { clearTimeout(timer); }
   }
   return {
     assetJson, urlFetch,
     canUse: (n = 1) => used + n <= MAX_NET,
+    compter: (n = 1) => { used += Math.max(0, Number(n) || 0); },
     note: (t) => { if (t && !notes.includes(t)) notes.push(t); },
     get used() { return used; },
     get remaining() { return MAX_NET - used; },
@@ -162,60 +177,132 @@ export function parseGdelt(payload) {
   return items;
 }
 
-export async function rechercherActualites(reader, query, querySecteur = null, opts = {}) {
-  const q = String(query || '').trim().slice(0, 200);
-  const light = opts.light === true;
+// Flux directs de la presse locale publique (ICI / ex-France Bleu) par département.
+// Utilisés en secours si Google News et Bing ne rendent rien ; les articles sont filtrés sur la commune.
+const ICI_FLUX_DEPT = {
+  '08': 'champagne-ardenne', '10': 'champagne-ardenne', '51': 'champagne-ardenne', '52': 'champagne-ardenne',
+  '28': 'orleans', '45': 'orleans', '41': 'touraine', '37': 'touraine', '36': 'berry', '18': 'berry',
+  '02': 'picardie', '60': 'picardie', '80': 'picardie', '59': 'nord', '62': 'nord',
+  '14': 'normandie-caen', '50': 'normandie-caen', '61': 'normandie-caen', '27': 'normandie-rouen', '76': 'normandie-rouen',
+  '22': 'armorique', '29': 'breizh-izel', '56': 'armorique', '35': 'breizh-izel', '44': 'loire-ocean',
+  '49': 'loire-ocean', '72': 'maine', '53': 'maine', '85': 'loire-ocean',
+  '21': 'bourgogne', '58': 'bourgogne', '89': 'auxerre', '71': 'bourgogne',
+  '54': 'lorraine-nord', '55': 'lorraine-nord', '57': 'lorraine-nord', '88': 'sud-lorraine', '67': 'alsace', '68': 'alsace',
+  '25': 'besancon', '39': 'besancon', '70': 'belfort-montbeliard', '90': 'belfort-montbeliard',
+  '01': 'pays-de-savoie', '74': 'pays-de-savoie', '73': 'pays-de-savoie', '38': 'isere', '26': 'drome-ardeche', '07': 'drome-ardeche',
+  '42': 'saint-etienne-loire', '69': 'lyon', '03': 'pays-d-auvergne', '63': 'pays-d-auvergne', '43': 'pays-d-auvergne', '15': 'pays-d-auvergne',
+  '19': 'limousin', '23': 'creuse', '87': 'limousin', '16': 'poitou', '79': 'poitou', '86': 'poitou', '17': 'la-rochelle',
+  '24': 'perigord', '33': 'gironde', '40': 'gascogne', '47': 'gascogne', '64': 'pays-basque', '65': 'gascogne',
+  '31': 'toulouse', '32': 'gascogne', '09': 'toulouse', '81': 'toulouse', '82': 'toulouse', '46': 'toulouse',
+  '11': 'roussillon', '66': 'roussillon', '34': 'herault', '30': 'gard-lozere', '48': 'gard-lozere',
+  '13': 'provence', '83': 'provence', '04': 'provence', '05': 'provence', '06': 'azur', '84': 'vaucluse',
+  '2A': 'rcfm', '2B': 'rcfm',
+};
+
+function codeErreurSource(error) {
+  if (error?.code) return String(error.code);
+  const msg = String(error?.message || error);
+  const http = /\bHTTP\s*(\d{3})\b/i.exec(msg);
+  if (http) return `HTTP_${http[1]}`;
+  if (/d[ée]lai|timeout|abort/i.test(msg)) return 'TIMEOUT';
+  if (/budget/i.test(msg)) return 'BUDGET';
+  if (/JSON|invalide|illisible/i.test(msg)) return 'REPONSE_INVALIDE';
+  return 'RESEAU';
+}
+
+async function chercherFlux(reader, q, { light = false, dept = null, commune = null } = {}) {
   const readAt = new Date().toISOString();
-  if (!q) return { ok: false, query: q, readAt, articles: [], tried: [], reason: 'requête vide' };
   const google = `https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=fr&gl=FR&ceid=FR:fr`;
   const bing = `https://www.bing.com/news/search?q=${encodeURIComponent(q)}&format=rss&setlang=fr`;
   const gdelt = `https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(q)}&mode=artlist&format=json&maxrecords=8&timespan=14d&sort=hybridrel`;
-  const runRss = async (source, target) => {
-    if (!reader.canUse(1)) return { source, ok: false, reason: 'budget de sous-requêtes atteint', articles: [], url: target };
+  const iciKey = dept ? ICI_FLUX_DEPT[String(dept).toUpperCase()] : null;
+  const ici = iciKey ? `https://www.ici.fr/rss/${iciKey}/a-la-une.xml` : null;
+  const budget = (source, target) => ({ source, ok: false, code: 'BUDGET', reason: 'budget de sous-requêtes atteint', articles: [], url: target || null });
+  const runRss = async (source, target, timeoutMs = 9000, filtre = null) => {
+    if (!reader.canUse(1)) return budget(source, target);
     try {
-      const res = await reader.urlFetch(target, { headers: { Accept: 'application/rss+xml, application/xml, text/xml' }, timeoutMs: 6000, libelle: source });
-      const articles = parseNewsRss(await res.text());
+      const res = await reader.urlFetch(target, { headers: { Accept: 'application/rss+xml, application/xml, text/xml' }, timeoutMs, libelle: source });
+      let articles = parseNewsRss(await res.text());
+      if (filtre) articles = articles.filter(filtre);
+      if (!articles.length && !filtre) {
+        return { source, ok: true, count: 0, code: 'VIDE', reason: 'HTTP 200 mais 0 article publié pour cette requête', articles: [], url: target };
+      }
+      if (!articles.length && filtre) {
+        return { source, ok: true, count: 0, code: 'VIDE', reason: 'flux lu mais aucun article sur la commune', articles: [], url: target };
+      }
       return { source, ok: true, count: articles.length, articles, url: target };
-    } catch (error) { return { source, ok: false, reason: String(error?.message || error).slice(0, 80), articles: [], url: target }; }
+    } catch (error) {
+      return { source, ok: false, code: codeErreurSource(error), reason: `${String(error?.message || error).slice(0, 80)} [${codeErreurSource(error)}]`, articles: [], url: target };
+    }
   };
   const runGdelt = async () => {
-    if (!reader.canUse(1)) return { source: 'GDELT DOC 2.0', ok: false, reason: 'budget de sous-requêtes atteint', articles: [], url: gdelt };
+    if (!reader.canUse(1)) return budget('GDELT DOC 2.0', gdelt);
     try {
-      const res = await reader.urlFetch(gdelt, { headers: { Accept: 'application/json' }, timeoutMs: 6000, libelle: 'GDELT' });
+      const res = await reader.urlFetch(gdelt, { headers: { Accept: 'application/json' }, timeoutMs: 7000, libelle: 'GDELT' });
       const type = res.headers?.get?.('content-type') || '';
       const text = await res.text();
-      if (!type.includes('json')) return { source: 'GDELT DOC 2.0', ok: false, reason: `réponse non JSON (HTTP ${res.status})`, articles: [], url: gdelt };
+      if (!type.includes('json')) {
+        const code = `HTTP_${res.status}_NON_JSON`;
+        return { source: 'GDELT DOC 2.0', ok: false, code, reason: `réponse non JSON (HTTP ${res.status}) [${code}]`, articles: [], url: gdelt };
+      }
       const payload = JSON.parse(text);
       const articles = parseGdelt(payload);
+      if (!articles.length) return { source: 'GDELT DOC 2.0', ok: true, count: 0, code: 'VIDE', reason: 'HTTP 200 mais 0 article', articles: [], url: gdelt };
       return { source: 'GDELT DOC 2.0', ok: true, count: articles.length, articles, url: gdelt };
-    } catch (error) { return { source: 'GDELT DOC 2.0', ok: false, reason: String(error?.message || error).slice(0, 80), articles: [], url: gdelt }; }
+    } catch (error) {
+      const code = codeErreurSource(error);
+      return { source: 'GDELT DOC 2.0', ok: false, code, reason: `${String(error?.message || error).slice(0, 80)} [${code}]`, articles: [], url: gdelt };
+    }
   };
-  // Bing d’abord (rapide et lisible depuis le Worker) ; Google en secours s’il échoue ou ne rend rien ;
-  // GDELT seulement si les deux RSS n’ont rien donné. Le budget est ainsi gardé pour les recherches par métier.
+
+  // Google News RSS d'abord (indexe la presse locale et les sites de communes, daté et URL directe),
+  // puis Bing News RSS, puis le flux direct ICI du département, puis GDELT. On s'arrête dès qu'une
+  // source rend des articles ; chaque source tentée en échec reste écrite avec son code.
   const sources = [];
-  sources.push(await runRss('Bing News RSS', bing));
-  const bingUtile = sources[0].ok && sources[0].articles.length > 0;
-  if (!bingUtile) sources.push(await runRss('Google News RSS', google));
-  else sources.push({ source: 'Google News RSS', ok: false, reason: 'non interrogé (Bing News RSS a répondu)', articles: [], url: google });
-  if (!light && !sources.some((s) => s.articles?.length) && reader.canUse(1)) sources.push(await runGdelt());
-  else sources.push({ source: 'GDELT DOC 2.0', ok: false, reason: 'non interrogé (les flux RSS ont répondu ou budget réservé)', articles: [], url: gdelt });
-  const tried = sources.map((s) => s.ok ? { source: s.source, ok: true, count: s.count } : { source: s.source, ok: false, reason: s.reason });
+  const essais = [
+    () => runRss('Google News RSS', google, 9000),
+    () => runRss('Bing News RSS', bing, 7000),
+  ];
+  if (ici && commune) {
+    const cible = norm(commune);
+    essais.push(() => runRss(`ICI ${iciKey} (flux direct)`, ici, 6000, (a) => norm(`${a.title} ${a.domain}`).includes(cible)));
+  }
+  if (!light) essais.push(() => runGdelt());
+  for (const essai of essais) {
+    const r = await essai();
+    sources.push(r);
+    if (r.articles?.length) break;
+  }
+  const tried = sources.map((s) => {
+    if (s.ok) return { source: s.source, ok: true, count: s.count, ...(s.code === 'VIDE' ? { code: 'VIDE', reason: s.reason } : {}) };
+    return { source: s.source, ok: false, code: s.code || 'ECHEC', reason: s.reason || 'échec' };
+  });
   const all = [];
   const seen = new Set();
   for (const s of sources) for (const a of s.articles) if (!seen.has(a.url)) { seen.add(a.url); all.push({ ...a, luePar: s.source }); }
   all.sort((a, b) => String(b.publishedAt || '').localeCompare(String(a.publishedAt || '')));
-  const reussies = sources.filter((s) => s.ok).map((s) => s.source);
-  if (reussies.length) {
-    const withArticles = sources.find((s) => s.articles.length);
+  const avec = sources.find((s) => s.ok && s.articles.length);
+  if (avec) {
     return {
-      ok: true, query: q, readAt, source: withArticles ? withArticles.source : reussies.join(' / '),
-      url: withArticles?.url || bing, articles: all.slice(0, 10), tried, sourceReussies: reussies,
+      ok: true, query: q, readAt, source: avec.source, url: avec.url,
+      articles: all.slice(0, 12), tried, sourceReussies: sources.filter((s) => s.ok).map((s) => s.source),
     };
   }
-  return { ok: false, query: q, readAt, articles: [], tried, reason: 'Bing News RSS, Google News RSS et GDELT DOC 2.0 n’ont pas répondu' };
+  const codes = tried.map((t) => `${t.source} : ${t.code}`).join(' ; ');
+  return {
+    ok: false, query: q, readAt, articles: [], tried,
+    reason: tried.length ? `aucune source n’a rendu d’article (${codes})` : 'aucune source interrogée',
+  };
 }
 
-// Recherches web ciblées PAR MÉTIER d'agent : une requête écrite par métier, un résultat daté, URL et requête conservées.
+export async function rechercherActualites(reader, query, querySecteur = null, opts = {}) {
+  const q = String(query || '').trim().slice(0, 200);
+  const readAt = new Date().toISOString();
+  if (!q) return { ok: false, query: q, readAt, articles: [], tried: [], reason: 'requête vide' };
+  return chercherFlux(reader, q, { light: opts.light === true, dept: opts.dept || null, commune: opts.commune || null });
+}
+
+// Recherches web ciblées PAR MÉTIER d'agent : une requête écrite par métier, un résultat daté, URL, date et requête conservées.
 const MOTS_METIER = {
   concurrence: 'ouverture fermeture commerce concurrent',
   passeFutur: 'permis construire chantier projet urbanisme',
@@ -227,17 +314,60 @@ const MOTS_METIER = {
   simulation: 'amenagement projet',
 };
 
-async function rechercherMetier(reader, { agent, agentNom, requete }) {
+async function rechercherMetier(reader, { agent, agentNom, requete, dept = null, commune = null }) {
   const readAt = new Date().toISOString();
-  const url = `https://www.bing.com/news/search?q=${encodeURIComponent(requete)}&format=rss&setlang=fr`;
-  const base = { agent, agentNom, requete, readAt, source: 'Bing News RSS (recherche par métier)', url, articles: [], echec: null };
-  if (!reader.canUse(1)) return { ...base, ok: false, echec: 'budget de sous-requêtes atteint' };
+  const q = String(requete || '').trim().slice(0, 180);
+  const base = { agent, agentNom, requete: q, readAt, source: null, url: null, articles: [], echec: null, tried: [] };
+  if (!reader.canUse(1)) return { ...base, ok: false, echec: 'budget de sous-requêtes atteint [BUDGET]', code: 'BUDGET' };
+  const res = await chercherFlux(reader, q, { light: true, dept, commune });
+  const avec = res.ok ? res : null;
+  return {
+    ...base,
+    ok: !!avec,
+    source: avec?.source || null,
+    url: avec?.url || null,
+    articles: avec?.articles?.slice(0, 8) || [],
+    tried: res.tried || [],
+    echec: avec ? null : `${res.reason || 'sources indisponibles'}`,
+    code: avec ? null : 'SOURCES_ECHEC',
+  };
+}
+
+// BODACC (DILA, data.gouv) : annonces commerciales officielles datées par commune — créations, ventes, radiations.
+async function rechercherBodacc(reader, { commune, dept = null }) {
+  const readAt = new Date().toISOString();
+  const nom = String(commune || '').trim();
+  const base = { ok: false, source: 'BODACC (DILA, annonces commerciales)', url: null, readAt, faits: [], code: null, echec: null };
+  if (!nom) return { ...base, echec: 'commune absente' };
+  if (!reader.canUse(1)) return { ...base, code: 'BUDGET', echec: 'budget de sous-requêtes atteint [BUDGET]' };
+  const where = `ville="${nom.replace(/"/g, '\\"')}" AND dateparution >= "2025-01-01" AND (familleavis="creation" OR familleavis="vente" OR familleavis="radiation")`;
+  const url = `https://bodacc-datadila.opendatasoft.com/api/explore/v2.1/catalog/datasets/annonces-commerciales/records?${new URLSearchParams({
+    limit: '6', where, order_by: 'dateparution desc',
+    select: 'id,dateparution,familleavis_lib,typeavis_lib,commercant,ville,url_complete,acte',
+  }).toString()}`;
   try {
-    const res = await reader.urlFetch(url, { headers: { Accept: 'application/rss+xml, application/xml, text/xml' }, timeoutMs: 5000, libelle: `recherche ${agent}` });
-    const articles = parseNewsRss(await res.text());
-    return { ...base, ok: true, articles: articles.slice(0, 6) };
+    const res = await reader.urlFetch(url, { headers: { Accept: 'application/json' }, timeoutMs: 9000, libelle: 'BODACC' });
+    const data = JSON.parse(await res.text());
+    const rows = Array.isArray(data?.results) ? data.results : [];
+    const faits = rows.map((r) => {
+      const acte = r?.acte || {};
+      const dateEffet = acte.dateEffet || acte.dateImmatriculation || acte.dateCommencementActivite || null;
+      const lien = r.url_complete || (r.id ? `https://www.bodacc.fr/pages/annonces-commerciales-detail/?q.id=id:${r.id}` : null);
+      return {
+        id: r.id || null,
+        date: r.dateparution || null,
+        dateEffet: dateEffet ? String(dateEffet).slice(0, 10) : null,
+        type: r.familleavis_lib || 'annonce',
+        detail: r.typeavis_lib || null,
+        commercant: r.commercant || null,
+        ville: r.ville || nom,
+        url: lien,
+      };
+    });
+    return { ...base, ok: true, url, faits, tried: [{ source: base.source, ok: true, count: faits.length }] };
   } catch (error) {
-    return { ...base, ok: false, echec: String(error?.message || error).slice(0, 80) };
+    const code = codeErreurSource(error);
+    return { ...base, url, code, echec: `${String(error?.message || error).slice(0, 100)} [${code}]`, tried: [{ source: base.source, ok: false, code, reason: String(error?.message || error).slice(0, 80) }] };
   }
 }
 
@@ -346,6 +476,24 @@ export async function chargerDvfAnnees(reader, dept, codes) {
       if (!out.byCode[code]) out.byCode[code] = {};
       out.byCode[code][year] = { median: mediane, ventes: arr.length };
     }
+  }
+  return out;
+}
+
+/* ---------- Séries INSEE pluriannuelles (population 2017-2024, niveau de vie FiLoSoFi 2017-2021) ---------- */
+
+export async function chargerSeriesInsee(reader, dept, codes) {
+  const out = { byCode: {}, meta: null, errors: [] };
+  if (!dept) return out;
+  try {
+    const data = await reader.assetJson(`/atlas/referentiels/insee/series-${String(dept).toUpperCase()}.json`);
+    out.meta = { source: data.source || null, millesimes: data.millesimes || null, ecritLe: data.ecritLe || null };
+    for (const code of codes.map(String)) {
+      const row = data?.communes?.[code];
+      if (row) out.byCode[code] = row;
+    }
+  } catch (error) {
+    out.errors.push(`séries INSEE ${dept} : ${error?.message || error}`);
   }
   return out;
 }
@@ -872,7 +1020,8 @@ export async function executerEquipeAgents(options = {}) {
     question, scenario, dept, deptLabel, naf, consult, lieux, retenue, dossierSourceConcurrents: dossier?.sourceConcurrents || null,
     iris: { byCode: {}, meta: null, errors: [] },
     dvfAnnees: { byCode: {}, years: [], errors: [] },
-    actualites: null, projets: [], acces: null, scenarios: [], rapprochement: [],
+    inseeSeries: { byCode: {}, meta: null, errors: [] },
+    actualites: null, recherchesAgent: [], bodacc: null, projets: [], acces: null, scenarios: [], rapprochement: [],
     agents: [], modelLog,
   };
 
@@ -894,6 +1043,12 @@ export async function executerEquipeAgents(options = {}) {
     } else if (['implantation', 'logistique', 'mna', 'prospection'].includes(scenario)) {
       ctx.dvfAnnees = await chargerDvfAnnees(reader, dept, codes);
       if (ctx.dvfAnnees.errors.length) echecsEquipe.push(...ctx.dvfAnnees.errors.map((e) => `DVF : ${e}`));
+    }
+    if (precedent?.inseeSeries?.byCode && codes.some((c) => precedent.inseeSeries.byCode[c])) {
+      ctx.inseeSeries = { ...precedent.inseeSeries, dont: 'repris du dossier précédent' };
+    } else {
+      ctx.inseeSeries = await chargerSeriesInsee(reader, dept, codes);
+      if (ctx.inseeSeries.errors.length) echecsEquipe.push(...ctx.inseeSeries.errors.map((e) => `Séries INSEE : ${e}`));
     }
   }
 
@@ -954,6 +1109,23 @@ export async function executerEquipeAgents(options = {}) {
       if (parAn?.[2024]?.median != null) mesure('economie', `Prix DVF médian 2024 — ${l.nom}`, `${fmtInt(parAn[2024].median)} €/m² (${parAn[2024].ventes} ventes)`, 'DVF files.data.gouv.fr', '2024');
       if (parAn?.[2025]?.median != null) mesure('economie', `Prix DVF médian 2025 — ${l.nom}`, `${fmtInt(parAn[2025].median)} €/m² (${parAn[2025].ventes} ventes)`, 'DVF files.data.gouv.fr', '2025');
       if (l.dvfMedian != null && !parAn) mesure('economie', `Prix DVF médian — ${l.nom}`, `${fmtInt(l.dvfMedian)} €/m² (${pluriel(l.dvfVentes, 'vente')})`, 'DVF files.data.gouv.fr 2024-2025', consult);
+      const sx = ctx.inseeSeries.byCode[String(l.code)];
+      if (sx?.pop) {
+        const annees = Object.keys(sx.pop).map(Number).sort((a, b) => a - b);
+        if (annees.length >= 2) {
+          const a0 = annees[0], a1 = annees[annees.length - 1];
+          const pct = sx.pop[a0] ? ((sx.pop[a1] - sx.pop[a0]) / sx.pop[a0]) * 100 : null;
+          mesure('economie', `Population ${a0}→${a1} — ${l.nom}`, `${fmtInt(sx.pop[a0])} → ${fmtInt(sx.pop[a1])} hab.${pct != null ? ` (${fmtDec(pct, 1)} %)` : ''}`, 'INSEE — séries historiques PMUN (API Melodi)', `${a0}-${a1}`);
+        }
+      }
+      if (sx?.rev) {
+        const annees = Object.keys(sx.rev).map(Number).sort((a, b) => a - b);
+        if (annees.length >= 2) {
+          const a0 = annees[0], a1 = annees[annees.length - 1];
+          const pct = sx.rev[a0] ? ((sx.rev[a1] - sx.rev[a0]) / sx.rev[a0]) * 100 : null;
+          mesure('economie', `Niveau de vie médian ${a0}→${a1} — ${l.nom}`, `${fmtInt(sx.rev[a0])} → ${fmtInt(sx.rev[a1])} €/an${pct != null ? ` (${fmtDec(pct, 1)} %)` : ''}`, 'INSEE FiLoSoFi base communale (niveau de vie médian)', `${a0}-${a1}`);
+        }
+      }
     }
     if (ctx.iris.errors.length) echecAgent('economie', `IRIS : ${ctx.iris.errors.join(' ; ')}`);
     if (!ctx.iris.meta) echecAgent('economie', 'Profils IRIS (âge, revenus) non lus : référentiel indisponible pour ce département.');
@@ -977,32 +1149,44 @@ export async function executerEquipeAgents(options = {}) {
     ajouterFiltre('sociologie');
   }
 
-  // Actualités et Internet : recherche web et presse en direct, datée, URL citée.
-  if (retenue && (agentParId.actualites || agentParId.passeFutur)) {
-    if (precedent?.actualites?.readAt && precedent.actualites.memeRequete) {
-      ctx.actualites = { ...precedent.actualites, articles: precedent.actualites.articles || [], tried: precedent.actualites.tried || [], dont: 'repris du dossier précédent (même commune, aucune nouvelle requête réseau)' };
-    } else {
-      const mots = MOTS_ACTUS[scenario] || 'actualité';
-      const deptCourt = String(deptLabel || '').replace(/\(\d+[A-Z0-9]*\)/gi, '').replace(/\s+/g, ' ').trim();
-      const qLocal = deptCourt ? `${retenue.nom} ${deptCourt}` : retenue.nom;
-      ctx.actualites = await rechercherActualites(reader, qLocal, `${retenue.nom} ${mots}`);
-      ctx.actualites.memeRequete = true;
-      ctx.actualitesDept = deptCourt;
-    }
-    // Recherches web ciblées par métier d'agent (Bing RSS, 1 requête par métier, budget borné).
+  // Actualités et Internet : recherche web et presse en direct, datée, URL citée, À CHAQUE TOUR.
+  // Exception : une relance qui ne change qu'un seuil (« et avec 3 concurrents max ? ») recalcule
+  // sans réseau et reprend l'actualité du tour précédent ; toute autre relance relance les sources.
+  const repriseCriteres = Boolean(relance && precedent?.actualites && (() => {
+    const q = String(question || '').toLowerCase();
+    if (/actualit|projet|chantier|permis|ouverture|fermeture|annonce|travaux|presse|web|nouveau|r[ée]cent|investissement|immobilier|sociolog|sant[ée]|march[ée]/.test(q)) return false;
+    return /\b(concurrent|concurrents|habitant|habitants|population|minute|minutes|seuil|plafond|max|maximum|minimum|moins de|plus de|dvf|prix|m2|m²|surface|seulement|juste|crit[eè]re)\b/.test(q);
+  })());
+  if (retenue && repriseCriteres) {
+    ctx.actualites = { ...precedent.actualites, repris: 'relance de seuil : actualité du tour précédent reprise sans réseau' };
+    ctx.recherchesAgent = precedent.recherchesAgent || [];
+    ctx.bodacc = precedent.bodacc || null;
+    const deptCourt = String(deptLabel || '').replace(/\(\d+[A-Z0-9]*\)/gi, '').replace(/\s+/g, ' ').trim();
+    ctx.actualitesDept = deptCourt;
+  } else if (retenue && (agentParId.actualites || agentParId.passeFutur)) {
+    const mots = MOTS_ACTUS[scenario] || 'actualité';
+    const deptCourt = String(deptLabel || '').replace(/\(\d+[A-Z0-9]*\)/gi, '').replace(/\s+/g, ' ').trim();
+    const qLocal = deptCourt ? `${retenue.nom} ${deptCourt}` : retenue.nom;
+    ctx.actualites = await rechercherActualites(reader, qLocal, `${retenue.nom} ${mots}`, { dept, commune: retenue.nom });
+    ctx.actualitesDept = deptCourt;
+    // Recherches web ciblées par métier d'agent : relancées à chaque tour, budget borné.
     ctx.recherchesAgent = [];
-    if (!ctx.actualites?.dont && retenue) {
-      const deptCourt2 = String(deptLabel || '').replace(/\(\d+[A-Z0-9]*\)/gi, '').replace(/\s+/g, ' ').trim();
+    {
       const prio = scenario === 'sante'
         ? ['sante', 'passeFutur']
         : (ctx.agents.some((a) => a.id === 'sante') ? ['sante', 'passeFutur', 'concurrence'] : ['concurrence', 'passeFutur', 'economie']);
       const cibles = prio.filter((id) => ctx.agents.some((a) => a.id === id));
       const aFaire = cibles.slice(0, Math.max(0, Math.min(cibles.length, reader.remaining)));
-      ctx.recherchesAgent = await Promise.all(aFaire.map((id) => rechercherMetier(reader, {
-        agent: id, agentNom: AGENTS_PAR_ID[id].nom,
-        requete: `${retenue.nom}${deptCourt2 ? ` ${deptCourt2}` : ''} ${MOTS_METIER[id]}`.slice(0, 180),
-      })));
+      for (const id of aFaire) {
+        if (ctx.recherchesAgent.length) await new Promise((r) => setTimeout(r, 350));
+        ctx.recherchesAgent.push(await rechercherMetier(reader, {
+          agent: id, agentNom: AGENTS_PAR_ID[id].nom, dept, commune: retenue.nom,
+          requete: `${retenue.nom}${deptCourt ? ` ${deptCourt}` : ''} ${MOTS_METIER[id]}`.slice(0, 180),
+        }));
+      }
     }
+    // BODACC : annonces commerciales officielles datées (créations, ventes, radiations) sur la commune retenue.
+    ctx.bodacc = await rechercherBodacc(reader, { commune: retenue.nom, dept });
     if (agentParId.actualites) {
       const a = ctx.actualites;
       if (a.ok) {
@@ -1011,18 +1195,27 @@ export async function executerEquipeAgents(options = {}) {
         const failed = (a.tried || []).filter((t) => !t.ok);
         if (failed.length) echecAgent('actualites', `Source(s) en échec : ${failed.map((t) => `${t.source} (${t.reason})`).join(' ; ')}`);
       } else {
-        echecAgent('actualites', `Aucune source web n’a répondu : ${a.reason || 'échec'} (${(a.tried || []).map((t) => `${t.source}: ${t.reason}`).join(' ; ')})`);
-        mesure('actualites', 'Recherche web', 'échec des sources', 'Google News RSS, Bing News RSS, GDELT DOC 2.0', a.readAt?.slice(0, 10));
+        echecAgent('actualites', `Aucune source web n’a répondu : ${a.reason || 'échec'} [${(a.tried || []).map((t) => `${t.source}: ${t.code || 'ECHEC'}`).join(' ; ')}]`);
+        mesure('actualites', 'Recherche web', 'échec des sources', 'Google News RSS, Bing News RSS, ICI, GDELT', a.readAt?.slice(0, 10));
       }
       for (const r of ctx.recherchesAgent || []) {
         if (r.ok) {
           if (r.articles.length) {
-            for (const art of r.articles.slice(0, 2)) mesure('actualites', `Recherche « ${r.requete} » (${r.agentNom}) — ${art.title.slice(0, 70)}`, `${art.publishedAt ? art.publishedAt.slice(0, 10) : 'date non fournie'} · ${art.domain || '?'}`, art.url, art.publishedAt?.slice(0, 10) || r.readAt?.slice(0, 10), { url: art.url });
-          } else mesure('actualites', `Recherche « ${r.requete} » (${r.agentNom})`, '0 article daté', r.source, r.readAt?.slice(0, 10));
+            for (const art of r.articles.slice(0, 2)) mesure('actualites', `Recherche « ${r.requete} » (${r.agentNom}) — ${art.title.slice(0, 70)}`, `${art.publishedAt ? art.publishedAt.slice(0, 10) : 'date non fournie'} · ${art.domain || '?'}`, `${r.source} · ${art.url}`, art.publishedAt?.slice(0, 10) || r.readAt?.slice(0, 10), { url: art.url });
+            const failed = (r.tried || []).filter((t) => !t.ok);
+            if (failed.length) echecAgent('actualites', `Recherche « ${r.requete} » : source(s) en échec — ${failed.map((t) => `${t.source} (${t.code || 'ECHEC'})`).join(' ; ')}`);
+          } else mesure('actualites', `Recherche « ${r.requete} » (${r.agentNom})`, '0 article daté', r.source || 'flux', r.readAt?.slice(0, 10));
         } else {
           echecAgent('actualites', `Recherche par métier « ${r.requete} » en échec : ${r.echec}`);
-          mesure('actualites', `Recherche « ${r.requete} » (${r.agentNom})`, 'échec', r.source, r.readAt?.slice(0, 10));
+          mesure('actualites', `Recherche « ${r.requete} » (${r.agentNom})`, `échec${r.code ? ` [${r.code}]` : ''}`, r.source || 'sources web', r.readAt?.slice(0, 10));
         }
+      }
+      if (ctx.bodacc?.ok) {
+        mesure('actualites', `BODACC officiel — ${retenue.nom}`, `${ctx.bodacc.faits.length} annonce(s) depuis 2025`, ctx.bodacc.source, ctx.bodacc.readAt?.slice(0, 10));
+        for (const f of ctx.bodacc.faits.slice(0, 3)) mesure('actualites', `BODACC — ${f.type} : ${String(f.commercant || '?').slice(0, 70)}`, `${f.date || 'date ?'}${f.dateEffet ? ` (effet ${f.dateEffet})` : ''} · ${f.detail || ''}`, f.url || ctx.bodacc.source, f.date || ctx.bodacc.readAt?.slice(0, 10), { url: f.url });
+      } else if (ctx.bodacc) {
+        echecAgent('actualites', `BODACC indisponible : ${ctx.bodacc.echec || 'échec'} [${ctx.bodacc.code || 'ECHEC'}]`);
+        mesure('actualites', `BODACC officiel — ${retenue.nom}`, `échec [${ctx.bodacc.code || 'ECHEC'}]`, ctx.bodacc.source, ctx.bodacc.readAt?.slice(0, 10));
       }
     }
     // Passe-futur : projets, permis, chantiers, ouvertures, fermetures dans les actualités et les recherches par métier.
@@ -1032,6 +1225,19 @@ export async function executerEquipeAgents(options = {}) {
     for (const r of ctx.recherchesAgent || []) for (const a of r.articles || []) tousArticles.push({ ...a, agent: r.agent, requete: r.requete, source: a.luePar || r.source });
     const seenProj = new Set();
     ctx.projets = tousArticles.filter((a) => motsProjets.test(`${a.title} ${a.domain || ''}`)).filter((a) => { if (seenProj.has(a.url)) return false; seenProj.add(a.url); return true; });
+    if (ctx.bodacc?.ok) {
+      for (const f of ctx.bodacc.faits || []) {
+        const url = f.url || `https://www.bodacc.fr/pages/annonces-commerciales-detail/?q.id=id:${f.id || ''}`;
+        if (seenProj.has(url)) continue;
+        seenProj.add(url);
+        ctx.projets.push({
+          title: `BODACC — ${f.type}${f.detail ? ` (${f.detail})` : ''} : ${String(f.commercant || f.ville || '').slice(0, 90)}`,
+          url, domain: 'bodacc.fr', publishedAt: f.date ? `${f.date}T00:00:00.000Z` : null,
+          agent: 'passeFutur', requete: `BODACC ville=${retenue.nom} depuis 2025`, source: ctx.bodacc.source,
+        });
+      }
+    }
+    ctx.projets.sort((a, b) => String(b.publishedAt || '').localeCompare(String(a.publishedAt || '')));
     if (agentParId.passeFutur) {
       const ret = retenue;
       if (ret) {
@@ -1076,11 +1282,12 @@ export async function executerEquipeAgents(options = {}) {
       }
     } else if (relance && precedent) {
       echecAgent('terrain', 'Matrice OSRM non relancée : relance sans nouvelle requête réseau, les temps du dossier précédent ne s’appliquent pas aux communes ajoutées.');
-    } else if (retenue && lieux.length > 1 && lieux.filter((l) => l.centre).length <= 8 && reader.canUse(1)) {
+    } else if (retenue && lieux.length > 1 && lieux.filter((l) => l.centre).length <= 8 && reader.canUse(2)) {
       try {
         const points = lieux.filter((l) => l.centre).map((l) => ({ ...l.centre }));
         if (points.length >= 2) {
-          const res = await queryZoneTravel({ points: points.map((p) => `${p.lon},${p.lat}`).join(';'), profile: 'car', optimization: 'fastest', fetchImpl, clock: () => Date.now() });
+          const res = await queryZoneTravel({ points: points.map((p) => `${p.lon},${p.lat}`).join(';'), profile: 'car', optimization: 'fastest', fetchImpl, clock: () => Date.now(), skipDiscovery: true, maxPairCalls: 0 });
+          reader.compter(res?.tableAttempts?.length || 1);
           if (res?.ok && res.mode === 'matrix' && res.matrix && res.matrixMethod === 'osrm-table') {
             const avecCentre = lieux.filter((l) => l.centre);
             const idxRet = avecCentre.findIndex((l) => l.code === retenue.code);
@@ -1094,7 +1301,8 @@ export async function executerEquipeAgents(options = {}) {
               }
             }
           } else {
-            echecAgent('terrain', `Matrice OSRM non tabulaire : ${res?.error || 'réponse inattendue'} — aucun temps routier inventé.`);
+            const detail = res?.error || 'réponse inattendue';
+            echecAgent('terrain', `Matrice OSRM non tabulaire : ${detail} — aucun temps routier inventé (repli par paires désactivé pour rester sous 50 sous-requêtes Worker ; au-delà de 8 communes, aucun temps routier n’est calculé).`);
           }
         }
       } catch (e) { echecAgent('terrain', `OSRM indisponible : ${e.message} — aucun temps routier inventé.`); }
@@ -1193,13 +1401,9 @@ export async function executerEquipeAgents(options = {}) {
   }
   // Nouvelles mesures déclenchées par le tour 2 : une question « permis/chantier » relance une recherche ciblée si le budget le permet.
   const questionProjets = ctx.agents.some((a) => (a.questionsTour2 || []).some((q) => /permis|chantier|projet|ouverture|fermeture/i.test(q)));
-  if (precedent?.actualitesProjets) {
-    ctx.actualitesProjets = { ...precedent.actualitesProjets, dont: 'repris du dossier précédent' };
-  } else if (ctx.actualites?.dont) {
-    // Relance sans nouvelle requête réseau : pas de recherche ciblée si les actualités sont reprises.
-  } else if (questionProjets && retenue && reader.canUse(3)) {
+  if (!repriseCriteres && questionProjets && retenue && reader.canUse(1)) {
     const deptCourt = String(deptLabel || '').replace(/\(\d+[A-Z0-9]*\)/gi, '').replace(/\s+/g, ' ').trim();
-    const seconde = await rechercherActualites(reader, `${retenue.nom}${deptCourt ? ` ${deptCourt}` : ''} permis chantier ouverture fermeture projet`, null, { light: true });
+    const seconde = await rechercherActualites(reader, `${retenue.nom}${deptCourt ? ` ${deptCourt}` : ''} permis chantier ouverture fermeture projet`, null, { light: true, dept, commune: retenue.nom });
     ctx.actualitesProjets = seconde;
     if (seconde.ok && seconde.articles.length) {
       const agent = agentParId.passeFutur;
@@ -1228,8 +1432,11 @@ export async function executerEquipeAgents(options = {}) {
     v: 1, consult, scenario, actifs: ctx.agents.map((a) => a.id),
     agents: ctx.agents.map((a) => ({ id: a.id, nom: a.nom, questions: a.questions, questionsSource: a.questionsSource, questionsTour2: a.questionsTour2 || [], mesures: a.mesures.slice(0, 12), echecs: a.echecs, tour2: a.tour2, activePar: a.activePar || null })),
     rapprochement: ctx.rapprochement, scenarios: ctx.scenarios,
-    actualites: ctx.actualites ? { ok: ctx.actualites.ok, query: ctx.actualites.query, readAt: ctx.actualites.readAt, source: ctx.actualites.source, articles: (ctx.actualites.articles || []).slice(0, 8), tried: ctx.actualites.tried, reason: ctx.actualites.reason || null, memeRequete: true } : null,
+    actualites: ctx.actualites ? { ok: ctx.actualites.ok, query: ctx.actualites.query, readAt: ctx.actualites.readAt, source: ctx.actualites.source, url: ctx.actualites.url || null, articles: (ctx.actualites.articles || []).slice(0, 8), tried: ctx.actualites.tried, reason: ctx.actualites.reason || null, memeRequete: true } : null,
+    recherchesAgent: (ctx.recherchesAgent || []).map((r) => ({ agent: r.agent, agentNom: r.agentNom, requete: r.requete, readAt: r.readAt, source: r.source, url: r.url, ok: r.ok, echec: r.echec, code: r.code || null, tried: r.tried || [], articles: (r.articles || []).slice(0, 6) })),
+    bodacc: ctx.bodacc || null,
     iris: { byCode: ctx.iris.byCode, meta: ctx.iris.meta, errors: ctx.iris.errors },
+    inseeSeries: ctx.inseeSeries || { byCode: {}, meta: null, errors: [] },
     dvfAnnees: ctx.dvfAnnees, rpps: ctx.rpps || null,
     acces: ctx.acces?.ok ? { ok: true, source: ctx.acces.source, license: ctx.acces.license, matrix: ctx.acces.matrix, idxRet: ctx.acces.idxRet, codes: lieux.map((l) => String(l.code)) } : null,
     actualitesProjets: ctx.actualitesProjets ? { ok: ctx.actualitesProjets.ok, query: ctx.actualitesProjets.query, readAt: ctx.actualitesProjets.readAt, source: ctx.actualitesProjets.source, articles: ctx.actualitesProjets.articles || [], tried: ctx.actualitesProjets.tried || [], reason: ctx.actualitesProjets.reason || null } : null,
@@ -1390,9 +1597,20 @@ function construireEcran({ ctx, question, scenario, consult, simulation, modelLo
       if (m?.median != null) ptsDvf.push({ date: String(an), valeur: arrondi(m.median, 0), affiche: `${fmtInt(m.median)} €/m² (${pluriel(m.ventes, 'vente')})` });
     }
     if (ptsDvf.length) seriesPasse.push({ id: `serie-dvf-${l.code}`, indicateur: 'Prix DVF médian', lieu: l.nom, code: String(l.code || ''), unite: '€/m²', source: 'DVF files.data.gouv.fr (fichiers annuels)', date: ptsDvf.map((x) => x.date).join(', '), points: ptsDvf });
-    if (l.pop != null) seriesPasse.push({ id: `serie-pop-${l.code}`, indicateur: 'Population municipale', lieu: l.nom, code: String(l.code || ''), unite: 'hab.', source: 'INSEE RP via geo.api.gouv.fr', date: `consulté ${consult}`, points: [{ date: `consulté ${consult}`, valeur: l.pop, affiche: `${fmtInt(l.pop)} hab.` }], note: 'un seul millésime lu : aucune série historique inventée' });
+    const sx = ctx.inseeSeries?.byCode?.[String(l.code)] || null;
+    const ptsPop = sx?.pop ? Object.keys(sx.pop).map(Number).sort((a, b) => a - b).map((an) => ({ date: String(an), valeur: Math.round(sx.pop[an]), affiche: `${fmtInt(sx.pop[an])} hab.` })) : [];
+    if (ptsPop.length >= 2) {
+      seriesPasse.push({ id: `serie-pop-${l.code}`, indicateur: 'Population municipale', lieu: l.nom, code: String(l.code || ''), unite: 'hab.', source: 'INSEE — séries historiques (PMUN, API Melodi)', date: `${ptsPop[0].date}–${ptsPop[ptsPop.length - 1].date} (${ptsPop.length} millésimes)`, points: ptsPop, note: 'Série réelle INSEE, millésimes affichés sans extrapolation.' });
+    } else if (l.pop != null) {
+      seriesPasse.push({ id: `serie-pop-${l.code}`, indicateur: 'Population municipale', lieu: l.nom, code: String(l.code || ''), unite: 'hab.', source: 'INSEE RP via geo.api.gouv.fr', date: `consulté ${consult}`, points: [{ date: `consulté ${consult}`, valeur: l.pop, affiche: `${fmtInt(l.pop)} hab.` }], note: 'un seul millésime lu : aucune série historique inventée' });
+    }
     if (p?.age65 != null) seriesPasse.push({ id: `serie-age65-${l.code}`, indicateur: 'Part des 65 ans et plus', lieu: l.nom, code: String(l.code || ''), unite: '%', source: 'INSEE RP 2022 (IRIS)', date: '2022', points: [{ date: 'RP 2022', valeur: arrondi(p.age65 * 100, 1), affiche: fmtPct(p.age65) }] });
-    if (p?.revenuMedian != null) seriesPasse.push({ id: `serie-revenu-${l.code}`, indicateur: 'Revenu médian', lieu: l.nom, code: String(l.code || ''), unite: '€/an', source: 'INSEE FiLoSoFi 2021 (IRIS)', date: '2021', points: [{ date: 'FiLoSoFi 2021', valeur: arrondi(p.revenuMedian, 0), affiche: `${fmtInt(p.revenuMedian)} €/an` }] });
+    const ptsRev = sx?.rev ? Object.keys(sx.rev).map(Number).sort((a, b) => a - b).map((an) => ({ date: String(an), valeur: Math.round(sx.rev[an]), affiche: `${fmtInt(sx.rev[an])} €/an` })) : [];
+    if (ptsRev.length >= 2) {
+      seriesPasse.push({ id: `serie-revenu-${l.code}`, indicateur: 'Niveau de vie médian (FiLoSoFi)', lieu: l.nom, code: String(l.code || ''), unite: '€/an', source: 'INSEE-DGFiP-Cnaf-Cnav-CCMSA — FiLoSoFi base communale (niveau de vie médian par UC)', date: `${ptsRev[0].date}–${ptsRev[ptsRev.length - 1].date} (${ptsRev.length} millésimes)`, points: ptsRev, note: 'Séries FiLoSoFi 2017–2021 comparables entre elles ; le millésime 2023 (Filosofi 2) n’est pas mélangé car méthodologie différente.' });
+    } else if (p?.revenuMedian != null) {
+      seriesPasse.push({ id: `serie-revenu-${l.code}`, indicateur: 'Revenu médian', lieu: l.nom, code: String(l.code || ''), unite: '€/an', source: 'INSEE FiLoSoFi 2021 (IRIS)', date: '2021', points: [{ date: 'FiLoSoFi 2021', valeur: arrondi(p.revenuMedian, 0), affiche: `${fmtInt(p.revenuMedian)} €/an` }] });
+    }
     const parDate = {};
     for (const n of l.noms || []) {
       const m = String(n.date_creation || n.date || '').match(/^(20\d{2})/);
@@ -1403,23 +1621,46 @@ function construireEcran({ ctx, question, scenario, consult, simulation, modelLo
   }
 
   // Futur : projets et annonces datés (web + recherches par métier) et tendances calculées sur les séries.
-  const projets = (ctx.projets || []).slice(0, 10).map((p) => ({
+  const projets = (ctx.projets || []).slice(0, 12).map((p) => ({
     date: p.publishedAt ? String(p.publishedAt).slice(0, 10) : 'date non fournie',
     titre: String(p.title || '').slice(0, 160), url: p.url || null, source: p.source || p.domain || null,
     agent: p.agent || 'actualites', requete: p.requete || null,
   }));
   const tendances = [];
+  const pousserTendance = ({ indicateur, lieu, code, base, unite, source, note = null }) => {
+    if (!Array.isArray(base) || base.length < 2) return;
+    const first = base[0], last = base[base.length - 1];
+    const n = Number(last.date) - Number(first.date);
+    if (!(n > 0) || !Number(first.valeur)) return;
+    const pctTotal = ((Number(last.valeur) - Number(first.valeur)) / Number(first.valeur)) * 100;
+    const pctAn = ((Math.pow(Number(last.valeur) / Number(first.valeur), 1 / n) - 1) * 100);
+    tendances.push({
+      indicateur, lieu, code, pentePctAn: arrondi(pctAn, 1), pentePctTotale: arrondi(pctTotal, 1),
+      base: base.map((b) => ({ date: String(b.date), affiche: b.affiche })),
+      methode: `Taux de variation annuel moyen (TCAM) entre ${first.date} et ${last.date} sur ${base.length} millésimes lus (${base.map((b) => b.date).join(', ')}), soit ${fmtDec(pctTotal, 1)} % sur la période — calcul sur série réelle, aucune extrapolation.`,
+      hypothese: 'Prolongement du rythme annuel observé à taux constant sur 12 mois : hypothèse [H], pas une prévision.',
+      source, note,
+    });
+  };
   for (const l of ctx.lieux) {
     const parAn = ctx.dvfAnnees.byCode[String(l.code)];
     if (parAn?.[2024]?.median != null && parAn?.[2025]?.median != null && parAn[2024].median) {
-      const pct = arrondi(((parAn[2025].median - parAn[2024].median) / parAn[2024].median) * 100, 1);
-      tendances.push({
-        indicateur: 'Prix DVF médian', lieu: l.nom, code: String(l.code || ''), pentePctAn: pct,
-        base: [{ date: '2024', affiche: `${fmtInt(parAn[2024].median)} €/m²` }, { date: '2025', affiche: `${fmtInt(parAn[2025].median)} €/m²` }],
-        methode: 'Variation relative entre les deux millésimes lus (2025 vs 2024) — un pas, aucune régression sur série longue.',
-        hypothese: 'Prolongement de la tendance 2024→2025 à taux constant sur 12 mois (hypothèse [H], pas une prévision).',
-        source: 'DVF files.data.gouv.fr',
+      pousserTendance({
+        indicateur: 'Prix DVF médian', lieu: l.nom, code: String(l.code || ''), unite: '€/m²', source: 'DVF files.data.gouv.fr',
+        base: [{ date: '2024', valeur: parAn[2024].median, affiche: `${fmtInt(parAn[2024].median)} €/m²` }, { date: '2025', valeur: parAn[2025].median, affiche: `${fmtInt(parAn[2025].median)} €/m²` }],
+        note: 'Deux millésimes DVF seulement : un pas, prudence.',
       });
+    }
+    const sx = ctx.inseeSeries?.byCode?.[String(l.code)];
+    if (sx?.pop) {
+      const annees = Object.keys(sx.pop).map(Number).sort((a, b) => a - b);
+      const base = annees.map((an) => ({ date: an, valeur: sx.pop[an], affiche: `${fmtInt(sx.pop[an])} hab.` }));
+      pousserTendance({ indicateur: 'Population municipale', lieu: l.nom, code: String(l.code || ''), base, source: 'INSEE — DS_POPULATIONS_HISTORIQUES (PMUN, API Melodi)' });
+    }
+    if (sx?.rev) {
+      const annees = Object.keys(sx.rev).map(Number).sort((a, b) => a - b);
+      const base = annees.map((an) => ({ date: an, valeur: sx.rev[an], affiche: `${fmtInt(sx.rev[an])} €/an` }));
+      pousserTendance({ indicateur: 'Niveau de vie médian (FiLoSoFi)', lieu: l.nom, code: String(l.code || ''), base, source: 'INSEE-DGFiP-Cnaf-Cnav-CCMSA — FiLoSoFi base communale', note: 'Millésimes 2017–2021 comparables ; Filosofi 2 (2023) exclu car non comparable.' });
     }
   }
   const hypotheses = ctx.scenarios.flatMap((s) => (s.hypotheses || []).map((h) => ({ scenario: s.id, code: h.code, texte: h.texte, valeur: h.valeur })));
@@ -1466,7 +1707,13 @@ function construireEcran({ ctx, question, scenario, consult, simulation, modelLo
     film.push({ kind: 'terrain', titre: 'Vue terrain simulée', agent: 'Simulation et scénarios', tour: 2, texte: `${simulation.label} — ${simulation.points.length} point(s), ${simulation.flux.length} flux.`, indicateurId: null, terrain: true, focus: { lat: simulation.site.lat, lon: simulation.site.lon, zoom: simulation.zoom || 16000 } });
   }
 
-  const echecs = [...new Set([...(ctx.agents || []).flatMap((a) => a.echecs || []), ...(modelLog?.errors || []), ...(echecsEquipe || []), ...((ctx.recherchesAgent || []).filter((r) => !r.ok).map((r) => `Recherche « ${r.requete} » : ${r.echec}`))])].slice(0, 14);
+  const echecs = [...new Set([
+    ...(ctx.agents || []).flatMap((a) => a.echecs || []),
+    ...(modelLog?.errors || []), ...(echecsEquipe || []),
+    ...((ctx.recherchesAgent || []).filter((r) => !r.ok).map((r) => `Recherche « ${r.requete} » : ${r.echec}`)),
+    ...(ctx.bodacc && !ctx.bodacc.ok ? [`BODACC indisponible : ${ctx.bodacc.echec || 'échec'} [${ctx.bodacc.code || 'ECHEC'}]`] : []),
+    ...((ctx.inseeSeries?.errors || []).map((e) => `Séries INSEE : ${e}`)),
+  ])].slice(0, 16);
 
   return {
     v: 1, nom: `${SCENARIO_LABELS[scenario] || 'Dossier'} — ${retenue?.nom || 'zone'}`, scenario, scenarioLabel: SCENARIO_LABELS[scenario] || scenario || 'Dossier',
@@ -1484,13 +1731,19 @@ function construireEcran({ ctx, question, scenario, consult, simulation, modelLo
     },
     futur: { projets, tendances, hypotheses },
     actualites: ctx.actualites ? {
-      ok: !!ctx.actualites.ok, query: ctx.actualites.query, readAt: ctx.actualites.readAt || null, source: ctx.actualites.source || null,
-      reason: ctx.actualites.reason || null, echecs: (ctx.actualites.tried || []).filter((t) => !t.ok).map((t) => ({ source: t.source, raison: t.reason })),
+      ok: !!ctx.actualites.ok, query: ctx.actualites.query, readAt: ctx.actualites.readAt || null, source: ctx.actualites.source || null, url: ctx.actualites.url || null,
+      reason: ctx.actualites.reason || null, echecs: (ctx.actualites.tried || []).filter((t) => !t.ok || t.code === 'VIDE').map((t) => ({ source: t.source, raison: t.reason, code: t.code || null })),
       articles: (ctx.actualites.articles || []).slice(0, 8).map((a) => ({ titre: a.title, url: a.url, domaine: a.domain || null, date: a.publishedAt || null })),
+      bodacc: ctx.bodacc ? {
+        ok: !!ctx.bodacc.ok, source: ctx.bodacc.source, url: ctx.bodacc.url || null, readAt: ctx.bodacc.readAt || null,
+        code: ctx.bodacc.code || null, echec: ctx.bodacc.echec || null,
+        faits: (ctx.bodacc.faits || []).slice(0, 6).map((f) => ({ date: f.date, dateEffet: f.dateEffet, type: f.type, detail: f.detail, commercant: f.commercant, ville: f.ville, url: f.url })),
+      } : null,
     } : null,
     recherchesAgent: (ctx.recherchesAgent || []).map((r) => ({
       agent: r.agent, agentNom: r.agentNom, requete: r.requete, source: r.source, date: r.readAt || null, url: r.url || null,
-      ok: !!r.ok, echec: r.echec || null,
+      ok: !!r.ok, echec: r.echec || null, code: r.code || null,
+      tried: (r.tried || []).map((t) => ({ source: t.source, ok: !!t.ok, code: t.code || null, raison: t.reason || null })),
       articles: (r.articles || []).slice(0, 5).map((a) => ({ titre: a.title, url: a.url, domaine: a.domain || null, date: a.publishedAt || null })),
     })),
     scenarios: ctx.scenarios.map((s) => ({ id: s.id, titre: s.titre, declencheur: s.declencheur, hypotheses: s.hypotheses || [], base: s.base || [], calculs: s.calculs || [], incertitudes: s.incertitudes || [] })),
@@ -1551,10 +1804,27 @@ function syntheseEquipe(ctx, { simulation, modelLog, sousRequetes = 0 }) {
       if (ctx.actualites.articles?.length) {
         for (const art of ctx.actualites.articles.slice(0, 8)) L.push(`- ${art.publishedAt ? art.publishedAt.slice(0, 10) : 'date non fournie'} — **${art.title}** — ${art.domain || ''} — ${art.url}`);
       } else L.push('- Aucun article trouvé pour cette requête : aucun fait n’est affirmé.');
-      const failed = (ctx.actualites.tried || []).filter((t) => !t.ok);
-      if (failed.length) L.push(`- Échecs des sources : ${failed.map((t) => `${t.source} (${t.reason})`).join(' ; ')}.`);
+      const failed = (ctx.actualites.tried || []).filter((t) => !t.ok || t.code === 'VIDE');
+      if (failed.length) L.push(`- Échecs/limites des sources : ${failed.map((t) => `${t.source} (${t.reason || t.code})`).join(' ; ')}.`);
     } else {
-      L.push(`- Recherche « ${ctx.actualites.query} » en échec le ${ctx.actualites.readAt?.slice(0, 10)} : ${ctx.actualites.reason || 'sources indisponibles'} (${(ctx.actualites.tried || []).map((t) => `${t.source}: ${t.reason}`).join(' ; ')}). Aucune actualité n’est inventée.`);
+      L.push(`- Recherche « ${ctx.actualites.query} » en échec le ${ctx.actualites.readAt?.slice(0, 10)} : ${ctx.actualites.reason || 'sources indisponibles'} (${(ctx.actualites.tried || []).map((t) => `${t.source}: ${t.reason} [${t.code || 'ECHEC'}]`).join(' ; ')}). Aucune actualité n’est inventée.`);
+    }
+    for (const r of ctx.recherchesAgent || []) {
+      if (r.ok) {
+        const failed = (r.tried || []).filter((t) => !t.ok);
+        L.push(`- Recherche par métier « ${r.requete} » (${r.agentNom}) lue le ${r.readAt?.slice(0, 10)} via ${r.source} — ${r.articles?.length || 0} article(s)${failed.length ? ` ; échec(s) : ${failed.map((t) => `${t.source} [${t.code || 'ECHEC'}]`).join(', ')}` : ''}.`);
+        for (const art of (r.articles || []).slice(0, 3)) L.push(`  - ${art.publishedAt ? art.publishedAt.slice(0, 10) : 'date non fournie'} — ${art.title} — ${art.url}`);
+      } else {
+        L.push(`- Recherche par métier « ${r.requete} » (${r.agentNom}) en échec le ${r.readAt?.slice(0, 10)} : ${r.echec || 'sources indisponibles'}${r.code ? ` [${r.code}]` : ''}.`);
+      }
+    }
+    if (ctx.bodacc) {
+      if (ctx.bodacc.ok) {
+        L.push(`- **BODACC officiel (${ctx.bodacc.readAt?.slice(0, 10)})** : ${ctx.bodacc.faits?.length || 0} annonce(s) datée(s) depuis 2025 à ${ctx.retenue?.nom || 'la commune'} (créations, ventes, radiations).`);
+        for (const f of (ctx.bodacc.faits || []).slice(0, 4)) L.push(`  - ${f.date || 'date ?'} — ${f.type}${f.detail ? ` (${f.detail})` : ''} : ${f.commercant || '?'} — ${f.url || ''}`);
+      } else {
+        L.push(`- BODACC officiel en échec : ${ctx.bodacc.echec || 'source indisponible'} [${ctx.bodacc.code || 'ECHEC'}].`);
+      }
     }
     if (ctx.actualitesProjets) {
       const s = ctx.actualitesProjets;

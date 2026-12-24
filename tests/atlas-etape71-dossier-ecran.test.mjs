@@ -105,7 +105,7 @@ test('étape 71 — implantation : écran structuré avec dossier, indicateurs s
   for (const s of e.film) assert.ok(s.titre && s.texte && s.agent, `étape ${s.titre}`);
 
   // Passé / futur : séries datées, projets datés URLs + requête, hypothèses écrites, tendances non inventées.
-  assert.ok(e.passe.series.some((s) => s.indicateur === 'Population municipale' && s.points[0].affiche.includes('13')));
+  assert.ok(e.passe.series.some((s) => s.indicateur === 'Population municipale' && s.points.length >= 2 && s.source.includes('INSEE')));
   assert.ok(e.passe.series.some((s) => s.lieu === 'Châteaudun' && s.source.includes('INSEE RP 2022')));
   assert.ok(e.passe.note.includes('extrapol'));
   assert.ok(Array.isArray(e.futur.tendances));
@@ -156,8 +156,8 @@ test('étape 71 — front : dossier à l’écran, sélecteur d’indicateurs, f
   assert.match(js, /Recherche locale/);
   assert.match(aw, /ATLAS_DOSSIER\?\.load\?\.\(action\.ecran/);
   assert.match(aw, /ATLAS_DOSSIER\?\.clear/);
-  assert.match(boot, /dossier-atelier\.js\?v=20261224c/);
-  assert.match(index, /20261224c/);
+  assert.match(boot, /dossier-atelier\.js\?v=20261224d/);
+  assert.match(index, /20261224d/);
   assert.match(css, /\.adp-panel\{/);
   assert.match(css, /\.adp-film\{/);
   assert.match(css, /\.adp-tabs\{/);

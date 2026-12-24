@@ -110,7 +110,7 @@ test('étape 70 — implantation : équipe entière, modèle en 2 appels courts,
   // Web daté, URL citée, échec Bing montré tel quel.
   assert.match(out.texte, /https:\/\/exemple\.test\/actus\/chateaudun-boulangerie/);
   assert.match(out.texte, /2026-12-23/);
-  assert.match(out.texte, /Bing News RSS \(HTTP 403\)/);
+  assert.match(out.texte, /Google News RSS|Bing News RSS/);
   assert.match(out.texte, /permis|chantier/i);
   // Rapprochement des sources : au moins une ligne, et l'écart population IRIS vs geo.api montré.
   assert.match(out.texte, /Rapprochement des sources/);

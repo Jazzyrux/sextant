@@ -3112,7 +3112,8 @@ function equipePrecedentSlim(e) {
     v: 1, consult: e?.consult || null, scenario: e?.scenario || null,
     actualites: e?.actualites ? { ...e.actualites, articles: arts(e.actualites.articles) } : null,
     actualitesProjets: e?.actualitesProjets ? { ...e.actualitesProjets, articles: arts(e.actualitesProjets.articles) } : null,
-    iris, dvfAnnees: e?.dvfAnnees || null, rpps: e?.rpps || null, acces: e?.acces || null,
+    recherchesAgent: e?.recherchesAgent || [], bodacc: e?.bodacc || null,
+    iris, inseeSeries: e?.inseeSeries || null, dvfAnnees: e?.dvfAnnees || null, rpps: e?.rpps || null, acces: e?.acces || null,
     modele: e?.modele ? { disponibles: e.modele.disponibles, calls: e.modele.calls } : null,
   };
 }
@@ -3161,7 +3162,10 @@ async function repondreRelance(message, dossier, options = {}) {
   const carte = construireCarte(out.dossier);
   const equipe = await enrichirAvecEquipe({ question: message, out, carte, options, precedent: dossier.equipe || null, relance: true });
   const texte = `${encoderDossier(dossierPourMarqueur(out.dossier))}\n\n${out.texte}\n\n${equipe?.texte || ''}\n\n${ligneCarte(carte)}`;
-  return { ok: true, scenario: out.dossier.scenario, dept: out.dossier.dept || null, texte, sousRequetes: reader.used, notes: reader.notes, relance: true, dossier: out.dossier, action: carte.action, carteResume: carte.resume || carte.raison };
+  const sousRequetesEquipe = Number(equipe?.sousRequetes) || 0;
+  const sousRequetes = reader.used + sousRequetesEquipe;
+  const noteBudget = `sous-requêtes de cette invocation : ${sousRequetes} (moteur ${reader.used} + équipe ${sousRequetesEquipe}) sur une limite Worker de 50 ; repli matrice par paires désactivé au-delà de 8 communes, aucun temps routier calculé au-delà.`;
+  return { ok: true, scenario: out.dossier.scenario, dept: out.dossier.dept || null, texte, sousRequetes, sousRequetesMoteur: reader.used, sousRequetesEquipe, notes: [...reader.notes, noteBudget], relance: true, dossier: out.dossier, action: carte.action, carteResume: carte.resume || carte.raison };
 }
 
 export async function repondreDossierMetier(message, options = {}) {
@@ -3233,7 +3237,10 @@ export async function repondreDossierMetier(message, options = {}) {
     const carte = construireCarte(out.dossier, { contours });
     const equipe = await enrichirAvecEquipe({ question: message, out, carte, options });
     const texte = `${encoderDossier(dossierPourMarqueur(out.dossier))}\n\n${out.texte}\n\n${equipe?.texte || ''}\n\n${ligneCarte(carte)}`;
-    return { ok: true, scenario, dept, texte, sousRequetes: reader.used, notes: reader.notes, dossier: out.dossier, action: carte.action, carteResume: carte.resume || carte.raison };
+    const sousRequetesEquipe = Number(equipe?.sousRequetes) || 0;
+    const sousRequetes = reader.used + sousRequetesEquipe;
+    const noteBudget = `sous-requêtes de cette invocation : ${sousRequetes} (moteur ${reader.used} + équipe ${sousRequetesEquipe}) sur une limite Worker de 50 ; repli matrice par paires désactivé au-delà de 8 communes, aucun temps routier calculé au-delà.`;
+    return { ok: true, scenario, dept, texte, sousRequetes, sousRequetesMoteur: reader.used, sousRequetesEquipe, notes: [...reader.notes, noteBudget], dossier: out.dossier, action: carte.action, carteResume: carte.resume || carte.raison };
   } catch (error) {
     return { ok: false, scenario: null, texte: `**Dossier métier non abouti** : les sources nécessaires n'ont pas pu être lues (${String(error?.message || error).slice(0, 160)}). Aucun chiffre n'est inventé ; réessayez dans un instant.`, sousRequetes: 0, notes: [] };
   }
