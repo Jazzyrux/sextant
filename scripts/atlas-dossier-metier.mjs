@@ -4,7 +4,7 @@
 import { queryZoneTravel } from '../src/layers/franceIgn/zoneBusiness.js';
 import { executerEquipeAgents } from './atlas-equipe-agents.mjs';
 
-const BUDGET_MAX = 16;
+const BUDGET_MAX = 14;
 const TIMEOUT_MS = 22000;
 const RAE_ENDPOINT = 'https://recherche-entreprises.api.gouv.fr/search';
 const GEO_ENDPOINT = 'https://geo.api.gouv.fr';
@@ -3144,6 +3144,7 @@ async function enrichirAvecEquipe({ question, out, carte, options, precedent = n
       question, scenario: out.dossier?.scenario || null, dept: out.dossier?.dept || null, deptLabel: out.dossier?.deptLabel || null,
       naf: out.dossier?.naf || null, dossier: out.dossier, carte, env, requestUrl, fetchImpl,
       callModel: options.callModel || null, precedent, relance,
+      maxNet: options.maxNetEquipeRelance ?? options.maxNetEquipe ?? undefined,
     });
   } catch (error) {
     equipe = {
@@ -3173,7 +3174,8 @@ async function repondreRelance(message, dossier, options = {}) {
   else out = await relanceLogistique(reader, fetchImpl, {}, dossier, message);
   out.dossier = { ...out.dossier, relances: (dossier.relances || 0) + 1 };
   const carte = construireCarte(out.dossier);
-  const equipe = await enrichirAvecEquipe({ question: message, out, carte, options, precedent: dossier.equipe || null, relance: true });
+  const maxNetEquipeRelance = Math.max(4, 18 - reader.used);
+  const equipe = await enrichirAvecEquipe({ question: message, out, carte, options: { ...options, maxNetEquipeRelance }, precedent: dossier.equipe || null, relance: true });
   const texte = `${encoderDossier(dossierPourMarqueur(out.dossier))}\n\n${out.texte}\n\n${equipe?.texte || ''}\n\n${ligneCarte(carte)}`;
   const sousRequetesEquipe = Number(equipe?.sousRequetes) || 0;
   const sousRequetes = reader.used + sousRequetesEquipe;
@@ -3248,7 +3250,8 @@ export async function repondreDossierMetier(message, options = {}) {
     const contours = new Map(communes.filter((c) => c?.contour).map((c) => [String(c.code), c.contour]));
     out.dossier = { ...out.dossier, relances: 0 };
     const carte = construireCarte(out.dossier, { contours });
-    const equipe = await enrichirAvecEquipe({ question: message, out, carte, options });
+    const maxNetEquipe = Math.max(4, 18 - reader.used);
+    const equipe = await enrichirAvecEquipe({ question: message, out, carte, options: { ...options, maxNetEquipe } });
     const texte = `${encoderDossier(dossierPourMarqueur(out.dossier))}\n\n${out.texte}\n\n${equipe?.texte || ''}\n\n${ligneCarte(carte)}`;
     const sousRequetesEquipe = Number(equipe?.sousRequetes) || 0;
     const sousRequetes = reader.used + sousRequetesEquipe;

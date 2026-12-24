@@ -37,8 +37,8 @@ const OSRM = async (url) => {
     return Response.json({ code: 'Ok', distances, durations });
   }
   if (u.includes('geo.api.gouv.fr/communes')) return Response.json([]);
-  if (u.includes('bing.com/news')) return new Response(RSS_BING, { headers: { 'Content-Type': 'application/rss+xml' } });
-  if (u.includes('news.google.com/rss')) return new Response('refus', { status: 403 });
+  if (u.includes('bing.com/news')) return new Response('refus', { status: 403 });
+  if (u.includes('news.google.com/rss')) return new Response(RSS_BING, { headers: { 'Content-Type': 'application/rss+xml' } });
   if (u.includes('api.gdeltproject.org')) return Response.json({ articles: [] });
   throw new Error(`réseau inattendu : ${u}`);
 };

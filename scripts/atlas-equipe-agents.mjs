@@ -67,15 +67,16 @@ function extraitBrut(text) {
 
 /* ---------- Lecteur réseau propre à l'équipe (budget borné) ---------- */
 
-function createAgentReader({ env, requestUrl, fetchImpl }) {
+function createAgentReader({ env, requestUrl, fetchImpl, maxNet = MAX_NET }) {
   let used = 0;
+  const limite = Math.max(1, Math.min(MAX_NET, Number(maxNet) || MAX_NET));
   const notes = [];
   const cache = new Map();
   const base = requestUrl || 'https://atlas.internal/';
   async function assetJson(path) {
     if (cache.has(path)) return cache.get(path);
     if (!env?.ASSETS?.fetch) throw new Error('référentiel local non relié');
-    if (used >= MAX_NET) throw new Error('budget de sous-requêtes de l’équipe atteint avant cette lecture');
+    if (used >= limite) throw new Error('budget de sous-requêtes de l’équipe atteint avant cette lecture');
     used += 1;
     const res = await env.ASSETS.fetch(new Request(new URL(path, base), { method: 'GET' }));
     if (!res.ok) throw new Error(`référentiel absent (${res.status})`);
@@ -84,7 +85,7 @@ function createAgentReader({ env, requestUrl, fetchImpl }) {
     return data;
   }
   async function urlFetch(url, { headers = {}, timeoutMs = TIMEOUT_MS, libelle = 'lecture' } = {}) {
-    if (used >= MAX_NET) {
+    if (used >= limite) {
       const err = new Error('budget de sous-requêtes de l’équipe atteint avant cet appel');
       err.code = 'BUDGET';
       throw err;
@@ -112,11 +113,11 @@ function createAgentReader({ env, requestUrl, fetchImpl }) {
   }
   return {
     assetJson, urlFetch,
-    canUse: (n = 1) => used + n <= MAX_NET,
+    canUse: (n = 1) => used + n <= limite,
     compter: (n = 1) => { used += Math.max(0, Number(n) || 0); },
     note: (t) => { if (t && !notes.includes(t)) notes.push(t); },
     get used() { return used; },
-    get remaining() { return MAX_NET - used; },
+    get remaining() { return limite - used; },
     get notes() { return notes; },
   };
 }
@@ -1008,9 +1009,9 @@ const SYSTEM_TOUR2 = [
 /* ---------- Exécution de l'équipe ---------- */
 
 export async function executerEquipeAgents(options = {}) {
-  const { question, scenario, dept, deptLabel = null, naf = null, dossier, carte, env, requestUrl, fetchImpl = (...a) => fetch(...a), callModel = null, precedent = null, relance = false } = options;
+  const { question, scenario, dept, deptLabel = null, naf = null, dossier, carte, env, requestUrl, fetchImpl = (...a) => fetch(...a), callModel = null, precedent = null, relance = false, maxNet = MAX_NET } = options;
   const consult = dossier?.consult || todayIso();
-  const reader = createAgentReader({ env, requestUrl, fetchImpl });
+  const reader = createAgentReader({ env, requestUrl, fetchImpl, maxNet });
   const lieux = construireLieux(dossier);
   const retenue = lieux.find((l) => l.retenue) || lieux[0] || null;
   const modelLog = { calls: 0, ok: 0, provider: null, model: null, errors: [], disponibles: false };
