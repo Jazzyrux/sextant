@@ -4326,6 +4326,7 @@ function aiChatStreamDossier(result, started = Date.now()) {
         path: '/api/ai/chat',
       }));
       if (result?.action) controller.enqueue(sse('action', { ...result.action, tool: 'atlas_dossier_metier', callId: 'dossier-1' }));
+      else controller.enqueue(sse('action', { type: 'map', action: 'dossier', clear: true, label: result?.scenario ? `Dossier ${result.scenario}` : 'Dossier métier', resume: result?.carteResume || null, tool: 'atlas_dossier_metier', callId: 'dossier-1' }));
       controller.enqueue(sse('delta', { text: texte }));
       controller.enqueue(sse('done', { ok: true, mode: 'key', passes: 1, maxPasses: 1, ms: Date.now() - started, dossierMetier: true }));
       controller.close();

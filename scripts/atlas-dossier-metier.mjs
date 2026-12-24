@@ -1501,6 +1501,16 @@ async function relanceProspection(reader, fetchImpl, ctx, dossier, message) {
     }
     rows = rows.map((r) => ({ ...r, adresse: adresses?.get(String(r.siren)) || r.adresse || null, centre: r.centre || (dossier.resultats || []).find((x) => String(x.siren) === String(r.siren))?.centre || null }));
   }
+  if (rows.some((r) => !r.centre)) {
+    const prev = new Map((dossier.resultats || []).map((x) => [String(x.siren), x]));
+    const communes = await fetchCommunes(reader, dept).catch(() => []);
+    const centreByCode = new Map(communes.map((c) => [String(c.code), centreOf(c)]));
+    rows = rows.map((r) => {
+      const old = prev.get(String(r.siren));
+      const code = r.code || old?.code || '';
+      return { ...r, code, centre: r.centre || old?.centre || (code ? centreByCode.get(String(code)) : null) || null };
+    });
+  }
   const lignes = [];
   lignes.push(`## Relance prospection transporteurs — NAF ${naf}, ${dossier.deptLabel}`);
   lignes.push(`**Dossier conservé** : département ${dept}, NAF ${naf}${change.length ? ` ; **modifié** : ${change.join(' ; ')}` : ' ; seuil effectif inchangé'}.`);

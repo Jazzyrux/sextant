@@ -313,4 +313,7 @@ test('étape 66 — relance prospection : les 20 plus gros avec leur adresse', a
   assert.match(out.texte, /12 rue des Camions, 38000 Grenoble/);
   assert.match(out.texte, /\| 1 \| Transport 1 \|/);
   assert.doesNotMatch(out.texte, /Transport 30/);
+  assert.equal(out.action?.action, 'dossier', 'la relance des 20 plus gros repose la carte');
+  assert.ok(out.action.points.length >= 20);
+  assert.ok(out.dossier.resultats.every((r) => r.centre), 'les centres des communes sont conservés depuis le dossier');
 });

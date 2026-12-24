@@ -1487,6 +1487,7 @@
       return `dataset|${text(action.layerId || dataset.id)}|${text(dataset.url)}`;
     }
     if (action.type === 'dossierOverlay') {
+      if (action.clear) return `dossier-clear|${text(action.label)}`;
       const pts = Array.isArray(action.points) ? action.points.length : 0;
       const com = Array.isArray(action.communes) ? action.communes.length : 0;
       return `dossier|${text(action.label)}|${text(action.bbox)}|${pts}|${com}|${text(action.resume || '')}`;
@@ -1621,6 +1622,12 @@
       return;
     }
     if (action.type === 'dossierOverlay') {
+      if (action.clear) {
+        window.ATLAS_EXPERIENCE?.clearDossierOverlay?.();
+        state.context = captureContext();
+        renderContextStrip();
+        return;
+      }
       const overlay = window.ATLAS_EXPERIENCE?.showDossierOverlay?.(action);
       let lat = Number(action.lat), lon = Number(action.lon);
       if ((!Number.isFinite(lat) || !Number.isFinite(lon)) && action.bbox) {
