@@ -44,7 +44,7 @@ test('étape 68 — cache : toutes les versions ATLAS de l’index et du chargem
     const text = await readFile(new URL(file, import.meta.url), 'utf8');
     const versions = [...text.matchAll(/\/atlas\/[^"'\s?]+\.(?:css|js)\?v=([0-9a-z]+)/gi)].map((m) => m[1]);
     assert.ok(versions.length > 0, `${file} charge des assets ATLAS versionnés`);
-    assert.deepEqual([...new Set(versions)], ['20261224a'], `${file} : une seule version du jour`);
+    assert.deepEqual([...new Set(versions)], ['20261224b'], `${file} : une seule version du jour`);
     assert.doesNotMatch(text, /20261216q|20261217a/, `${file} : plus d’ancienne version`);
   }
 });
