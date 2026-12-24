@@ -182,6 +182,58 @@
   }
 
   /* ---------- Rendu du panneau ---------- */
+  function poserCarteDossier(carte) {
+    const ex = window.ATLAS_EXPERIENCE;
+    if (!carte || !ex?.showDossierOverlay) return false;
+    const points = [];
+    for (const p of carte.parcelles || []) {
+      const retenue = p.role === 'retenue';
+      points.push({
+        lat: p.lat, lon: p.lon, kind: retenue ? 'indicateur' : 'arret', color: retenue ? '#c9ff9a' : '#7ec8ff', radius: retenue ? 8 : 5,
+        label: `Parcelle ${p.id}`, affiche: `${p.surface ?? '?'} m² — ${retenue ? 'retenue' : 'écartée'}`,
+        role: retenue ? 'Parcelle retenue' : 'Parcelle écartée', source: p.source, date: p.date, valeur: p.valeur,
+        detail: [p.verdict ? `Verdict : ${p.verdict}` : null, p.zone ? `Zone : ${p.zone}` : null, p.raison ? p.raison : null].filter(Boolean).join(' · '),
+      });
+    }
+    for (const c of carte.contraintes || []) {
+      const zonage = c.type === 'zonage';
+      points.push({
+        lat: c.lat, lon: c.lon, kind: 'site', color: zonage ? '#d5a6ff' : '#ff6b6b',
+        label: `${zonage ? 'Zonage' : (c.libelle || c.type)} — ${c.type}`, role: zonage ? 'Zonage GPU' : 'Contrainte',
+        source: c.source, date: c.date, valeur: c.valeur, sourceUrl: c.sourceUrl || null,
+        detail: (c.parcelles || []).length ? `Parcelles concernées : ${(c.parcelles || []).slice(0, 8).join(', ')}` : '',
+      });
+    }
+    if (carte.faitNouveau) {
+      const f = carte.faitNouveau;
+      points.push({
+        lat: f.lat, lon: f.lon, kind: 'cible', color: '#ffd166', radius: 7,
+        label: `Fait nouveau — ${f.avant} → ${f.apres}`, role: 'Fait nouveau (bascule)', source: f.source, date: f.date,
+        valeur: f.valeur, sourceUrl: 'https://www.data.gouv.fr/api/1/datasets/demandes-de-valeurs-foncieres-geolocalisees/',
+        detail: f.libelle,
+      });
+    }
+    if (!points.length) return false;
+    const ok = ex.showDossierOverlay({
+      type: 'dossierOverlay', points, label: carte.label,
+      source: `Source : ${carte.source}`,
+      legend: [
+        { couleur: '#c9ff9a', label: `Parcelle retenue${carte.parcelleRetenue ? ` — ${carte.parcelleRetenue}` : ''}` },
+        { couleur: '#7ec8ff', label: `Parcelle(s) écartée(s) — ${(carte.parcelles || []).filter((p) => p.role !== 'retenue').length}` },
+        { couleur: '#ff6b6b', label: `Contraintes du dossier — ${(carte.contraintes || []).length} (PPR, sites, monuments, zonage)` },
+        ...(carte.faitNouveau ? [{ couleur: '#ffd166', label: `Fait nouveau ${carte.faitNouveau.type === 'dvf' ? 'DVF' : ''} à son emplacement` }] : []),
+      ],
+      bbox: carte.bbox,
+    });
+    if (ok && carte.centre) {
+      const span = Math.max((carte.bbox?.[2] ?? 0) - (carte.bbox?.[0] ?? 0), (carte.bbox?.[3] ?? 0) - (carte.bbox?.[1] ?? 0));
+      ex.focusZone?.({ lat: carte.centre.lat, lon: carte.centre.lon, zoom: span > 0.2 ? 11.5 : span > 0.08 ? 12.5 : span > 0.02 ? 13.6 : 14.5, label: carte.label });
+    }
+    return ok;
+  }
+  window.ATLAS_POSER_CARTE_DOSSIER = poserCarteDossier;
+  if (window.__atlasCarteEnAttente) { const c = window.__atlasCarteEnAttente; delete window.__atlasCarteEnAttente; setTimeout(() => poserCarteDossier(c), 60); }
+
   function htmlInvestissement(inv) {
     if (!inv?.tours?.length) return '';
     return inv.tours.map((t) => `<article class="adp-card" data-adp-invest-tour="${t.tour}"><strong>Tour ${t.tour} — ${esc(t.titre || '')}</strong>
@@ -211,6 +263,7 @@
       }
       state.ecran.investissement = data;
       body.innerHTML = htmlInvestissement(data);
+      if (data?.carte) poserCarteDossier(data.carte);
     } catch (e) { body.innerHTML = `<p class="adp-small adp-err">${esc(String(e.message || e))}</p>`; }
   }
 

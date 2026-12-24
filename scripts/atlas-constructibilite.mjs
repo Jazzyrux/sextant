@@ -261,6 +261,10 @@ export async function repondreConstructibilite(payload = {}, options = {}) {
     // 2. Détail complet à la parcelle : cache R2 d'abord.
     const cacheKey = `atlas-constructibilite/e80v5/${commune.code}.json`;
     let detail = null, cache = 'absent';
+    if (payload.effacerCache && env?.AI_SESSIONS?.delete) {
+      for (let i = 0; i < 10; i++) { try { await env.AI_SESSIONS.delete(`atlas-constructibilite/tuiles/${commune.code}/page-${i}.json`); } catch {} }
+      try { await env.AI_SESSIONS.delete(cacheKey); } catch {}
+    }
     const cacheR2 = env?.AI_SESSIONS;
     if (cacheR2 && typeof cacheR2.get === 'function') {
       try {
@@ -299,12 +303,13 @@ export async function repondreConstructibilite(payload = {}, options = {}) {
           note: `${pprPack.count ?? (pprPack.features || []).length} emprise(s) PPR/inondation du pack départemental ppr-${commune.dept}.json (récupérées le ${String(pprPack.fetchedAt || pprPack.date || '?').slice(0, 10)}${nextPass ? ` ; prochain passage ${nextPass}` : ''})`,
           nextPass, chemin: `/atlas/referentiels/contraintes/ppr-${commune.dept}.json`,
         };
-        sourcesContraintes.push({ nom: ppr.source, date: ppr.date, chemin: `/atlas/referentiels/contraintes/ppr-${commune.dept}.json (${ppr.features.length} emprise(s) précalculées)` });
+        sourcesContraintes.push({ nom: ppr.source, ok: true, publie: true, date: ppr.date, chemin: `/atlas/referentiels/contraintes/ppr-${commune.dept}.json (${ppr.features.length} emprise(s) précalculées)` });
       } else {
         const why = pprPack ? `pack PPR du département ${commune.dept} en échec (${pprPack.raison || 'raison non écrite dans le pack'})` : `département ${commune.dept} absent du pack PPR précalculé`;
         const raison = `${why} ; prochain passage prévu le ${nextPass || 'date non planifiée'}`;
         ppr = { lu: false, source: 'Packs PPR précalculés (hors Worker, source Géorisques)', url: pprPack?.source?.url || pprIndex?.source?.url || null, features: [], raison, note: raison, nextPass, date: today, couche: null, couchesDecouvertes: [], chemin: `/atlas/referentiels/contraintes/ppr-${commune.dept}.json` };
         blocages.push({ source: 'PPR précalculé', raison, date: today, prochainPassage: nextPass, chemin: `/atlas/referentiels/contraintes/ppr-${commune.dept}.json` });
+        sourcesContraintes.push({ nom: ppr.source, ok: false, publie: false, date: today, raison, chemin: `/atlas/referentiels/contraintes/ppr-${commune.dept}.json` });
       }
       // 2) Parcellaire : tuiles WFS cadastrale (section/emprise exposée par la source) avec cache R2 par tuile,
       //    puis repli archive communale si le WFS n'est pas configuré ou échoue.
@@ -372,11 +377,21 @@ export async function repondreConstructibilite(payload = {}, options = {}) {
         try { zones = await fetchZones(bboxZones, fetchImpl); journal.push({ libelle: 'WFS GPU zone_urba', url: zones.url, ok: true }); }
         catch (e) { journal.push({ libelle: 'WFS GPU zone_urba', url: `${WFS_GPU}?TYPENAME=wfs_du:zone_urba`, ok: false, raison: String(e.message || e) }); zones = { publie: false, raison: `WFS GPU zone_urba : ${String(e.message || e).slice(0, 160)}`, zones: [], url: `${WFS_GPU}?TYPENAME=wfs_du:zone_urba&bbox=emprise communale`, date: today }; }
       }
-      if (monRes.status === 'fulfilled' && monRes.value) { monuments = monRes.value; sourcesContraintes.push({ nom: 'Base Mérimée (POP, ministère de la Culture)', date: monRes.value.writtenAt || '2026-12-15', chemin: `/atlas/referentiels/contraintes/monuments-${commune.dept}.json` }); }
-      else blocages.push({ source: 'monuments historiques', raison: `référentiel départemental illisible (${String(monRes.reason?.message || 'absent').slice(0, 120)})`, date: today });
-      if (siteRes.status === 'fulfilled' && siteRes.value) { sites = siteRes.value; sourcesContraintes.push({ nom: 'Sites classés et inscrits (ministère de la Transition écologique)', date: sites.readAt || today, chemin: `/atlas/referentiels/contraintes/sites-${commune.dept}.json` }); }
-      else if (String(siteRes.reason?.message || '').includes('404')) blocages.push({ source: 'sites classés/inscrits', raison: `aucun périmètre « sites classés ou inscrits » publié ou exploitable pour le département ${commune.dept} (référentiel national découvert : 96 départements métropolitains, territoires d’outre-mer sans source publiée au 2026-12-24 ; HTTP 404 sur contraintes/sites-${commune.dept}.json)`, date: today });
-      else blocages.push({ source: 'sites classés/inscrits', raison: `référentiel départemental illisible (${String(siteRes.reason?.message || 'absent').slice(0, 120)})`, date: today });
+      if (monRes.status === 'fulfilled' && monRes.value) { monuments = monRes.value; sourcesContraintes.push({ nom: 'Base Mérimée (POP, ministère de la Culture)', ok: true, publie: true, date: monRes.value.writtenAt || '2026-12-15', chemin: `/atlas/referentiels/contraintes/monuments-${commune.dept}.json` }); }
+      else {
+        const raisonMon = `référentiel monuments départemental absent ou illisible pour ${commune.dept} (${String(monRes.reason?.message || 'absent').slice(0, 120)}) — aucun monument publié pour ce territoire à la date du ${today}`;
+        blocages.push({ source: 'monuments historiques', raison: raisonMon, date: today });
+        sourcesContraintes.push({ nom: 'Base Mérimée (POP, ministère de la Culture)', ok: false, publie: false, date: today, raison: raisonMon, chemin: `/atlas/referentiels/contraintes/monuments-${commune.dept}.json` });
+      }
+      if (siteRes.status === 'fulfilled' && siteRes.value) { sites = siteRes.value; sourcesContraintes.push({ nom: 'Sites classés et inscrits (ministère de la Transition écologique)', ok: true, publie: true, date: sites.readAt || today, chemin: `/atlas/referentiels/contraintes/sites-${commune.dept}.json` }); }
+      else {
+        const absent404 = String(siteRes.reason?.message || '').includes('404');
+        const raisonSite = absent404
+          ? `aucun périmètre « sites classés ou inscrits » publié ou exploitable pour le département ${commune.dept} (référentiel national découvert : 96 départements métropolitains, territoires d’outre-mer sans source publiée au 2026-12-24 ; HTTP 404 sur contraintes/sites-${commune.dept}.json)`
+          : `référentiel sites départemental absent ou illisible pour ${commune.dept} (${String(siteRes.reason?.message || 'absent').slice(0, 120)}) — aucun site publié pour ce territoire à la date du ${today}`;
+        blocages.push({ source: 'sites classés/inscrits', raison: raisonSite, date: today });
+        sourcesContraintes.push({ nom: 'Sites classés et inscrits (ministère de la Transition écologique)', ok: false, publie: false, date: today, raison: raisonSite, chemin: `/atlas/referentiels/contraintes/sites-${commune.dept}.json` });
+      }
       // GASPAR n'est plus appelé par le Worker (aucun appel Géorisques à la demande) : la liste communale reste absente et datée.
 
       const parcellesStats = parcelles.length ? statsParcelles(parcelles, seuil) : null;
@@ -411,7 +426,8 @@ export async function repondreConstructibilite(payload = {}, options = {}) {
         const ringsLonLat = s.rings.map((ring) => { const ll = ring.map(([la, lo]) => [lo, la]); if (ll.length) ll.push(ll[0]); return ll; }).filter((r) => r.length >= 4);
         let w = Infinity, so = Infinity, e = -Infinity, n = -Infinity;
         for (const r of ringsLonLat) for (const [x, y] of r) { if (x < w) w = x; if (x > e) e = x; if (y < so) so = y; if (y > n) n = y; }
-        return { ...s, ringsLonLat, bbox: [w, so, e, n] };
+        const centre = ringsLonLat[0] ? [ringsLonLat[0].reduce((n, q) => n + q[0], 0) / ringsLonLat[0].length, ringsLonLat[0].reduce((n, q) => n + q[1], 0) / ringsLonLat[0].length] : [null, null];
+        return { ...s, ringsLonLat, bbox: [w, so, e, n], lat: r2(centre[1]), lon: r2(centre[0]) };
       }).filter((s) => s.ringsLonLat.length && Number.isFinite(s.bbox[0]));
       // Index spatial des monuments (cellules 0,01° ≈ 1 km) : évite O(parcelles × monuments) sur les communes lourdes.
       const mhGrid = new Map();
@@ -441,14 +457,14 @@ export async function repondreConstructibilite(payload = {}, options = {}) {
           const [sw, ss, se, sn] = s.bbox;
           if (p.lon < sw || p.lon > se || p.lat < ss || p.lat > sn) continue;
           const inside = s.ringsLonLat.some((ring) => pointInRing([p.lon, p.lat], ring));
-          if (inside) out.push({ type: 'site_classe_inscrit', libelle: s.libelle, code: s.code, protection: s.protection, date: s.date, source: 'Sites classés et inscrits (ministère de la Transition écologique / data.gouv.fr)', url: s.url || null, dataset: s.source || null, chemin: `/atlas/referentiels/contraintes/sites-${commune.dept}.json (polygone du site, centroïde de parcelle)`, geometrie: true, bloquant: true });
+          if (inside) out.push({ type: 'site_classe_inscrit', libelle: s.libelle, code: s.code, protection: s.protection, date: s.date, lat: s.lat, lon: s.lon, source: 'Sites classés et inscrits (ministère de la Transition écologique / data.gouv.fr)', url: s.url || null, dataset: s.source || null, chemin: `/atlas/referentiels/contraintes/sites-${commune.dept}.json (polygone du site, centroïde de parcelle)`, geometrie: true, bloquant: true });
         }
         for (const f of ppr?.features || []) {
           if (!f.bbox || !f.geometry) continue;
           const [w2, s2, e2, n2] = f.bbox;
           if (p.lon < w2 || p.lon > e2 || p.lat < s2 || p.lat > n2) continue;
           if (!pointInPolygon([p.lon, p.lat], f.geometry)) continue;
-          out.push({ type: f.type, libelle: f.libelle, code: f.code, date: f.date, source: f.source, url: f.url, chemin: f.chemin, geometrie: true, bloquant: f.bloquant !== false });
+          out.push({ type: f.type, libelle: f.libelle, code: f.code, date: f.date, lat: r2((f.bbox[1] + f.bbox[3]) / 2), lon: r2((f.bbox[0] + f.bbox[2]) / 2), source: f.source, url: f.url, chemin: f.chemin, geometrie: true, bloquant: f.bloquant !== false });
         }
         return out;
       };

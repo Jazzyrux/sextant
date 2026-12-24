@@ -7,6 +7,7 @@ const DATA_GOUV = 'https://www.data.gouv.fr/api/1/datasets/';
 const TABULAR = 'https://tabular-api.data.gouv.fr/api/resources/';
 const todayIso = () => new Date().toISOString().slice(0, 10);
 const r2 = (n) => (Number.isFinite(Number(n)) ? Math.round(Number(n) * 100) / 100 : null);
+const fmtEntier = (n) => (Number.isFinite(Number(n)) ? Math.round(Number(n)).toLocaleString('fr-FR') : '0');
 const fmtEur = (n) => (Number.isFinite(Number(n)) ? `${Math.round(Number(n)).toLocaleString('fr-FR')} €` : '?');
 const norm = (v) => String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 const median = (a) => { const x = a.filter(Number.isFinite).sort((p, q) => p - q); if (!x.length) return null; const m = Math.floor(x.length / 2); return x.length % 2 ? x[m] : (x[m - 1] + x[m]) / 2; };
@@ -139,6 +140,8 @@ export function chiffrerParcelle(candidat, prixM2, { budgetFoncier = 21000, viab
   const taxeAnnuelle = baseHypothetique != null && Number.isFinite(taux) ? r2(baseHypothetique * taux / 100) : null;
   return {
     parcelle: candidat.id, surface, zone: candidat.zone || candidat.zoneType || null,
+    lat: Number.isFinite(Number(candidat.lat)) ? Number(candidat.lat) : null, lon: Number.isFinite(Number(candidat.lon)) ? Number(candidat.lon) : null,
+    verdict: candidat.verdict || null, contraintes: candidat.contraintes || [], communeLat: null,
     prix_reference_m2: Number.isFinite(prix) ? r2(prix) : null,
     foncier: { reel: foncier, source: 'DVF comparable (prix réel des ventes)', date: aujourdhui() },
     viabilisation: { hypothese: viabilisation, taux_m2: viabilisationM2, marque: '[H]' },
@@ -198,6 +201,52 @@ async function chargerDvf(annees, code, net) {
     out.comparaisons.push(...muts.filter((m) => m.terrain_seul && m.prix_m2_terrain != null).map((m) => ({ ...m, annee })));
   }
   return out;
+}
+
+function carteDossier(state) {
+  const cb = state?.constructibilite || null;
+  const commune = cb?.commune || state?.dossier?.commune || { lat: state?.dossier?.lat ?? null, lon: state?.dossier?.lon ?? null };
+  const parcelleDecision = [...(state?.tours || [])].sort((a, b) => b.tour - a.tour).find((t) => t.decision?.parcelle)?.decision?.parcelle || null;
+  const sourceParcelle = 'Cadastre Etalab / DGFiP — WFS cadastre (id, contenance, lat, lon)';
+  const dateRef = cb?.date || state?.date || todayIso();
+  const parcelles = (cb?.classementAvant || cb?.classement || []).filter((c) => Number.isFinite(Number(c.lat)) && Number.isFinite(Number(c.lon))).slice(0, 12).map((c) => ({
+    id: c.id, lat: Number(c.lat), lon: Number(c.lon), surface: c.contenance ?? c.surface ?? null,
+    zone: c.zone || c.zoneType || null, verdict: c.verdict?.statut || null, raison: c.verdict?.raison || null,
+    role: c.id === parcelleDecision ? 'retenue' : 'ecartee', exclue: !!c.exclue,
+    source: sourceParcelle, date: dateRef, valeur: `${fmtEntier(c.contenance ?? c.surface ?? 0)} m²${c.id === parcelleDecision ? ' — retenue' : ' — écartée'}`,
+    contraintes: (c.contraintes || []).map((x) => ({ type: x.type, libelle: x.libelle || '', source: x.source || '', date: x.date || null, sourceUrl: x.url || null })),
+  }));
+  const contraintes = [];
+  const ajouter = (c) => {
+    if (!c || !Number.isFinite(Number(c.lat)) || !Number.isFinite(Number(c.lon))) return;
+    const cle = `${c.type}:${c.libelle || ''}:${c.source || ''}:${c.code || ''}`;
+    if (contraintes.some((x) => x.cle === cle)) return;
+    contraintes.push({ cle, type: c.type || 'contrainte', libelle: c.libelle || c.type || 'contrainte', lat: Number(c.lat), lon: Number(c.lon), source: c.source || 'source non publiée', date: c.date || dateRef, sourceUrl: c.url || null, valeur: c.protection || (c.distanceM != null ? `${c.distanceM} m (rayon ${c.rayonM || 500} m)` : c.code || 'emprise publiée'), parcelles: c.parcelles || [] });
+  };
+  for (const c of cb?.contraintes || []) ajouter(c);
+  for (const c of cb?.contraintesCommune || []) ajouter(c);
+  if (cb?.zones?.publie && Number.isFinite(Number(commune.lat)) && Number.isFinite(Number(commune.lon))) {
+    contraintes.push({ cle: 'zonage', type: 'zonage', libelle: `Zonage GPU — ${cb.zones.source || 'règlement publié'}`, lat: Number(commune.lat), lon: Number(commune.lon), source: cb.zones.source || 'API Carto GPU', date: cb.zones.date || dateRef, sourceUrl: cb.zones.url || null, valeur: `${cb.zones.zonesCount ?? '?'} zone(s), ${fmtEntier(cb.zones.parcellesAssignees || 0)} parcelle(s) rattachée(s)` });
+  }
+  const tourChangement = [...(state?.tours || [])].reverse().find((t) => t.changement)?.changement || null;
+  let faitNouveau = null;
+  if (tourChangement) {
+    const dec = parcelles.find((p) => p.id === tourChangement.apres);
+    const lat = Number(tourChangement.lat ?? dec?.lat), lon = Number(tourChangement.lon ?? dec?.lon);
+    if (Number.isFinite(lat) && Number.isFinite(lon)) faitNouveau = { type: tourChangement.type || 'dvf', libelle: `Fait nouveau : ${tourChangement.avant} → ${tourChangement.apres} — ${tourChangement.raison}`, lat, lon, source: tourChangement.source || 'DVF', date: tourChangement.date || dateRef, valeur: tourChangement.valeur || `${tourChangement.avant} → ${tourChangement.apres}`, avant: tourChangement.avant, apres: tourChangement.apres };
+  }
+  const tout = [...parcelles, ...contraintes, ...(faitNouveau ? [faitNouveau] : [])];
+  if (!tout.length) return null;
+  const lats = tout.map((x) => x.lat), lons = tout.map((x) => x.lon);
+  return {
+    label: `Dossier ${state?.metier || 'investissement'} — ${state?.nom || commune.nom || state?.code || ''}`,
+    source: `Cadastre Etalab/WFS, packs contraintes départementaux, DVF data.gouv.fr — date ${dateRef}`,
+    centre: { lat: (Math.min(...lats) + Math.max(...lats)) / 2, lon: (Math.min(...lons) + Math.max(...lons)) / 2 },
+    bbox: [Math.min(...lons), Math.min(...lats), Math.max(...lons), Math.max(...lats)],
+    parcelleRetenue: parcelleDecision,
+    parcelles, contraintes, faitNouveau,
+    date: dateRef,
+  };
 }
 
 function texteInvestissement(state) {
@@ -342,6 +391,9 @@ export async function repondreInvestissement(payload = {}, options = {}) {
         avant, apres: choix.parcelle,
         raison: `fait nouveau : vente DVF ${newSale.date} (${newSale.id_mutation || 'sans identifiant'}) à ${r2(newSale.prix_m2_terrain)} €/m² sur ${newSale.surface_terrain} m², source ${newSale.source || 'DVF'} ; le foncier de ${choix.parcelle} devient ${fmtEur(choix.foncier?.reel)} et tient dans l’enveloppe [H] de ${fmtEur(budgetFoncier)}`,
         source: newSale.source || 'DVF géolocalisées', date: newSale.date,
+        lat: Number.isFinite(Number(choix.lat)) ? Number(choix.lat) : null, lon: Number.isFinite(Number(choix.lon)) ? Number(choix.lon) : null,
+        valeur: `${r2(newSale.prix_m2_terrain)} €/m² sur ${newSale.surface_terrain} m² (${newSale.id_mutation || 'sans identifiant'})`,
+        type: 'dvf',
       } : null;
       const t = {
         tour: 3, titre: 'Fait nouveau et bascule de la décision', date: today,
@@ -379,7 +431,7 @@ export async function repondreInvestissement(payload = {}, options = {}) {
       try { await env.AI_SESSIONS.put(cacheKey, JSON.stringify(state), { httpMetadata: { contentType: 'application/json' } }); }
       catch (e) { state.cache = 'R2 (écriture refusée)'; journal.push({ libelle: 'cache R2 écriture', ok: false, raison: String(e.message || e) }); }
     }
-    return { ok: true, ...state, tour, texte: texteInvestissement(state), sousRequetes: used, comptes: { plafond: LIMIT, utilises: used, journal }, date: today };
+    return { ok: true, ...state, tour, carte: carteDossier(state), texte: texteInvestissement(state), sousRequetes: used, comptes: { plafond: LIMIT, utilises: used, journal }, date: today };
   } catch (e) {
     return { ok: false, ...state, tour, texte: `## Décision d’investissement — tour ${tour} indisponible\n${String(e.message || e).slice(0, 200)} : aucun chiffre inventé.`, blocages: [...blocages, { source: 'investissement', raison: String(e.message || e).slice(0, 180), date: today }], sousRequetes: used, comptes: { plafond: LIMIT, utilises: used, journal }, date: today };
   }

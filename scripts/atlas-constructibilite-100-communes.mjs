@@ -10,6 +10,9 @@ const COUNT = Math.max(1, Number(arg('count', 100)));
 const EXTRA_OM = Math.max(0, Number(arg('outre-mer-extra', 30)));
 const SEED = Number(arg('seed', 20261225)) >>> 0;
 const CONCURRENCY = Math.max(1, Math.min(8, Number(arg('concurrency', 4))));
+const EFFACER = args.includes('--effacer-cache');
+const RETRIES = Math.max(1, Math.min(5, Number(arg('retries', 1))));
+const DELAY_MS = Math.max(0, Math.min(5000, Number(arg('delay-ms', 0))));
 const OUT_JSON = arg('out', 'captures/e80-100-communes.json');
 const OUT_MD = arg('md', OUT_JSON.replace(/\.json$/, '.md'));
 const nowIso = () => new Date().toISOString();
@@ -38,21 +41,24 @@ const omTirées = shuffle(om).slice(0, Math.min(EXTRA_OM, om.length));
 const echantillon = [...tirées, ...omTirées.filter((c) => !tirées.some((x) => x.code === c.code))];
 
 async function tester(c, idx) {
-  const t0 = Date.now();
+  const t0 = Date.now(); const heure = nowIso(); const route = '/api/ai/constructibilite';
   const dossier = { bestCode: c.code, rows: [{ code: c.code, nom: c.nom, dept: c.dept, centre: { lat: c.lat, lon: c.lon } }] };
-  let status = 0, json = null, erreur = null, essais = 0;
-  for (let essai = 0; essai < 3; essai++) {
-    essais += 1; status = 0; json = null; erreur = null;
+  let status = 0, json = null, erreur = null, essais = 0, corpsErreur = null, msRequete = 0;
+  for (let essai = 0; essai < RETRIES; essai++) {
+    essais += 1; status = 0; json = null; erreur = null; corpsErreur = null;
+    const tr = Date.now();
     try {
-      const res = await fetch(`${BASE}/api/ai/constructibilite`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ question: 'Implanter un entrepôt logistique de 3 000 m² au moins', dossier, seuil: 3000 }), signal: AbortSignal.timeout(120000) });
-      status = res.status;
-      json = await res.json().catch(() => null);
-      if (!res.ok) erreur = `HTTP ${res.status}`;
-      else if (json?.ok === false) erreur = json.error || 'ok=false';
-    } catch (e) { erreur = String(e.message || e); }
+      const res = await fetch(`${BASE}${route}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', Connection: 'close' }, body: JSON.stringify({ question: 'Implanter un entrepôt logistique de 3 000 m² au moins', dossier, seuil: 3000, effacerCache: EFFACER && essai === 0 }), signal: AbortSignal.timeout(120000) });
+      status = res.status; msRequete = Date.now() - tr;
+      const txt = await res.text();
+      try { json = JSON.parse(txt); } catch { json = null; }
+      if (!res.ok) { corpsErreur = txt.slice(0, 300); erreur = `HTTP ${res.status}${corpsErreur ? ` — ${corpsErreur}` : ''}`; }
+      else if (!json) { corpsErreur = txt.slice(0, 300); erreur = 'réponse non JSON'; }
+      else if (json?.ok === false) { erreur = json.error || json.texte || 'ok=false'; corpsErreur = JSON.stringify(json).slice(0, 300); }
+    } catch (e) { msRequete = Date.now() - tr; erreur = String(e.message || e); }
     if (!erreur) break;
     if (![429, 500, 502, 503, 504].includes(status) && !/timeout|abort|fetch failed/i.test(erreur)) break;
-    await new Promise((r) => setTimeout(r, 1200 * (essai + 1)));
+    if (essai + 1 < RETRIES) await new Promise((r) => setTimeout(r, 1200 * (essai + 1)));
   }
   const cb = json || {};
   const pprLu = Boolean(cb.ppr?.lu);
@@ -64,15 +70,17 @@ async function tester(c, idx) {
     parcellaire: Number.isFinite(cb.parcelles?.total),
     zonage: typeof cb.zones?.publie === 'boolean',
     ppr: pprLu && typeof cb.ppr?.couchesDecouvertes?.length === 'number',
-    monuments: (cb.sourcesContraintes || []).some((s) => /Mérimée|monument/i.test(s.nom || '')),
-    sites: (cb.sourcesContraintes || []).some((s) => /sites/i.test(s.nom || '')),
+    monuments: (cb.sourcesContraintes || []).some((s) => /Mérimée|monument/i.test(s.nom || '') && !!s.date && (s.publie !== false || s.ok === true)),
+    sites: (cb.sourcesContraintes || []).some((s) => /sites/i.test(s.nom || '') && !!s.date && (s.publie !== false || s.ok === true)),
     verdicts: verdicts.length > 0 && verdicts.every((v) => ['constructible', 'constructible_sous_conditions', 'bloquee', 'contraintes_non_publiees'].includes(v)),
     budget: Number(cb.sousRequetes) <= Number(cb.comptes?.plafond || 10),
   };
   const nbval = Object.values(dims).filter(Boolean).length;
   const budget = Number(cb.sousRequetes ?? cb.comptes?.utilises ?? NaN);
+  if (DELAY_MS) await new Promise((r) => setTimeout(r, DELAY_MS));
   return {
     idx: idx + 1, code: c.code, nom: c.nom, dept: c.dept, dromCom: isOm(c.dept),
+    heure, route, statusHttp: status, messageErreur: erreur, corpsErreur, msRequete,
     status, essais, ok: status === 200 && !erreur, erreur, ms: Date.now() - t0,
     nbval, dims,
     parcelles: cb.parcelles ? { total: cb.parcelles.total, auDessusSeuil: cb.parcelles.auDessusSeuil, source: cb.parcelles.source || null } : null,
@@ -96,11 +104,11 @@ const nbvalParDimension = Object.fromEntries(DIMS.map((d) => [d, resultats.filte
 const echecsRequete = resultats.filter((r) => !r.ok);
 const budgets = resultats.map((r) => r.budget).filter(Number.isFinite);
 const resume = {
-  etape: 80, date: nowIso(), base: BASE, graine: SEED, communesDemandees: COUNT, communesExtraOm: EXTRA_OM, communesTirees: resultats.length,
+  etape: 80, date: nowIso(), base: BASE, graine: SEED, effacerCache: EFFACER, retries: RETRIES, concurrence: CONCURRENCY, delaiMs: DELAY_MS, communesDemandees: COUNT, communesExtraOm: EXTRA_OM, communesTirees: resultats.length,
   methodeTirage: `geo.api.gouv.fr (${toutes.length} communes) ; ${tirées.filter((c) => !isOm(c.dept)).length} métropole + ${tirées.filter((c) => isOm(c.dept)).length} Outre-mer sur ${tirées.length} tirées (graine ${SEED}, mulberry32, Fisher-Yates) + ${echantillon.length - tirées.length} DROM-COM supplémentaires`,
   nbvalParDimension, nbvalMoyen: Math.round((resultats.reduce((s, r) => s + r.nbval, 0) / resultats.length) * 100) / 100,
   nbvalDistribution: Object.fromEntries(Array.from({ length: 9 }, (_, i) => [i, resultats.filter((r) => r.nbval === i).length])),
-  echecsRequete: echecsRequete.length, echecsDetail: echecsRequete.map((r) => ({ code: r.code, nom: r.nom, dept: r.dept, status: r.status, erreur: r.erreur })),
+  echecsRequete: echecsRequete.length, echecsDetail: echecsRequete.map((r) => ({ commune: r.nom, code: r.code, dept: r.dept, route: r.route, statusHttp: r.statusHttp, messageErreur: r.messageErreur, corpsErreur: r.corpsErreur, heure: r.heure, msRequete: r.msRequete })),
   budget: { max: budgets.length ? Math.max(...budgets) : null, moyenne: budgets.length ? Math.round((budgets.reduce((a, b) => a + b, 0) / budgets.length) * 100) / 100 : null, plafond: 10, depassements: resultats.filter((r) => r.budget != null && r.budget > 10).length },
   nbCommuneAvecPPRLu: resultats.filter((r) => r.ppr?.lu).length,
   nbCommuneAvecContraintes: resultats.filter((r) => r.contraintes > 0).length,

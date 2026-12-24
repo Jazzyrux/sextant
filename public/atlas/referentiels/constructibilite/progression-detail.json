@@ -47,7 +47,8 @@
    "date": "2026-12-24",
    "depts": 13,
    "ok": 12,
-   "echecs": 1
+   "echecs": 1,
+   "blocageDate": "2026-12-24"
   }
  },
  "depts": {
@@ -1024,7 +1025,8 @@
   "989": {
    "ok": false,
    "date": "2026-12-24",
-   "raison": "aucune source de détail précalculée"
+   "raison": "aucune source publiée de PPR, sites ou monuments pour le département 989 (officiel-989.json sans commune) — blocage daté dans detail-989.json",
+   "pack": "detail-989.json"
   },
   "01": {
    "ok": true,

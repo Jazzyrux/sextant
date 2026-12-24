@@ -4345,6 +4345,7 @@ function aiChatStreamDossier(result, started = Date.now()) {
       }));
       if (result?.action)       controller.enqueue(sse('action', { ...result.action, tool: 'atlas_dossier_metier', callId: 'dossier-1' }));
       else controller.enqueue(sse('action', { type: 'map', action: 'dossier', clear: true, label: result?.scenario ? `Dossier ${result.scenario}` : 'Dossier métier', resume: result?.carteResume || null, tool: 'atlas_dossier_metier', callId: 'dossier-1' }));
+      if (result?.carte) controller.enqueue(sse('dossierCarte', result.carte));
       controller.enqueue(sse('delta', { text: texte }));
       // Passe 2 : le client rappelle /api/ai/dossier-suite dans une invocation Worker séparée (budget neuf).
       if (result?.suite) controller.enqueue(sse('dossierSuite', { ...result.suite, sousRequetesMoteur: result.sousRequetesMoteur ?? result.sousRequetes ?? 0, comptesMoteur: result.comptesMoteur || null }));

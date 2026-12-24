@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-24T17:05:04Z",
+  "site": "https://sextant-application-wgbp6l.freebuff.site",
+  "blocage": "allowance hebergement Sites epuisee",
+  "page_texte": "This site has reached its hosting allowance. Please try again later.",
+  "deploy_erreur": {
+    "serverCode": "sites_usage_limit",
+    "message": "Sites paused: free daily site requests limit reached. They resume in 6 hours 58 minutes, when the allowance resets."
+  },
+  "consequence": "Les 502 Site unavailable des mesures sont des refus de l hebergement (allowance/limite), pas une erreur du Worker : les memes requetes isolees ou espacees repondent 200 en 2 a 8 s. Captures live 390x844 et mesure 130 apres correction impossibles jusqu a la reinitialisation."
+}

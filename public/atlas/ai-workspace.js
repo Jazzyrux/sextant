@@ -2061,6 +2061,9 @@
       } else if (eventName === 'dossierContexte') {
         if (assistant.dossierSuite && data?.dossier) assistant.dossierSuite.dossier = data.dossier;
         else assistant.dossierContexte = data?.dossier || null;
+      } else if (eventName === 'dossierCarte') {
+        if (window.ATLAS_POSER_CARTE_DOSSIER) window.ATLAS_POSER_CARTE_DOSSIER(data);
+        else window.__atlasCarteEnAttente = data;
       } else if (eventName === 'dossierSuite') {
         assistant.dossierSuite = data;
       } else if (eventName === 'error') {

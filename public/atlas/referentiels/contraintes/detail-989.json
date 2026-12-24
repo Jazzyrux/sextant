@@ -1,0 +1,14 @@
+{
+ "dept": "989",
+ "date": "2026-12-24",
+ "source": "Aucune source de détail publiée pour le département 989 (officiel-989.json sans commune) — blocage daté",
+ "blocage": {
+  "dept": "989",
+  "date": "2026-12-24",
+  "raison": "aucune source publiée de PPR, sites classés/inscrits ou monuments pour le département 989 ; aucune commune dans officiel-989.json",
+  "source": "vérification des référentiels ATLAS"
+ },
+ "ppr": null,
+ "sites": null,
+ "monuments": null
+}
