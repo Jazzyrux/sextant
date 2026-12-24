@@ -242,7 +242,8 @@ test('étape 66 — « moins de 30 min de l’A10 » n’est pas remplacé par O
   assert.equal(out.dossier.criteres.refNom, 'A10');
   assert.equal(out.dossier.criteres.surfaceM2, 3000);
   assert.ok(out.dossier.rows.every((r) => r.accessMin === null), 'aucun temps vers Orléans substitué');
-  assert.match(out.texte, /Accès à A10\*\* : non mesuré/);
+  assert.match(out.texte, /Accès à A10 (\*\* : non mesuré|\(isochrone routière réelle, 30 min\))/);
+  assert.match(out.texte, /aucun pôle communal n’est substitué à A10/);
   assert.doesNotMatch(out.texte, /Accessibilité routière → Orléans/);
   assert.match(out.texte, /Surface de 3\s000 m² demandée\*\* : mesurée sur le parcellaire cadastral Etalab/);
   assert.match(out.texte, /cadastre\.data\.gouv\.fr/);

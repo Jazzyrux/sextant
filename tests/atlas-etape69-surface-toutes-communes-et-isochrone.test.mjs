@@ -166,3 +166,40 @@ test('étape 69 — non mesurables nommés : constructibilité (PLU/GPU), nature
   assert.match(sante.texte, /ce qui manque/);
   assert.doesNotMatch(sante.texte, /sous-dotée par seuil inventé/);
 });
+
+test('étape 69 — Overpass en direct indisponible : repli sur l’axe A10 statique OSM, isochrone toujours mesurée', async () => {
+  const vus = { overpass: 0, static: 0, osrmTable: 0, valhalla: 0 };
+  const fetchImpl = async (url, options = {}) => {
+    const u = String(url);
+    if (u.includes('geo.api.gouv.fr/departements')) return Response.json([{ nom: 'Loiret', code: '45' }]);
+    if (u.includes('geo.api.gouv.fr/communes?codeDepartement=45')) return Response.json(communes45);
+    if (u.includes('overpass')) { vus.overpass += 1; return new Response('Gateway Timeout', { status: 504 }); }
+    if (u.includes('/table/v1/')) {
+      vus.osrmTable += 1;
+      const q = new URL(u);
+      const destinations = q.searchParams.get('destinations').split(';').length;
+      const sources = q.searchParams.get('sources').split(';').length;
+      const durations = Array.from({ length: sources }, () => Array.from({ length: destinations }, () => 1200));
+      const distances = durations.map((row) => row.map((s) => s * 12));
+      return Response.json({ code: 'Ok', durations, distances });
+    }
+    if (u.includes('valhalla1.openstreetmap.de/isochrone')) {
+      vus.valhalla += 1;
+      return Response.json({ features: [{ geometry: { type: 'Polygon', coordinates: [[[1.5, 47.5], [2.3, 47.5], [2.3, 48.4], [1.5, 48.4], [1.5, 47.5]]] } }] });
+    }
+    if (u.includes('geo.api.gouv.fr/communes')) return Response.json([]);
+    throw new Error(`réseau inattendu : ${u}`);
+  };
+  const out = await repondreDossierMetier("Je cherche un site pour un entrepôt logistique de 3 000 m² autour d'Orléans, dans le Loiret, à moins de 30 min de l'A10.", { env, requestUrl: 'https://atlas.internal/', fetchImpl });
+  assert.equal(vus.overpass, 2, 'deux endpoints Overpass tentés puis abandonnés');
+  assert.equal(vus.osrmTable, 1);
+  assert.equal(vus.valhalla, 8);
+  for (const r of out.dossier.rows) {
+    assert.ok(r.accessMin != null, `${r.nom} : temps OSRM mesuré malgré Overpass indisponible`);
+    assert.equal(r.accessIso, true, `${r.nom} : isochrone Valhalla testée`);
+  }
+  assert.match(out.texte, /Accès à A10 \(isochrone routière réelle, 30 min\)/);
+  assert.match(out.texte, /référentiel statique axe-a10-45\.json/);
+  assert.ok(out.notes.some((n) => /référentiel statique OSM\/Overpass/.test(n)), 'repli explicitement dit dans les limites');
+  assert.doesNotMatch(out.texte, /Accès à A10\*\* : non mesuré/);
+});

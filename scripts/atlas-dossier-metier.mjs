@@ -1107,7 +1107,13 @@ function bboxCommunes(communes) {
   return { south: Math.min(...lats) - m, west: Math.min(...lons) - m, north: Math.max(...lats) + m, east: Math.max(...lons) + m };
 }
 
-async function axeAutorouteOSM(fetchImpl, refAuto, communes) {
+async function axeAutorouteOSM(fetchImpl, refAuto, communes, readerRef = null) {
+  const readerAxeStatique = async (_r, path) => {
+    if (!_r) throw new Error('référentiel local non relié');
+    const res = await _r.env.ASSETS.fetch(new Request(new URL(path, _r.requestUrl || 'https://atlas.internal/'), { method: 'GET' }));
+    if (!res.ok) throw new Error(`référentiel absent (${res.status})`);
+    return res.json();
+  };
   const ref = refAutorouteNettoyee(refAuto);
   const bbox = bboxCommunes(communes);
   if (!bbox) throw new Error('emprise géographique absente pour chercher l’axe');
@@ -1116,36 +1122,52 @@ async function axeAutorouteOSM(fetchImpl, refAuto, communes) {
   const query = `[out:json][timeout:20];way["highway"="motorway"]["ref"~"${pattern}"](${bbox.south.toFixed(4)},${bbox.west.toFixed(4)},${bbox.north.toFixed(4)},${bbox.east.toFixed(4)});out tags geom;`;
   const errors = [];
   for (const endpoint of OVERPASS_ENDPOINTS) {
-    for (let attempt = 0; attempt < 2; attempt++) {
-      if (attempt) await new Promise((r) => setTimeout(r, 1200 * attempt));
-      try {
-        const res = await fetchAvecDelai(fetchImpl, endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json', 'User-Agent': 'ATLAS/1.0 (dossier-metier)' },
-          body: `data=${encodeURIComponent(query)}`,
-        }, 30000);
-        const text = await res.text();
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        let data;
-        try { data = JSON.parse(text); } catch { throw new Error('réponse non JSON'); }
-        const ways = Array.isArray(data?.elements) ? data.elements : [];
-        const points = [];
-        for (const w of ways) {
-          const tags = w?.tags || {};
-          const refs = String(tags.ref || '').split(';').map((s) => refAutorouteNettoyee(s)).filter(Boolean);
-          if (!refs.includes(ref)) continue;
-          for (const g of Array.isArray(w.geometry) ? w.geometry : []) {
-            const lon = Number(g.lon), lat = Number(g.lat);
-            if (Number.isFinite(lon) && Number.isFinite(lat)) points.push({ lon, lat });
-          }
+    try {
+      const res = await fetchAvecDelai(fetchImpl, endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json', 'User-Agent': 'ATLAS/1.0 (dossier-metier)' },
+        body: `data=${encodeURIComponent(query)}`,
+      }, 8000);
+      const text = await res.text();
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      let data;
+      try { data = JSON.parse(text); } catch { throw new Error('réponse non JSON'); }
+      const ways = Array.isArray(data?.elements) ? data.elements : [];
+      const points = [];
+      for (const w of ways) {
+        const tags = w?.tags || {};
+        const refs = String(tags.ref || '').split(';').map((s) => refAutorouteNettoyee(s)).filter(Boolean);
+        if (!refs.includes(ref)) continue;
+        for (const g of Array.isArray(w.geometry) ? w.geometry : []) {
+          const lon = Number(g.lon), lat = Number(g.lat);
+          if (Number.isFinite(lon) && Number.isFinite(lat)) points.push({ lon, lat });
         }
-        if (!points.length) throw new Error(`aucun way ${refAuto} trouvé dans l’emprise`);
-        return { points, ways: ways.length, endpoint, query, bbox, fetchedAt: fmtToday(), source: 'OpenStreetMap via Overpass API (ODbL)' };
-      } catch (e) {
-        errors.push(`${endpoint} : ${String(e?.message || e)}`);
       }
+      if (!points.length) throw new Error(`aucun way ${refAuto} trouvé dans l’emprise`);
+      return { points, ways: ways.length, endpoint, query, bbox, fetchedAt: fmtToday(), source: 'OpenStreetMap via Overpass API (ODbL)' };
+    } catch (e) {
+      errors.push(`${endpoint} : ${String(e?.message || e)}`);
     }
   }
+  // Repli : axe construit hors Worker sur OpenStreetMap/Overpass (même requête, même emprise).
+  const dept = String((communes || []).map((c) => String(c.code || '')).find((x) => x.length >= 2) || '').slice(0, 2);
+  try {
+    const id = `${ref.toLowerCase()}-${dept}`;
+    const data = await readerAxeStatique(readerRef, `/atlas/referentiels/cadastre/axe-${id}.json`);
+    if (Array.isArray(data?.points) && data.points.length) {
+      return {
+        points: data.points.map((p) => ({ lon: Number(p.lon), lat: Number(p.lat) })).filter((p) => Number.isFinite(p.lon) && Number.isFinite(p.lat)),
+        ways: data.ways || 0,
+        endpoint: `${data.endpoint || 'Overpass'} — référentiel statique axe-${id}.json (lu le ${data.fetchedAt || 'date non renseignée'})`,
+        query: data.query || query,
+        bbox: data.bbox || bbox,
+        fetchedAt: data.fetchedAt || fmtToday(),
+        source: 'OpenStreetMap via Overpass API (ODbL), référentiel statique hors Worker',
+        statique: true,
+        liveErrors: errors.slice(-2),
+      };
+    }
+  } catch { /* pas de référentiel statique : l’échec Overpass est écrit plus bas */ }
   throw new Error(errors.slice(-2).join(' ; ') || 'Overpass indisponible');
 }
 
@@ -1202,8 +1224,9 @@ async function mesurerAccesAutoroute(reader, fetchImpl, cibles, refAuto, ctx, ma
   const centres = cibles.map((c) => ({ code: String(c.code), nom: c.nom, ...(centreOf(c) || {}) })).filter((x) => Number.isFinite(x.lon) && Number.isFinite(x.lat));
   let axe;
   try {
-    axe = await axeAutorouteOSM(fetchImpl, ref, ctx.communes?.length ? ctx.communes : cibles);
-    meta.axe = { points: axe.points.length, samples: 0, endpoint: axe.endpoint, fetchedAt: axe.fetchedAt, source: axe.source, bbox: axe.bbox };
+    axe = await axeAutorouteOSM(fetchImpl, ref, ctx.communes?.length ? ctx.communes : cibles, reader);
+    meta.axe = { points: axe.points.length, samples: 0, endpoint: axe.endpoint, fetchedAt: axe.fetchedAt, source: axe.source, bbox: axe.bbox, statique: !!axe.statique };
+    if (axe.statique) reader.note(`axe ${ref} lu dans le référentiel statique OSM/Overpass (${axe.endpoint}) après échec ou lenteur d’Overpass en direct (${(axe.liveErrors || []).join(' ; ') || 'indisponible'}) ; aucun point d’axe n’est inventé.`);
   } catch (e) {
     meta.error = `axe ${ref} non lu sur OSM via Overpass : ${String(e?.message || e)}`;
     return meta;
@@ -2691,8 +2714,11 @@ async function casLogistique(reader, fetchImpl, ctx) {
       if (r.plu?.error) reader.note(`zonage PLU/GPU de ${r.nom} non mesuré : endpoint ${r.plu.url} → ${r.plu.error} ; cela bloque le zonage de cette commune.`);
     }
   }
+  const accesMesure = refAuto && rows.some((r) => r.accessMin != null);
   const noteAcces = refAuto
-    ? `accès à ${refAuto} mesuré depuis le chef-lieu de chaque commune : distance et temps routiers réels par matrice OSRM vers des points de l’axe ${refAuto} échantillonnés sur OpenStreetMap via Overpass, et appartenance du chef-lieu à l’isochrone routière Valhalla de ${fmtInt(criteres.maxAccessMin ?? 30)} min ; OSRM public ne fournit pas d’isochrone (service /isochrone absent). Approximation : l’axe est échantillonné et le test porte sur le chef-lieu, pas sur une parcelle précise.`
+    ? accesMesure
+      ? `accès à ${refAuto} mesuré depuis le chef-lieu de chaque commune : distance et temps routiers réels par matrice OSRM vers des points de l’axe ${refAuto} échantillonnés sur OpenStreetMap via Overpass (ou son référentiel statique), et appartenance du chef-lieu à l’isochrone routière Valhalla de ${fmtInt(criteres.maxAccessMin ?? 30)} min ; OSRM public ne fournit pas d’isochrone (service /isochrone absent). Approximation : l’axe est échantillonné et le test porte sur le chef-lieu, pas sur une parcelle précise.`
+      : `accès à ${refAuto} non mesuré : ${accesAutoroute?.error || 'axe ou matrice routière indisponible'} ; aucun pôle communal n’est substitué à ${refAuto}. OSRM public ne fournit pas d’isochrone (service /isochrone absent, HTTP 400 InvalidService).`
     : `l'accessibilité routière est mesurée depuis le centre de chaque commune vers le centre de ${ref ? ref.nom : 'aucun pôle (non demandée)'} ; elle ne préjuge pas de l'accès à une parcelle précise.`;
   reader.note(`${noteAcces}${criteres.surfaceM2 != null ? ' La surface mesurée est le nombre de parcelles cadastrales de contenance ≥ la surface demandée (jeu complet Etalab par commune lu dans l’agrégat statique ou mesuré à la demande), pas la disponibilité réelle d’un terrain ; le zonage PLU est lu au chef-lieu (point). Constructibilité parcellaire : publiée par la commune/EPCI dans le PLU/PLUi (règlement écrit, OAP, servitudes) et le GPU (IGN/DGALN, geoportail-urbanisme.gouv.fr), pas par une API parcelle à parcelle ; ce qui manque : le règlement écrit et les servitudes ne sont pas branchés, le GPU ne donne que le zonage. Nature agricole : publiée par le ministère de l’Agriculture (RPG, geoservices.ign.fr/rpg) et l’IGN (occupation du sol), et zonage A des PLU ; ce qui manque : le RPG et l’occupation du sol ne sont pas chargés dans ce dossier. Aucun seuil ni aucune constructibilité n’est inventé.' : ' Surfaces foncières disponibles, nature agricole et zonages d’activité : non mesurés dans cette relance ; la nature agricole est publiée par le ministère de l’Agriculture (RPG, geoservices.ign.fr/rpg) et l’IGN (occupation du sol), la constructibilité par le PLU/PLUi communal (règlement écrit, GPU) ; aucune de ces couches n’est branchée ici.'}`);
   reader.note(`risques Géorisques comptés en somme des événements des cellules (maille 0,02°) dont le point tombe dans le contour communal ; « limités » est apprécié par comparaison relative entre les communes comparées, uniquement si le critère risques est demandé.`);
