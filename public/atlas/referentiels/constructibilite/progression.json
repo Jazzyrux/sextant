@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updatedAt": "2026-12-24T13:28:58.233Z",
+ "updatedAt": "2026-12-24T13:54:46.946Z",
  "nextPass": "2026-12-31",
  "tranches": 8,
  "depts": {
@@ -16,6 +16,32 @@
     "ms": 112400
    },
    "updatedAt": "2026-12-24T13:19:36.138Z"
+  },
+  "11": {
+   "zones": {
+    "ok": true,
+    "fetchedAt": "2026-12-24T13:31:58.260Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 433,
+    "zonesPubliees": 366,
+    "raison": null,
+    "ms": 102629
+   },
+   "updatedAt": "2026-12-24T13:31:58.260Z"
+  },
+  "12": {
+   "zones": {
+    "ok": true,
+    "fetchedAt": "2026-12-24T13:49:47.181Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 285,
+    "zonesPubliees": 268,
+    "raison": null,
+    "ms": 380102
+   },
+   "updatedAt": "2026-12-24T13:49:47.181Z"
   },
   "17": {
    "zones": {
@@ -43,6 +69,32 @@
    },
    "updatedAt": "2026-12-24T13:19:16.864Z"
   },
+  "19": {
+   "zones": {
+    "ok": true,
+    "fetchedAt": "2026-12-24T13:33:59.074Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 277,
+    "zonesPubliees": 270,
+    "raison": null,
+    "ms": 223446
+   },
+   "updatedAt": "2026-12-24T13:33:59.074Z"
+  },
+  "21": {
+   "zones": {
+    "ok": true,
+    "fetchedAt": "2026-12-24T13:44:45.629Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 698,
+    "zonesPubliees": 560,
+    "raison": null,
+    "ms": 78554
+   },
+   "updatedAt": "2026-12-24T13:44:45.630Z"
+  },
   "26": {
    "zones": {
     "ok": true,
@@ -68,6 +120,32 @@
     "ms": 146567
    },
    "updatedAt": "2026-12-24T13:20:10.313Z"
+  },
+  "28": {
+   "zones": {
+    "ok": true,
+    "fetchedAt": "2026-12-24T13:31:36.850Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 363,
+    "zonesPubliees": 360,
+    "raison": null,
+    "ms": 81217
+   },
+   "updatedAt": "2026-12-24T13:31:36.850Z"
+  },
+  "29": {
+   "zones": {
+    "ok": true,
+    "fetchedAt": "2026-12-24T13:50:50.005Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 277,
+    "zonesPubliees": 253,
+    "raison": null,
+    "ms": 442934
+   },
+   "updatedAt": "2026-12-24T13:50:50.005Z"
   },
   "32": {
    "zones": {
@@ -95,6 +173,32 @@
    },
    "updatedAt": "2026-12-24T13:24:09.612Z"
   },
+  "34": {
+   "zones": {
+    "ok": true,
+    "fetchedAt": "2026-12-24T13:34:43.578Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 341,
+    "zonesPubliees": 334,
+    "raison": null,
+    "ms": 186726
+   },
+   "updatedAt": "2026-12-24T13:34:43.578Z"
+  },
+  "35": {
+   "zones": {
+    "ok": true,
+    "fetchedAt": "2026-12-24T13:49:45.144Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 332,
+    "zonesPubliees": 328,
+    "raison": null,
+    "ms": 304164
+   },
+   "updatedAt": "2026-12-24T13:49:45.144Z"
+  },
   "40": {
    "zones": {
     "ok": true,
@@ -120,6 +224,32 @@
     "ms": 96183
    },
    "updatedAt": "2026-12-24T13:21:12.322Z"
+  },
+  "42": {
+   "zones": {
+    "ok": true,
+    "fetchedAt": "2026-12-24T13:34:24.517Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 320,
+    "zonesPubliees": 318,
+    "raison": null,
+    "ms": 150163
+   },
+   "updatedAt": "2026-12-24T13:34:24.517Z"
+  },
+  "43": {
+   "zones": {
+    "ok": true,
+    "fetchedAt": "2026-12-24T13:48:12.388Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 257,
+    "zonesPubliees": 232,
+    "raison": null,
+    "ms": 206757
+   },
+   "updatedAt": "2026-12-24T13:48:12.388Z"
   },
   "48": {
    "zones": {
@@ -148,6 +278,32 @@
    },
    "updatedAt": "2026-12-24T13:20:10.315Z"
   },
+  "50": {
+   "zones": {
+    "ok": true,
+    "fetchedAt": "2026-12-24T13:35:05.991Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 445,
+    "zonesPubliees": 422,
+    "raison": null,
+    "ms": 187728
+   },
+   "updatedAt": "2026-12-24T13:35:05.992Z"
+  },
+  "51": {
+   "zones": {
+    "ok": true,
+    "fetchedAt": "2026-12-24T13:49:17.643Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 610,
+    "zonesPubliees": 507,
+    "raison": null,
+    "ms": 65253
+   },
+   "updatedAt": "2026-12-24T13:49:17.643Z"
+  },
   "56": {
    "zones": {
     "ok": true,
@@ -173,6 +329,32 @@
     "ms": 155792
    },
    "updatedAt": "2026-12-24T13:22:46.109Z"
+  },
+  "58": {
+   "zones": {
+    "ok": true,
+    "fetchedAt": "2026-12-24T13:35:19.273Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 309,
+    "zonesPubliees": 244,
+    "raison": null,
+    "ms": 80196
+   },
+   "updatedAt": "2026-12-24T13:35:19.273Z"
+  },
+  "59": {
+   "zones": {
+    "ok": true,
+    "fetchedAt": "2026-12-24T13:52:00.714Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 647,
+    "zonesPubliees": 630,
+    "raison": null,
+    "ms": 163054
+   },
+   "updatedAt": "2026-12-24T13:52:00.714Z"
   },
   "64": {
    "zones": {
@@ -200,6 +382,32 @@
    },
    "updatedAt": "2026-12-24T13:22:22.635Z"
   },
+  "66": {
+   "zones": {
+    "ok": true,
+    "fetchedAt": "2026-12-24T13:35:36.030Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 226,
+    "zonesPubliees": 216,
+    "raison": null,
+    "ms": 71512
+   },
+   "updatedAt": "2026-12-24T13:35:36.030Z"
+  },
+  "67": {
+   "zones": {
+    "ok": true,
+    "fetchedAt": "2026-12-24T13:51:31.703Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 514,
+    "zonesPubliees": 491,
+    "raison": null,
+    "ms": 106557
+   },
+   "updatedAt": "2026-12-24T13:51:31.703Z"
+  },
   "72": {
    "zones": {
     "ok": true,
@@ -225,6 +433,33 @@
     "ms": 444148
    },
    "updatedAt": "2026-12-24T13:28:36.472Z"
+  },
+  "74": {
+   "zones": {
+    "ok": true,
+    "fetchedAt": "2026-12-24T13:41:37.717Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 279,
+    "zonesPubliees": 271,
+    "raison": null,
+    "ms": 414138
+   },
+   "updatedAt": "2026-12-24T13:41:37.717Z"
+  },
+  "75": {
+   "zones": {
+    "ok": true,
+    "deja": true,
+    "fetchedAt": "2026-12-24T13:49:47.182Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 1,
+    "zonesPubliees": 0,
+    "raison": null,
+    "ms": 0
+   },
+   "updatedAt": "2026-12-24T13:49:47.182Z"
   },
   "80": {
    "zones": {
@@ -252,6 +487,32 @@
    },
    "updatedAt": "2026-12-24T13:28:58.232Z"
   },
+  "82": {
+   "zones": {
+    "ok": true,
+    "fetchedAt": "2026-12-24T13:37:34.224Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 195,
+    "zonesPubliees": 192,
+    "raison": null,
+    "ms": 148230
+   },
+   "updatedAt": "2026-12-24T13:37:34.224Z"
+  },
+  "83": {
+   "zones": {
+    "ok": true,
+    "fetchedAt": "2026-12-24T13:52:23.714Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 153,
+    "zonesPubliees": 151,
+    "raison": null,
+    "ms": 156531
+   },
+   "updatedAt": "2026-12-24T13:52:23.714Z"
+  },
   "88": {
    "zones": {
     "ok": true,
@@ -278,6 +539,32 @@
    },
    "updatedAt": "2026-12-24T13:26:36.174Z"
   },
+  "90": {
+   "zones": {
+    "ok": true,
+    "fetchedAt": "2026-12-24T13:35:32.748Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 101,
+    "zonesPubliees": 98,
+    "raison": null,
+    "ms": 13475
+   },
+   "updatedAt": "2026-12-24T13:35:32.748Z"
+  },
+  "91": {
+   "zones": {
+    "ok": true,
+    "fetchedAt": "2026-12-24T13:51:30.338Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 194,
+    "zonesPubliees": 183,
+    "raison": null,
+    "ms": 40331
+   },
+   "updatedAt": "2026-12-24T13:51:30.338Z"
+  },
   "971": {
    "zones": {
     "ok": true,
@@ -303,6 +590,32 @@
     "ms": 143640
    },
    "updatedAt": "2026-12-24T13:26:33.254Z"
+  },
+  "973": {
+   "zones": {
+    "ok": true,
+    "fetchedAt": "2026-12-24T13:35:53.856Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 22,
+    "zonesPubliees": 21,
+    "raison": null,
+    "ms": 21107
+   },
+   "updatedAt": "2026-12-24T13:35:53.856Z"
+  },
+  "974": {
+   "zones": {
+    "ok": true,
+    "fetchedAt": "2026-12-24T13:54:46.946Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 24,
+    "zonesPubliees": 21,
+    "raison": null,
+    "ms": 196607
+   },
+   "updatedAt": "2026-12-24T13:54:46.946Z"
   },
   "984": {
    "zones": {
@@ -331,6 +644,34 @@
     "ms": 0
    },
    "updatedAt": "2026-12-24T13:26:33.255Z"
+  },
+  "987": {
+   "zones": {
+    "ok": true,
+    "deja": true,
+    "fetchedAt": "2026-12-24T13:35:36.031Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 48,
+    "zonesPubliees": 0,
+    "raison": null,
+    "ms": 0
+   },
+   "updatedAt": "2026-12-24T13:35:36.031Z"
+  },
+  "988": {
+   "zones": {
+    "ok": true,
+    "deja": true,
+    "fetchedAt": "2026-12-24T13:51:31.704Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 33,
+    "zonesPubliees": 0,
+    "raison": null,
+    "ms": 0
+   },
+   "updatedAt": "2026-12-24T13:51:31.704Z"
   },
   "01": {
    "zones": {
@@ -370,6 +711,32 @@
     "ms": 187163
    },
    "updatedAt": "2026-12-24T13:20:50.912Z"
+  },
+  "03": {
+   "zones": {
+    "ok": true,
+    "fetchedAt": "2026-12-24T13:31:54.352Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 317,
+    "zonesPubliees": 295,
+    "raison": null,
+    "ms": 98729
+   },
+   "updatedAt": "2026-12-24T13:31:54.352Z"
+  },
+  "04": {
+   "zones": {
+    "ok": true,
+    "fetchedAt": "2026-12-24T13:44:40.976Z",
+    "date": "2026-12-24",
+    "nextPass": "2026-12-31",
+    "communes": 198,
+    "zonesPubliees": 168,
+    "raison": null,
+    "ms": 73914
+   },
+   "updatedAt": "2026-12-24T13:44:40.976Z"
   }
  },
  "tranchesFaites": {
@@ -385,6 +752,24 @@
   "1": {
    "slice": "1/8",
    "doneAt": "2026-12-24T13:28:58.233Z",
+   "date": "2026-12-24",
+   "depts": 14,
+   "ok": 14,
+   "echecs": 0,
+   "prochaineTranche": "2026-12-31"
+  },
+  "2": {
+   "slice": "2/8",
+   "doneAt": "2026-12-24T13:41:37.717Z",
+   "date": "2026-12-24",
+   "depts": 14,
+   "ok": 14,
+   "echecs": 0,
+   "prochaineTranche": "2026-12-31"
+  },
+  "3": {
+   "slice": "3/8",
+   "doneAt": "2026-12-24T13:54:46.946Z",
    "date": "2026-12-24",
    "depts": 14,
    "ok": 14,
