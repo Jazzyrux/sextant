@@ -824,11 +824,11 @@ export async function executerEquipeAgents(options = {}) {
   }
 
   // 2) Tour 1 : le modèle génère les questions de chaque agent à partir des chiffres.
-  const tour1 = await appelModele(callModel, { system: SYSTEM_TOUR1, user: JSON.stringify(etatCompact(ctx)), maxTokens: 700 });
+  const tour1 = await appelModele(callModel, { system: SYSTEM_TOUR1, user: JSON.stringify(etatCompact(ctx)), maxTokens: 1400 });
   modelLog.calls += 1;
   if (tour1.ok) {
     modelLog.ok += 1; modelLog.provider = tour1.provider; modelLog.model = tour1.model; modelLog.disponibles = true;
-    if (!tour1.json) modelLog.errors.push('réponse du modèle illisible en JSON (repli sur les questions dérivées des chiffres)');
+    if (!tour1.json) modelLog.errors.push(`réponse du modèle illisible en JSON (repli sur les questions dérivées des chiffres) — début reçu : « ${String(tour1.text || '').replace(/\s+/g, ' ').slice(0, 90)} »`);
   } else {
     modelLog.errors.push(tour1.error);
   }
@@ -1026,14 +1026,14 @@ export async function executerEquipeAgents(options = {}) {
     scenarios: ctx.scenarios.map((s) => ({ id: s.id, titre: s.titre, hypotheses: s.hypotheses, calculs: s.calculs })),
     actualites: ctx.actualites ? { ok: ctx.actualites.ok, query: ctx.actualites.query, source: ctx.actualites.source, readAt: ctx.actualites.readAt, articles: (ctx.actualites.articles || []).slice(0, 5).map((a) => ({ titre: a.title, date: a.publishedAt, url: a.url })), tried: ctx.actualites.tried } : null,
   };
-  const tour2 = await appelModele(callModel, { system: SYSTEM_TOUR2, user: JSON.stringify(digest).slice(0, 9000), maxTokens: 700 });
+  const tour2 = await appelModele(callModel, { system: SYSTEM_TOUR2, user: JSON.stringify(digest).slice(0, 9000), maxTokens: 1600 });
   let tour2Json = null;
   if (modelLog.calls < MODEL_MAX_CALLS) {
     modelLog.calls += 1;
     if (tour2.ok) {
       modelLog.ok += 1; modelLog.provider = tour2.provider || modelLog.provider; modelLog.model = tour2.model || modelLog.model; modelLog.disponibles = true;
       tour2Json = tour2.json;
-      if (!tour2Json) modelLog.errors.push('réponse du modèle (tour 2) illisible en JSON');
+      if (!tour2Json) modelLog.errors.push(`réponse du modèle (tour 2) illisible en JSON — début reçu : « ${String(tour2.text || '').replace(/\s+/g, ' ').slice(0, 90)} »`);
     } else modelLog.errors.push(`tour 2 : ${tour2.error}`);
   } else {
     modelLog.errors.push('budget d’appels modèle atteint avant le tour 2');

@@ -4307,7 +4307,7 @@ async function aiEquipeModele(env) {
   try {
     const { keyed } = await aiKeyedState(env);
     if (!keyed?.baseUrl || !keyed?.model) return null;
-    return async ({ system, user, maxTokens = 650, timeoutMs = 12000 }) => {
+    return async ({ system, user, maxTokens = 1400, timeoutMs = 25000 }) => {
       const provider = { ...keyed, maxTokens };
       const res = await aiChatCompletion(provider, [{ role: 'system', content: system }, { role: 'user', content: user }], [], timeoutMs, 'auto');
       if (!res?.ok) return { ok: false, error: String(res?.error || res?.code || 'échec fournisseur').slice(0, 160) };
