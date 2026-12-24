@@ -254,19 +254,39 @@
         }
       }
     }
-    // 3) Points.
+    // 3) Points (les indicateurs de l'étape 71 portent leur couleur, leur rayon et la valeur affichée).
+    const indLabels=[];
     for(const p of dossierOverlay.points){
       const q=projectPoint(p.lon,p.lat);if(!q)continue;
-      const color=colors[p.kind]||'#f6b26b';
+      const color=p.color||colors[p.kind]||'#f6b26b';
       const small=p.kind==='concurrent'||p.kind==='entreprise';
       if(p.kind==='site'){
         context2d.beginPath();context2d.arc(q.x,q.y,17,0,Math.PI*2);context2d.strokeStyle='rgba(255,107,107,.55)';context2d.lineWidth=2;context2d.stroke();
         context2d.beginPath();context2d.arc(q.x,q.y,11,0,Math.PI*2);context2d.strokeStyle='rgba(255,107,107,.9)';context2d.lineWidth=2.4;context2d.stroke();
       }
+      if(p.kind==='indicateur'){
+        const r=Number(p.radius)>0?Number(p.radius):7.5;
+        context2d.beginPath();context2d.arc(q.x,q.y,r+5,0,Math.PI*2);context2d.fillStyle='rgba(6,18,24,.55)';context2d.fill();
+        context2d.beginPath();context2d.arc(q.x,q.y,r,0,Math.PI*2);context2d.fillStyle='rgba(6,18,24,.92)';context2d.fill();
+        context2d.strokeStyle=color;context2d.lineWidth=3;context2d.stroke();
+        context2d.beginPath();context2d.arc(q.x,q.y,r-3.4,0,Math.PI*2);context2d.fillStyle=color;context2d.fill();
+        if(p.label||p.affiche)indLabels.push({x:q.x,y:q.y,r,label:String(p.label||''),affiche:String(p.affiche||'')});
+        continue;
+      }
       context2d.beginPath();context2d.arc(q.x,q.y,small?3.8:5.5,0,Math.PI*2);
       context2d.fillStyle='rgba(6,18,24,.9)';context2d.fill();
       context2d.beginPath();context2d.arc(q.x,q.y,small?2.4:3.6,0,Math.PI*2);
       context2d.fillStyle=color;context2d.fill();
+    }
+    if(indLabels.length){
+      context2d.font=`${compact?10:11}px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif`;context2d.textBaseline='middle';context2d.textAlign='left';
+      for(const lb of indLabels){
+        const txt=`${lb.label} : ${lb.affiche}`.slice(0,52);
+        const tx=Math.min(W-6-context2d.measureText(txt).width,lb.x+lb.r+9),ty=Math.max(12,Math.min(H-12,lb.y-lb.r-7));
+        context2d.lineWidth=3.5;context2d.strokeStyle='rgba(4,14,19,.94)';context2d.strokeText(txt,tx,ty);
+        context2d.fillStyle='#f2fbf7';context2d.fillText(txt,tx,ty);
+      }
+      context2d.textAlign='left';
     }
     // 4) Légende, titre entier et source : boîte placée hors du HUD, de la recherche et de la navigation.
     let legendBox=null;

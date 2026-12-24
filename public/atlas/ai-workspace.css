@@ -252,6 +252,21 @@ body.ai-mode-chat .aiw-shell{opacity:1;transform:none}
 .aiw-toggle[aria-pressed="true"]{background:#0d252c!important;color:#e8f7ec!important}
 .aiw-toggle-label{font-size:11px;letter-spacing:.03em}
 
+/* Étape 71 — desktop : le chat se pose à côté du globe (la carte reste visible), le dossier occupe le côté droit. */
+@media(min-width:901px){
+  body.ai-mode-chat .aiw{left:0;right:auto;top:0;bottom:0;width:min(440px,40vw);padding:10px;align-items:stretch}
+  body.ai-mode-chat .aiw-backdrop{display:none}
+  body.ai-mode-chat .aiw-shell{grid-template-columns:minmax(0,1fr);width:100%;height:100%;border-radius:16px}
+  body.ai-mode-chat .aiw-sidebar{position:absolute;z-index:6;inset:0 auto 0 0;width:min(330px,88%);transform:translateX(-102%);transition:transform .3s var(--aiw-ease);box-shadow:18px 0 50px #0008;display:flex}
+  body.ai-mode-chat .aiw.aiw-sidebar-open .aiw-sidebar{transform:none}
+  body.ai-mode-chat .aiw-sidebar-close,body.ai-mode-chat .aiw-menu{display:grid}
+  body.ai-mode-chat #scene{transform:none;opacity:1;filter:none}
+  body.ai-mode-chat .edge,body.ai-mode-chat .hud,body.ai-mode-chat .metrics,body.ai-mode-chat .timeline,body.ai-mode-chat .status,body.ai-mode-chat .searchbox,body.ai-mode-chat .mini,body.ai-mode-chat .legend,body.ai-mode-chat .ex-contextbar,body.ai-mode-chat .ex-shell-dock{opacity:1;pointer-events:auto}
+  body.ai-mode-chat #panels,body.ai-mode-chat #cards{opacity:1;pointer-events:auto}
+  body.ai-mode-chat .aiw-messages{padding:14px 14px 8px}
+  body.ai-mode-chat .aiw-composer-wrap{padding:6px 12px 10px}
+}
+
 @keyframes aiw-msg-in{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
 @keyframes aiw-blink{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-2px)}}
 

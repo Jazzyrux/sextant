@@ -1,0 +1,448 @@
+/* Étape 71 — le dossier projet vit à l'écran : panneau latéral (desktop) / tiroir (mobile),
+ * sélecteur d'indicateurs posés sur le globe, film du débat des agents avec pause/avance/sortie.
+ * Aucun chiffre n'est calculé ici : tout vient de l'écran structuré produit par l'équipe d'agents. */
+(function () {
+  'use strict';
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const exp = () => window.ATLAS_EXPERIENCE;
+  const desktop = () => window.innerWidth > 900;
+
+  const state = {
+    ecran: null, action: null, activeInd: null, panelOpen: false, sheetOpen: false,
+    film: { on: false, index: 0, playing: false, timer: null, steps: [] },
+  };
+
+  function ensureUI() {
+    if ($('#atlasDossierRoot')) return;
+    const root = document.createElement('div');
+    root.id = 'atlasDossierRoot';
+    root.innerHTML = `
+      <aside id="atlasDossierPanel" class="adp-panel" aria-label="Dossier projet" aria-hidden="true">
+        <header class="adp-head" id="adpHead"></header>
+        <div class="adp-body" id="adpBody" tabindex="0"></div>
+      </aside>
+      <nav id="atlasDossierTabs" class="adp-tabs" aria-label="Accès carte, chat, dossier">
+        <button type="button" data-adp-tab="carte">Carte</button>
+        <button type="button" data-adp-tab="chat">Chat</button>
+        <button type="button" data-adp-tab="dossier">Dossier</button>
+      </nav>
+      <section id="atlasFilmBar" class="adp-film" aria-live="polite" aria-hidden="true">
+        <div class="adp-film-head">
+          <span class="adp-film-badge">FILM DU DÉBAT</span>
+          <span class="adp-film-count" id="adpFilmCount"></span>
+          <span class="adp-film-controls">
+            <button type="button" id="adpFilmPrev" aria-label="Étape précédente">◀ Préc.</button>
+            <button type="button" id="adpFilmPlay" aria-label="Pause ou lecture">⏸ Pause</button>
+            <button type="button" id="adpFilmNext" aria-label="Étape suivante">Suiv. ▶</button>
+            <button type="button" id="adpFilmExit" aria-label="Quitter le film">✕ Sortir</button>
+          </span>
+        </div>
+        <strong id="adpFilmTitle"></strong>
+        <p id="adpFilmText"></p>
+      </section>`;
+    document.body.append(root);
+
+    $('#adpHead').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-adp-close]');
+      if (btn) setPanel(false);
+    });
+    $('#adpBody').addEventListener('click', (e) => {
+      const indBtn = e.target.closest('[data-ind-id]');
+      if (indBtn) { selectIndicator(indBtn.dataset.indId, { focus: true }); return; }
+      const filmBtn = e.target.closest('[data-adp-play-film]');
+      if (filmBtn) { playFilm(); return; }
+      const stepBtn = e.target.closest('[data-adp-film-step]');
+      if (stepBtn) { playFilm(); if (state.film.on) goFilm(Number(stepBtn.dataset.adpFilmStep), { manual: true }); return; }
+      const simBtn = e.target.closest('[data-adp-sim]');
+      if (simBtn) {
+        stopFilm({ silent: true });
+        const action = state.action;
+        if (action?.simulation?.active) {
+          window.ATLAS_AI_WORKSPACE?.close?.();
+          exp()?.enterSimulationMode?.(action.simulation, action);
+          window.toast?.(`Mode simulation terrain : ${action.simulation.site?.nom || 'site'}`);
+        }
+        return;
+      }
+    });
+    $('#atlasDossierTabs').addEventListener('click', (e) => {
+      const tab = e.target.closest('[data-adp-tab]');
+      if (tab) onTab(tab.dataset.adpTab);
+    });
+    $('#adpFilmPlay').addEventListener('click', () => toggleFilmPlay());
+    $('#adpFilmNext').addEventListener('click', () => { if (state.film.on) goFilm(Math.min(state.film.steps.length - 1, state.film.index + 1), { manual: true }); });
+    $('#adpFilmPrev').addEventListener('click', () => { if (state.film.on) goFilm(Math.max(0, state.film.index - 1), { manual: true }); });
+    $('#adpFilmExit').addEventListener('click', () => stopFilm());
+  }
+
+  function setPanel(open) {
+    state.panelOpen = Boolean(open);
+    document.body.classList.toggle('adp-panel-open', state.panelOpen);
+    $('#atlasDossierPanel')?.setAttribute('aria-hidden', state.panelOpen ? 'false' : 'true');
+    if (desktop() && !state.panelOpen) document.body.classList.remove('adp-sheet-open');
+  }
+
+  function setSheet(open) {
+    state.sheetOpen = Boolean(open);
+    document.body.classList.toggle('adp-sheet-open', state.sheetOpen);
+    if (state.sheetOpen) {
+      state.panelOpen = true;
+      $('#atlasDossierPanel')?.setAttribute('aria-hidden', 'false');
+    } else if (desktop()) {
+      state.panelOpen = false;
+      document.body.classList.remove('adp-panel-open');
+    }
+  }
+
+  function onTab(tab) {
+    if (tab === 'carte') {
+      window.ATLAS_AI_WORKSPACE?.close?.();
+      setSheet(false);
+      return;
+    }
+    if (tab === 'chat') {
+      setSheet(false);
+      window.ATLAS_AI_WORKSPACE?.open?.();
+      if (state.film.on) setTimeout(renderFilmReading, 300);
+      return;
+    }
+    if (tab === 'dossier') {
+      window.ATLAS_AI_WORKSPACE?.close?.();
+      if (desktop()) setPanel(true); else setSheet(true);
+    }
+  }
+
+  /* ---------- Indicateurs sur le globe ---------- */
+  function colorFor(v, min, max) {
+    const t = max > min ? Math.max(0, Math.min(1, (v - min) / (max - min))) : 0.5;
+    const stops = [[126, 200, 255], [139, 226, 189], [221, 255, 147], [242, 191, 117], [255, 139, 107]];
+    const pos = t * (stops.length - 1), i = Math.min(stops.length - 2, Math.floor(pos)), f = pos - i;
+    const c = stops[i].map((x, k) => Math.round(x + (stops[i + 1][k] - x) * f));
+    return `rgb(${c[0]},${c[1]},${c[2]})`;
+  }
+
+  function indicatorById(id) {
+    return (state.ecran?.indicateurs || []).find((i) => i.id === id) || null;
+  }
+
+  function showIndicator(ind, { focus = true } = {}) {
+    if (!ind) return;
+    const ex = exp();
+    if (!ex) return;
+    if (ex.isSimulationMode?.()) ex.exitSimulationMode?.({ silent: true });
+    const vals = (ind.valeurs || []).filter((v) => Number.isFinite(Number(v.lat)) && Number.isFinite(Number(v.lon)));
+    if (!vals.length) return;
+    const nums = vals.map((v) => Number(v.valeur)).filter((n) => Number.isFinite(n));
+    const min = Math.min(...nums), max = Math.max(...nums);
+    const points = vals.map((v) => ({
+      lat: Number(v.lat), lon: Number(v.lon), kind: 'indicateur', label: v.lieu,
+      affiche: v.affiche, value: Number(v.valeur),
+      color: colorFor(Number(v.valeur), min, max), radius: 7.5,
+    }));
+    const minV = vals.find((v) => Number(v.valeur) === min), maxV = vals.find((v) => Number(v.valeur) === max);
+    const ok = ex.showDossierOverlay?.({
+      type: 'dossierOverlay', points,
+      label: `${ind.label} — ${ind.agentNom}`,
+      source: `Source : ${ind.source}${ind.date ? ` (${ind.date})` : ''} · agent ${ind.agentNom}`,
+      legend: [
+        { couleur: colorFor(min, min, max), label: `min — ${minV?.lieu || ''} : ${minV?.affiche || ''}` },
+        { couleur: colorFor(max, min, max), label: `max — ${maxV?.lieu || ''} : ${maxV?.affiche || ''}` },
+      ],
+      bbox: [Math.min(...vals.map((v) => v.lon)), Math.min(...vals.map((v) => v.lat)), Math.max(...vals.map((v) => v.lon)), Math.max(...vals.map((v) => v.lat))],
+    });
+    if (ok === false) return;
+    if (focus) {
+      const lat = vals.reduce((n, v) => n + Number(v.lat), 0) / vals.length;
+      const lon = vals.reduce((n, v) => n + Number(v.lon), 0) / vals.length;
+      const span = Math.max(Math.max(...vals.map((v) => v.lat)) - Math.min(...vals.map((v) => v.lat)), Math.max(...vals.map((v) => v.lon)) - Math.min(...vals.map((v) => v.lon)));
+      const zoom = span > 0.5 ? 8 : span > 0.15 ? 9.2 : 10.5;
+      ex.focusZone?.({ lat, lon, zoom, label: `Indicateur — ${ind.label}` });
+    }
+    updatePanelSelection();
+  }
+
+  function selectIndicator(id, opts = {}) {
+    const ind = indicatorById(id);
+    if (!ind) return;
+    if (state.film.on) stopFilm({ silent: true });
+    state.activeInd = ind.id;
+    showIndicator(ind, opts);
+    renderIndicatorDetail();
+  }
+
+  /* ---------- Rendu du panneau ---------- */
+  function renderPanel() {
+    ensureUI();
+    const e = state.ecran;
+    if (!e) return;
+    const head = $('#adpHead');
+    head.innerHTML = `
+      <div class="adp-head-top"><span class="adp-kicker">DOSSIER PROJET · TOUR ${esc(e.tours || 1)}</span>
+        <button type="button" class="adp-close" data-adp-close aria-label="Masquer le dossier">✕</button></div>
+      <strong class="adp-title">${esc(e.nom)}</strong>
+      <p class="adp-question">${esc(e.question || '')}</p>
+      <div class="adp-meta"><span>${esc(e.scenarioLabel || e.scenario || 'Dossier')}</span><span>${esc((e.lieu || []).join(' · '))}</span><span>consulté le ${esc(e.consult || '')}</span></div>`;
+    const body = $('#adpBody');
+    const inds = e.indicateurs || [];
+    const film = e.film || [];
+    const parts = [];
+
+    parts.push(`<section class="adp-sec" id="adpSecInd">
+      <h3>Indicateurs produits <span class="adp-count">${inds.length}</span></h3>
+      <p class="adp-hint">Cliquez un indicateur : sa visualisation se pose sur le globe avec source, date et agent.</p>
+      <div class="adp-ind-list">${inds.map((i) => `<button type="button" class="adp-ind" data-ind-id="${esc(i.id)}"><strong>${esc(i.label)}</strong><small>${esc(i.agentNom)} · ${esc(i.source)}${i.date ? ` · ${esc(i.date)}` : ''}</small></button>`).join('') || '<p class="adp-empty">Aucun indicateur chiffré produit pour cette demande.</p>'}</div>
+      <div id="adpIndDetail" class="adp-ind-detail"></div>
+    </section>`);
+
+    parts.push(`<section class="adp-sec">
+      <h3>Film du débat <span class="adp-count">${film.length} étapes</span></h3>
+      <button type="button" class="adp-btn adp-btn-film" data-adp-play-film>▶ Rejouer le film du débat</button>
+      <ol class="adp-steps">${film.map((s, i) => `<li><button type="button" data-adp-film-step="${i}"><span>${esc(s.titre)}</span><small>${s.tour === 2 ? 'Tour 2' : s.tour === 1 ? 'Tour 1' : 'Demande'} · ${esc(s.agent)}</small></button></li>`).join('')}</ol>
+    </section>`);
+
+    const sim = state.action?.simulation;
+    if (sim?.active) parts.push(`<section class="adp-sec"><h3>Vue simulation terrain</h3><p class="adp-note">${esc(sim.label || '')} — site au centre de ${esc(sim.site?.nom || '')}, ${(sim.points || []).filter((p) => p.kind === 'concurrent').length} concurrent(s), ${(sim.flux || []).length} flux.</p><button type="button" class="adp-btn" data-adp-sim>Voir le scénario sur le terrain</button></section>`);
+
+    const sc = e.scenarios || [];
+    parts.push(`<section class="adp-sec"><h3>Scénarios simulés <span class="adp-count">${sc.length}</span></h3>
+      ${sc.map((s) => `<article class="adp-card"><strong>${esc(s.id)} — ${esc(s.titre)}</strong>
+        <p class="adp-small"><b>Déclenché par (mesuré)</b> : ${esc(s.declencheur || '')}</p>
+        <p class="adp-small"><b>Hypothèses [H]</b> : ${(s.hypotheses || []).map((h) => `${esc(h.code)} ${esc(h.texte)} (${esc(h.valeur)})`).join(' ; ')}</p>
+        <p class="adp-small"><b>Base mesurée [R]</b> : ${(s.base || []).map((b) => `${esc(b.libelle)} = ${esc(typeof b.valeur === 'number' ? b.valeur.toLocaleString('fr-FR') : b.valeur)} ${esc(b.unite || '')} [${esc(b.source || '')}${b.date ? `, ${esc(b.date)}` : ''}]`).join(' ; ')}</p>
+        <p class="adp-small"><b>Calculs [C]</b> : ${(s.calculs || []).map((c) => `${esc(c.libelle)} = ${esc(typeof c.valeur === 'number' ? c.valeur.toLocaleString('fr-FR') : c.valeur)} ${esc(c.unite || '')} (${esc(c.formule || '')})`).join(' ; ')}</p>
+        <p class="adp-small"><b>Incertitudes</b> : ${esc((s.incertitudes || []).join(' '))}</p></article>`).join('') || '<p class="adp-empty">Aucun scénario chiffrable : chiffres de base manquants, aucune hypothèse inventée.</p>'}
+    </section>`);
+
+    const series = e.passe?.series || [];
+    const ouvertures = e.passe?.ouvertures || [];
+    parts.push(`<section class="adp-sec"><h3>Passé — séries datées</h3>
+      <p class="adp-note">${esc(e.passe?.note || '')}</p>
+      ${series.map((s) => `<article class="adp-card"><strong>${esc(s.indicateur)} — ${esc(s.lieu)}</strong><small>${esc(s.source)}${s.date ? ` · ${esc(s.date)}` : ''}</small><ul class="adp-pts">${(s.points || []).map((p) => `<li><span>${esc(p.date)}</span><b>${esc(p.affiche)}</b></li>`).join('')}</ul>${s.note ? `<p class="adp-small">${esc(s.note)}</p>` : ''}</article>`).join('') || '<p class="adp-empty">Aucune série datée disponible dans les sources lues.</p>'}
+      ${ouvertures.map((s) => `<article class="adp-card"><strong>${esc(s.indicateur)} — ${esc(s.lieu)}</strong><small>${esc(s.source)}${s.date ? ` · ${esc(s.date)}` : ''}</small><ul class="adp-pts">${(s.points || []).map((p) => `<li><span>${esc(p.date)}</span><b>${esc(p.affiche)}</b></li>`).join('')}</ul></article>`).join('')}
+    </section>`);
+
+    const fu = e.futur || {};
+    parts.push(`<section class="adp-sec"><h3>Futur — projets, annonces, tendances</h3>
+      <h4>Projets et annonces datés <span class="adp-count">${(fu.projets || []).length}</span></h4>
+      ${(fu.projets || []).map((p) => `<article class="adp-card"><strong>${esc(p.titre)}</strong><small>${esc(p.date)} · ${esc(p.source || 'source ?')} · agent ${esc(p.agent || '')}</small>${p.requete ? `<p class="adp-small">Requête : « ${esc(p.requete)} »</p>` : ''}${p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.url)}</a>` : ''}</article>`).join('') || '<p class="adp-empty">Aucun projet daté trouvé dans les articles lus — rien n’est inventé.</p>'}
+      <h4>Tendances calculées <span class="adp-count">${(fu.tendances || []).length}</span></h4>
+      ${(fu.tendances || []).map((t) => `<article class="adp-card"><strong>${esc(t.indicateur)} — ${esc(t.lieu)} : ${esc(t.pentePctAn)} %</strong><small>${esc(t.source)}</small><p class="adp-small">Base : ${(t.base || []).map((b) => `${esc(b.date)} ${esc(b.affiche)}`).join(' → ')}</p><p class="adp-small">${esc(t.methode)}</p><p class="adp-small"><b>Hypothèse [H]</b> : ${esc(t.hypothese)}</p></article>`).join('') || '<p class="adp-empty">Aucune tendance calculable : un seul millésime par série (pas de tendance inventée).</p>'}
+      ${(fu.hypotheses || []).length ? `<details class="adp-details"><summary>Hypothèses des scénarios [H] (${fu.hypotheses.length})</summary><ul class="adp-list">${fu.hypotheses.map((h) => `<li><b>${esc(h.scenario)} · ${esc(h.code)}</b> — ${esc(h.texte)} (${esc(h.valeur)})</li>`).join('')}</ul></details>` : ''}
+    </section>`);
+
+    const act = e.actualites;
+    const ra = e.recherchesAgent || [];
+    parts.push(`<section class="adp-sec"><h3>Actualité et recherches par métier</h3>
+      ${act ? `<article class="adp-card"><strong>Recherche locale « ${esc(act.query)} »</strong><small>${esc(act.source || 'source ?')} · lue le ${esc((act.readAt || '').slice(0, 10))}${act.ok ? '' : ' · échec'}</small>
+        ${!act.ok ? `<p class="adp-small">Échec : ${esc(act.reason || 'sources indisponibles')} — aucune actualité inventée.</p>` : ''}
+        ${(act.articles || []).map((a) => `<div class="adp-art"><span>${esc((a.date || '').slice(0, 10) || 'date non fournie')} · ${esc(a.domaine || '')}</span><a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.titre)}</a></div>`).join('') || (act.ok ? '<p class="adp-small">0 article trouvé pour cette requête.</p>' : '')}
+        ${(act.echecs || []).length ? `<p class="adp-small adp-err">Sources en échec : ${(act.echecs || []).map((x) => `${esc(x.source)} (${esc(x.raison)})`).join(' ; ')}</p>` : ''}</article>` : '<p class="adp-empty">Aucune recherche d’actualité lancée.</p>'}
+      ${ra.map((r) => `<article class="adp-card"><strong>${esc(r.agentNom)} — « ${esc(r.requete)} »</strong><small>${esc(r.source)} · lue le ${esc((r.date || '').slice(0, 10))}${r.ok ? '' : ' · échec'}</small>
+        ${r.ok ? ((r.articles || []).map((a) => `<div class="adp-art"><span>${esc((a.date || '').slice(0, 10) || 'date non fournie')} · ${esc(a.domaine || '')}</span><a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.titre)}</a></div>`).join('') || '<p class="adp-small">0 article daté pour cette requête.</p>') : `<p class="adp-small adp-err">Échec : ${esc(r.echec || 'source indisponible')}.</p>`}
+      </article>`).join('')}
+    </section>`);
+
+    const agents = e.agents || [];
+    parts.push(`<section class="adp-sec"><h3>Ce qui a été mesuré, par agent <span class="adp-count">${agents.length}</span></h3>
+      ${agents.map((a) => `<details class="adp-details"><summary><b>${esc(a.nom)}</b>${a.activePar ? ` <small>(allumé par : ${esc(a.activePar)})</small>` : ''}</summary>
+        ${(a.questions || []).length ? `<p class="adp-small"><b>Questions (${esc(a.questionsSource || '')})</b> : ${a.questions.map((q) => `« ${esc(q)} »`).join(' · ')}</p>` : ''}
+        <ul class="adp-list">${(a.mesures || []).map((m) => `<li>${esc(m.libelle)} : <b>${esc(m.valeur)}</b><br><small>${esc(m.source)}${m.date ? ` · ${esc(m.date)}` : ''}</small></li>`).join('') || '<li>aucune mesure</li>'}</ul>
+        ${a.tour2 ? `<p class="adp-small"><b>Tour 2</b> : ${esc(a.tour2)}</p>` : ''}
+        ${(a.echecs || []).length ? `<p class="adp-small adp-err"><b>Échecs</b> : ${a.echecs.map(esc).join(' ; ')}</p>` : ''}
+      </details>`).join('')}
+    </section>`);
+
+    parts.push(`<section class="adp-sec"><h3>Ce qui reste cassé ou limité</h3>
+      ${(e.echecs || []).length ? `<ul class="adp-list adp-err">${e.echecs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p class="adp-note">Aucun échec signalé sur ce tour.</p>'}
+      <p class="adp-small">Modèle : ${e.modele?.disponibles ? `${esc([e.modele.provider, e.modele.model].filter(Boolean).join(' · '))} — ${e.modele.ok}/${e.modele.calls} appel(s) réussi(s)` : 'indisponible — questions dérivées des chiffres'}. Les chiffres portent source et date ; les hypothèses sont marquées [H].</p>
+      ${(e.modele?.erreurs || []).length ? `<p class="adp-small adp-err">${e.modele.erreurs.map(esc).join(' ; ')}</p>` : ''}
+    </section>`);
+
+    body.innerHTML = parts.join('');
+    renderIndicatorDetail();
+    updatePanelSelection();
+  }
+
+  function renderIndicatorDetail() {
+    const box = $('#adpIndDetail');
+    if (!box) return;
+    const ind = indicatorById(state.activeInd);
+    if (!ind) { box.innerHTML = ''; return; }
+    box.innerHTML = `<div class="adp-ind-detail-head"><strong>${esc(ind.label)}</strong><button type="button" class="adp-mini" data-ind-id="${esc(ind.id)}">Recentrer sur la carte</button></div>
+      <p class="adp-small"><b>Agent</b> : ${esc(ind.agentNom)} · <b>Source</b> : ${esc(ind.source)} · <b>Date</b> : ${esc(ind.date || 'non renseignée')}</p>
+      <table class="adp-table"><thead><tr><th>Lieu</th><th>Valeur</th></tr></thead><tbody>${(ind.valeurs || []).map((v) => `<tr><td>${esc(v.lieu)}${v.note ? ` <small>(${esc(v.note)})</small>` : ''}</td><td>${esc(v.affiche)}</td></tr>`).join('')}</tbody></table>
+      ${ind.note ? `<p class="adp-small adp-note">${esc(ind.note)}</p>` : ''}
+      <p class="adp-small"><b>A servi à</b> :</p><ul class="adp-used">${(ind.usedIn || []).map((u) => `<li>${esc(u)}</li>`).join('')}</ul>`;
+  }
+
+  function updatePanelSelection() {
+    document.querySelectorAll('#adpBody .adp-ind').forEach((b) => {
+      const on = b.dataset.indId === state.activeInd;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  /* ---------- Film du débat ---------- */
+  function renderFilmReading() {
+    if (!state.film.on) return;
+    const step = state.film.steps[state.film.index];
+    const host = $('#aiw-messages');
+    if (!host || !step) return;
+    let el = $('#atlasFilmReading', host);
+    if (!el) { el = document.createElement('div'); el.id = 'atlasFilmReading'; el.className = 'atlas-film-reading'; el.setAttribute('role', 'status'); host.append(el); }
+    el.innerHTML = `<div class="atlas-film-reading-head"><span>FILM DU DÉBAT</span><b>Étape ${state.film.index + 1}/${state.film.steps.length} · ${esc(step.tour === 2 ? 'Tour 2' : step.tour === 1 ? 'Tour 1' : 'Demande')} · ${esc(step.agent)}</b></div><strong>${esc(step.titre)}</strong><p>${esc(step.texte)}</p>${step.echec ? `<p class="adp-err">Échec montré tel quel : ${esc(step.echec)}</p>` : ''}`;
+    host.scrollTop = host.scrollHeight;
+  }
+
+  function clearFilmReading() {
+    const el = $('#atlasFilmReading');
+    if (el) el.remove();
+  }
+
+  function updateFilmBar() {
+    const bar = $('#atlasFilmBar');
+    if (!bar) return;
+    bar.setAttribute('aria-hidden', state.film.on ? 'false' : 'true');
+    const count = $('#adpFilmCount'), title = $('#adpFilmTitle'), text = $('#adpFilmText'), play = $('#adpFilmPlay');
+    if (!state.film.on) { count.textContent = ''; title.textContent = ''; text.textContent = ''; return; }
+    const step = state.film.steps[state.film.index];
+    if (!step) return;
+    count.textContent = `${state.film.index + 1} / ${state.film.steps.length}`;
+    title.textContent = `${step.titre} — ${step.agent}`;
+    text.textContent = step.texte + (step.echec ? `\nÉchec montré tel quel : ${step.echec}` : '');
+    if (play) play.textContent = state.film.index >= state.film.steps.length - 1 && !state.film.playing ? '↻ Relire' : state.film.playing ? '⏸ Pause' : '▶ Lecture';
+    document.querySelectorAll('#adpBody [data-adp-film-step]').forEach((b) => b.classList.toggle('active', Number(b.dataset.adpFilmStep) === state.film.index));
+  }
+
+  function filmView(step) {
+    const ex = exp();
+    if (!ex) return;
+    const sim = state.action?.simulation;
+    if (step.terrain && sim?.active) {
+      ex.enterSimulationMode?.(sim, state.action);
+      return;
+    }
+    if (ex.isSimulationMode?.()) ex.exitSimulationMode?.({ silent: true });
+    let shown = false;
+    if (step.indicateurId) {
+      const ind = indicatorById(step.indicateurId);
+      if (ind) { state.activeInd = ind.id; showIndicator(ind, { focus: false }); renderIndicatorDetail(); shown = true; }
+    }
+    if (!shown) ex.clearDossierOverlay?.();
+    if (step.focus && Number.isFinite(Number(step.focus.lat)) && Number.isFinite(Number(step.focus.lon))) {
+      ex.focusZone?.({ lat: step.focus.lat, lon: step.focus.lon, zoom: step.focus.zoom || 40000, label: `Film — ${step.titre}`.slice(0, 120) });
+    }
+  }
+
+  function goFilm(index, { manual = false } = {}) {
+    if (!state.film.on) return;
+    const steps = state.film.steps;
+    if (!steps.length) return;
+    state.film.index = Math.max(0, Math.min(steps.length - 1, index));
+    if (manual) scheduleFilm();
+    updateFilmBar();
+    renderFilmReading();
+    filmView(steps[state.film.index]);
+    if (state.film.index >= steps.length - 1 && !state.film.playing) { clearTimeout(state.film.timer); updateFilmBar(); }
+  }
+
+  function scheduleFilm() {
+    clearTimeout(state.film.timer);
+    if (!state.film.on || !state.film.playing) return;
+    if (state.film.index >= state.film.steps.length - 1) { state.film.playing = false; updateFilmBar(); return; }
+    state.film.timer = setTimeout(() => {
+      if (!state.film.on || !state.film.playing) return;
+      goFilm(state.film.index + 1);
+    }, 6500);
+  }
+
+  function startFilm() {
+    const steps = state.ecran?.film || [];
+    if (!steps.length) { window.toast?.('Aucune étape de débat à rejouer.'); return; }
+    if (state.film.on) stopFilm({ silent: true });
+    state.film = { on: true, index: 0, playing: true, timer: null, steps };
+    document.body.classList.add('adp-film-on');
+    if (desktop()) { window.ATLAS_AI_WORKSPACE?.open?.(); } else { window.ATLAS_AI_WORKSPACE?.close?.(); setSheet(false); }
+    updateFilmBar();
+    setTimeout(() => { renderFilmReading(); }, 320);
+    filmView(steps[0]);
+    scheduleFilm();
+  }
+
+  function playFilm() {
+    if (state.film.on) return;
+    startFilm();
+  }
+
+  function toggleFilmPlay() {
+    if (!state.film.on || !state.film.steps.length) return;
+    if (!state.film.playing && state.film.index >= state.film.steps.length - 1) {
+      state.film.index = 0; state.film.playing = true;
+      goFilm(0);
+      scheduleFilm();
+      return;
+    }
+    state.film.playing = !state.film.playing;
+    if (state.film.playing) scheduleFilm(); else clearTimeout(state.film.timer);
+    updateFilmBar();
+  }
+
+  function stopFilm({ silent = false, keepFilmBar = false } = {}) {
+    if (!state.film.on) return;
+    clearTimeout(state.film.timer);
+    const wasTerrain = Boolean(state.film.steps[state.film.index]?.terrain);
+    state.film = { on: false, index: 0, playing: false, timer: null, steps: state.film.steps || [] };
+    document.body.classList.remove('adp-film-on');
+    clearFilmReading();
+    updateFilmBar();
+    const ex = exp();
+    if (ex?.isSimulationMode?.()) ex.exitSimulationMode?.({ silent: false });
+    else if (wasTerrain) ex?.exitSimulationMode?.({ silent: false });
+    if (state.ecran) {
+      const ind = indicatorById(state.activeInd) || state.ecran.indicateurs?.[0] || null;
+      if (ind) { state.activeInd = ind.id; showIndicator(ind, { focus: false }); }
+      const a = state.action || {};
+      let lat = Number(a.lat), lon = Number(a.lon);
+      if ((!Number.isFinite(lat) || !Number.isFinite(lon)) && Array.isArray(a.bbox) && a.bbox.length === 4) {
+        lon = (Number(a.bbox[0]) + Number(a.bbox[2])) / 2; lat = (Number(a.bbox[1]) + Number(a.bbox[3])) / 2;
+      }
+      const zoom = a.bbox ? 9 : (Number(a.zoom) > 0 ? Number(a.zoom) : 9);
+      if (Number.isFinite(lat) && Number.isFinite(lon)) ex?.focusZone?.({ lat, lon, zoom, label: state.ecran.nom });
+      renderIndicatorDetail();
+    }
+    if (!silent && keepFilmBar) updateFilmBar();
+  }
+
+  /* ---------- API appelée par ai-workspace ---------- */
+  function load(ecran, action) {
+    ensureUI();
+    if (!ecran) return;
+    state.ecran = ecran;
+    state.action = action || null;
+    document.body.classList.add('adp-has-dossier');
+    if (state.film.on) stopFilm({ silent: true });
+    renderPanel();
+    if (desktop()) setPanel(true);
+    const first = (ecran.indicateurs || [])[0] || null;
+    state.activeInd = first?.id || null;
+    if (first) showIndicator(first, { focus: false });
+    updatePanelSelection();
+  }
+
+  function clear() {
+    if (state.film.on) stopFilm({ silent: true });
+    state.ecran = null; state.action = null; state.activeInd = null;
+    document.body.classList.remove('adp-has-dossier', 'adp-panel-open', 'adp-sheet-open');
+    $('#atlasDossierPanel')?.setAttribute('aria-hidden', 'true');
+    const body = $('#adpBody'); if (body) body.innerHTML = '';
+    const head = $('#adpHead'); if (head) head.innerHTML = '';
+  }
+
+  ensureUI();
+  window.ATLAS_DOSSIER = {
+    load, clear, playFilm, stopFilm, selectIndicator, open: () => setPanel(true), close: () => setPanel(false),
+    getState: () => ({ loaded: Boolean(state.ecran), activeInd: state.activeInd, film: { on: state.film.on, index: state.film.index, total: state.film.steps.length, playing: state.film.playing }, tours: state.ecran?.tours || 0, indicateurs: state.ecran?.indicateurs?.length || 0 }),
+  };
+})();

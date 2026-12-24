@@ -1644,6 +1644,7 @@
     }
     if (action.type === 'dossierOverlay') {
       if (action.clear) {
+        window.ATLAS_DOSSIER?.clear?.();
         window.ATLAS_EXPERIENCE?.exitSimulationMode?.();
         window.ATLAS_EXPERIENCE?.clearDossierOverlay?.();
         state.context = captureContext();
@@ -1651,6 +1652,7 @@
         return;
       }
       const overlay = window.ATLAS_EXPERIENCE?.showDossierOverlay?.(action);
+      if (action.ecran) window.ATLAS_DOSSIER?.load?.(action.ecran, action);
       let lat = Number(action.lat), lon = Number(action.lon);
       if ((!Number.isFinite(lat) || !Number.isFinite(lon)) && action.bbox) {
         const center = bboxCenter(action.bbox);
