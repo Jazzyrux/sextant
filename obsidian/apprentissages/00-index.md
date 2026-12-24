@@ -3,7 +3,7 @@
 > Fichier tenu à jour par une commande. Ne pas modifier à la main :
 > `node mcp/sextant-3d/apprentissages-index.mjs` le régénère, et `coffre_apprendre` l’appelle après chaque écriture.
 
-Entrées : 147. Types : decision (7), best_practice (27), piege (28), fait_verifie (82), fait_non_verifie (3).
+Entrées : 148. Types : decision (7), best_practice (27), piege (29), fait_verifie (82), fait_non_verifie (3).
 
 ## decision
 
@@ -53,6 +53,7 @@ Entrées : 147. Types : decision (7), best_practice (27), piege (28), fait_verif
 
 | Date | Type | Sujet | Session | Notes | Fichier |
 | --- | --- | --- | --- | --- | --- |
+| 2026-12-24 | piege | ATLAS étape 66 — conversation qui change de dossier, action carte à chaque tour, relances et contraintes | ATLAS étape 66 — conversation qui suit le métier 7313222726db7432d79f4b14 | [[INDEX]] | [[apprentissages/2026-12-24-atlas-etape-66-conversation-qui-change-de-dossier-action-car]] |
 | 2026-12-23 | piege | ATLAS étape 63 — dossier métier déterministe dans le chat IA : 6 cas, budget 20 appels, cache RAE, OSRM table, RPPS non catégorisé | ATLAS étape 63 — cas métier au bout 7313222726db7432d79f4b14 | [[INDEX]] | [[apprentissages/2026-12-23-atlas-etape-63-dossier-metier-deterministe-dans-le-chat-ia-6]] |
 | 2026-12-23 | piege | ATLAS étape 64 — dossier de conversation dans le chat IA : marqueur en tête, relances sans réseau, tableaux Markdown | ATLAS étape 64 — un entrepreneur ne fait pas qu’une passe 7313222726db7432d79f4b14 | [[INDEX]] | [[apprentissages/2026-12-23-atlas-etape-64-dossier-de-conversation-dans-le-chat-ia-marqu]] |
 | 2026-12-23 | piege | ATLAS étape 65 — reconnaissance libre des demandes métier, communes par nom, 503 en note de source | ATLAS étape 65 — la demande libre doit entrer dans le dossier 7313222726db7432d79f4b14 | [[INDEX]] | [[apprentissages/2026-12-23-atlas-etape-65-reconnaissance-libre-des-demandes-metier-comm]] |
