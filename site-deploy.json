@@ -181,6 +181,11 @@
       "name": "scripts/atlas-equipe-agents.mjs",
       "type": "esm",
       "path": "scripts/atlas-equipe-agents.mjs"
+    },
+    {
+      "name": "scripts/atlas-outre-mer-audit.mjs",
+      "type": "esm",
+      "path": "scripts/atlas-outre-mer-audit.mjs"
     }
   ],
   "assetsDirectory": "dist",
