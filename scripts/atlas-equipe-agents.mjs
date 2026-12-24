@@ -1173,9 +1173,7 @@ export async function executerEquipeAgents(options = {}) {
     // Recherches web ciblées par métier d'agent : relancées à chaque tour, budget borné.
     ctx.recherchesAgent = [];
     {
-      const prio = scenario === 'sante'
-        ? ['sante', 'passeFutur']
-        : (ctx.agents.some((a) => a.id === 'sante') ? ['sante', 'passeFutur', 'concurrence'] : ['concurrence', 'passeFutur', 'economie']);
+      const prio = ctx.agents.some((a) => a.id === 'sante') ? ['sante', 'passeFutur'] : ['concurrence', 'passeFutur'];
       const cibles = prio.filter((id) => ctx.agents.some((a) => a.id === id));
       const aFaire = cibles.slice(0, Math.max(0, Math.min(cibles.length, reader.remaining)));
       for (const id of aFaire) {
@@ -1283,7 +1281,7 @@ export async function executerEquipeAgents(options = {}) {
       }
     } else if (relance && precedent) {
       echecAgent('terrain', 'Matrice OSRM non relancée : relance sans nouvelle requête réseau, les temps du dossier précédent ne s’appliquent pas aux communes ajoutées.');
-    } else if (retenue && lieux.length > 1 && lieux.filter((l) => l.centre).length <= 8 && reader.canUse(2)) {
+    } else if (scenario !== 'sante' && retenue && lieux.length > 1 && lieux.filter((l) => l.centre).length <= 8 && reader.canUse(2)) {
       try {
         const points = lieux.filter((l) => l.centre).map((l) => ({ ...l.centre }));
         if (points.length >= 2) {
@@ -1373,8 +1371,10 @@ export async function executerEquipeAgents(options = {}) {
       millesime: dossier?.rppsGeneralistes?.millesime || '2026-12-23',
       communes: Object.fromEntries(lieux.map((l) => [String(l.code), l.generalistes])),
     };
-    else if (reader.canUse(1)) {
+    else if (scenario === 'sante' && reader.canUse(1)) {
       try { rpps = await reader.assetJson('/atlas/referentiels/rpps/generalistes-par-commune.json'); } catch (e) { agent.echecs.push(`RPPS indisponible : ${e.message}`); }
+    } else if (scenario !== 'sante') {
+      agent.echecs.push('RPPS non chargé pour ce dossier non-santé : la lecture du référentiel généralistes est réservée au dossier santé (budget Worker borné).');
     }
     const communesRpps = rpps?.communes && lieux.some((l) => l.generalistes != null) ? Object.fromEntries(lieux.filter((l) => l.generalistes != null).map((l) => [l.code, l.generalistes])) : null;
     for (const l of lieux) {
