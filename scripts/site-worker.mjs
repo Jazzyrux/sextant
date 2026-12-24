@@ -1699,7 +1699,7 @@ const AI_CHAT_MAX_BODY = 512 * 1024;
 const AI_CHAT_MAX_MESSAGES = 32;
 const AI_SESSIONS_MAX_BODY = 512 * 1024;
 const AI_MCP_TIMEOUT_MS = 12000;
-const AI_CHAT_MAX_CONTENT = 8000;
+const AI_CHAT_MAX_CONTENT = 32000;
 
 function aiZoneLayers() {
   return Object.values(ZONE_FLUX_LAYERS).map((spec) => ({
