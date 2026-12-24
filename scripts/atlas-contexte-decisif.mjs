@@ -140,7 +140,8 @@ async function lireIrisQuartiers(reader, lieu, dossier) {
     for (const f of feats) {
       const c = centroide(f.p); if (!c) continue;
       const km = lieu.lat != null && lieu.lon != null ? haversine({ lat: lieu.lat, lon: lieu.lon }, c) : null;
-      qs.push({ code: String(f.i), nom: String(f.l || f.m || '').split(' · ')[0].trim() || String(f.m || 'IRIS'), commune: f.m || lieu.nom, population: Number(f.n) || null, revenuMedian: Number.isFinite(Number(f.r)) ? Number(f.r) : null, tauxPauvrete: Number.isFinite(Number(f.z)) ? Number(f.z) : null, lat: r2(c.lat), lon: r2(c.lon), distanceKm: r1(km) });
+      const rev = Number(f.r), pau = Number(f.z);
+      qs.push({ code: String(f.i), nom: String(f.l || f.m || '').split(' · ')[0].trim() || String(f.m || 'IRIS'), commune: f.m || lieu.nom, population: Number(f.n) || null, revenuMedian: Number.isFinite(rev) && rev > 0 ? rev : null, tauxPauvrete: Number.isFinite(pau) && pau > 0 ? pau : null, lat: r2(c.lat), lon: r2(c.lon), distanceKm: r1(km) });
     }
     out.quartiers = qs;
     const avecRev = qs.filter((q) => q.revenuMedian != null);

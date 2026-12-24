@@ -70,7 +70,7 @@ test('étape 75 : contexte Sedan — 6 dimensions, eau réelle lue et posée, qu
   assert.equal(ctx.meteo.current.temperature, 4.2);
   assert.equal(ctx.meteo.normales.monthlyTemp.length, 12);
   assert.equal(ctx.iris.ok, true);
-  assert.equal(ctx.iris.plusRiche.nom, 'Quartier B');
+  assert.equal(ctx.iris.plusRiche.nom, 'Quartier B'); assert.ok(ctx.iris.plusPauvre.revenuMedian > 0);
   assert.equal(ctx.iris.plusPauvre.nom, 'Quartier A');
   assert.ok(ctx.sousRequetes <= 8);
   assert.equal(ctx.comptes.total, ctx.sousRequetes);
