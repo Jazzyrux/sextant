@@ -522,7 +522,8 @@ async function lireSncfRegularite(reader, lieu, region) {
   out.url = url;
   try {
     const res = await reader.urlFetch(url, { libelle: 'SNCF Open Data — régularité mensuelle TER', headers: { Accept: 'application/json' } });
-    const j = await res.json(); const rows = (j.results || []).filter((r) => norm(r.region) === norm(region));
+    const j = await res.json(); const cleRegion = (v) => norm(v).replace(/[^a-z0-9]+/g, ' ').trim();
+    const rows = (j.results || []).filter((r) => cleRegion(r.region) === cleRegion(region));
     if (!rows.length) { out.errors.push(`Régularité TER : aucune ligne publiée pour la région ${region} (total API ${j.total_count ?? 0}).`); return out; }
     out.serie = rows.map((r) => ({ date: r.date || null, taux: Number(r.taux_de_regularite), trainsProgrammes: Number(r.nombre_de_trains_programmes) || null, trainsAnnules: Number(r.nombre_de_trains_annules) || null, trainsRetard: Number(r.nombre_de_trains_en_retard_a_l_arrivee) || null })).filter((r) => r.date && Number.isFinite(r.taux));
     if (!out.serie.length) { out.errors.push(`Régularité TER : lignes sans taux exploitable pour ${region}.`); return out; }
