@@ -243,7 +243,7 @@
           <h4>Sensibilité — ce qui fait le plus basculer le résultat</h4>
           <ul class="adp-list">${(sm.sensibilite || []).map((x) => `<li><b>${esc(x.nom)}</b> : ${esc(String(x.swingPct))} % (${esc(x.plage || '')}) — ${esc(x.source || '')}</li>`).join('') || '<li>aucun paramètre connu : résultat non calculé</li>'}</ul>
           <h4>Paramètres tirés (plages sourcées)</h4>
-          <ul class="adp-list">${(sm.parametres || []).map((p) => `<li><b>${esc(p.nom)}</b> : ${p.used ? `plage ${esc(String(p.min))} → ${esc(String(p.max))} ${esc(p.unite || '')} — ${esc(p.source || '')}${p.date ? ` (${esc(p.date)})` : ''}${p.hypothesis ? ` — ${esc(p.hypothesis)}` : ''}` : `inconnu — ${esc(p.unknown || 'non trouvé')}`}</li>`).join('')}</ul>
+          <ul class="adp-list">${(sm.parametres || []).map((p) => `<li><b>${esc(p.nom)}</b> : ${p.used ? `plage ${esc(String(p.min))} → ${esc(String(p.max))} ${esc(p.unite || '')} — ${esc(p.source || '')}${p.date ? ` (${esc(p.date)})` : ''}${p.hypothesis ? ` — ${esc(p.hypothesis)}` : ''}` : `inconnu — ${esc(p.unknown || 'non trouvé : paramètre inconnu, sort du tirage')}`}</li>`).join('')}</ul>
           <h4>Avant / après contexte</h4>
           <ul class="adp-list">${(sm.avantApres || []).map((a) => `<li>${esc(a.libelle)} : <b>${esc(String(a.valeur))}</b>${a.variationPct != null ? ` (${esc(String(a.variationPct))} %)` : ''} — ${esc(a.source || '')}</li>`).join('')}</ul>
           <h4>5 scénarios extrêmes sourcés</h4>

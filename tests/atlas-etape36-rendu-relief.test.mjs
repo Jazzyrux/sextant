@@ -259,10 +259,10 @@ test('Le front charge la qualité adaptative avant le rendu et branche ses mesur
   assert.ok(iQuality > 0);
   assert.ok(iQuality < html.indexOf('/atlas/tile-globe.js'));
   assert.ok(iQuality < html.indexOf('/atlas/app.js'));
-  assert.ok(html.includes('/atlas/tile-globe.js?v=20261224h'));
+  assert.ok(html.includes('/atlas/tile-globe.js?v=20261224i'));
   assert.ok(html.includes('/atlas/app.js?v=20261217c'));
   assert.ok(boot.includes('/atlas/terrain-dem.js?v=20261218a'));
-  assert.ok(boot.includes('/atlas/cartography-integration.js?v=20261224h'));
+  assert.ok(boot.includes('/atlas/cartography-integration.js?v=20261224i'));
   assert.ok(app.includes("window.ATLAS_QUALITY?.antialias!==false"));
   assert.ok(app.includes('window.ATLAS_QUALITY?.observe?.('));
 });

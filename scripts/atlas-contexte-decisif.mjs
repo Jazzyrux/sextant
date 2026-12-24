@@ -135,7 +135,12 @@ async function lireIrisQuartiers(reader, lieu, dossier) {
   if (!file) { out.errors.push(`IRIS : aucun fichier pour le département ${lieu.dept}`); return out; }
   try {
     const data = await reader.assetJson(`/atlas/referentiels/${file}`);
-    const feats = (data.features || []).filter((f) => String(f.d) === lieu.dept && (String(f.i || '').startsWith(lieu.code) || (f.m && norm(f.m) === norm(lieu.nom))));
+    const nomLieu = norm(lieu.nom);
+    const feats = (data.features || []).filter((f) => {
+      if (String(f.d) !== lieu.dept) return false;
+      const m = norm(f.m);
+      return String(f.i || '').startsWith(lieu.code) || m === nomLieu || (nomLieu && m.startsWith(`${nomLieu} `));
+    });
     const qs = [];
     for (const f of feats) {
       const c = centroide(f.p); if (!c) continue;
@@ -482,7 +487,7 @@ export function simulerMasse({ question = '', dossier, contexte, n = NB_SCENARIO
       const g = Number.isFinite(tmin) && tmin <= 0, p = pl >= 5, c = Number.isFinite(tmax) && tmax >= 30;
       if (g) gel += 1; if (p) pluie += 1; if (c) chaud += 1; if (g || p || c) ev += 1;
     }
-    meteoParam = { id: 'meteo_evenement', nom: 'Événement météo prévu (gel, pluie ≥ 5 mm ou ≥ 30 °C)', source: contexte.meteo.source, date: (contexte.meteo.current?.date || contexte.date).slice(0, 10), min: 0, max: r2(ev / jours), tendance: r2(ev / jours), unite: 'probabilité/jour', used: ev > 0, jours, gel, pluie, chaud, hypothesis: ev > 0 ? 'Un jour d’événement prévu fait perdre 5 % d’activité ce jour-là [H].' : 'Aucun événement prévu sur les jours lus : probabilité 0, aucun effet inventé.' };
+    meteoParam = { id: 'meteo_evenement', nom: 'Événement météo prévu (gel, pluie ≥ 5 mm ou ≥ 30 °C)', source: contexte.meteo.source, date: (contexte.meteo.current?.date || contexte.date).slice(0, 10), min: 0, max: r2(ev / jours), tendance: r2(ev / jours), unite: 'probabilité/jour', used: true, jours, gel, pluie, chaud, hypothesis: ev > 0 ? 'Un jour d’événement prévu fait perdre 5 % d’activité ce jour-là [H].' : 'Aucun événement prévu sur les jours lus : probabilité observée 0, aucun effet inventé.' };
   } else meteoParam = { id: 'meteo_evenement', nom: 'Événement météo prévu', source: 'Open-Meteo Forecast', min: null, max: null, tendance: null, unite: 'probabilité/jour', used: false, unknown: 'non trouvé (prévision indisponible) : paramètre inconnu, sort du tirage' };
   params.push(meteoParam);
   // Travaux / projet datés trouvés dans la presse déjà lue : branche « pendant travaux » [H -15 %], durée si publiée sinon dite inconnue.
@@ -505,7 +510,7 @@ export function simulerMasse({ question = '', dossier, contexte, n = NB_SCENARIO
     if (irisParam.used) { const q = irisParam.min + rand() * (irisParam.max - irisParam.min); tir.revenu_iris = r2(q); f *= q; }
     if (dvfParam.used) { const q = dvfParam.min + rand() * (dvfParam.max - dvfParam.min); tir.prix_dvf = r2(q); f *= q ** 0.5; }
     if (eauParam.used) { const h = eauParam.min + rand() * (eauParam.max - eauParam.min); tir.hauteur_eau = Math.round(h); if (h > eauParam.max) f *= 0.95; }
-    if (meteoParam.used) { const p = rand() * meteoParam.max; tir.meteo_evenement = r2(p); if (rand() < p) f *= 0.95; }
+          if (meteoParam.used && meteoParam.max > 0) { const p = rand() * meteoParam.max; tir.meteo_evenement = r2(p); if (rand() < p) f *= 0.95; }
     if (travauxActif) { const t = 0.85 + rand() * (1 - 0.85); tir.travaux = r2(t); f *= t; }
     const val = base != null ? base * f : null;
     results[i] = val != null ? val : 0;
@@ -529,6 +534,7 @@ export function simulerMasse({ question = '', dossier, contexte, n = NB_SCENARIO
       if (dvfParam.used) f *= (g('prix_dvf') ?? 1) ** 0.5;
       if (eauParam.used) f *= ((g('hauteur_eau') ?? 0) > eauParam.max ? 0.95 : 1);
       if (meteoParam.used) f *= (1 - 0.05 * (g('meteo_evenement') ?? 0));
+      if (meteoParam.used && !(meteoParam.tendance > 0)) f *= 1;
       if (travauxActif) f *= g('travaux') ?? 1;
       return base * f;
     };

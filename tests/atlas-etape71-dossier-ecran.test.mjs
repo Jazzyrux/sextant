@@ -156,8 +156,8 @@ test('étape 71 — front : dossier à l’écran, sélecteur d’indicateurs, f
   assert.match(js, /Recherche locale/);
   assert.match(aw, /ATLAS_DOSSIER\?\.load\?\.\(action\.ecran/);
   assert.match(aw, /ATLAS_DOSSIER\?\.clear/);
-  assert.match(boot, /dossier-atelier\.js\?v=20261224h/);
-  assert.match(index, /20261224h/);
+  assert.match(boot, /dossier-atelier\.js\?v=20261224i/);
+  assert.match(index, /20261224i/);
   assert.match(css, /\.adp-panel\{/);
   assert.match(css, /\.adp-film\{/);
   assert.match(css, /\.adp-tabs\{/);

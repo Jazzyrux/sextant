@@ -138,7 +138,8 @@ test('étape 75 : hors France (Sydney) — mêmes spécialistes, questions diff�
   assert.equal(sim.n, 50000);
   assert.ok(sim.parametres.find((p) => p.id === 'hauteur_eau').used === false);
   assert.ok(sim.parametres.find((p) => p.id === 'revenu_iris').used === false);
-  assert.ok(sim.sensibilite.length === 0, 'aucun paramètre inconnu ne doit entrer dans le tirage');
+  assert.ok(sim.parametres.filter((p) => p.used).every((p) => !p.unknown), 'aucun paramètre inconnu ne doit entrer dans le tirage');
+  assert.ok(sim.sensibilite.every((x) => !/inconnu/.test(x.plage || '')));
 });
 
 test('étape 75 : route Worker JSON et absence de dossier → aucun chiffre inventé', async () => {
@@ -155,4 +156,31 @@ test('étape 75 : route Worker JSON et absence de dossier → aucun chiffre inve
   assert.ok(ui.includes('Contexte décisif') && ui.includes('Simulation en masse') && ui.includes('Questions et raisonnement des spécialistes'));
   const client = rf('public/atlas/ai-workspace.js', 'utf8');
   assert.ok(client.includes('/api/ai/contexte-decisif') && client.includes('ctxData.scenariosMasse'));
+});
+
+test('étape 75 : grande ville à arrondissements (Lyon) — IRIS retrouvés par nom d’arrondissement, météo connue à 0 événement', async () => {
+  const irisLyon = { features: [
+    { i: '693810101', l: 'Croix-Rousse · Lyon 1er Arrondissement', m: 'Lyon 1er Arrondissement', d: '69', n: 12000, r: 24500, z: 14, p: [[[4.83, 45.77], [4.84, 45.77], [4.84, 45.78], [4.83, 45.78], [4.83, 45.77]]] },
+    { i: '693830101', l: 'Part-Dieu · Lyon 3e Arrondissement', m: 'Lyon 3e Arrondissement', d: '69', n: 15000, r: 29000, z: 10, p: [[[4.85, 45.75], [4.86, 45.75], [4.86, 45.76], [4.85, 45.76], [4.85, 45.75]]] },
+  ] };
+  const envLyon = { ASSETS: { fetch: async (req) => { const path = new URL(req.url, 'https://atlas.test').pathname; if (path.endsWith('/iris/iris-20.json')) return new Response(JSON.stringify(irisLyon), { status: 200 }); if (path.endsWith('vigicrues.json')) return new Response('{"features":[]}', { status: 200 }); const data = lire(path.replace('/atlas/referentiels/', '')); return data ? new Response(JSON.stringify(data), { status: 200 }) : new Response('{}', { status: 404 }); } } };
+  const fetchLyon = async (url) => {
+    const u = String(url);
+    if (u.includes('api.open-meteo.com')) return new Response(JSON.stringify({ current: { time: '2026-12-24T09:00', temperature_2m: 5, precipitation: 0 }, daily: { time: ['2026-12-24', '2026-12-25'], temperature_2m_max: [10, 11], temperature_2m_min: [4, 5], precipitation_sum: [0, 0.2] } }), { status: 200 });
+    if (u.includes('/referentiel/stations')) return new Response(JSON.stringify({ data: [] }), { status: 200 });
+    throw new Error('URL inattendue ' + u);
+  };
+  const dossierLyon = { scenario: 'sante', bestCode: '69123', dept: '69', rows: [{ code: '69123', nom: 'Lyon', pop: 520000, centre: { lat: 45.758, lon: 4.8351 } }], equipe: { inseeSeries: { byCode: { '69123': { pop: { 2018: 515000, 2024: 520000 } } } } } };
+  const ctx = await collecterContexte({ dossier: dossierLyon, question: 'Maison de santé à Lyon ?', env: envLyon, fetchImpl: fetchLyon, requestUrl: 'https://atlas.test/', maxNet: 8 });
+  assert.equal(ctx.iris.ok, true);
+  assert.equal(ctx.iris.quartiers.length, 2);
+  assert.equal(ctx.iris.plusRiche.nom, 'Part-Dieu');
+  assert.ok(ctx.iris.plusPauvre.revenuMedian > 0);
+  const sim = simulerMasse({ question: 'Maison de santé à Lyon ?', dossier: dossierLyon, contexte: ctx });
+  const meteo = sim.parametres.find((p) => p.id === 'meteo_evenement');
+  assert.equal(meteo.used, true);
+  assert.equal(meteo.max, 0);
+  assert.ok(meteo.unknown === undefined);
+  assert.ok(sim.parametres.find((p) => p.id === 'revenu_iris').used);
+  assert.equal(sim.n, 50000);
 });
