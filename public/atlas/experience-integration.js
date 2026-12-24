@@ -111,6 +111,75 @@
       else{context2d.globalAlpha=.6;context2d.lineWidth=4;context2d.beginPath();context2d.moveTo(x,y);context2d.lineTo(x,y-8-n*38);context2d.stroke();context2d.globalAlpha=.9;context2d.beginPath();context2d.arc(x,y-8-n*38,2.5,0,Math.PI*2);context2d.fill();}
     }context2d.restore();
   }
+  let dossierOverlay=null;
+  function showDossierOverlay(input){
+    if(!input||typeof input!=='object')return false;
+    const points=Array.isArray(input.points)?input.points.filter(p=>Number.isFinite(Number(p?.lat))&&Number.isFinite(Number(p?.lon))).slice(0,400):[];
+    const communes=Array.isArray(input.communes)?input.communes.filter(c=>c&&(c.centre||Array.isArray(c.contour))).slice(0,60):[];
+    const lines=Array.isArray(input.lines)?input.lines.filter(l=>l?.from&&l?.to).slice(0,80):[];
+    if(!points.length&&!communes.length)return false;
+    dossierOverlay={points,communes,lines,bbox:Array.isArray(input.bbox)?input.bbox:null,legend:Array.isArray(input.legend)?input.legend.slice(0,8):[],source:String(input.source||''),label:String(input.label||'Dossier métier')};
+    dirty=true;return true;
+  }
+  function clearDossierOverlay(){dossierOverlay=null;dirty=true;}
+  function drawDossierOverlay(context2d){
+    if(!dossierOverlay)return;
+    const colors={retenue:'#c9ff9a',concurrent:'#f6b26b',arret:'#8be2bd',depart:'#7ec8ff',cible:'#d5a6ff',entreprise:'#d5a6ff',commune:'#7fe3d4'};
+    const projectPoint=(lon,lat)=>{const p=project(Number(lat),Number(lon));return p&&p[2]>0.02?{x:p[0],y:p[1]}:null;};
+    context2d.save();context2d.lineJoin='round';context2d.lineCap='round';
+    for(const c of dossierOverlay.communes){
+      if(Array.isArray(c.contour)&&c.contour.length>=4){
+        let ok=true;context2d.beginPath();c.contour.forEach((pt,i)=>{const q=projectPoint(pt[0],pt[1]);if(!q){ok=false;return;}if(i===0)context2d.moveTo(q.x,q.y);else context2d.lineTo(q.x,q.y);});
+        if(ok){context2d.closePath();context2d.fillStyle=c.retenue?'rgba(201,255,154,.10)':'rgba(127,227,212,.06)';context2d.fill();context2d.strokeStyle=c.retenue?'rgba(201,255,154,.9)':'rgba(127,227,212,.7)';context2d.lineWidth=c.retenue?2:1.2;context2d.stroke();}
+      }
+      const ce=c.centre?projectPoint(c.centre.lon,c.centre.lat):null;
+      if(ce&&c.retenue){context2d.beginPath();context2d.arc(ce.x,ce.y,9,0,Math.PI*2);context2d.strokeStyle='rgba(201,255,154,.55)';context2d.lineWidth=2;context2d.stroke();}
+    }
+    for(const l of dossierOverlay.lines){
+      const a=projectPoint(l.from.lon,l.from.lat),b=projectPoint(l.to.lon,l.to.lat);if(!a||!b)continue;
+      context2d.beginPath();context2d.moveTo(a.x,a.y);context2d.lineTo(b.x,b.y);
+      context2d.strokeStyle='rgba(6,18,24,.88)';context2d.lineWidth=5;context2d.stroke();
+      context2d.strokeStyle='#f6b26b';context2d.lineWidth=2.2;context2d.stroke();
+    }
+    for(const p of dossierOverlay.points){
+      const q=projectPoint(p.lon,p.lat);if(!q)continue;
+      const color=colors[p.kind]||'#f6b26b';
+      context2d.beginPath();context2d.arc(q.x,q.y,p.kind==='concurrent'||p.kind==='entreprise'?3.8:5.5,0,Math.PI*2);
+      context2d.fillStyle='rgba(6,18,24,.9)';context2d.fill();
+      context2d.beginPath();context2d.arc(q.x,q.y,p.kind==='concurrent'||p.kind==='entreprise'?2.4:3.6,0,Math.PI*2);
+      context2d.fillStyle=color;context2d.fill();
+      if(['arret','depart','cible'].includes(p.kind)&&p.label){
+        const text=String(p.label).slice(0,32);context2d.font='600 11px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif';context2d.textBaseline='middle';
+        context2d.lineWidth=3;context2d.strokeStyle='rgba(6,18,24,.92)';context2d.strokeText(text,q.x+9,q.y-8);context2d.fillStyle='#eaf7f4';context2d.fillText(text,q.x+9,q.y-8);
+      }
+    }
+    for(const c of dossierOverlay.communes){
+      if(!c.retenue||!c.centre)continue;const q=projectPoint(c.centre.lon,c.centre.lat);if(!q)continue;
+      const text=String(c.nom||'commune retenue').slice(0,32);context2d.font='700 12px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif';context2d.textBaseline='middle';
+      context2d.lineWidth=3.2;context2d.strokeStyle='rgba(6,18,24,.92)';context2d.strokeText(text,q.x+11,q.y+12);context2d.fillStyle='#c9ff9a';context2d.fillText(text,q.x+11,q.y+12);
+    }
+    if(dossierOverlay.legend.length){
+      const compact=W<750;const lineH=15;const boxW=Math.min(compact?236:290,W-24);
+      const srcLines=dossierOverlay.source?Math.min(3,Math.ceil(dossierOverlay.source.length/(compact?44:58))):0;
+      const boxH=22+dossierOverlay.legend.length*lineH+srcLines*12+8;
+      const bx=12,by=compact?64:76;
+      context2d.fillStyle='rgba(4,16,22,.88)';context2d.strokeStyle='rgba(127,227,212,.45)';context2d.lineWidth=1;
+      context2d.beginPath();context2d.roundRect(bx,by,boxW,boxH,8);context2d.fill();context2d.stroke();
+      context2d.font='700 10px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif';context2d.textBaseline='middle';
+      context2d.fillStyle='#eaf7f4';context2d.fillText(String(dossierOverlay.label).slice(0,compact?38:50),bx+10,by+13);
+      let ly=by+28;context2d.font='11px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif';
+      for(const item of dossierOverlay.legend){
+        context2d.beginPath();context2d.arc(bx+15,ly,4,0,Math.PI*2);context2d.fillStyle=item.couleur||'#8be2bd';context2d.fill();
+        context2d.fillStyle='#d7ece8';context2d.fillText(String(item.label||'').slice(0,compact?34:44),bx+25,ly);ly+=lineH;
+      }
+      if(dossierOverlay.source){
+        context2d.font='10px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif';context2d.fillStyle='#9dbfb9';
+        const chars=compact?50:64;const txt=dossierOverlay.source;
+        for(let i=0;i<srcLines;i++){context2d.fillText(txt.slice(i*chars,(i+1)*chars),bx+10,ly+i*12+2);}
+      }
+    }
+    context2d.restore();
+  }
   let routeOverlay=null;
   function showRoute(input){
     if(!input)return false;
@@ -305,7 +374,8 @@
     action,getContext:context,focusZone,showRoute,clearRoute,notifyDataChange(){dataVersion++;workspaces?.refresh();dirty=true;},getState:()=>({themes:[...activeThemes],observationYear:year,themeSymbol,spatial:mapTools.getState(),relationId}),
     restore(saved){if(!saved)return;activeThemes=new Set((Array.isArray(saved.themes)?saved.themes:legacy.defaultLayers).filter(id=>legacy.layers.some(l=>l.id===id)));year=Math.max(2018,Math.min(2032,Number(saved.observationYear)||2026));themeSymbol=['points','bubbles','columns'].includes(saved.themeSymbol)?saved.themeSymbol:'points';refreshData();mapTools.restore(saved.spatial||{});relationId=saved.relationId||null;if(relationId)drawRelations(relationId,false);dirty=true;},
     tick(t){shell.tick(t);if(t-lastSync<600)return;lastSync=t;const signature=[month,year,points.length,selected?.id,pins.map(p=>p.id).join(','),[...active].join(',')].join('|');if(signature!==lastSignature){lastSignature=signature;updateWatchStatus();}if(!anim&&!drag)workspaces.refresh();},
-    draw(context2d){drawThemeSymbols(context2d);drawRoute(context2d);mapTools.renderOverlay(context2d,{...camera(),project:(a,b)=>{const p=project(a,b);return {x:p[0],y:p[1],z:p[2]};}});},
+    draw(context2d){drawDossierOverlay(context2d);drawThemeSymbols(context2d);drawRoute(context2d);mapTools.renderOverlay(context2d,{...camera(),project:(a,b)=>{const p=project(a,b);return {x:p[0],y:p[1],z:p[2]};}});},
+    showDossierOverlay,clearDossierOverlay,getDossierOverlay:()=>dossierOverlay,
     pointer(type,event){const consumed=mapTools.onPointerEvent(type,event,camera());if(consumed){dirty=true;if(!mapTools.isActive())over.style.cursor='';}return consumed;},
     hoverAt(event){if(mapTools.isActive())return true;const p=getPoint(event.clientX,event.clientY);if(!p?._atlasTyped)return false;hover=p;const tip=$('tooltip');tip.innerHTML=`<div class="mono accent">${p.legacyId?'DOSSIER FICTIF':p.legacyEventId?'SIGNAL DE DÉMONSTRATION':'OBSERVATION SYNTHÉTIQUE'}</div><strong>${esc(p.name)}</strong><div>${esc(num(p.measure.value))} ${esc(p.measure.unit)}</div><small>${p.atlasObservation?`${p.year||year} · `:''}${esc(p.measure.label)} · cliquer pour épingler</small>`;tip.style.display='block';tip.style.left=Math.min(W-245,event.clientX+17)+'px';tip.style.top=Math.max(12,Math.min(H-130,event.clientY+17))+'px';return true;},
     registerPanel(el,key,title){return shell.registerPanel(el,key,title,{onClose:()=>{panels.delete(key);el.remove();}});},

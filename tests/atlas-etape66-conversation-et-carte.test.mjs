@@ -38,12 +38,21 @@ function geoFetch() {
 test('étape 66 — une conversation existante ouvre un nouveau dossier quand le métier change, et une relance garde le sien', async () => {
   const first = await repondreDossierMetier("Je veux ouvrir une boulangerie dans le 28 à Châteaudun. Moins de 2 concurrents, local sous 1 600 €/m².", { env, requestUrl: 'https://atlas.internal/', fetchImpl: geoFetch() });
   assert.equal(first.scenario, 'implantation');
+  assert.equal(first.action?.type, 'map');
+  assert.equal(first.action?.action, 'dossier');
+  assert.ok(first.action.communes.length >= 1);
+  assert.ok(first.action.legend.length >= 2);
+  assert.match(first.action.source, /contours communaux geo\.api\.gouv\.fr/);
+  assert.match(first.texte, /\*\*Carte\*\* : action posée/);
   const hist = [{ role: 'user', content: 'boulangerie' }, { role: 'assistant', content: first.texte }];
 
   const relance = await repondreDossierMetier('et avec 3 concurrents max ?', { env, requestUrl: 'https://atlas.internal/', fetchImpl: geoFetch(), historique: hist });
   assert.equal(relance.relance, true);
   assert.equal(relance.scenario, 'implantation');
   assert.equal(relance.dossier.criteres.maxConcurrents, 3);
+  assert.equal(relance.action?.action, 'dossier');
+  assert.ok(relance.action.communes.length >= 1);
+  assert.match(relance.texte, /\*\*Carte\*\* : action posée/);
 
   const second = await repondreDossierMetier("Je cherche une maison de santé autour de Sedan (08).", { env, requestUrl: 'https://atlas.internal/', fetchImpl: geoFetch(), historique: hist });
   assert.equal(second.ok, true);
@@ -55,4 +64,7 @@ test('étape 66 — une conversation existante ouvre un nouveau dossier quand le
   assert.equal(d2.scenario, 'sante');
   assert.equal(d2.dept, '08');
   assert.match(second.texte, /Maison de santé — Ardennes \(08\)/);
+  assert.equal(second.action?.action, 'dossier');
+  assert.ok(second.action.communes.some((c) => c.contour && c.contour.length >= 4), 'limites communales posées sur la carte');
+  assert.ok(second.action.points.some((p) => p.kind === 'commune'));
 });

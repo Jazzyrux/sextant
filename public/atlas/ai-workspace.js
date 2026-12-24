@@ -1467,6 +1467,7 @@
       if (action.action === 'showLayer') return { ...action, type: 'layer' };
       if (action.action === 'frameZone') return { ...action, type: 'focus' };
       if (action.action === 'loadDataset') return { ...action, type: 'dataset' };
+      if (action.action === 'dossier') return { ...action, type: 'dossierOverlay' };
       return null;
     }
     return action;
@@ -1484,6 +1485,11 @@
     if (action.type === 'dataset') {
       const dataset = action.dataset && typeof action.dataset === 'object' ? action.dataset : {};
       return `dataset|${text(action.layerId || dataset.id)}|${text(dataset.url)}`;
+    }
+    if (action.type === 'dossierOverlay') {
+      const pts = Array.isArray(action.points) ? action.points.length : 0;
+      const com = Array.isArray(action.communes) ? action.communes.length : 0;
+      return `dossier|${text(action.label)}|${text(action.bbox)}|${pts}|${com}|${text(action.resume || '')}`;
     }
     return `raw|${JSON.stringify(action)}`;
   }
@@ -1610,6 +1616,25 @@
           .then(() => toggleLayer(layerId, true))
           .then(() => { state.context = captureContext(); renderContextStrip(); })
           .catch(() => {});
+      }
+      if (!background) setMode('globe');
+      return;
+    }
+    if (action.type === 'dossierOverlay') {
+      const overlay = window.ATLAS_EXPERIENCE?.showDossierOverlay?.(action);
+      let lat = Number(action.lat), lon = Number(action.lon);
+      if ((!Number.isFinite(lat) || !Number.isFinite(lon)) && action.bbox) {
+        const center = bboxCenter(action.bbox);
+        if (center) { lat = center.lat; lon = center.lon; }
+      }
+      const zoom = Number(action.zoom) > 0 ? Number(action.zoom) : (action.bbox ? fitRouteZoom(action.bbox) : 6);
+      if (Number.isFinite(lat) && Number.isFinite(lon)) {
+        window.ATLAS_EXPERIENCE?.focusZone?.({ lat, lon, zoom, label: action.label || 'Dossier métier' });
+      }
+      if (overlay !== false) {
+        state.context = captureContext();
+        renderContextStrip();
+        window.toast?.(`Carte du dossier posée : ${action.label || 'dossier métier'}`);
       }
       if (!background) setMode('globe');
       return;

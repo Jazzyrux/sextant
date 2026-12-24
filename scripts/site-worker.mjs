@@ -4317,13 +4317,15 @@ function aiChatStreamDossier(result, started = Date.now()) {
       controller.enqueue(sse('meta', meta));
       controller.enqueue(sse('pass', { pass: 1, maxPasses: 1, maxMs: 60000, phase: 'analyse', elapsedMs: Date.now() - started, remainingMs: 60000 }));
       controller.enqueue(sse('tool', {
+        callId: 'dossier-1',
         name: 'atlas_dossier_metier',
         args: { scenario: result?.scenario || 'dossier', departement: result?.dept || null },
         step: 1,
-        result: { ok: true, scenario: result?.scenario || null, sousRequetes: result?.sousRequetes ?? 0, notes: result?.notes || [] },
+        result: { ok: true, scenario: result?.scenario || null, sousRequetes: result?.sousRequetes ?? 0, notes: result?.notes || [], carte: result?.action ? { posee: true, resume: result?.carteResume || null } : { posee: false, raison: result?.carteResume || 'aucune donnée géolocalisée' } },
         source: 'ATLAS — moteur dossier métier (sources publiques sourcées et datées)',
         path: '/api/ai/chat',
       }));
+      if (result?.action) controller.enqueue(sse('action', { ...result.action, tool: 'atlas_dossier_metier', callId: 'dossier-1' }));
       controller.enqueue(sse('delta', { text: texte }));
       controller.enqueue(sse('done', { ok: true, mode: 'key', passes: 1, maxPasses: 1, ms: Date.now() - started, dossierMetier: true }));
       controller.close();
