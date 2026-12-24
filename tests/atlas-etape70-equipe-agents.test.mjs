@@ -154,7 +154,7 @@ test('étape 70 — santé : l’agent santé s’allume, densité RPPS recalcul
   assert.match(out.texte, /Généralistes RPPS à Sedan/);
   assert.ok(out.dossier.equipe.scenarios.length >= 2);
   assert.match(out.texte, /Densité après ouverture/);
-  assert.match(out.texte, /seuil de sous-dotation n’est pas fourni/i);
+  assert.match(out.texte, /seuil numérique de sous-dotation/i);
 });
 
 test('étape 70 — rapprochement : accord sous 2 %, désaccord au-delà montré avec son écart, échec de source montré', () => {

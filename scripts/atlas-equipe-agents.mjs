@@ -35,6 +35,59 @@ const norm = (value) => String(value ?? '').normalize('NFD').replace(/[\u0300-\u
 const todayIso = () => new Date().toISOString().slice(0, 10);
 const arrondi = (n, d = 1) => (Number.isFinite(Number(n)) ? Math.round(Number(n) * 10 ** d) / 10 ** d : null);
 
+/* ---------- Cache actualités par lieu et par jour + espacement des appels Google News ---------- */
+const GOOGLE_MIN_INTERVAL_MS = 1200;
+const NEWS_MEMO = new WeakMap();
+let lastGoogleNewsAt = 0;
+const pauseMs = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+function newsSlug(value) {
+  return norm(value).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'lieu';
+}
+function newsHash(value) {
+  let h = 2166136261;
+  for (const ch of String(value || '')) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); }
+  return (h >>> 0).toString(16).padStart(8, '0');
+}
+function newsMemoFor(env) {
+  if (!env || typeof env !== 'object') return null;
+  let memo = NEWS_MEMO.get(env);
+  if (!memo) { memo = new Map(); NEWS_MEMO.set(env, memo); }
+  return memo;
+}
+async function newsCacheGet(reader, key) {
+  const env = reader?.env;
+  const memo = newsMemoFor(env);
+  if (memo?.has(key)) return { ...memo.get(key), _stockage: 'mémoire du Worker' };
+  const bucket = env?.AI_SESSIONS;
+  if (bucket && typeof bucket.get === 'function') {
+    try {
+      const raw = await bucket.get(`atlas-news/${key}.json`);
+      if (raw) {
+        const text = typeof raw === 'string' ? raw : (typeof raw.text === 'function' ? await raw.text() : null);
+        if (text) { const val = JSON.parse(text); memo?.set(key, val); return { ...val, _stockage: 'R2 AI_SESSIONS' }; }
+      }
+    } catch { /* cache R2 illisible : la source est relue */ }
+  }
+  return null;
+}
+async function newsCacheSet(reader, key, value) {
+  const env = reader?.env;
+  const memo = newsMemoFor(env);
+  memo?.set(key, value);
+  const bucket = env?.AI_SESSIONS;
+  if (bucket && typeof bucket.put === 'function') {
+    try { await bucket.put(`atlas-news/${key}.json`, JSON.stringify(value)); } catch { /* écriture R2 refusée : cache mémoire seulement */ }
+  }
+}
+async function paceGoogleNews(reader, intervalMs = GOOGLE_MIN_INTERVAL_MS) {
+  if (!reader?.env) return;
+  const gap = Math.max(0, Number(intervalMs) || 0);
+  if (!gap) return;
+  const wait = gap - (Date.now() - lastGoogleNewsAt);
+  if (wait > 0) await pauseMs(wait);
+  lastGoogleNewsAt = Date.now();
+}
+
 function parseJsonModele(text) {
   const raw = String(text || '').trim();
   if (!raw) return null;
@@ -69,6 +122,7 @@ function extraitBrut(text) {
 
 function createAgentReader({ env, requestUrl, fetchImpl, maxNet = MAX_NET }) {
   let used = 0;
+  let reserve = 0;
   const limite = Math.max(1, Math.min(MAX_NET, Number(maxNet) || MAX_NET));
   const notes = [];
   const cache = new Map();
@@ -113,11 +167,14 @@ function createAgentReader({ env, requestUrl, fetchImpl, maxNet = MAX_NET }) {
   }
   return {
     assetJson, urlFetch,
-    canUse: (n = 1) => used + n <= limite,
+    get env() { return env; },
+    canUse: (n = 1) => used + n + reserve <= limite,
     compter: (n = 1) => { used += Math.max(0, Number(n) || 0); },
+    setReserve: (n = 0) => { reserve = Math.max(0, Math.min(limite, Number(n) || 0)); },
     note: (t) => { if (t && !notes.includes(t)) notes.push(t); },
     get used() { return used; },
-    get remaining() { return limite - used; },
+    get reserve() { return reserve; },
+    get remaining() { return Math.max(0, limite - used - reserve); },
     get notes() { return notes; },
   };
 }
@@ -211,17 +268,27 @@ function codeErreurSource(error) {
   return 'RESEAU';
 }
 
-async function chercherFlux(reader, q, { light = false, dept = null, commune = null } = {}) {
+async function chercherFlux(reader, q, { light = false, dept = null, commune = null, intervalMs = GOOGLE_MIN_INTERVAL_MS, useCache = true } = {}) {
   const readAt = new Date().toISOString();
+  const day = todayIso();
+  const cacheKey = reader?.env ? `${day}/${String(dept || 'fr').toUpperCase()}/${newsSlug(commune || 'tout')}/${newsHash(q)}` : null;
+  if (useCache && cacheKey) {
+    const cached = await newsCacheGet(reader, cacheKey);
+    if (cached) {
+      const { _stockage, ...rest } = cached;
+      return { ...rest, cached: true, cache: { hit: true, jour: day, lieu: commune || dept || null, cle: cacheKey, stockage: _stockage, lecture: `cache du jour ${day} pour ${commune || dept || 'le lieu'} (${_stockage}) — aucun appel réseau` } };
+    }
+  }
   const google = `https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=fr&gl=FR&ceid=FR:fr`;
   const bing = `https://www.bing.com/news/search?q=${encodeURIComponent(q)}&format=rss&setlang=fr`;
   const gdelt = `https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(q)}&mode=artlist&format=json&maxrecords=8&timespan=14d&sort=hybridrel`;
   const iciKey = dept ? ICI_FLUX_DEPT[String(dept).toUpperCase()] : null;
   const ici = iciKey ? `https://www.ici.fr/rss/${iciKey}/a-la-une.xml` : null;
   const budget = (source, target) => ({ source, ok: false, code: 'BUDGET', reason: 'budget de sous-requêtes atteint', articles: [], url: target || null });
-  const runRss = async (source, target, timeoutMs = 9000, filtre = null) => {
+  const runRss = async (source, target, timeoutMs = 9000, filtre = null, { pace = false } = {}) => {
     if (!reader.canUse(1)) return budget(source, target);
     try {
+      if (pace) await paceGoogleNews(reader, intervalMs);
       const res = await reader.urlFetch(target, { headers: { Accept: 'application/rss+xml, application/xml, text/xml' }, timeoutMs, libelle: source });
       let articles = parseNewsRss(await res.text());
       if (filtre) articles = articles.filter(filtre);
@@ -261,7 +328,7 @@ async function chercherFlux(reader, q, { light = false, dept = null, commune = n
   // source rend des articles ; chaque source tentée en échec reste écrite avec son code.
   const sources = [];
   const essais = [
-    () => runRss('Google News RSS', google, 9000),
+    () => runRss('Google News RSS', google, 9000, null, { pace: true }),
     () => runRss('Bing News RSS', bing, 7000),
   ];
   if (ici && commune) {
@@ -284,10 +351,18 @@ async function chercherFlux(reader, q, { light = false, dept = null, commune = n
   all.sort((a, b) => String(b.publishedAt || '').localeCompare(String(a.publishedAt || '')));
   const avec = sources.find((s) => s.ok && s.articles.length);
   if (avec) {
-    return {
+    const value = {
       ok: true, query: q, readAt, source: avec.source, url: avec.url,
       articles: all.slice(0, 12), tried, sourceReussies: sources.filter((s) => s.ok).map((s) => s.source),
     };
+    if (cacheKey) await newsCacheSet(reader, cacheKey, value);
+    return value;
+  }
+  // Zéro article rendu par une source lue (HTTP 200, VIDE) : on garde aussi ce résultat en cache par lieu/jour.
+  if (sources.some((s) => s.ok && s.code === 'VIDE') && cacheKey) {
+    const empty = { ok: true, query: q, readAt, source: sources.find((s) => s.ok)?.source || 'flux', url: sources.find((s) => s.ok)?.url || null, articles: [], tried, sourceReussies: sources.filter((s) => s.ok).map((s) => s.source) };
+    await newsCacheSet(reader, cacheKey, empty);
+    return empty;
   }
   const codes = tried.map((t) => `${t.source} : ${t.code}`).join(' ; ');
   return {
@@ -300,7 +375,7 @@ export async function rechercherActualites(reader, query, querySecteur = null, o
   const q = String(query || '').trim().slice(0, 200);
   const readAt = new Date().toISOString();
   if (!q) return { ok: false, query: q, readAt, articles: [], tried: [], reason: 'requête vide' };
-  return chercherFlux(reader, q, { light: opts.light === true, dept: opts.dept || null, commune: opts.commune || null });
+  return chercherFlux(reader, q, { light: opts.light === true, dept: opts.dept || null, commune: opts.commune || null, intervalMs: opts.intervalMs, useCache: opts.useCache !== false });
 }
 
 // Recherches web ciblées PAR MÉTIER d'agent : une requête écrite par métier, un résultat daté, URL, date et requête conservées.
@@ -327,6 +402,7 @@ async function rechercherMetier(reader, { agent, agentNom, requete, dept = null,
     ok: !!avec,
     source: avec?.source || null,
     url: avec?.url || null,
+    cache: res.cache || null,
     articles: avec?.articles?.slice(0, 8) || [],
     tried: res.tried || [],
     echec: avec ? null : `${res.reason || 'sources indisponibles'}`,
@@ -497,6 +573,29 @@ export async function chargerSeriesInsee(reader, dept, codes) {
     out.errors.push(`séries INSEE ${dept} : ${error?.message || error}`);
   }
   return out;
+}
+
+/* ---------- Zonage ARS médecins (donnée ouverte DataSanté / Atlasanté) ---------- */
+
+export async function chargerZonageArs(reader, dept, codes) {
+  const out = { byCode: {}, meta: null, errors: [] };
+  if (!dept) return out;
+  try {
+    const data = await reader.assetJson(`/atlas/referentiels/zonage-ars/medecins-${String(dept).toUpperCase()}.json`);
+    out.meta = { source: data.source?.nom || 'Zonages des professionnels de santé libéraux — DataSanté / Atlasanté (data.gouv.fr)', producteur: data.source?.producteur || null, datasetUrl: data.source?.datasetUrl || null, resourceUrl: data.source?.resourceUrl || null, licence: data.source?.licence || 'Licence Ouverte 2.0', dateMaj: data.source?.dateMaj || null, ecritLe: data.ecritLe || null, niveaux: data.niveauxMedecins || null };
+    for (const code of codes.map(String)) {
+      const row = data?.communes?.[code];
+      if (row) out.byCode[code] = row;
+    }
+  } catch (error) {
+    out.errors.push(`zonage ARS médecins ${dept} : ${error?.message || error}`);
+  }
+  return out;
+}
+
+function libelleZonageArs(niveau) {
+  const map = { '1_ZIP': 'ZIP — zone d’intervention prioritaire', '2_ZAC': 'ZAC — zone d’action complémentaire', '3_HZ': 'hors zonage', '4_ZAR': 'ZAR — zone d’action régionale', NC: 'non communiqué (NC)' };
+  return map[String(niveau || '')] || String(niveau || 'non renseigné');
 }
 
 /* ---------- État des lieux (à partir du dossier métier déjà mesuré) ---------- */
@@ -752,7 +851,12 @@ function scenariosDepuisMesures(lieux, iris, dvfAnnees, acces, scenarioType, con
           { libelle: 'Densité après ouverture (H1)', formule: `(${fmtInt(ret.generalistes)} + 2) / ${fmtInt(ret.pop)} × 100 000`, valeur: arrondi(dens2, 1), unite: '/100 000 hab.' },
           { libelle: 'Gain de densité', formule: `${fmtDec(dens2, 1)} − ${fmtDec(dens, 1)}`, valeur: arrondi(dens2 - dens, 1), unite: '/100 000 hab.' },
         ],
-        incertitudes: ['Le seuil de sous-dotation n’est pas fourni par la source : aucun statut « sous-doté » n’est déclaré.', 'Un médecin peut être rattaché à plusieurs communes (comptage RPPS par commune de structure).'],
+        base: [
+          { libelle: 'Généralistes RPPS', valeur: ret.generalistes, unite: 'médecins', source: 'Annuaire Santé RPPS, millésime 2026-12-23', date: '2026-12-23' },
+          { libelle: 'Population', valeur: ret.pop, unite: 'hab.', source: sourcePop, date },
+          ...(ret.zonageArs ? [{ libelle: 'Zonage ARS médecins', valeur: `${libelleZonageArs(ret.zonageArs.niveau)}${ret.zonageArs.dateArrete ? ` (arrêté ${ret.zonageArs.dateArrete})` : ''}`, source: 'DataSanté / Atlasanté (data.gouv.fr), arrêté ARS', date: ret.zonageArs.dateArrete || date }] : []),
+        ],
+        incertitudes: ['Le classement ZIP/ZAC/HZ est celui publié par l’arrêté régional de l’ARS : ATLAS ne calcule ni n’invente de seuil numérique de sous-dotation.', 'Un médecin peut être rattaché à plusieurs communes (comptage RPPS par commune de structure).'],
       });
       out.push({
         id: 'S2', titre: `Départ non remplacé de 10 % des généralistes [H] à ${ret.nom}`,
@@ -1022,6 +1126,7 @@ export async function executerEquipeAgents(options = {}) {
     iris: { byCode: {}, meta: null, errors: [] },
     dvfAnnees: { byCode: {}, years: [], errors: [] },
     inseeSeries: { byCode: {}, meta: null, errors: [] },
+    zonageArs: { byCode: {}, meta: null, errors: [] },
     actualites: null, recherchesAgent: [], bodacc: null, projets: [], acces: null, scenarios: [], rapprochement: [],
     agents: [], modelLog,
   };
@@ -1153,6 +1258,16 @@ export async function executerEquipeAgents(options = {}) {
   // Actualités et Internet : recherche web et presse en direct, datée, URL citée, À CHAQUE TOUR.
   // Exception : une relance qui ne change qu'un seuil (« et avec 3 concurrents max ? ») recalcule
   // sans réseau et reprend l'actualité du tour précédent ; toute autre relance relance les sources.
+  // Réserve le budget des appels OSRM (un appel table par lot de 8 destinations) avant les recherches web :
+  // la matrice routière demandée est mesurée d'abord, puis le budget restant va aux actualités.
+  const lotsOsrmReserves = (() => {
+    if (!retenue || scenario === 'sante' || relance || !agentParId.terrain) return 0;
+    const avecCentre = lieux.filter((l) => l.centre);
+    if (avecCentre.length <= 1) return 0;
+    const dests = avecCentre.filter((l) => String(l.code) !== String(retenue.code)).length;
+    return Math.ceil(dests / 8);
+  })();
+  if (lotsOsrmReserves) reader.setReserve(lotsOsrmReserves);
   const repriseCriteres = Boolean(relance && precedent?.actualites && (() => {
     const q = String(question || '').toLowerCase();
     if (/actualit|projet|chantier|permis|ouverture|fermeture|annonce|travaux|presse|web|nouveau|r[ée]cent|investissement|immobilier|sociolog|sant[ée]|march[ée]/.test(q)) return false;
@@ -1170,6 +1285,29 @@ export async function executerEquipeAgents(options = {}) {
     const qLocal = deptCourt ? `${retenue.nom} ${deptCourt}` : retenue.nom;
     ctx.actualites = await rechercherActualites(reader, qLocal, `${retenue.nom} ${mots}`, { dept, commune: retenue.nom });
     ctx.actualitesDept = deptCourt;
+    // Presse locale : si la commune n'a aucun article propre, la recherche descend au département
+    // (canton et arrondissement ne sont pas fournis par geo.api.gouv.fr) et la descente est écrite.
+    {
+      const arts = ctx.actualites?.articles || [];
+      const cible = norm(retenue.nom);
+      const mentionneCommune = arts.some((a) => norm(`${a.title || ''} ${a.domain || ''}`).includes(cible));
+      const essaiCommune = { query: qLocal, ok: !!ctx.actualites?.ok, articles: arts.length, source: ctx.actualites?.source || null, tried: ctx.actualites?.tried || [], cache: ctx.actualites?.cache || null };
+      if (deptCourt && (!ctx.actualites?.ok || !arts.length || !mentionneCommune)) {
+        if (reader.canUse(1)) {
+          const qDept = `${deptCourt} actualité locale`;
+          const resDept = await rechercherActualites(reader, qDept, null, { light: true, dept, commune: null });
+          if (resDept.ok && resDept.articles?.length) {
+            ctx.actualites = { ...resDept, niveau: 'departement', requeteCommune: qLocal, requeteDepartement: qDept, essaiCommune, descendu: `Aucune presse propre à ${retenue.nom} (requête communale « ${qLocal} » : ${!essaiCommune.ok ? essaiCommune.tried.map((t) => `${t.source} [${t.code || 'ECHEC'}]`).join(', ') || 'échec' : `${essaiCommune.articles} article(s)`}) : la recherche est descendue au département ${deptCourt} (requête « ${qDept} ») — canton et arrondissement ne sont pas fournis par geo.api.gouv.fr.` };
+          } else {
+            ctx.actualites = { ...(ctx.actualites || resDept), niveau: 'commune', requeteCommune: qLocal, requeteDepartement: qDept, essaiCommune, descendu: `Aucune presse propre à ${retenue.nom} ; la recherche est descendue au département ${deptCourt} (requête « ${qDept} ») sans article non plus${resDept && !resDept.ok ? ` (${resDept.reason || (resDept.tried || []).map((t) => `${t.source} [${t.code || 'ECHEC'}]`).join(', ')})` : ''}. Canton et arrondissement ne sont pas fournis par geo.api.gouv.fr.` };
+          }
+        } else {
+          ctx.actualites = { ...ctx.actualites, niveau: 'commune', requeteCommune: qLocal, essaiCommune, descendu: `Aucune presse propre à ${retenue.nom} ; descente au département ${deptCourt} non tentée : budget de sous-requêtes de l’équipe atteint.` };
+        }
+      } else {
+        ctx.actualites = { ...ctx.actualites, niveau: 'commune', requeteCommune: qLocal, essaiCommune };
+      }
+    }
     // Recherches web ciblées par métier d'agent : relancées à chaque tour, budget borné.
     ctx.recherchesAgent = [];
     {
@@ -1263,6 +1401,8 @@ export async function executerEquipeAgents(options = {}) {
     if (agentParId.passeFutur) ajouterFiltre('passeFutur');
   }
 
+  // Le budget réservé à la matrice OSRM est libéré maintenant que les recherches web sont terminées.
+  if (lotsOsrmReserves) reader.setReserve(0);
   // Terrain : OSRM centre à centre, risques, cadastre, PLU.
   if (agentParId.terrain) {
     const codesAcces = lieux.map((l) => String(l.code)).filter(Boolean);
@@ -1281,30 +1421,80 @@ export async function executerEquipeAgents(options = {}) {
       }
     } else if (relance && precedent) {
       echecAgent('terrain', 'Matrice OSRM non relancée : relance sans nouvelle requête réseau, les temps du dossier précédent ne s’appliquent pas aux communes ajoutées.');
-    } else if (scenario !== 'sante' && retenue && lieux.length > 1 && lieux.filter((l) => l.centre).length <= 8 && reader.canUse(2)) {
-      try {
-        const points = lieux.filter((l) => l.centre).map((l) => ({ ...l.centre }));
-        if (points.length >= 2) {
-          const res = await queryZoneTravel({ points: points.map((p) => `${p.lon},${p.lat}`).join(';'), profile: 'car', optimization: 'fastest', fetchImpl, clock: () => Date.now(), skipDiscovery: true, maxPairCalls: 0 });
-          reader.compter(res?.tableAttempts?.length || 1);
-          if (res?.ok && res.mode === 'matrix' && res.matrix && res.matrixMethod === 'osrm-table') {
-            const avecCentre = lieux.filter((l) => l.centre);
-            const idxRet = avecCentre.findIndex((l) => l.code === retenue.code);
-            ctx.acces = { ok: true, source: res.source?.name || 'OSRM public — matrice table', license: res.source?.license || 'OpenStreetMap / OSRM (ODbL)', matrix: res.matrix, idxRet };
-            for (let i = 0; i < avecCentre.length; i++) {
-              if (i === idxRet) continue;
-              const dur = Number(res.matrix.durations?.[idxRet]?.[i]) / 60, dist = Number(res.matrix.distances?.[idxRet]?.[i]) / 1000;
-              if (Number.isFinite(dur) && Number.isFinite(dist)) {
-                avecCentre[i].accessMin = dur; avecCentre[i].accessKm = dist;
-                mesure('terrain', `Temps routier OSRM ${retenue.nom} → ${avecCentre[i].nom}`, `${fmtDec(dur, 0)} min / ${fmtDec(dist, 1)} km`, ctx.acces.source, consult);
-              }
-            }
-          } else {
-            const detail = res?.error || 'réponse inattendue';
-            echecAgent('terrain', `Matrice OSRM non tabulaire : ${detail} — aucun temps routier inventé (repli par paires désactivé pour rester sous 50 sous-requêtes Worker ; au-delà de 8 communes, aucun temps routier n’est calculé).`);
+    } else if (scenario !== 'sante' && retenue && lieux.length > 1 && lieux.filter((l) => l.centre).length > 1) {
+      // Matrice OSRM découpée : l’origine (commune retenue) et au plus 8 destinations par appel table.
+      // Aucun plafond à 8 communes : les lots suivants sont appelés tant que le budget Worker le permet ;
+      // une commune non mesurée est écrite avec sa raison (budget ou échec du lot).
+      const avecCentre = lieux.filter((l) => l.centre);
+      const idxRet = Math.max(0, avecCentre.findIndex((l) => l.code === retenue.code));
+      const origin = avecCentre[idxRet]?.centre;
+      const dests = avecCentre.filter((_, i) => i !== idxRet);
+      const lots = [];
+      for (let i = 0; i < dests.length; i += 8) lots.push(dests.slice(i, i + 8));
+      const fullD = Array.from({ length: avecCentre.length }, () => Array(avecCentre.length).fill(null));
+      const fullT = Array.from({ length: avecCentre.length }, () => Array(avecCentre.length).fill(null));
+      for (let i = 0; i < avecCentre.length; i++) { fullD[i][i] = 0; fullT[i][i] = 0; }
+      const appels = [];
+      const nonMesures = [];
+      let sourceMatrice = 'OSRM public — matrice table (découpée par lots de 8 destinations)';
+      let licenseMatrice = 'OpenStreetMap / OSRM (ODbL)';
+      if (origin && lots.length) {
+        for (let lotIdx = 0; lotIdx < lots.length; lotIdx++) {
+          const lot = lots[lotIdx];
+          const lotInfo = { lot: lotIdx + 1, destinations: lot.map((l) => l.nom), points: lot.length + 1, sousRequetes: 0, ms: null, wallMs: null, ok: false, error: null };
+          if (!reader.canUse(1)) {
+            for (const l of lot) nonMesures.push({ nom: l.nom, raison: `budget de sous-requêtes de l’équipe atteint (${lots.length} appel(s) OSRM nécessaires, ${reader.remaining} restant(s))` });
+            appels.push({ ...lotInfo, error: 'budget de sous-requêtes atteint avant ce lot' });
+            continue;
           }
+          const t0 = Date.now();
+          try {
+            const pts = [origin, ...lot.map((l) => l.centre)];
+            const res = await queryZoneTravel({ points: pts.map((p) => `${p.lon},${p.lat}`).join(';'), profile: 'car', optimization: 'fastest', fetchImpl, clock: () => Date.now(), skipDiscovery: true, maxPairCalls: 0 });
+            const sousReq = res?.tableAttempts?.length || 1;
+            reader.compter(sousReq);
+            lotInfo.sousRequetes = sousReq;
+            lotInfo.ms = Number.isFinite(Number(res?.latencyMs)) ? Math.round(Number(res.latencyMs)) : null;
+            lotInfo.wallMs = Date.now() - t0;
+            if (res?.ok && res.mode === 'matrix' && res.matrix && res.matrixMethod === 'osrm-table') {
+              lotInfo.ok = true;
+              sourceMatrice = res.source?.name || sourceMatrice;
+              licenseMatrice = res.source?.license || licenseMatrice;
+              const idx = (l) => avecCentre.findIndex((x) => x.code === l.code);
+              lot.forEach((l, j) => {
+                const i = idx(l);
+                const dur = Number(res.matrix.durations?.[0]?.[j + 1]) / 60;
+                const dist = Number(res.matrix.distances?.[0]?.[j + 1]) / 1000;
+                if (Number.isFinite(dur) && Number.isFinite(dist)) {
+                  l.accessMin = dur; l.accessKm = dist;
+                  fullT[idxRet][i] = dur * 60; fullT[i][idxRet] = dur * 60;
+                  fullD[idxRet][i] = dist * 1000; fullD[i][idxRet] = dist * 1000;
+                  mesure('terrain', `Temps routier OSRM ${retenue.nom} → ${l.nom}`, `${fmtDec(dur, 0)} min / ${fmtDec(dist, 1)} km`, sourceMatrice, consult);
+                } else {
+                  nonMesures.push({ nom: l.nom, raison: 'réponse OSRM sans durée exploitable' });
+                }
+              });
+            } else {
+              lotInfo.error = res?.error || 'réponse inattendue';
+              for (const l of lot) nonMesures.push({ nom: l.nom, raison: lotInfo.error });
+              echecAgent('terrain', `Lot OSRM ${lotIdx + 1}/${lots.length} non tabulaire (${lotInfo.error}) : ${lot.map((l) => l.nom).join(', ')} non mesuré(s), aucun temps routier inventé.`);
+            }
+          } catch (e) {
+            lotInfo.error = String(e?.message || e);
+            lotInfo.wallMs = Date.now() - t0;
+            for (const l of lot) nonMesures.push({ nom: l.nom, raison: lotInfo.error });
+            echecAgent('terrain', `Lot OSRM ${lotIdx + 1}/${lots.length} indisponible (${lotInfo.error}) : ${lot.map((l) => l.nom).join(', ')} non mesuré(s), aucun temps routier inventé.`);
+          }
+          appels.push(lotInfo);
         }
-      } catch (e) { echecAgent('terrain', `OSRM indisponible : ${e.message} — aucun temps routier inventé.`); }
+        const okCount = appels.filter((a) => a.ok).length;
+        ctx.acces = { ok: okCount > 0, source: sourceMatrice, license: licenseMatrice, matrix: { distances: fullD, durations: fullT }, idxRet, codes: avecCentre.map((l) => String(l.code)), appels, nonMesures, note: `matrice OSRM découpée en ${appels.length} appel(s) table (origine + 8 destinations maximum par appel) ; ${okCount} réussi(s), ${nonMesures.length} commune(s) non mesurée(s) avec raison.` };
+        if (appels.length) {
+          const detail = appels.map((a) => `appel ${a.lot} (${a.destinations.length} dest. : ${a.destinations.join(', ')}) — ${a.ok ? `${a.ms ?? a.wallMs ?? '?'} ms` : `échec : ${a.error}`}`).join(' ; ');
+          mesure('terrain', `Matrice OSRM découpée — ${appels.length} appel(s)`, detail, sourceMatrice, consult);
+        }
+        if (nonMesures.length) echecAgent('terrain', `Matrice OSRM : ${nonMesures.length} commune(s) non mesurée(s) — ${nonMesures.map((n) => `${n.nom} : ${n.raison}`).join(' ; ')}`);
+      }
     }
     for (const l of lieux) {
       if (l.riskEvenements != null) mesure('terrain', `Risques Géorisques — ${l.nom}`, `${l.riskEvenements} événement(s) / ${l.riskCellules} cellule(s)`, 'Géorisques WFS (relevé local)', dossier?.risquesMeta?.writtenAt || 'date non renseignée');
@@ -1371,16 +1561,18 @@ export async function executerEquipeAgents(options = {}) {
       millesime: dossier?.rppsGeneralistes?.millesime || '2026-12-23',
       communes: Object.fromEntries(lieux.map((l) => [String(l.code), l.generalistes])),
     };
-    else if (scenario === 'sante' && reader.canUse(1)) {
+    else if (reader.canUse(1)) {
       try { rpps = await reader.assetJson('/atlas/referentiels/rpps/generalistes-par-commune.json'); } catch (e) { agent.echecs.push(`RPPS indisponible : ${e.message}`); }
-    } else if (scenario !== 'sante') {
-      agent.echecs.push('RPPS non chargé pour ce dossier non-santé : la lecture du référentiel généralistes est réservée au dossier santé (budget Worker borné).');
+    } else {
+      agent.echecs.push('RPPS non chargé : budget de sous-requêtes de l’équipe atteint avant la lecture du référentiel généralistes.');
     }
-    const communesRpps = rpps?.communes && lieux.some((l) => l.generalistes != null) ? Object.fromEntries(lieux.filter((l) => l.generalistes != null).map((l) => [l.code, l.generalistes])) : null;
+    const communesRpps = rpps?.communes ? Object.fromEntries(lieux.map((l) => {
+      const g = l.generalistes != null ? Number(l.generalistes) : Number(rpps.communes?.[String(l.code)] ?? 0);
+      return [String(l.code), Number.isFinite(g) ? g : 0];
+    })) : null;
     for (const l of lieux) {
       let g = l.generalistes;
-      if (g == null && communesRpps) g = Number(communesRpps[String(l.code)] ?? 0);
-      else if (g == null && rpps?.communes) g = Number(rpps.communes?.[String(l.code)] ?? 0);
+      if (g == null && rpps?.communes) g = Number(communesRpps?.[String(l.code)] ?? rpps.communes?.[String(l.code)] ?? 0);
       if (g != null) {
         const pop = l.pop ?? ctx.iris.byCode[String(l.code)]?.population ?? null;
         l.generalistes = g;
@@ -1390,6 +1582,20 @@ export async function executerEquipeAgents(options = {}) {
     }
     if (!agent.mesures.length) agent.echecs.push('Généralistes RPPS non lus pour ces communes.');
     ctx.rpps = rpps ? { source: rpps.source || 'Annuaire Santé RPPS', millesime: rpps.millesime || null, communes: communesRpps || undefined } : null;
+    // Zonage ARS médecins : donnée ouverte publiée (DataSanté / Atlasanté), lue pour toute commune demandeuse.
+    if (dept && reader.canUse(1)) {
+      ctx.zonageArs = await chargerZonageArs(reader, dept, lieux.map((l) => l.code));
+      if (ctx.zonageArs.errors.length) agent.echecs.push(...ctx.zonageArs.errors.map((e) => `Zonage ARS : ${e}`));
+      for (const l of lieux) {
+        const z = ctx.zonageArs.byCode[String(l.code)];
+        if (!z) continue;
+        l.zonageArs = z;
+        agent.mesures.push({ libelle: `Zonage ARS médecins — ${l.nom}`, valeur: `${libelleZonageArs(z.niveau)}${z.dateArrete ? ` (arrêté ${z.dateArrete})` : ''}`, source: ctx.zonageArs.meta?.source || 'DataSanté / Atlasanté (data.gouv.fr)', date: z.dateArrete || ctx.zonageArs.meta?.dateMaj || consult });
+      }
+      if (!Object.keys(ctx.zonageArs.byCode).length && !ctx.zonageArs.meta) agent.echecs.push('Zonage ARS médecins non lu pour ce département : référentiel ouvert absent.');
+    } else if (dept) {
+      agent.echecs.push('Zonage ARS non chargé : budget de sous-requêtes de l’équipe atteint avant la lecture du référentiel.');
+    }
     // Recalcul des scénarios avec le nouvel agent santé pour le cas santé ou âge élevé.
     if (scenario === 'sante' || santeDemandee) ctx.scenarios = construireScenarios(ctx, scenario, consult);
     ctx.rapprochement = construireRapprochement(lieux, ctx.iris, ctx.dvfAnnees, ctx.actualites);
@@ -1433,13 +1639,14 @@ export async function executerEquipeAgents(options = {}) {
     v: 1, consult, scenario, actifs: ctx.agents.map((a) => a.id),
     agents: ctx.agents.map((a) => ({ id: a.id, nom: a.nom, questions: a.questions, questionsSource: a.questionsSource, questionsTour2: a.questionsTour2 || [], mesures: a.mesures.slice(0, 12), echecs: a.echecs, tour2: a.tour2, activePar: a.activePar || null })),
     rapprochement: ctx.rapprochement, scenarios: ctx.scenarios,
-    actualites: ctx.actualites ? { ok: ctx.actualites.ok, query: ctx.actualites.query, readAt: ctx.actualites.readAt, source: ctx.actualites.source, url: ctx.actualites.url || null, articles: (ctx.actualites.articles || []).slice(0, 8), tried: ctx.actualites.tried, reason: ctx.actualites.reason || null, memeRequete: true } : null,
-    recherchesAgent: (ctx.recherchesAgent || []).map((r) => ({ agent: r.agent, agentNom: r.agentNom, requete: r.requete, readAt: r.readAt, source: r.source, url: r.url, ok: r.ok, echec: r.echec, code: r.code || null, tried: r.tried || [], articles: (r.articles || []).slice(0, 6) })),
+    actualites: ctx.actualites ? { ok: ctx.actualites.ok, query: ctx.actualites.query, readAt: ctx.actualites.readAt, source: ctx.actualites.source, url: ctx.actualites.url || null, articles: (ctx.actualites.articles || []).slice(0, 8), tried: ctx.actualites.tried, reason: ctx.actualites.reason || null, cache: ctx.actualites.cache || null, niveau: ctx.actualites.niveau || null, descendu: ctx.actualites.descendu || null, requeteCommune: ctx.actualites.requeteCommune || null, requeteDepartement: ctx.actualites.requeteDepartement || null, essaiCommune: ctx.actualites.essaiCommune || null, memeRequete: true } : null,
+    recherchesAgent: (ctx.recherchesAgent || []).map((r) => ({ agent: r.agent, agentNom: r.agentNom, requete: r.requete, readAt: r.readAt, source: r.source, url: r.url, ok: r.ok, echec: r.echec, code: r.code || null, cache: r.cache || null, tried: r.tried || [], articles: (r.articles || []).slice(0, 6) })),
     bodacc: ctx.bodacc || null,
     iris: { byCode: ctx.iris.byCode, meta: ctx.iris.meta, errors: ctx.iris.errors },
     inseeSeries: ctx.inseeSeries || { byCode: {}, meta: null, errors: [] },
+    zonageArs: ctx.zonageArs && (Object.keys(ctx.zonageArs.byCode || {}).length || ctx.zonageArs.meta) ? ctx.zonageArs : null,
     dvfAnnees: ctx.dvfAnnees, rpps: ctx.rpps || null,
-    acces: ctx.acces?.ok ? { ok: true, source: ctx.acces.source, license: ctx.acces.license, matrix: ctx.acces.matrix, idxRet: ctx.acces.idxRet, codes: lieux.map((l) => String(l.code)) } : null,
+    acces: ctx.acces?.ok ? { ok: true, source: ctx.acces.source, license: ctx.acces.license, matrix: ctx.acces.matrix, idxRet: ctx.acces.idxRet, codes: ctx.acces.codes || lieux.map((l) => String(l.code)), appels: ctx.acces.appels || null, nonMesures: ctx.acces.nonMesures || null, note: ctx.acces.note || null } : null,
     actualitesProjets: ctx.actualitesProjets ? { ok: ctx.actualitesProjets.ok, query: ctx.actualitesProjets.query, readAt: ctx.actualitesProjets.readAt, source: ctx.actualitesProjets.source, articles: ctx.actualitesProjets.articles || [], tried: ctx.actualitesProjets.tried || [], reason: ctx.actualitesProjets.reason || null } : null,
     modele: { ...modelLog }, echecs: echecsEquipe, simulation: simulation ? { active: true, label: simulation.label, site: simulation.site } : null,
   };
@@ -1572,7 +1779,17 @@ function construireIndicateurs(ctx, { consult, naf = null }) {
   if (ctx.agents.some((a) => a.id === 'sante')) {
     add('ind-generalistes', 'Généralistes RPPS (densité)', 'sante', ctx.rpps?.source || 'Annuaire Santé RPPS', ctx.rpps?.millesime || '2026-12-23', 'généralistes',
       points((l) => l.generalistes != null ? { valeur: l.generalistes, affiche: `${fmtInt(l.generalistes)}${l.densite != null ? ` · ${fmtDec(l.densite, 1)} /100 000 hab.` : ''}` } : null),
-      ['Scénario S1 santé (offre après ouverture)', 'Scénario S2 santé (−10 % d’offre)', 'Tableau des agents'], { note: 'Aucun seuil de sous-dotation fourni : aucune commune n’est déclarée sous-dotée.' });
+      ['Scénario S1 santé (offre après ouverture)', 'Scénario S2 santé (−10 % d’offre)', 'Tableau des agents'], { note: 'Zonage ARS publié (ZIP/ZAC/HZ) affiché à part : ATLAS n’invente aucun seuil.' });
+    if (ctx.zonageArs?.meta) {
+      add('ind-zonage-ars', 'Zonage ARS médecins (arrêté régional)', 'sante', ctx.zonageArs.meta.source || 'DataSanté / Atlasanté (data.gouv.fr)', ctx.zonageArs.meta.dateMaj || consult, 'niveau',
+        points((l) => {
+          const z = ctx.zonageArs.byCode?.[String(l.code)] || l.zonageArs;
+          if (!z) return null;
+          const code = String(z.niveau || 'NC').split('_').pop();
+          return { valeur: code, affiche: `${libelleZonageArs(z.niveau)}${z.dateArrete ? ` · arrêté ${z.dateArrete}` : ''}`, note: z.niveau === 'NC' ? 'aucun zonage communiqué pour cette commune dans la source' : null };
+        }),
+        ['Scénario S1 santé (offre après ouverture)', 'Tableau des agents'], { note: 'Niveau publié par l’ARS (zmed_niveau) et date de l’arrêté régional (zmed_date_arrete) ; aucun seuil calculé par ATLAS.' });
+    }
   }
   add('ind-acces', 'Temps routier OSRM depuis la commune retenue', 'terrain', ctx.acces?.source || 'API Géoplateforme / OSRM', consult, 'min',
     points((l) => l.accessMin != null ? { valeur: arrondi(l.accessMin, 1), affiche: `${fmtDec(l.accessMin, 0)} min / ${fmtDec(l.accessKm ?? 0, 1)} km` } : null),
@@ -1714,6 +1931,7 @@ function construireEcran({ ctx, question, scenario, consult, simulation, modelLo
     ...((ctx.recherchesAgent || []).filter((r) => !r.ok).map((r) => `Recherche « ${r.requete} » : ${r.echec}`)),
     ...(ctx.bodacc && !ctx.bodacc.ok ? [`BODACC indisponible : ${ctx.bodacc.echec || 'échec'} [${ctx.bodacc.code || 'ECHEC'}]`] : []),
     ...((ctx.inseeSeries?.errors || []).map((e) => `Séries INSEE : ${e}`)),
+    ...((ctx.zonageArs?.errors || []).map((e) => `Zonage ARS : ${e}`)),
   ])].slice(0, 16);
 
   return {
@@ -1733,7 +1951,9 @@ function construireEcran({ ctx, question, scenario, consult, simulation, modelLo
     futur: { projets, tendances, hypotheses },
     actualites: ctx.actualites ? {
       ok: !!ctx.actualites.ok, query: ctx.actualites.query, readAt: ctx.actualites.readAt || null, source: ctx.actualites.source || null, url: ctx.actualites.url || null,
-      reason: ctx.actualites.reason || null, echecs: (ctx.actualites.tried || []).filter((t) => !t.ok || t.code === 'VIDE').map((t) => ({ source: t.source, raison: t.reason, code: t.code || null })),
+      reason: ctx.actualites.reason || null, cache: ctx.actualites.cache || null, niveau: ctx.actualites.niveau || 'commune', descendu: ctx.actualites.descendu || null,
+      requeteCommune: ctx.actualites.requeteCommune || null, requeteDepartement: ctx.actualites.requeteDepartement || null, essaiCommune: ctx.actualites.essaiCommune || null,
+      echecs: (ctx.actualites.tried || []).filter((t) => !t.ok || t.code === 'VIDE').map((t) => ({ source: t.source, raison: t.reason, code: t.code || null })),
       articles: (ctx.actualites.articles || []).slice(0, 8).map((a) => ({ titre: a.title, url: a.url, domaine: a.domain || null, date: a.publishedAt || null })),
       bodacc: ctx.bodacc ? {
         ok: !!ctx.bodacc.ok, source: ctx.bodacc.source, url: ctx.bodacc.url || null, readAt: ctx.bodacc.readAt || null,
@@ -1743,11 +1963,12 @@ function construireEcran({ ctx, question, scenario, consult, simulation, modelLo
     } : null,
     recherchesAgent: (ctx.recherchesAgent || []).map((r) => ({
       agent: r.agent, agentNom: r.agentNom, requete: r.requete, source: r.source, date: r.readAt || null, url: r.url || null,
-      ok: !!r.ok, echec: r.echec || null, code: r.code || null,
+      ok: !!r.ok, echec: r.echec || null, code: r.code || null, cache: r.cache || null,
       tried: (r.tried || []).map((t) => ({ source: t.source, ok: !!t.ok, code: t.code || null, raison: t.reason || null })),
       articles: (r.articles || []).slice(0, 5).map((a) => ({ titre: a.title, url: a.url, domaine: a.domain || null, date: a.publishedAt || null })),
     })),
     scenarios: ctx.scenarios.map((s) => ({ id: s.id, titre: s.titre, declencheur: s.declencheur, hypotheses: s.hypotheses || [], base: s.base || [], calculs: s.calculs || [], incertitudes: s.incertitudes || [] })),
+    acces: ctx.acces?.ok ? { source: ctx.acces.source, license: ctx.acces.license, note: ctx.acces.note || null, appels: ctx.acces.appels || null, nonMesures: ctx.acces.nonMesures || null, codes: ctx.acces.codes || null } : null,
     echecs,
     modele: { disponibles: !!modelLog?.disponibles, calls: modelLog?.calls || 0, ok: modelLog?.ok || 0, provider: modelLog?.provider || null, model: modelLog?.model || null, erreurs: (modelLog?.errors || []).slice(0, 2) },
   };
@@ -1801,7 +2022,8 @@ function syntheseEquipe(ctx, { simulation, modelLog, sousRequetes = 0 }) {
   if (ctx.actualites) {
     L.push('### Actualités et Internet (web daté, URL citée)');
     if (ctx.actualites.ok) {
-      L.push(`Recherche « ${ctx.actualites.query} » lue le ${ctx.actualites.readAt?.slice(0, 10)} via ${ctx.actualites.source} — ${ctx.actualites.articles?.length || 0} article(s) retenu(s).`);
+      L.push(`Recherche « ${ctx.actualites.query} » lue le ${ctx.actualites.readAt?.slice(0, 10)} via ${ctx.actualites.source} — ${ctx.actualites.articles?.length || 0} article(s) retenu(s)${ctx.actualites.cache?.hit ? ` (${ctx.actualites.cache.lecture})` : ''}${ctx.actualites.niveau === 'departement' ? ' [descente au département]' : ''}.`);
+      if (ctx.actualites.descendu) L.push(`- ${ctx.actualites.descendu}`);
       if (ctx.actualites.articles?.length) {
         for (const art of ctx.actualites.articles.slice(0, 8)) L.push(`- ${art.publishedAt ? art.publishedAt.slice(0, 10) : 'date non fournie'} — **${art.title}** — ${art.domain || ''} — ${art.url}`);
       } else L.push('- Aucun article trouvé pour cette requête : aucun fait n’est affirmé.');
@@ -1813,7 +2035,7 @@ function syntheseEquipe(ctx, { simulation, modelLog, sousRequetes = 0 }) {
     for (const r of ctx.recherchesAgent || []) {
       if (r.ok) {
         const failed = (r.tried || []).filter((t) => !t.ok);
-        L.push(`- Recherche par métier « ${r.requete} » (${r.agentNom}) lue le ${r.readAt?.slice(0, 10)} via ${r.source} — ${r.articles?.length || 0} article(s)${failed.length ? ` ; échec(s) : ${failed.map((t) => `${t.source} [${t.code || 'ECHEC'}]`).join(', ')}` : ''}.`);
+        L.push(`- Recherche par métier « ${r.requete} » (${r.agentNom}) lue le ${r.readAt?.slice(0, 10)} via ${r.source} — ${r.articles?.length || 0} article(s)${r.cache?.hit ? ` (${r.cache.lecture})` : ''}${failed.length ? ` ; échec(s) : ${failed.map((t) => `${t.source} [${t.code || 'ECHEC'}]`).join(', ')}` : ''}.`);
         for (const art of (r.articles || []).slice(0, 3)) L.push(`  - ${art.publishedAt ? art.publishedAt.slice(0, 10) : 'date non fournie'} — ${art.title} — ${art.url}`);
       } else {
         L.push(`- Recherche par métier « ${r.requete} » (${r.agentNom}) en échec le ${r.readAt?.slice(0, 10)} : ${r.echec || 'sources indisponibles'}${r.code ? ` [${r.code}]` : ''}.`);
@@ -1833,6 +2055,17 @@ function syntheseEquipe(ctx, { simulation, modelLog, sousRequetes = 0 }) {
     }
     L.push('');
   }
+  if (ctx.zonageArs?.meta && Object.keys(ctx.zonageArs.byCode || {}).length) {
+    L.push('### Zonage ARS médecins (donnée ouverte, arrêtés régionaux)');
+    L.push(`Source : ${ctx.zonageArs.meta.source} — producteur ${ctx.zonageArs.meta.producteur || 'Atlasanté'}, licence ${ctx.zonageArs.meta.licence || 'Licence Ouverte 2.0'}, mise à jour ${ctx.zonageArs.meta.dateMaj || 'non renseignée'}.`);
+    for (const l of ctx.lieux) {
+      const z = ctx.zonageArs.byCode?.[String(l.code)] || l.zonageArs;
+      if (!z) continue;
+      L.push(`- ${l.nom} : ${libelleZonageArs(z.niveau)}${z.dateArrete ? ` — arrêté du ${z.dateArrete}` : ''}${z.tvsLib ? ` — territoire de vie-santé ${z.tvsLib}` : ''}.`);
+    }
+    L.push('Aucun seuil numérique n’est calculé par ATLAS : le classement est celui de l’arrêté ARS publié.');
+    L.push('');
+  }
   L.push('### Scénarios proposés par l’équipe (chiffrés sur les données réelles lues)');
   if (!ctx.scenarios.length) {
     L.push('- Aucun scénario chiffrable : les chiffres de base manquent (non mesuré). Aucune hypothèse n’est inventée pour combler.');
@@ -1845,6 +2078,10 @@ function syntheseEquipe(ctx, { simulation, modelLog, sousRequetes = 0 }) {
       L.push(`- **Résultats calculés [C]** : ${s.calculs.map((c) => `${c.libelle} = ${typeof c.valeur === 'number' ? fmtInt(c.valeur) : c.valeur}${c.unite ? ` ${c.unite}` : ''} (${c.formule})`).join(' ; ')}`);
       L.push(`- **Incertitudes** : ${s.incertitudes.join(' ')}`);
     }
+  }
+  if (ctx.acces?.appels?.length) {
+    L.push('');
+    L.push(`**Matrice OSRM découpée** (origine + 8 destinations maximum par appel, aucun plafond à 8 communes) : ${ctx.acces.appels.map((a) => `appel ${a.lot} — ${a.destinations.length} destination(s) (${a.destinations.join(', ')}) : ${a.ok ? `${a.ms ?? a.wallMs ?? '?'} ms, ${a.sousRequetes} sous-requête(s)` : `échec [${a.error}]`}`).join(' ; ')}.${ctx.acces.nonMesures?.length ? ` Communes non mesurées : ${ctx.acces.nonMesures.map((n) => `${n.nom} (${n.raison})`).join(' ; ')}.` : ''}`);
   }
   if (simulation) {
     L.push('');

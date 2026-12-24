@@ -233,18 +233,29 @@
 
     const act = e.actualites;
     const ra = e.recherchesAgent || [];
+    // Recherche locale (ou départementale après descente) : cache du jour et descente affichés tels quels.
     parts.push(`<section class="adp-sec"><h3>Actualité et recherches par métier</h3>
-      ${act ? `<article class="adp-card"><strong>Recherche locale « ${esc(act.query)} »</strong><small>${esc(act.source || 'source ?')} · lue le ${esc((act.readAt || '').slice(0, 10))}${act.ok ? '' : ' · échec'}${act.url ? ` · <a href="${esc(act.url)}" target="_blank" rel="noopener">requête</a>` : ''}</small>
+      ${act ? `<article class="adp-card"><strong>Recherche ${act.niveau === 'departement' ? 'départementale' : 'locale'} « ${esc(act.query)} »</strong><small>${esc(act.source || 'source ?')} · lue le ${esc((act.readAt || '').slice(0, 10))}${act.cache?.hit ? ` · cache du jour (${esc(act.cache.stockage || 'cache')}, aucun appel réseau)` : ''}${act.ok ? '' : ' · échec'}${act.url ? ` · <a href="${esc(act.url)}" target="_blank" rel="noopener">requête</a>` : ''}</small>
+        ${act.descendu ? `<p class="adp-small adp-note">${esc(act.descendu)}</p>` : ''}
         ${!act.ok ? `<p class="adp-small">Échec : ${esc(act.reason || 'sources indisponibles')} — aucune actualité inventée.</p>` : ''}
         ${(act.articles || []).map((a) => `<div class="adp-art"><span>${esc((a.date || '').slice(0, 10) || 'date non fournie')} · ${esc(a.domaine || '')}</span><a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.titre)}</a></div>`).join('') || (act.ok ? '<p class="adp-small">0 article trouvé pour cette requête.</p>' : '')}
         ${(act.echecs || []).length ? `<p class="adp-small adp-err">Sources en échec : ${(act.echecs || []).map((x) => `${esc(x.source)} (${esc(x.code || 'ECHEC')} — ${esc(x.raison)})`).join(' ; ')}</p>` : ''}</article>` : '<p class="adp-empty">Aucune recherche d’actualité lancée.</p>'}
       ${act?.bodacc ? `<article class="adp-card"><strong>BODACC officiel — annonces commerciales datées (${esc(act.bodacc.source || '')})</strong><small>lue le ${esc((act.bodacc.readAt || '').slice(0, 10))}${act.bodacc.ok ? '' : ` · échec [${esc(act.bodacc.code || 'ECHEC')}]`}</small>
         ${act.bodacc.ok ? ((act.bodacc.faits || []).map((f) => `<div class="adp-art"><span>${esc(f.date || 'date ?')} · ${esc(f.type || '')}${f.dateEffet ? ` · effet ${esc(f.dateEffet)}` : ''}</span>${f.url ? `<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.commercant || 'annonce')} — ${esc(f.ville || '')}</a>` : esc(f.commercant || '')}</div>`).join('') || '<p class="adp-small">0 annonce depuis 2025.</p>') : `<p class="adp-small adp-err">Échec BODACC : ${esc(act.bodacc.echec || 'source indisponible')} [${esc(act.bodacc.code || 'ECHEC')}]</p>`}</article>` : ''}
-      ${ra.map((r) => `<article class="adp-card"><strong>${esc(r.agentNom)} — « ${esc(r.requete)} »</strong><small>${esc(r.source || 'source ?')} · lue le ${esc((r.date || '').slice(0, 10))}${r.ok ? '' : ` · échec [${esc(r.code || 'ECHEC')}]`}${r.url ? ` · <a href="${esc(r.url)}" target="_blank" rel="noopener">requête</a>` : ''}</small>
+      ${ra.map((r) => `<article class="adp-card"><strong>${esc(r.agentNom)} — « ${esc(r.requete)} »</strong><small>${esc(r.source || 'source ?')} · lue le ${esc((r.date || '').slice(0, 10))}${r.cache?.hit ? ` · cache du jour (${esc(r.cache.stockage || 'cache')}, aucun appel réseau)` : ''}${r.ok ? '' : ` · échec [${esc(r.code || 'ECHEC')}]`}${r.url ? ` · <a href="${esc(r.url)}" target="_blank" rel="noopener">requête</a>` : ''}</small>
         ${r.ok ? ((r.articles || []).map((a) => `<div class="adp-art"><span>${esc((a.date || '').slice(0, 10) || 'date non fournie')} · ${esc(a.domaine || '')}</span><a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.titre)}</a></div>`).join('') || '<p class="adp-small">0 article daté pour cette requête.</p>') : `<p class="adp-small adp-err">Échec : ${esc(r.echec || 'source indisponible')} [${esc(r.code || 'ECHEC')}].</p>`}
         ${(r.tried || []).filter((t) => !t.ok).length ? `<p class="adp-small adp-err">Sources en échec : ${(r.tried || []).filter((t) => !t.ok).map((t) => `${esc(t.source)} [${esc(t.code || 'ECHEC')}]`).join(' ; ')}</p>` : ''}
       </article>`).join('')}
     </section>`);
+
+    const ac = e.acces;
+    if (ac?.appels?.length) {
+      parts.push(`<section class="adp-sec"><h3>Accès routier — matrice OSRM découpée <span class="adp-count">${ac.appels.length} appel(s)</span></h3>
+        <p class="adp-note">${esc(ac.note || '')}</p>
+        ${ac.appels.map((a) => `<article class="adp-card"><strong>Appel ${esc(String(a.lot))} — ${esc(String(a.destinations?.length || 0))} destination(s)</strong><small>${a.ok ? `${esc(String(a.ms ?? a.wallMs ?? '?'))} ms · ${esc(String(a.sousRequetes || 0))} sous-requête(s)` : `échec [${esc(a.error || 'ECHEC')}]`}</small><p class="adp-small">${esc((a.destinations || []).join(', '))}</p></article>`).join('')}
+        ${(ac.nonMesures || []).length ? `<p class="adp-small adp-err">Non mesurées : ${esc((ac.nonMesures || []).map((n) => `${n.nom} (${n.raison})`).join(' ; '))}</p>` : ''}
+      </section>`);
+    }
 
     const agents = e.agents || [];
     parts.push(`<section class="adp-sec"><h3>Ce qui a été mesuré, par agent <span class="adp-count">${agents.length}</span></h3>
