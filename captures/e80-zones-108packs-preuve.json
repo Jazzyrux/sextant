@@ -1,0 +1,29 @@
+{
+ "date": "2026-12-24",
+ "tranchesFaites": [
+  "0",
+  "1",
+  "2",
+  "3",
+  "4",
+  "5",
+  "6",
+  "7"
+ ],
+ "depts": 108,
+ "progressionBytes": 31761,
+ "packsAvecCommunes": 108,
+ "packsSansZonesPartiellesOuNulles": [],
+ "runtimeSansWfsZonage": {
+  "01": "zoneCalls 0, zonage GPU (pack précalculé):true, budget 5/10",
+  "974": "zoneCalls 0, zonage GPU (pack précalculé):true, budget 10/10"
+ },
+ "test130": {
+  "graine": 20261225,
+  "communes": 130,
+  "echecs": 0,
+  "nbvalZonage": "130/130",
+  "ppr": "130/130",
+  "budgetMax": 1
+ }
+}

@@ -1,7 +1,7 @@
 {
  "resume": {
   "etape": 80,
-  "date": "2026-12-24T13:01:44.992Z",
+  "date": "2026-12-24T14:48:37.592Z",
   "base": "https://sextant-application-wgbp6l.freebuff.site",
   "graine": 20261225,
   "communesDemandees": 100,
@@ -33,8 +33,8 @@
   "echecsRequete": 0,
   "echecsDetail": [],
   "budget": {
-   "max": 6,
-   "moyenne": 1.45,
+   "max": 1,
+   "moyenne": 1,
    "plafond": 10,
    "depassements": 0
   },
@@ -53,7 +53,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 242,
+   "ms": 724,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -151,7 +151,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 541,
+   "ms": 834,
    "nbval": 8,
    "dims": {
     "commune": true,
@@ -248,7 +248,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 450,
+   "ms": 882,
    "nbval": 8,
    "dims": {
     "commune": true,
@@ -345,7 +345,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 380,
+   "ms": 618,
    "nbval": 5,
    "dims": {
     "commune": true,
@@ -441,7 +441,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 229,
+   "ms": 191,
    "nbval": 8,
    "dims": {
     "commune": true,
@@ -526,7 +526,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 308,
+   "ms": 384,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -624,7 +624,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 304,
+   "ms": 188,
    "nbval": 8,
    "dims": {
     "commune": true,
@@ -709,7 +709,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 324,
+   "ms": 545,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -807,7 +807,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 275,
+   "ms": 370,
    "nbval": 5,
    "dims": {
     "commune": true,
@@ -903,7 +903,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 245,
+   "ms": 559,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -1001,7 +1001,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 765,
+   "ms": 547,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -1088,7 +1088,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 251,
+   "ms": 449,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -1186,7 +1186,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 235,
+   "ms": 369,
    "nbval": 8,
    "dims": {
     "commune": true,
@@ -1283,7 +1283,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 394,
+   "ms": 643,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -1381,7 +1381,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 500,
+   "ms": 588,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -1468,7 +1468,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 251,
+   "ms": 478,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -1566,7 +1566,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 449,
+   "ms": 573,
    "nbval": 8,
    "dims": {
     "commune": true,
@@ -1651,7 +1651,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 268,
+   "ms": 348,
    "nbval": 8,
    "dims": {
     "commune": true,
@@ -1736,7 +1736,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 388,
+   "ms": 518,
    "nbval": 8,
    "dims": {
     "commune": true,
@@ -1821,7 +1821,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 185,
+   "ms": 516,
    "nbval": 8,
    "dims": {
     "commune": true,
@@ -1918,7 +1918,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 165,
+   "ms": 410,
    "nbval": 8,
    "dims": {
     "commune": true,
@@ -2015,7 +2015,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 164,
+   "ms": 255,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -2113,7 +2113,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 224,
+   "ms": 187,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -2211,7 +2211,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 313,
+   "ms": 658,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -2309,7 +2309,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 589,
+   "ms": 1033,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -2407,7 +2407,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 139,
+   "ms": 126,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -2505,7 +2505,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 134,
+   "ms": 384,
    "nbval": 5,
    "dims": {
     "commune": true,
@@ -2601,7 +2601,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 167,
+   "ms": 383,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -2699,7 +2699,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 215,
+   "ms": 552,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -2797,7 +2797,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 191,
+   "ms": 603,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -2895,7 +2895,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 127,
+   "ms": 538,
    "nbval": 5,
    "dims": {
     "commune": true,
@@ -2991,7 +2991,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 245,
+   "ms": 540,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -3089,7 +3089,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 241,
+   "ms": 174,
    "nbval": 8,
    "dims": {
     "commune": true,
@@ -3186,7 +3186,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 152,
+   "ms": 141,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -3284,7 +3284,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 205,
+   "ms": 536,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -3382,7 +3382,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 166,
+   "ms": 386,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -3480,7 +3480,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 150,
+   "ms": 417,
    "nbval": 5,
    "dims": {
     "commune": true,
@@ -3576,7 +3576,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 412,
+   "ms": 375,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -3674,7 +3674,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 254,
+   "ms": 479,
    "nbval": 8,
    "dims": {
     "commune": true,
@@ -3759,7 +3759,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 343,
+   "ms": 517,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -3857,7 +3857,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 263,
+   "ms": 160,
    "nbval": 5,
    "dims": {
     "commune": true,
@@ -3953,7 +3953,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 221,
+   "ms": 207,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -4051,7 +4051,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 186,
+   "ms": 493,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -4149,7 +4149,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 143,
+   "ms": 449,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -4247,7 +4247,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 2481,
+   "ms": 495,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -4313,9 +4313,9 @@
      "raison": "aucune contrainte trouvée, mais au moins une source de contraintes n’est pas publiée ou lisible (monuments, sites classés/inscrits ou PPR) : jamais « libre » par défaut"
     }
    ],
-   "budget": 6,
+   "budget": 1,
    "plafond": 10,
-   "cache": "R2 (écriture)",
+   "cache": "R2 (lecture)",
    "blocages": [
     {
      "source": "sites classés/inscrits",
@@ -4334,7 +4334,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 166,
+   "ms": 455,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -4432,7 +4432,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 195,
+   "ms": 532,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -4530,7 +4530,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 218,
+   "ms": 364,
    "nbval": 8,
    "dims": {
     "commune": true,
@@ -4627,7 +4627,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 143,
+   "ms": 253,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -4725,7 +4725,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 215,
+   "ms": 494,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -4823,7 +4823,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 252,
+   "ms": 463,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -4921,7 +4921,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 159,
+   "ms": 143,
    "nbval": 8,
    "dims": {
     "commune": true,
@@ -5018,7 +5018,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 381,
+   "ms": 566,
    "nbval": 8,
    "dims": {
     "commune": true,
@@ -5115,7 +5115,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 291,
+   "ms": 445,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -5213,7 +5213,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 309,
+   "ms": 500,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -5311,7 +5311,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 467,
+   "ms": 655,
    "nbval": 8,
    "dims": {
     "commune": true,
@@ -5396,7 +5396,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 197,
+   "ms": 177,
    "nbval": 8,
    "dims": {
     "commune": true,
@@ -5493,7 +5493,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 601,
+   "ms": 508,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -5580,7 +5580,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 3590,
+   "ms": 1399,
    "nbval": 8,
    "dims": {
     "commune": true,
@@ -5650,9 +5650,9 @@
      "raison": "ppr_approuve : PPRI révisant Helpe Mineure — Inondation (Par une crue à débordement lent de cours d'eau) — Géorisques — PPR approuvés et zonages inondation (DGPR / BRGM) — 2009-12-18 — pack PPR départemental ppr-59.json — couche ms:PPRN_COMMUNE_RISQINOND_APPROUV (centroïde de parcelle)"
     }
    ],
-   "budget": 6,
+   "budget": 1,
    "plafond": 10,
-   "cache": "R2 (écriture)",
+   "cache": "R2 (lecture)",
    "blocages": []
   },
   {
@@ -5665,7 +5665,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 158,
+   "ms": 415,
    "nbval": 5,
    "dims": {
     "commune": true,
@@ -5761,7 +5761,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 343,
+   "ms": 369,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -5848,7 +5848,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 2412,
+   "ms": 814,
    "nbval": 8,
    "dims": {
     "commune": true,
@@ -5918,9 +5918,9 @@
      "raison": "monument_abords : édifice fortifié · Avoise (Sarthe) — Base Mérimée (POP, ministère de la Culture) — 2026-12-15 — /atlas/referentiels/contraintes/monuments-72.json (rayon 500 m, distance 182 m) ; ppr_approuve : PPRi-Sarthe aval - MODIFIE — Inondation (Par une crue à débordement lent de cours d'eau) — Géorisques — PPR approuvés et zonages inondation (DGPR / BRGM) — 2007-02-26 — pack PPR départemental ppr-72.json — couche ms:PPRN_COMMUNE_RISQINOND_APPROUV (centroïde de parcelle) ; ppr_approuve : PPRi-Vallée de la Vègre — Inondation (Par une crue à débordement lent de cours d'eau) — Géorisques — PPR approuvés et zonages inondation (DGPR / BRGM) — 2013-12-05 — pack PPR départemental ppr-72.json — couche ms:PPRN_COMMUNE_RISQINOND_APPROUV (centroïde de parcelle)"
     }
    ],
-   "budget": 6,
+   "budget": 1,
    "plafond": 10,
-   "cache": "R2 (écriture)",
+   "cache": "R2 (lecture)",
    "blocages": []
   },
   {
@@ -5933,7 +5933,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 3078,
+   "ms": 408,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -5999,9 +5999,9 @@
      "raison": "aucune contrainte trouvée, mais au moins une source de contraintes n’est pas publiée ou lisible (monuments, sites classés/inscrits ou PPR) : jamais « libre » par défaut"
     }
    ],
-   "budget": 6,
+   "budget": 1,
    "plafond": 10,
-   "cache": "R2 (écriture)",
+   "cache": "R2 (lecture)",
    "blocages": [
     {
      "source": "sites classés/inscrits",
@@ -6020,7 +6020,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 1545,
+   "ms": 392,
    "nbval": 8,
    "dims": {
     "commune": true,
@@ -6090,9 +6090,9 @@
      "raison": "aucune contrainte dans les sources publiées lues (monuments, sites, PPR)"
     }
    ],
-   "budget": 6,
+   "budget": 1,
    "plafond": 10,
-   "cache": "R2 (écriture)",
+   "cache": "R2 (lecture)",
    "blocages": []
   },
   {
@@ -6105,7 +6105,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 251,
+   "ms": 323,
    "nbval": 8,
    "dims": {
     "commune": true,
@@ -6202,7 +6202,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 314,
+   "ms": 511,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -6300,7 +6300,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 147,
+   "ms": 202,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -6398,7 +6398,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 134,
+   "ms": 367,
    "nbval": 5,
    "dims": {
     "commune": true,
@@ -6494,7 +6494,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 365,
+   "ms": 398,
    "nbval": 8,
    "dims": {
     "commune": true,
@@ -6591,7 +6591,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 153,
+   "ms": 398,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -6689,7 +6689,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 178,
+   "ms": 228,
    "nbval": 8,
    "dims": {
     "commune": true,
@@ -6786,7 +6786,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 204,
+   "ms": 244,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -6884,7 +6884,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 425,
+   "ms": 659,
    "nbval": 8,
    "dims": {
     "commune": true,
@@ -6969,7 +6969,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 142,
+   "ms": 153,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -7067,7 +7067,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 487,
+   "ms": 351,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -7154,7 +7154,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 132,
+   "ms": 220,
    "nbval": 5,
    "dims": {
     "commune": true,
@@ -7250,7 +7250,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 239,
+   "ms": 507,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -7348,7 +7348,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 261,
+   "ms": 245,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -7446,7 +7446,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 170,
+   "ms": 144,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -7544,7 +7544,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 212,
+   "ms": 189,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -7642,7 +7642,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 160,
+   "ms": 201,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -7740,7 +7740,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 126,
+   "ms": 160,
    "nbval": 5,
    "dims": {
     "commune": true,
@@ -7836,7 +7836,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 379,
+   "ms": 218,
    "nbval": 8,
    "dims": {
     "commune": true,
@@ -7921,7 +7921,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 1923,
+   "ms": 915,
    "nbval": 8,
    "dims": {
     "commune": true,
@@ -7991,9 +7991,9 @@
      "raison": "aucune contrainte dans les sources publiées lues (monuments, sites, PPR)"
     }
    ],
-   "budget": 6,
+   "budget": 1,
    "plafond": 10,
-   "cache": "R2 (écriture)",
+   "cache": "R2 (lecture)",
    "blocages": []
   },
   {
@@ -8006,7 +8006,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 495,
+   "ms": 315,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -8093,7 +8093,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 1466,
+   "ms": 365,
    "nbval": 8,
    "dims": {
     "commune": true,
@@ -8163,9 +8163,9 @@
      "raison": "aucune contrainte dans les sources publiées lues (monuments, sites, PPR)"
     }
    ],
-   "budget": 6,
+   "budget": 1,
    "plafond": 10,
-   "cache": "R2 (écriture)",
+   "cache": "R2 (lecture)",
    "blocages": []
   },
   {
@@ -8178,7 +8178,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 163,
+   "ms": 143,
    "nbval": 5,
    "dims": {
     "commune": true,
@@ -8274,7 +8274,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 1753,
+   "ms": 471,
    "nbval": 8,
    "dims": {
     "commune": true,
@@ -8344,9 +8344,9 @@
      "raison": "aucune contrainte dans les sources publiées lues (monuments, sites, PPR)"
     }
    ],
-   "budget": 6,
+   "budget": 1,
    "plafond": 10,
-   "cache": "R2 (écriture)",
+   "cache": "R2 (lecture)",
    "blocages": []
   },
   {
@@ -8359,7 +8359,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 12539,
+   "ms": 657,
    "nbval": 8,
    "dims": {
     "commune": true,
@@ -8429,9 +8429,9 @@
      "raison": "ppr_approuve : R111.3 Inondations — Inondation (Par une crue à débordement lent de cours d'eau, Par une crue torrentielle ou à montée rapide de cours d'eau) — Géorisques — PPR approuvés et zonages inondation (DGPR / BRGM) — 1992-11-02 — pack PPR départemental ppr-78.json — couche ms:PPRN_COMMUNE_RISQINOND_APPROUV (centroïde de parcelle) ; ppr_approuve : R111.3 Cavités souterraines — Mouvement de terrain (Affaissements et effondrements d'origine anthropique (anciennes carrières souterraines, hors mines)) — Géorisques — PPR approuvés et zonages inondation (DGPR / BRGM) — 1986-08-05 — pack PPR départemental ppr-78.json — couche ms:PPRN_COMMUNE_MVT_APPROUV (centroïde de parcelle)"
     }
    ],
-   "budget": 6,
+   "budget": 1,
    "plafond": 10,
-   "cache": "R2 (écriture)",
+   "cache": "R2 (lecture)",
    "blocages": []
   },
   {
@@ -8444,7 +8444,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 228,
+   "ms": 398,
    "nbval": 5,
    "dims": {
     "commune": true,
@@ -8540,7 +8540,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 362,
+   "ms": 259,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -8638,7 +8638,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 155,
+   "ms": 201,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -8736,7 +8736,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 1647,
+   "ms": 944,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -8802,9 +8802,9 @@
      "raison": "monument_abords : monument commémoratif · Ouville-la-Rivière (Seine-Maritime) — Base Mérimée (POP, ministère de la Culture) — 2026-12-15 — /atlas/referentiels/contraintes/monuments-76.json (rayon 500 m, distance 358 m) ; ppr_approuve : PPRi-Saâne et Vienne — Inondation (Par ruissellement et coulée de boue, Par une crue à débordement lent de cours d'eau) — Géorisques — PPR approuvés et zonages inondation (DGPR / BRGM) — 2024-12-31 — pack PPR départemental ppr-76.json — couche ms:PPRN_COMMUNE_RISQINOND_APPROUV (centroïde de parcelle)"
     }
    ],
-   "budget": 6,
+   "budget": 1,
    "plafond": 10,
-   "cache": "R2 (écriture)",
+   "cache": "R2 (lecture)",
    "blocages": [
     {
      "source": "sites classés/inscrits",
@@ -8823,7 +8823,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 1587,
+   "ms": 832,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -8889,9 +8889,9 @@
      "raison": "aucune contrainte trouvée, mais au moins une source de contraintes n’est pas publiée ou lisible (monuments, sites classés/inscrits ou PPR) : jamais « libre » par défaut"
     }
    ],
-   "budget": 6,
+   "budget": 1,
    "plafond": 10,
-   "cache": "R2 (écriture)",
+   "cache": "R2 (lecture)",
    "blocages": [
     {
      "source": "sites classés/inscrits",
@@ -8910,7 +8910,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 151,
+   "ms": 162,
    "nbval": 5,
    "dims": {
     "commune": true,
@@ -9006,7 +9006,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 1493,
+   "ms": 267,
    "nbval": 8,
    "dims": {
     "commune": true,
@@ -9076,9 +9076,9 @@
      "raison": "aucune contrainte dans les sources publiées lues (monuments, sites, PPR)"
     }
    ],
-   "budget": 5,
+   "budget": 1,
    "plafond": 10,
-   "cache": "R2 (écriture)",
+   "cache": "R2 (lecture)",
    "blocages": []
   },
   {
@@ -9091,7 +9091,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 177,
+   "ms": 118,
    "nbval": 5,
    "dims": {
     "commune": true,
@@ -9187,7 +9187,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 221,
+   "ms": 122,
    "nbval": 5,
    "dims": {
     "commune": true,
@@ -9283,7 +9283,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 129,
+   "ms": 337,
    "nbval": 5,
    "dims": {
     "commune": true,
@@ -9379,7 +9379,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 346,
+   "ms": 203,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -9477,7 +9477,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 171,
+   "ms": 285,
    "nbval": 5,
    "dims": {
     "commune": true,
@@ -9573,7 +9573,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 137,
+   "ms": 269,
    "nbval": 5,
    "dims": {
     "commune": true,
@@ -9669,7 +9669,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 162,
+   "ms": 344,
    "nbval": 5,
    "dims": {
     "commune": true,
@@ -9765,7 +9765,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 173,
+   "ms": 340,
    "nbval": 5,
    "dims": {
     "commune": true,
@@ -9861,7 +9861,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 560,
+   "ms": 581,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -9959,7 +9959,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 144,
+   "ms": 114,
    "nbval": 5,
    "dims": {
     "commune": true,
@@ -10055,7 +10055,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 162,
+   "ms": 125,
    "nbval": 4,
    "dims": {
     "commune": true,
@@ -10133,7 +10133,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 725,
+   "ms": 420,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -10231,7 +10231,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 220,
+   "ms": 394,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -10329,7 +10329,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 194,
+   "ms": 133,
    "nbval": 4,
    "dims": {
     "commune": true,
@@ -10407,7 +10407,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 194,
+   "ms": 201,
    "nbval": 4,
    "dims": {
     "commune": true,
@@ -10485,7 +10485,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 177,
+   "ms": 123,
    "nbval": 5,
    "dims": {
     "commune": true,
@@ -10581,7 +10581,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 157,
+   "ms": 138,
    "nbval": 4,
    "dims": {
     "commune": true,
@@ -10659,7 +10659,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 156,
+   "ms": 145,
    "nbval": 4,
    "dims": {
     "commune": true,
@@ -10737,7 +10737,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 170,
+   "ms": 146,
    "nbval": 4,
    "dims": {
     "commune": true,
@@ -10815,7 +10815,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 173,
+   "ms": 131,
    "nbval": 5,
    "dims": {
     "commune": true,
@@ -10911,7 +10911,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 143,
+   "ms": 114,
    "nbval": 4,
    "dims": {
     "commune": true,
@@ -10989,7 +10989,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 139,
+   "ms": 152,
    "nbval": 5,
    "dims": {
     "commune": true,
@@ -11085,7 +11085,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 226,
+   "ms": 135,
    "nbval": 4,
    "dims": {
     "commune": true,
@@ -11163,7 +11163,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 546,
+   "ms": 180,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -11261,7 +11261,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 161,
+   "ms": 124,
    "nbval": 5,
    "dims": {
     "commune": true,
@@ -11357,7 +11357,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 203,
+   "ms": 129,
    "nbval": 4,
    "dims": {
     "commune": true,
@@ -11435,7 +11435,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 137,
+   "ms": 141,
    "nbval": 4,
    "dims": {
     "commune": true,
@@ -11513,7 +11513,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 137,
+   "ms": 134,
    "nbval": 5,
    "dims": {
     "commune": true,
@@ -11609,7 +11609,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 224,
+   "ms": 316,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -11707,7 +11707,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 113,
+   "ms": 177,
    "nbval": 4,
    "dims": {
     "commune": true,
@@ -11785,7 +11785,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 304,
+   "ms": 278,
    "nbval": 7,
    "dims": {
     "commune": true,
@@ -11883,7 +11883,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 215,
+   "ms": 118,
    "nbval": 4,
    "dims": {
     "commune": true,
@@ -11961,7 +11961,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 213,
+   "ms": 125,
    "nbval": 4,
    "dims": {
     "commune": true,
@@ -12039,7 +12039,7 @@
    "essais": 1,
    "ok": true,
    "erreur": null,
-   "ms": 185,
+   "ms": 415,
    "nbval": 4,
    "dims": {
     "commune": true,

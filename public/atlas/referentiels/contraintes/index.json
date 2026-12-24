@@ -15,18 +15,68 @@
  "sites": {
   "source": {
    "nom": "Sites classés et inscrits (ministère de la Transition écologique / data.gouv.fr)",
-   "resources": 24,
+   "resources": 30,
    "readAt": "2026-12-24",
-   "errors": [
-    {
-     "url": "https://atom.geo-ide.developpement-durable.gouv.fr/atomArchive/GetResource?id=f9437591-aac2-41d8-ae2a-5d7d4aee6b84&dataType=dataset",
-     "dataset": "Assiettes surfaciques liées aux servitudes relatives aux sites inscrits et classés",
-     "raison": "HTTP 504"
-    }
-   ]
+   "errors": []
   },
-  "total": 7171,
-  "placed": 7171,
-  "depts": 47
+  "total": 8310,
+  "placed": 8310,
+  "depts": 96,
+  "nonCouverts": [
+   {
+    "region": "Guadeloupe",
+    "depts": [
+     "971"
+    ],
+    "raison": "Aucun jeu « sites classés / inscrits » régional ou data.gouv.fr exploitable (recherche API data.gouv du 2026-12-24)",
+    "date": "2026-12-24"
+   },
+   {
+    "region": "Martinique",
+    "depts": [
+     "972"
+    ],
+    "raison": "Aucun jeu « sites classés / inscrits » régional ou data.gouv.fr exploitable (recherche API data.gouv du 2026-12-24)",
+    "date": "2026-12-24"
+   },
+   {
+    "region": "Guyane",
+    "depts": [
+     "973"
+    ],
+    "raison": "Aucun jeu « sites classés / inscrits » régional ou data.gouv.fr exploitable (recherche API data.gouv du 2026-12-24)",
+    "date": "2026-12-24"
+   },
+   {
+    "region": "La Réunion",
+    "depts": [
+     "974"
+    ],
+    "raison": "Aucun jeu « sites classés / inscrits » régional ou data.gouv.fr exploitable (recherche API data.gouv du 2026-12-24)",
+    "date": "2026-12-24"
+   },
+   {
+    "region": "Mayotte",
+    "depts": [
+     "976"
+    ],
+    "raison": "Aucun jeu « sites classés / inscrits » régional ou data.gouv.fr exploitable (recherche API data.gouv du 2026-12-24)",
+    "date": "2026-12-24"
+   },
+   {
+    "region": "Collectivités et territoires d’outre-mer",
+    "depts": [
+     "975",
+     "977",
+     "978",
+     "984",
+     "986",
+     "987",
+     "988"
+    ],
+    "raison": "Aucun périmètre « sites classés / inscrits » publié ou exploitable (recherche API data.gouv du 2026-12-24)",
+    "date": "2026-12-24"
+   }
+  ]
  }
 }
