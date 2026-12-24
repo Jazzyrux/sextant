@@ -510,20 +510,49 @@ async function lireVigilanceMeteo(reader, lieu, token) {
     const entetesVigilance = { Accept: 'application/json', ...(estOAuth2 ? { Authorization: `Bearer ${jeton}` } : { apikey: jeton }) };
     const res = await reader.urlFetch(out.url, { libelle: 'Vigilance Météo-France (API DonneesPubliquesVigilance)', headers: entetesVigilance });
     const j = await res.json();
-    const trouves = objetVigilancePourDept(j, lieu.dept);
-    const raw = JSON.stringify(j);
-    let resume = trouves.length ? texteVigilance(trouves[0]) : '';
-    let niveau = (resume.match(/couleur[^=]*=(vert|jaune|orange|rouge|violet)|(vert|jaune|orange|rouge|violet)/i) || [])[1] || (resume.match(/couleur[^=]*=(vert|jaune|orange|rouge|violet)/i) || [])[1] || null;
-    if (!niveau) {
-      const re = new RegExp(`(vert|jaune|orange|rouge|violet)`, 'i');
-      const around = raw.slice(Math.max(0, raw.indexOf(`"${lieu.dept}"`) - 120), raw.indexOf(`"${lieu.dept}"`) + 180);
-      niveau = (around.match(re) || [])[1] || null;
+    // Structure réelle DPVigilance v1 : product.periods[].timelaps.domain_ids[] avec max_color_id (1=vert, 2=jaune, 3=orange, 4=rouge, 5=violet).
+    const couleurs = { 1: 'vert', 2: 'jaune', 3: 'orange', 4: 'rouge', 5: 'violet' };
+    const periods = Array.isArray(j?.product?.periods) ? j.product.periods : [];
+    let reel = null;
+    for (const per of periods) {
+      const dom = (per?.timelaps?.domain_ids || []).find((d) => String(d?.domain_id ?? '').trim() === String(lieu.dept).trim() || (/^\d+$/.test(String(d?.domain_id ?? '')) && Number(d.domain_id) === Number(lieu.dept)));
+      if (!dom) continue;
+      const niv = couleurs[Number(dom.max_color_id)] || null;
+      if (!niv) continue;
+      reel = {
+        niveau: niv,
+        echeance: per.end_validity_time || per.begin_validity_time || per.echeance || null,
+        echeanceCode: per.echeance || null,
+        resume: `Département ${dom.domain_id} : ${niv} (${per.echeance || 'période'})`,
+      };
+      break;
     }
-    out.niveau = niveau ? niveau.toLowerCase() : null;
-    out.echeance = trouves[0]?.echeance || trouves[0]?.validity_time || trouves[0]?.validityTime || j.update_time || j.updateTime || null;
-    out.date = String(j.update_time || j.updateTime || out.echeance || new Date().toISOString()).slice(0, 10);
-    out.resume = (resume || '').slice(0, 300);
-    out.ok = Boolean(trouves.length || out.niveau);
+    if (reel) {
+      out.niveau = reel.niveau;
+      out.echeance = reel.echeance;
+      out.echeanceCode = reel.echeanceCode;
+      out.miseAJour = j.product?.update_time || j.update_time || j.updateTime || j.meta?.product_datetime || null;
+      out.date = String(out.miseAJour || new Date().toISOString()).slice(0, 10);
+      out.resume = reel.resume.slice(0, 300);
+      out.ok = true;
+    } else {
+      // Compatibilité avec une réponse plate de test : vigilance[] avec domain_id et couleur.
+      const trouves = objetVigilancePourDept(j, lieu.dept);
+      const raw = JSON.stringify(j);
+      let resume = trouves.length ? texteVigilance(trouves[0]) : '';
+      let niveau = (resume.match(/couleur[^=]*=(vert|jaune|orange|rouge|violet)|(vert|jaune|orange|rouge|violet)/i) || [])[1] || (resume.match(/couleur[^=]*=(vert|jaune|orange|rouge|violet)/i) || [])[1] || null;
+      if (!niveau) {
+        const re = new RegExp(`(vert|jaune|orange|rouge|violet)`, 'i');
+        const around = raw.slice(Math.max(0, raw.indexOf(`"${lieu.dept}"`) - 120), raw.indexOf(`"${lieu.dept}"`) + 180);
+        niveau = (around.match(re) || [])[1] || null;
+      }
+      out.niveau = niveau ? niveau.toLowerCase() : null;
+      out.echeance = trouves[0]?.echeance || trouves[0]?.validity_time || trouves[0]?.validityTime || j.update_time || j.updateTime || null;
+      out.miseAJour = j.update_time || j.updateTime || j.meta?.product_datetime || null;
+      out.date = String(out.miseAJour || out.echeance || new Date().toISOString()).slice(0, 10);
+      out.resume = (resume || '').slice(0, 300);
+      out.ok = Boolean(trouves.length || out.niveau);
+    }
     if (!out.ok) out.errors.push(`Vigilance : département ${lieu.dept} absent de la réponse (clés lues : ${Object.keys(j).slice(0, 8).join(', ')}).`);
   } catch (e) {
     if (e.status) out.httpStatus = e.status;
@@ -926,7 +955,7 @@ export async function collecterContexte({ dossier, equipe = null, question = '',
   }
   if (vigilance?.ok) {
     meteoFaits.push(fait('meteo', ROLES_CONTEXTE[2].nom, `Vigilance Météo-France — département ${lieu.dept}`,
-      `niveau ${vigilance.niveau || 'non coloré'}${vigilance.echeance ? ` ; échéance ${String(vigilance.echeance).slice(0, 16)}` : ''}${vigilance.resume ? ` ; ${vigilance.resume}` : ''}`,
+      `niveau ${vigilance.niveau || 'non coloré'}${vigilance.echeanceCode ? ` (${vigilance.echeanceCode})` : ''}${vigilance.echeance ? ` ; échéance ${String(vigilance.echeance).slice(0, 16)}` : ''}${vigilance.miseAJour ? ` ; mise à jour ${vigilance.miseAJour}` : ''}${vigilance.resume && !/^Département /.test(vigilance.resume) ? ` ; ${vigilance.resume}` : ''}`,
       vigilance.source, vigilance.date || date, vigilance.url, 'département', { lat: lieu.lat, lon: lieu.lon }));
   }
   const vigErr = vigilance?.errors?.join(' ; ') || '';

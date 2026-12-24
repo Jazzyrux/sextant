@@ -71,3 +71,46 @@ test('étape 79 : Vigilance HTTP 401 — aucune valeur inventée, erreur et bloc
   assert.ok(/HTTP 401/.test(ctx.dimensions.find((d) => d.id === 'meteo').manque));
   assert.ok(!ctx.dimensions.find((d) => d.id === 'meteo').faits.some((f) => /Vigilance.*(vert|jaune|orange|rouge)/i.test(f.valeur)));
 });
+
+test('étape 79 : Vigilance réponse réelle DPVigilance v1 — niveau départemental, échéance et mise à jour lus', async () => {
+  const appels = [];
+  const fetchImpl = async (url, opts = {}) => {
+    const u = String(url);
+    if (u.includes('public-api.meteofrance.fr')) {
+      appels.push(opts.headers || {});
+      return new Response(JSON.stringify({
+        product: {
+          warning_type: 'vigilance', update_time: '2026-12-24T05:00:06Z', domain_id: 'FRA', global_max_color_id: '2',
+          periods: [
+            { echeance: 'J', begin_validity_time: '2026-12-24T05:00:00Z', end_validity_time: '2026-12-24T23:00:00Z', timelaps: { domain_ids: [
+              { domain_id: '23', max_color_id: 2, phenomenon_items: [] },
+              { domain_id: '24', max_color_id: 1, phenomenon_items: [{ phenomenon_id: '1', phenomenon_max_color_id: 1, timelaps_items: [{ begin_time: '2026-12-24T05:00:00Z', end_time: '2026-12-24T23:00:00Z', color_id: 1 }] }] },
+            ] } },
+            { echeance: 'J1', begin_validity_time: '2026-12-24T23:00:00Z', end_validity_time: '2026-12-25T23:00:00Z', timelaps: { domain_ids: [{ domain_id: '24', max_color_id: 2, phenomenon_items: [] }] } },
+          ],
+        },
+        meta: { product_datetime: '2026-12-24T05:00:00+00:00', generation_timestamp: '2026-12-24T05:00:06+00:00' },
+      }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
+    if (u.includes('api.open-meteo.com')) return new Response(JSON.stringify({ current: { time: '2026-12-24T09:00', temperature_2m: 12.1, precipitation: 0 }, daily: { time: ['2026-12-24'], temperature_2m_max: [13], temperature_2m_min: [5], precipitation_sum: [0] } }), { status: 200 });
+    return new Response('{}', { status: 200 });
+  };
+  const d24 = { scenario: 'implantation', bestCode: '24119', dept: '24', rows: [{ code: '24119', nom: 'Cherval', pop: 300, centre: { lat: 45.39, lon: 0.38 } }], equipe: { actualites: { articles: [] } } };
+  const ctx = await collecterContexte({ dossier: d24, question: 'Ouvrir un commerce à Cherval ?', env: envAvec({ METEO_FRANCE_TOKEN: 'clef-api-test' }), fetchImpl, requestUrl: 'https://atlas.test/', maxNet: 10 });
+  assert.equal(appels.length, 1);
+  assert.equal(appels[0].apikey, 'clef-api-test');
+  assert.equal(appels[0].Authorization, undefined);
+  assert.equal(ctx.vigilance.ok, true);
+  assert.equal(ctx.vigilance.departement, '24');
+  assert.equal(ctx.vigilance.niveau, 'vert');
+  assert.equal(ctx.vigilance.echeance, '2026-12-24T23:00:00Z');
+  assert.equal(ctx.vigilance.echeanceCode, 'J');
+  assert.equal(ctx.vigilance.date, '2026-12-24');
+  assert.equal(ctx.vigilance.miseAJour, '2026-12-24T05:00:06Z');
+  const faitV = ctx.dimensions.find((d) => d.id === 'meteo').faits.find((f) => /Vigilance Météo-France/.test(f.libelle));
+  assert.ok(faitV, 'fait vigilance présent');
+  assert.match(faitV.valeur, /niveau vert/);
+  assert.match(faitV.valeur, /échéance 2026-12-24T23:00/);
+  assert.match(faitV.valeur, /mise à jour 2026-12-24T05:00:06Z/);
+  assert.ok(/Vigilance Météo-France/.test(faitV.source));
+});
