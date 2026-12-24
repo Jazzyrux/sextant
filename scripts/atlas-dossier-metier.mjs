@@ -8,6 +8,7 @@ const TIMEOUT_MS = 22000;
 const RAE_ENDPOINT = 'https://recherche-entreprises.api.gouv.fr/search';
 const GEO_ENDPOINT = 'https://geo.api.gouv.fr';
 const DVF_YEARS = [2024, 2025];
+const MAX_CADASTRE_COMMUNES = 3;
 
 const TRANCHE_LABELS = {
   '00': '0 salarié', '01': '1 à 2 salariés', '02': '3 à 5 salariés', '03': '6 à 9 salariés',
@@ -2321,7 +2322,12 @@ async function casLogistique(reader, fetchImpl, ctx) {
   const cadastreParCode = new Map();
   const pluParCode = new Map();
   if (criteres.surfaceM2 != null) {
-    await Promise.all(cibles.map(async (c) => {
+    await Promise.all(cibles.map(async (c, i) => {
+      if (i >= MAX_CADASTRE_COMMUNES) {
+        cadastreParCode.set(c.code, { total: null, conformes: null, maxM2: null, medianeM2: null, seuil: criteres.surfaceM2, url: cadastreUrlCommune(c.code), error: `mesure limitée aux ${MAX_CADASTRE_COMMUNES} premières communes pour rester sous le plafond de sous-requêtes Worker` });
+        pluParCode.set(c.code, { zone: null, libelle: null, typezone: null, statut: null, date: null, url: 'https://apicarto.ign.fr/api/gpu/zone-urba', error: `mesure limitée aux ${MAX_CADASTRE_COMMUNES} premières communes pour rester sous le plafond de sous-requêtes Worker` });
+        return;
+      }
       const [cad, plu] = await Promise.all([cadastreParcelles(fetchImpl, c, criteres.surfaceM2), pluAuPoint(reader, c)]);
       cadastreParCode.set(c.code, cad);
       pluParCode.set(c.code, plu);
@@ -2494,7 +2500,12 @@ async function relanceLogistique(reader, fetchImpl, ctx, dossier, message) {
     }
   }
   if (cr.surfaceM2 != null) {
-    await Promise.all(rows.map(async (r) => {
+    await Promise.all(rows.map(async (r, i) => {
+      if (i >= MAX_CADASTRE_COMMUNES) {
+        if (!r.cadastre || r.cadastre.seuil !== cr.surfaceM2) r.cadastre = { total: null, conformes: null, maxM2: null, medianeM2: null, seuil: cr.surfaceM2, url: cadastreUrlCommune(r.code), error: `mesure limitée aux ${MAX_CADASTRE_COMMUNES} premières communes pour rester sous le plafond de sous-requêtes Worker` };
+        if (!r.plu) r.plu = { zone: null, libelle: null, typezone: null, statut: null, date: null, url: 'https://apicarto.ign.fr/api/gpu/zone-urba', error: `mesure limitée aux ${MAX_CADASTRE_COMMUNES} premières communes pour rester sous le plafond de sous-requêtes Worker` };
+        return;
+      }
       if (!r.cadastre || r.cadastre.seuil !== cr.surfaceM2) r.cadastre = await cadastreParcelles(fetchImpl, { code: r.code, centre: r.centre }, cr.surfaceM2);
       if (!r.plu) r.plu = await pluAuPoint(reader, { code: r.code, centre: r.centre });
     }));
