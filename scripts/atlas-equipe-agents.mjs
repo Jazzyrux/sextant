@@ -12,7 +12,7 @@
 import { queryZoneTravel } from '../src/layers/franceIgn/zoneBusiness.js';
 
 const TIMEOUT_MS = 12000;
-const MAX_NET = 12;
+const MAX_NET = 16;
 const AGENT_BUDGET = 12;
 const MODEL_MAX_CALLS = 3;
 
@@ -110,8 +110,21 @@ function createAgentReader({ env, requestUrl, fetchImpl }) {
 
 function newsDecode(value) {
   return String(value || '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => { try { return String.fromCodePoint(parseInt(h, 16)); } catch { return ''; } })
+    .replace(/&#(\d+);/g, (_, n) => { try { return String.fromCodePoint(Number(n)); } catch { return ''; } })
     .replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>')
     .replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function urlArticleReelle(url) {
+  try {
+    const u = new URL(url);
+    if (/(^|\.)bing\.com$/i.test(u.hostname) && /apiclick/i.test(u.pathname)) {
+      const real = u.searchParams.get('url');
+      if (real && /^https?:\/\//i.test(real)) return real;
+    }
+  } catch { /* URL illisible : on garde l’originale */ }
+  return url;
 }
 
 export function parseNewsRss(xml) {
@@ -120,11 +133,12 @@ export function parseNewsRss(xml) {
     const block = match[1];
     const tag = (name) => newsDecode(new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${name}>`, 'i').exec(block)?.[1] || '');
     const title = tag('title').slice(0, 220);
-    const url = tag('link');
+    const url = urlArticleReelle(tag('link'));
     if (!title || !/^https?:\/\//i.test(url)) continue;
     const parsed = Date.parse(tag('pubDate'));
-    let domain = tag('source');
-    if (!domain) { try { domain = new URL(url).hostname.replace(/^www\./, ''); } catch { domain = ''; } }
+    let domain = '';
+    try { domain = new URL(url).hostname.replace(/^www\./, ''); } catch { domain = ''; }
+    if (!domain) domain = tag('source');
     items.push({ title, url, domain: domain.slice(0, 80), publishedAt: Number.isFinite(parsed) ? new Date(parsed).toISOString() : null });
     if (items.length >= 8) break;
   }
@@ -148,8 +162,9 @@ export function parseGdelt(payload) {
   return items;
 }
 
-export async function rechercherActualites(reader, query) {
+export async function rechercherActualites(reader, query, querySecteur = null) {
   const q = String(query || '').trim().slice(0, 200);
+  const qs = String(querySecteur || '').trim().slice(0, 160);
   const readAt = new Date().toISOString();
   if (!q) return { ok: false, query: q, readAt, articles: [], tried: [], reason: 'requête vide' };
   const google = `https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=fr&gl=FR&ceid=FR:fr`;
@@ -175,7 +190,13 @@ export async function rechercherActualites(reader, query) {
       return { source: 'GDELT DOC 2.0', ok: true, count: articles.length, articles, url: gdelt };
     } catch (error) { return { source: 'GDELT DOC 2.0', ok: false, reason: String(error?.message || error).slice(0, 80), articles: [], url: gdelt }; }
   };
-  const sources = await Promise.all([runRss('Google News RSS', google), runRss('Bing News RSS', bing), runGdelt()]);
+  const bingSecteur = qs && qs !== q ? `https://www.bing.com/news/search?q=${encodeURIComponent(qs)}&format=rss&setlang=fr` : null;
+  const sources = await Promise.all([
+    runRss('Google News RSS', google),
+    runRss('Bing News RSS', bing),
+    runGdelt(),
+    ...(bingSecteur ? [runRss(`Bing News RSS (secteur « ${qs} »)`, bingSecteur)] : []),
+  ]);
   const tried = sources.map((s) => s.ok ? { source: s.source, ok: true, count: s.count } : { source: s.source, ok: false, reason: s.reason });
   const all = [];
   const seen = new Set();
@@ -934,8 +955,11 @@ export async function executerEquipeAgents(options = {}) {
       ctx.actualites = { ...precedent.actualites, articles: precedent.actualites.articles || [], tried: precedent.actualites.tried || [], dont: 'repris du dossier précédent (même commune, aucune nouvelle requête réseau)' };
     } else {
       const mots = MOTS_ACTUS[scenario] || 'actualité';
-      ctx.actualites = await rechercherActualites(reader, `${retenue.nom} ${mots}`);
+      const deptCourt = String(deptLabel || '').replace(/\(\d+[A-Z0-9]*\)/gi, '').replace(/\s+/g, ' ').trim();
+      const qLocal = deptCourt ? `${retenue.nom} ${deptCourt}` : retenue.nom;
+      ctx.actualites = await rechercherActualites(reader, qLocal, `${retenue.nom} ${mots}`);
       ctx.actualites.memeRequete = true;
+      ctx.actualitesDept = deptCourt;
     }
     if (agentParId.actualites) {
       const a = ctx.actualites;
@@ -1111,7 +1135,8 @@ export async function executerEquipeAgents(options = {}) {
   } else if (ctx.actualites?.dont) {
     // Relance sans nouvelle requête réseau : pas de recherche ciblée si les actualités sont reprises.
   } else if (questionProjets && retenue && reader.canUse(3)) {
-    const seconde = await rechercherActualites(reader, `${retenue.nom} (permis de construire OR chantier OR ouverture OR fermeture OR projet)`);
+    const deptCourt = String(deptLabel || '').replace(/\(\d+[A-Z0-9]*\)/gi, '').replace(/\s+/g, ' ').trim();
+    const seconde = await rechercherActualites(reader, `${retenue.nom}${deptCourt ? ` ${deptCourt}` : ''} permis chantier ouverture fermeture projet`);
     ctx.actualitesProjets = seconde;
     if (seconde.ok && seconde.articles.length) {
       const agent = agentParId.passeFutur;

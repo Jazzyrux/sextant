@@ -181,6 +181,10 @@ test('étape 70 — parseurs web : RSS daté et URL, GDELT daté ; front simulat
   assert.equal(rss.length, 2);
   assert.equal(rss[0].url, 'https://exemple.test/actus/chateaudun-boulangerie');
   assert.equal(rss[0].publishedAt, '2026-12-23T08:00:00.000Z');
+  const bingRss = parseNewsRss('<item><title>Ch&#226;teaudun : une boulangerie &amp; un d&#233;p&#244;t</title><link>http://www.bing.com/news/apiclick.aspx?ref=FexRss&amp;url=https%3a%2f%2fwww.lechorepublicain.fr%2farticle-123</link><pubDate>Mon, 22 Dec 2026 09:00:00 GMT</pubDate></item>');
+  assert.equal(bingRss[0].title, 'Châteaudun : une boulangerie & un dépôt');
+  assert.equal(bingRss[0].url, 'https://www.lechorepublicain.fr/article-123');
+  assert.equal(bingRss[0].domain, 'lechorepublicain.fr');
   const gd = parseGdelt({ articles: [{ title: 'Chantier', url: 'https://exemple.test/x', domain: 'exemple.test', seendate: '20261220T093000Z' }] });
   assert.equal(gd[0].publishedAt, '2026-12-20T09:30:00.000Z');
   const exp = await readFile(new URL('../public/atlas/experience-integration.js', import.meta.url), 'utf8');
