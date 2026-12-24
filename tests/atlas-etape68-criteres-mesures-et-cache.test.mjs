@@ -165,6 +165,9 @@ test('étape 68 — OSRM réel dans les comparaisons M&A, « hab. » sans double
   assert.match(tournee.texte, /tri par temps routier réel OSRM depuis Chaville/);
   assert.match(tournee.texte, /Dossier conservé[^\n]*hab\. \*\*Modifié\*\*/);
   assert.doesNotMatch(tournee.texte, /hab\.\./);
+  const tourneeRelance = await repondreDossierMetier('Réduis à 3 arrêts et garde les communes de plus de 20 000 habitants.', { env, requestUrl: 'https://atlas.internal/', fetchImpl: osrmFetch, historique: histDossier(dossierTournee) });
+  assert.match(tourneeRelance.texte, /seuil population porté à > 20 000 hab\./);
+  assert.doesNotMatch(tourneeRelance.texte, /hab\.\./);
 });
 
 test('étape 68 — cosmétiques : HUD sans recouvrement et étiquettes canvas sur plusieurs lignes', async () => {
