@@ -1817,6 +1817,7 @@
           if (suiteResponse.ok && suiteType.includes('text/event-stream')) {
             assistant.done = false;
             await readSse(suiteResponse, assistant);
+            if (assistant.dossierContexte) { suitePayload.dossier = assistant.dossierContexte; delete assistant.dossierContexte; }
             assistant.equipeMsClient = Math.round(((typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now()) - tEquipe);
           } else {
             const ep = await suiteResponse.json().catch(() => null);
@@ -2027,6 +2028,9 @@
       } else if (eventName === 'delta') {
         assistant.content += String(data.text || '');
         scheduleRender();
+      } else if (eventName === 'dossierContexte') {
+        if (assistant.dossierSuite && data?.dossier) assistant.dossierSuite.dossier = data.dossier;
+        else assistant.dossierContexte = data?.dossier || null;
       } else if (eventName === 'dossierSuite') {
         assistant.dossierSuite = data;
       } else if (eventName === 'error') {

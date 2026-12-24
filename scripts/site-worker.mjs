@@ -4526,6 +4526,24 @@ async function aiChatRoute(request, env, ctx = null) {
   });
 }
 
+function dossierContexteSlim(d) {
+  const e = d?.equipe;
+  if (!e) return d;
+  const codes = new Set((d.rows || []).map((r) => String(r.code || r.commune?.code || '')).filter(Boolean));
+  const filtrer = (byCode) => (byCode ? Object.fromEntries(Object.entries(byCode).filter(([k]) => !codes.size || codes.has(String(k)))) : null);
+  return {
+    ...d,
+    equipe: {
+      inseeSeries: e.inseeSeries ? { ...e.inseeSeries, byCode: filtrer(e.inseeSeries.byCode) || {} } : null,
+      dvfAnnees: e.dvfAnnees ? { ...e.dvfAnnees, byCode: filtrer(e.dvfAnnees.byCode) || {} } : null,
+      iris: e.iris ? { ...e.iris, byCode: filtrer(e.iris.byCode) || {} } : null,
+      actualites: e.actualites ? { ...e.actualites, articles: (e.actualites.articles || []).slice(0, 8) } : null,
+      recherchesAgent: (e.recherchesAgent || []).map((r) => ({ agent: r.agent, articles: (r.articles || []).slice(0, 6) })),
+      bodacc: e.bodacc || null,
+    },
+  };
+}
+
 async function aiDossierSuiteRoute(request, env) {
   const origin = request.headers.get('Origin');
   if (origin && origin !== new URL(request.url).origin)
@@ -4559,6 +4577,7 @@ async function aiDossierSuiteRoute(request, env) {
         source: 'ATLAS — équipe d’agents (sources publiques sourcées et datées)', path: '/api/ai/dossier-suite',
       }));
       if (result?.action) controller.enqueue(sse('action', { ...result.action, tool: 'atlas_dossier_metier_equipe', callId: 'dossier-equipe-1' }));
+      if (result?.dossier) controller.enqueue(sse('dossierContexte', { dossier: dossierContexteSlim(result.dossier) }));
       controller.enqueue(sse('delta', { text: result?.texte || '' }));
       controller.enqueue(sse('done', { ok: result?.ok !== false, mode: 'key', passes: 1, maxPasses: 1, ms: Date.now() - started, dossierMetier: true, dossierPasse: 2 }));
       controller.close();

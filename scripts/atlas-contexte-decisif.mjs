@@ -214,11 +214,11 @@ async function lireEau(reader, lieu) {
     list.sort((a, b) => (a.km ?? 1e9) - (b.km ?? 1e9));
     const st = list[0];
     if (!st) { out.errors.push('Hub’Eau : aucune station à moins de 20 km.'); return out; }
-    const obsUrl = `https://hubeau.eaufrance.fr/api/v2/hydrometrie/observations_tr?code_station=${encodeURIComponent(st.code)}&size=200&sort=desc`;
+    const obsUrl = `https://hubeau.eaufrance.fr/api/v2/hydrometrie/observations_tr?code_entite=${encodeURIComponent(st.code)}&grandeur_hydro=H&size=200&sort=desc`;
     out.cheminTente.push(obsUrl);
     const res2 = await reader.urlFetch(obsUrl, { libelle: 'Hub’Eau hydrométrie — observations (API v2)' });
     const obs = await res2.json();
-    const rows = (obs.data || []).filter((o) => o.grandeur_hydro === 'H' && Number.isFinite(Number(o.resultat_obs)));
+    const rows = (obs.data || []).filter((o) => o.grandeur_hydro === 'H' && (!o.code_station || o.code_station === st.code) && Number.isFinite(Number(o.resultat_obs)) && Number(o.resultat_obs) > 0 && Number(o.resultat_obs) < 50000);
     const vals = rows.map((o) => Number(o.resultat_obs));
     if (vals.length) {
       const last = rows[0];
@@ -276,8 +276,9 @@ function fait(dimension, agent, libelle, valeur, source, date, url, portee, extr
   return { dimension, agent, libelle, valeur, source: source || 'source non renseignée', date: date || null, url: url || null, portee: portee || 'commune', ...reste, valeurNum: valeurNum ?? null };
 }
 
+const nowMs = () => (typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now());
 export async function collecterContexte({ dossier, equipe = null, question = '', env, requestUrl, fetchImpl = (...a) => fetch(...a), maxNet = 8, options = {} }) {
-  const t0 = Date.now();
+  const t0 = nowMs();
   const reader = createContexteReader({ env, requestUrl, fetchImpl, maxNet });
   const lieu = lieuDe(dossier, options);
   const e = equipe || dossier?.equipe || {};
@@ -396,7 +397,7 @@ export async function collecterContexte({ dossier, equipe = null, question = '',
   };
   montant.comptes = construireComptes(reader, dimensions);
   montant.sousRequetes = reader.used;
-  montant.tempsMs = Date.now() - t0;
+  montant.tempsMs = Math.round((nowMs() - t0) * 10) / 10;
   return montant;
 }
 
@@ -414,7 +415,7 @@ function construireComptes(reader, dimensions) {
 
 /* ---------- 50 000 scénarios locaux, graine fixe, sans LLM ---------- */
 export function simulerMasse({ question = '', dossier, contexte, n = NB_SCENARIOS, graine = null } = {}) {
-  const t0 = Date.now();
+  const t0 = nowMs();
   const lieu = contexte.lieu;
   const e = dossier?.equipe || {};
   const l = (dossier.rows || []).find((r) => String(r.code || r.commune?.code || '') === String(dossier.bestCode || '')) || dossier.rows?.[0] || {};
@@ -541,7 +542,7 @@ export function simulerMasse({ question = '', dossier, contexte, n = NB_SCENARIO
     avantApres.push({ libelle: 'Sans contexte décisif (population actuelle × 10 % [H])', valeur: Math.round(base), source: 'population lue ' + (popActuelle ? fmtInt(popActuelle) : '?') });
     avantApres.push({ libelle: 'Avec contexte retenu (tendances centrales des paramètres sourcés)', valeur: Math.round(avec), variationPct: r1(((avec - base) / base) * 100), source: params.filter((p) => p.used).map((p) => p.nom).join(' ; ') || 'aucun paramètre connu' });
   }
-  const tempsMs = Date.now() - t0;
+  const tempsMs = Math.round((nowMs() - t0) * 100) / 100;
   return {
     n, graine: seed, graineTexte: `graine ${seed} (sha256 de la question + lieu + date)`, tempsMs, scenario,
     metrique: scenario === 'sante' ? 'patients potentiels annuels (population × 10 % [H])' : 'clientèle potentielle annuelle (population × 10 % [H])',
