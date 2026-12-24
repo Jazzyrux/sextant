@@ -3139,6 +3139,10 @@ async function enrichirAvecEquipe({ question, out, carte, options, precedent = n
   }
   if (equipe?.equipe) out.dossier = { ...out.dossier, equipe: equipe.equipe };
   if (equipe?.simulation && carte?.action) carte.action.simulation = equipe.simulation;
+  if (equipe?.ecran && carte?.action) {
+    equipe.ecran.tours = (out.dossier?.relances || 0) + 1;
+    carte.action.ecran = equipe.ecran;
+  }
   return equipe;
 }
 

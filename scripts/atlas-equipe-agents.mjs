@@ -164,7 +164,6 @@ export function parseGdelt(payload) {
 
 export async function rechercherActualites(reader, query, querySecteur = null, opts = {}) {
   const q = String(query || '').trim().slice(0, 200);
-  const qs = String(querySecteur || '').trim().slice(0, 160);
   const light = opts.light === true;
   const readAt = new Date().toISOString();
   if (!q) return { ok: false, query: q, readAt, articles: [], tried: [], reason: 'requête vide' };
@@ -191,15 +190,15 @@ export async function rechercherActualites(reader, query, querySecteur = null, o
       return { source: 'GDELT DOC 2.0', ok: true, count: articles.length, articles, url: gdelt };
     } catch (error) { return { source: 'GDELT DOC 2.0', ok: false, reason: String(error?.message || error).slice(0, 80), articles: [], url: gdelt }; }
   };
-  const bingSecteur = qs && qs !== q ? `https://www.bing.com/news/search?q=${encodeURIComponent(qs)}&format=rss&setlang=fr` : null;
-  // RSS d’abord (utile et rapide) ; GDELT seulement si les RSS ne donnent rien, pour rester sous la limite de sous-requêtes du Worker.
-  const sources = await Promise.all([
-    runRss('Google News RSS', google),
-    runRss('Bing News RSS', bing),
-    ...(bingSecteur ? [runRss(`Bing News RSS (secteur « ${qs} »)`, bingSecteur)] : []),
-  ]);
+  // Bing d’abord (rapide et lisible depuis le Worker) ; Google en secours s’il échoue ou ne rend rien ;
+  // GDELT seulement si les deux RSS n’ont rien donné. Le budget est ainsi gardé pour les recherches par métier.
+  const sources = [];
+  sources.push(await runRss('Bing News RSS', bing));
+  const bingUtile = sources[0].ok && sources[0].articles.length > 0;
+  if (!bingUtile) sources.push(await runRss('Google News RSS', google));
+  else sources.push({ source: 'Google News RSS', ok: false, reason: 'non interrogé (Bing News RSS a répondu)', articles: [], url: google });
   if (!light && !sources.some((s) => s.articles?.length) && reader.canUse(1)) sources.push(await runGdelt());
-  else sources.push({ source: light ? 'GDELT DOC 2.0' : 'GDELT DOC 2.0', ok: false, reason: 'non interrogé (les flux RSS ont répondu ou budget réservé)', articles: [], url: gdelt });
+  else sources.push({ source: 'GDELT DOC 2.0', ok: false, reason: 'non interrogé (les flux RSS ont répondu ou budget réservé)', articles: [], url: gdelt });
   const tried = sources.map((s) => s.ok ? { source: s.source, ok: true, count: s.count } : { source: s.source, ok: false, reason: s.reason });
   const all = [];
   const seen = new Set();
@@ -210,10 +209,36 @@ export async function rechercherActualites(reader, query, querySecteur = null, o
     const withArticles = sources.find((s) => s.articles.length);
     return {
       ok: true, query: q, readAt, source: withArticles ? withArticles.source : reussies.join(' / '),
-      url: withArticles?.url || google, articles: all.slice(0, 10), tried, sourceReussies: reussies,
+      url: withArticles?.url || bing, articles: all.slice(0, 10), tried, sourceReussies: reussies,
     };
   }
-  return { ok: false, query: q, readAt, articles: [], tried, reason: 'Google News RSS, Bing News RSS et GDELT DOC 2.0 n’ont pas répondu' };
+  return { ok: false, query: q, readAt, articles: [], tried, reason: 'Bing News RSS, Google News RSS et GDELT DOC 2.0 n’ont pas répondu' };
+}
+
+// Recherches web ciblées PAR MÉTIER d'agent : une requête écrite par métier, un résultat daté, URL et requête conservées.
+const MOTS_METIER = {
+  concurrence: 'ouverture fermeture commerce concurrent',
+  passeFutur: 'permis construire chantier projet urbanisme',
+  economie: 'immobilier prix logement economie',
+  sociologie: 'logement famille population',
+  sante: 'sante medecins maison de sante',
+  terrain: 'travaux voirie transport',
+  actualites: 'actualite locale',
+  simulation: 'amenagement projet',
+};
+
+async function rechercherMetier(reader, { agent, agentNom, requete }) {
+  const readAt = new Date().toISOString();
+  const url = `https://www.bing.com/news/search?q=${encodeURIComponent(requete)}&format=rss&setlang=fr`;
+  const base = { agent, agentNom, requete, readAt, source: 'Bing News RSS (recherche par métier)', url, articles: [], echec: null };
+  if (!reader.canUse(1)) return { ...base, ok: false, echec: 'budget de sous-requêtes atteint' };
+  try {
+    const res = await reader.urlFetch(url, { headers: { Accept: 'application/rss+xml, application/xml, text/xml' }, timeoutMs: 5000, libelle: `recherche ${agent}` });
+    const articles = parseNewsRss(await res.text());
+    return { ...base, ok: true, articles: articles.slice(0, 6) };
+  } catch (error) {
+    return { ...base, ok: false, echec: String(error?.message || error).slice(0, 80) };
+  }
 }
 
 const MOTS_ACTUS = {
@@ -844,7 +869,7 @@ export async function executerEquipeAgents(options = {}) {
   const echecsEquipe = [];
 
   const ctx = {
-    question, scenario, dept, deptLabel, naf, consult, lieux, retenue,
+    question, scenario, dept, deptLabel, naf, consult, lieux, retenue, dossierSourceConcurrents: dossier?.sourceConcurrents || null,
     iris: { byCode: {}, meta: null, errors: [] },
     dvfAnnees: { byCode: {}, years: [], errors: [] },
     actualites: null, projets: [], acces: null, scenarios: [], rapprochement: [],
@@ -964,6 +989,20 @@ export async function executerEquipeAgents(options = {}) {
       ctx.actualites.memeRequete = true;
       ctx.actualitesDept = deptCourt;
     }
+    // Recherches web ciblées par métier d'agent (Bing RSS, 1 requête par métier, budget borné).
+    ctx.recherchesAgent = [];
+    if (!ctx.actualites?.dont && retenue) {
+      const deptCourt2 = String(deptLabel || '').replace(/\(\d+[A-Z0-9]*\)/gi, '').replace(/\s+/g, ' ').trim();
+      const prio = scenario === 'sante'
+        ? ['sante', 'passeFutur']
+        : (ctx.agents.some((a) => a.id === 'sante') ? ['sante', 'passeFutur', 'concurrence'] : ['concurrence', 'passeFutur', 'economie']);
+      const cibles = prio.filter((id) => ctx.agents.some((a) => a.id === id));
+      const aFaire = cibles.slice(0, Math.max(0, Math.min(cibles.length, reader.remaining)));
+      ctx.recherchesAgent = await Promise.all(aFaire.map((id) => rechercherMetier(reader, {
+        agent: id, agentNom: AGENTS_PAR_ID[id].nom,
+        requete: `${retenue.nom}${deptCourt2 ? ` ${deptCourt2}` : ''} ${MOTS_METIER[id]}`.slice(0, 180),
+      })));
+    }
     if (agentParId.actualites) {
       const a = ctx.actualites;
       if (a.ok) {
@@ -975,10 +1014,24 @@ export async function executerEquipeAgents(options = {}) {
         echecAgent('actualites', `Aucune source web n’a répondu : ${a.reason || 'échec'} (${(a.tried || []).map((t) => `${t.source}: ${t.reason}`).join(' ; ')})`);
         mesure('actualites', 'Recherche web', 'échec des sources', 'Google News RSS, Bing News RSS, GDELT DOC 2.0', a.readAt?.slice(0, 10));
       }
+      for (const r of ctx.recherchesAgent || []) {
+        if (r.ok) {
+          if (r.articles.length) {
+            for (const art of r.articles.slice(0, 2)) mesure('actualites', `Recherche « ${r.requete} » (${r.agentNom}) — ${art.title.slice(0, 70)}`, `${art.publishedAt ? art.publishedAt.slice(0, 10) : 'date non fournie'} · ${art.domain || '?'}`, art.url, art.publishedAt?.slice(0, 10) || r.readAt?.slice(0, 10), { url: art.url });
+          } else mesure('actualites', `Recherche « ${r.requete} » (${r.agentNom})`, '0 article daté', r.source, r.readAt?.slice(0, 10));
+        } else {
+          echecAgent('actualites', `Recherche par métier « ${r.requete} » en échec : ${r.echec}`);
+          mesure('actualites', `Recherche « ${r.requete} » (${r.agentNom})`, 'échec', r.source, r.readAt?.slice(0, 10));
+        }
+      }
     }
-    // Passe-futur : projets, permis, chantiers, ouvertures, fermetures dans les actualités.
+    // Passe-futur : projets, permis, chantiers, ouvertures, fermetures dans les actualités et les recherches par métier.
     const motsProjets = /permis|projet|chantier|ouverture|fermeture|travaux|zac|renovation|rénovation|subvention|construction|implantation|recrutement|licenciement|extension|demolition|démolition/i;
-    ctx.projets = (ctx.actualites?.articles || []).filter((a) => motsProjets.test(`${a.title} ${a.domain || ''}`));
+    const tousArticles = [];
+    for (const a of ctx.actualites?.articles || []) tousArticles.push({ ...a, agent: 'actualites', requete: ctx.actualites.query, source: a.luePar || ctx.actualites.source });
+    for (const r of ctx.recherchesAgent || []) for (const a of r.articles || []) tousArticles.push({ ...a, agent: r.agent, requete: r.requete, source: a.luePar || r.source });
+    const seenProj = new Set();
+    ctx.projets = tousArticles.filter((a) => motsProjets.test(`${a.title} ${a.domain || ''}`)).filter((a) => { if (seenProj.has(a.url)) return false; seenProj.add(a.url); return true; });
     if (agentParId.passeFutur) {
       const ret = retenue;
       if (ret) {
@@ -1167,6 +1220,9 @@ export async function executerEquipeAgents(options = {}) {
   // 7) Synthèse écrite, chiffrée et sourcée.
   const texte = syntheseEquipe(ctx, { simulation, modelLog, sousRequetes: reader.used });
 
+  // 7 bis) Écran étape 71 : dossier visible, indicateurs, film du débat, passé et futur datés.
+  const ecran = construireEcran({ ctx, question, scenario, consult, simulation, modelLog, echecsEquipe });
+
   // 8) Dossier compact pour les relances et la preuve.
   const equipeDossier = {
     v: 1, consult, scenario, actifs: ctx.agents.map((a) => a.id),
@@ -1179,7 +1235,7 @@ export async function executerEquipeAgents(options = {}) {
     actualitesProjets: ctx.actualitesProjets ? { ok: ctx.actualitesProjets.ok, query: ctx.actualitesProjets.query, readAt: ctx.actualitesProjets.readAt, source: ctx.actualitesProjets.source, articles: ctx.actualitesProjets.articles || [], tried: ctx.actualitesProjets.tried || [], reason: ctx.actualitesProjets.reason || null } : null,
     modele: { ...modelLog }, echecs: echecsEquipe, simulation: simulation ? { active: true, label: simulation.label, site: simulation.site } : null,
   };
-  return { ok: true, texte, equipe: equipeDossier, simulation, sousRequetes: reader.used, echecs: echecsEquipe, modelLog };
+  return { ok: true, texte, equipe: equipeDossier, ecran, simulation, sousRequetes: reader.used, echecs: echecsEquipe, modelLog };
 }
 
 function construireScenarios(ctx, scenario, consult) {
@@ -1241,6 +1297,205 @@ function construireSimulation({ lieux, retenue, carte, scenarios, consult, actua
     source: `Site, concurrents et flux : sources lues le ${consult} (INSEE RP, API Recherche d’Entreprises / cache local, geo.api.gouv.fr${acces?.ok ? ', OSRM' : ''}). Relief ATLAS_TERRAIN et volumes de bâtiments réels BD TOPO IGN (tuiles TNO z15-19).`,
     disclaimer: 'Mode simulation : autres couches éteintes ; le site est le centre de la commune, pas une parcelle géocodée ; les scénarios sont des hypothèses écrites ([H]) calculées sur les chiffres réels lus — aucun chiffre inventé.',
     actualites: actualites?.ok ? actualites.readAt?.slice(0, 10) : null,
+  };
+}
+
+/* ---------- Écran étape 71 : dossier, indicateurs, film du débat, passé et futur ---------- */
+
+const SCENARIO_LABELS = {
+  implantation: 'Implantation commerciale', sante: 'Maison de santé', logistique: 'Entrepôt logistique',
+  mna: 'Reprise / cession (M&A)', prospection: 'Prospection', tournee: 'Tournée',
+};
+
+function construireIndicateurs(ctx, { consult, naf = null }) {
+  const inds = [];
+  const points = (fn) => {
+    const out = [];
+    for (const l of ctx.lieux) {
+      if (!l.centre) continue;
+      const r = fn(l);
+      if (!r || r.valeur == null || !Number.isFinite(Number(r.valeur))) continue;
+      out.push({ lieu: l.nom, code: String(l.code || ''), lat: Number(l.centre.lat), lon: Number(l.centre.lon), valeur: Number(r.valeur), affiche: r.affiche, note: r.note || null });
+    }
+    return out;
+  };
+  const add = (id, label, agent, source, date, unite, valeurs, usedIn, extra = {}) => {
+    if (!valeurs.length) return;
+    const ag = AGENTS_PAR_ID[agent];
+    inds.push({ id, label, agent, agentNom: ag?.nom || agent, source, date: date || null, unite, valeurs, usedIn, type: extra.type || 'mesure', note: extra.note || null });
+  };
+  const dIris = ctx.iris.meta?.referentiel || '2026-12-15';
+  add('ind-population', 'Population municipale', 'economie', 'INSEE RP via geo.api.gouv.fr', `consulté ${consult}`, 'hab.',
+    points((l) => l.pop != null ? { valeur: l.pop, affiche: `${fmtInt(l.pop)} hab.` } : null),
+    ['Scénario S1 (base clientèle)', 'Scénario S2 (ratio pour 1 000 hab.)', 'Rapprochement geo.api / IRIS (population)', 'Tableau des agents']);
+  add('ind-concurrents', `Concurrents NAF ${naf || '?'}`, 'concurrence', ctx.dossierSourceConcurrents || 'API Recherche d’Entreprises / cache local', consult, 'établissements',
+    points((l) => l.concurrents != null ? { valeur: l.concurrents, affiche: `${l.concurrents} établissement(s)` } : null),
+    ['Scénario S2 (densité concurrentielle)', 'Réponse : choix de la commune retenue', 'Carte : points concurrents', 'Tableau des agents']);
+  add('ind-age65', 'Part des 65 ans et plus', 'economie', 'INSEE RP 2022 (IRIS)', ctx.iris.meta?.referentiel || dIris, '%',
+    points((l) => { const p = ctx.iris.byCode[String(l.code)]; return p?.age65 != null ? { valeur: arrondi(p.age65 * 100, 1), affiche: fmtPct(p.age65) } : null; }),
+    ['Déclenchement de l’agent santé (seuil 25 %)', 'Scénario S3 (vieillissement)', 'Sociologie et usages', 'Tableau des agents']);
+  add('ind-age75', 'Part des 75 ans et plus', 'economie', 'INSEE RP 2022 (IRIS)', ctx.iris.meta?.referentiel || dIris, '%',
+    points((l) => { const p = ctx.iris.byCode[String(l.code)]; return p?.age75 != null ? { valeur: arrondi(p.age75 * 100, 1), affiche: fmtPct(p.age75) } : null; }),
+    ['Économie et démographie', 'Sociologie et usages', 'Tableau des agents']);
+  add('ind-revenu', 'Revenu médian (IRIS, pondéré population)', 'economie', 'INSEE FiLoSoFi 2021 (IRIS)', '2021', '€/an',
+    points((l) => { const p = ctx.iris.byCode[String(l.code)]; return p?.revenuMedian != null ? { valeur: arrondi(p.revenuMedian, 0), affiche: `${fmtInt(p.revenuMedian)} €/an` } : null; }),
+    ['Économie et démographie', 'Scénario S2 (pouvoir d’achat, hypothèse)', 'Tableau des agents']);
+  add('ind-pauvrete', 'Taux de pauvreté (IRIS)', 'economie', 'INSEE FiLoSoFi 2021 (IRIS)', '2021', '%',
+    points((l) => {
+      const p = ctx.iris.byCode[String(l.code)];
+      if (p?.tauxPauvrete == null) return null;
+      const v = arrondi(p.tauxPauvrete * 100, 1);
+      return { valeur: v, affiche: fmtPct(p.tauxPauvrete), note: v > 100 ? 'valeur source aberrante (> 100 %) affichée telle quelle' : null };
+    }),
+    ['Économie et démographie', 'Tableau des agents'], { note: 'Valeurs reprises telles quelles du référentiel IRIS ; au-delà de 100 %, l’aberration est signalée et non corrigée.' });
+  for (const an of ctx.dvfAnnees.years?.length ? ctx.dvfAnnees.years : [2024, 2025]) {
+    add(`ind-dvf-${an}`, `Prix DVF médian ${an}`, 'economie', 'DVF files.data.gouv.fr', String(an), '€/m²',
+      points((l) => { const m = ctx.dvfAnnees.byCode[String(l.code)]?.[an]; return m?.median != null ? { valeur: arrondi(m.median, 0), affiche: `${fmtInt(m.median)} €/m² (${pluriel(m.ventes, 'vente')})` } : null; }),
+      [`Passé et futur — série DVF ${an}`, 'Scénario S3 (tendance)', 'Rapprochement DVF 2024 / 2025', 'Tableau des agents']);
+  }
+  add('ind-dvf-evolution', 'Évolution DVF 2024→2025', 'passeFutur', 'DVF files.data.gouv.fr', '2024-2025', '%',
+    points((l) => {
+      const parAn = ctx.dvfAnnees.byCode[String(l.code)];
+      if (parAn?.[2024]?.median == null || parAn?.[2025]?.median == null || !parAn[2024].median) return null;
+      const v = ((parAn[2025].median - parAn[2024].median) / parAn[2024].median) * 100;
+      return { valeur: arrondi(v, 1), affiche: `${fmtDec(v, 1)} %` };
+    }),
+    ['Scénario S3 (tendance)', 'Passé et futur — tendance calculée', 'Tableau des agents'], { note: 'Tendance calculée sur deux millésimes réels (2024, 2025) ; aucune extrapolation longue.' });
+  if (ctx.agents.some((a) => a.id === 'sante')) {
+    add('ind-generalistes', 'Généralistes RPPS (densité)', 'sante', ctx.rpps?.source || 'Annuaire Santé RPPS', ctx.rpps?.millesime || '2026-12-23', 'généralistes',
+      points((l) => l.generalistes != null ? { valeur: l.generalistes, affiche: `${fmtInt(l.generalistes)}${l.densite != null ? ` · ${fmtDec(l.densite, 1)} /100 000 hab.` : ''}` } : null),
+      ['Scénario S1 santé (offre après ouverture)', 'Scénario S2 santé (−10 % d’offre)', 'Tableau des agents'], { note: 'Aucun seuil de sous-dotation fourni : aucune commune n’est déclarée sous-dotée.' });
+  }
+  add('ind-acces', 'Temps routier OSRM depuis la commune retenue', 'terrain', ctx.acces?.source || 'API Géoplateforme / OSRM', consult, 'min',
+    points((l) => l.accessMin != null ? { valeur: arrondi(l.accessMin, 1), affiche: `${fmtDec(l.accessMin, 0)} min / ${fmtDec(l.accessKm ?? 0, 1)} km` } : null),
+    ['Terrain : accessibilité', 'Scénario S2 (accès)', 'Tableau des agents']);
+  return inds;
+}
+
+function construireEcran({ ctx, question, scenario, consult, simulation, modelLog, echecsEquipe = [] }) {
+  const retenue = ctx.retenue || null;
+  const naf = ctx.naf || null;
+  const indicateurs = construireIndicateurs(ctx, { consult, naf });
+  const xy = (l) => l?.centre ? { lat: Number(l.centre.lat), lon: Number(l.centre.lon) } : null;
+
+  // Passé : séries réellement datées par les sources lues, sans extrapolation.
+  const seriesPasse = [];
+  const ouvertures = [];
+  for (const l of ctx.lieux) {
+    const p = ctx.iris.byCode[String(l.code)];
+    const parAn = ctx.dvfAnnees.byCode[String(l.code)];
+    const ptsDvf = [];
+    for (const an of ctx.dvfAnnees.years?.length ? ctx.dvfAnnees.years : [2024, 2025]) {
+      const m = parAn?.[an];
+      if (m?.median != null) ptsDvf.push({ date: String(an), valeur: arrondi(m.median, 0), affiche: `${fmtInt(m.median)} €/m² (${pluriel(m.ventes, 'vente')})` });
+    }
+    if (ptsDvf.length) seriesPasse.push({ id: `serie-dvf-${l.code}`, indicateur: 'Prix DVF médian', lieu: l.nom, code: String(l.code || ''), unite: '€/m²', source: 'DVF files.data.gouv.fr (fichiers annuels)', date: ptsDvf.map((x) => x.date).join(', '), points: ptsDvf });
+    if (l.pop != null) seriesPasse.push({ id: `serie-pop-${l.code}`, indicateur: 'Population municipale', lieu: l.nom, code: String(l.code || ''), unite: 'hab.', source: 'INSEE RP via geo.api.gouv.fr', date: `consulté ${consult}`, points: [{ date: `consulté ${consult}`, valeur: l.pop, affiche: `${fmtInt(l.pop)} hab.` }], note: 'un seul millésime lu : aucune série historique inventée' });
+    if (p?.age65 != null) seriesPasse.push({ id: `serie-age65-${l.code}`, indicateur: 'Part des 65 ans et plus', lieu: l.nom, code: String(l.code || ''), unite: '%', source: 'INSEE RP 2022 (IRIS)', date: '2022', points: [{ date: 'RP 2022', valeur: arrondi(p.age65 * 100, 1), affiche: fmtPct(p.age65) }] });
+    if (p?.revenuMedian != null) seriesPasse.push({ id: `serie-revenu-${l.code}`, indicateur: 'Revenu médian', lieu: l.nom, code: String(l.code || ''), unite: '€/an', source: 'INSEE FiLoSoFi 2021 (IRIS)', date: '2021', points: [{ date: 'FiLoSoFi 2021', valeur: arrondi(p.revenuMedian, 0), affiche: `${fmtInt(p.revenuMedian)} €/an` }] });
+    const parDate = {};
+    for (const n of l.noms || []) {
+      const m = String(n.date_creation || n.date || '').match(/^(20\d{2})/);
+      if (m) parDate[m[1]] = (parDate[m[1]] || 0) + 1;
+    }
+    const ptsCre = Object.entries(parDate).sort().map(([an, n]) => ({ date: an, valeur: n, affiche: `${n} création(s)` }));
+    if (ptsCre.length) ouvertures.push({ id: `serie-creations-${l.code}`, indicateur: 'Créations d’établissements (date_creation)', lieu: l.nom, code: String(l.code || ''), unite: 'établissements', source: 'API Recherche d’Entreprises (date_creation)', date: ptsCre.map((x) => x.date).join(', '), points: ptsCre });
+  }
+
+  // Futur : projets et annonces datés (web + recherches par métier) et tendances calculées sur les séries.
+  const projets = (ctx.projets || []).slice(0, 10).map((p) => ({
+    date: p.publishedAt ? String(p.publishedAt).slice(0, 10) : 'date non fournie',
+    titre: String(p.title || '').slice(0, 160), url: p.url || null, source: p.source || p.domain || null,
+    agent: p.agent || 'actualites', requete: p.requete || null,
+  }));
+  const tendances = [];
+  for (const l of ctx.lieux) {
+    const parAn = ctx.dvfAnnees.byCode[String(l.code)];
+    if (parAn?.[2024]?.median != null && parAn?.[2025]?.median != null && parAn[2024].median) {
+      const pct = arrondi(((parAn[2025].median - parAn[2024].median) / parAn[2024].median) * 100, 1);
+      tendances.push({
+        indicateur: 'Prix DVF médian', lieu: l.nom, code: String(l.code || ''), pentePctAn: pct,
+        base: [{ date: '2024', affiche: `${fmtInt(parAn[2024].median)} €/m²` }, { date: '2025', affiche: `${fmtInt(parAn[2025].median)} €/m²` }],
+        methode: 'Variation relative entre les deux millésimes lus (2025 vs 2024) — un pas, aucune régression sur série longue.',
+        hypothese: 'Prolongement de la tendance 2024→2025 à taux constant sur 12 mois (hypothèse [H], pas une prévision).',
+        source: 'DVF files.data.gouv.fr',
+      });
+    }
+  }
+  const hypotheses = ctx.scenarios.flatMap((s) => (s.hypotheses || []).map((h) => ({ scenario: s.id, code: h.code, texte: h.texte, valeur: h.valeur })));
+
+  // Film du débat : étapes lisibles, chacune avec sa vue de carte.
+  const film = [];
+  film.push({
+    kind: 'intro', titre: 'Demande et zone', agent: 'Équipe ATLAS', tour: 0,
+    texte: `${question}\n${SCENARIO_LABELS[scenario] || scenario || 'Dossier'} · ${ctx.lieux.map((l) => l.nom).join(', ')} · consulté le ${consult}`,
+    indicateurId: null, focus: retenue ? { ...xy(retenue), zoom: 40000 } : null,
+  });
+  for (const a of ctx.agents) {
+    const ind = indicateurs.find((i) => i.agent === a.id);
+    const q = (a.questions || [])[0] || null;
+    const mes = (a.mesures || []).slice(0, 2).map((m) => `${m.libelle} : ${m.valeur} [${m.source}${m.date ? `, ${m.date}` : ''}]`).join(' — ');
+    film.push({
+      kind: 'question', titre: `${a.nom} — question et mesure`, agent: a.nom, tour: 1,
+      texte: `${q ? `Question : « ${q} »\n` : ''}Mesuré : ${mes || a.echecs?.[0] || 'aucune mesure'}`,
+      echec: (a.echecs || [])[0] || null, indicateurId: ind?.id || null,
+      focus: retenue ? { ...xy(retenue), zoom: 45000 } : null,
+    });
+  }
+  const des = ctx.rapprochement.filter((r) => r.verdict === 'desaccord');
+  const nonComp = ctx.rapprochement.filter((r) => ['perimetres_differents', 'source_indisponible', 'non_comparable'].includes(r.verdict));
+  let texteRap;
+  if (des.length) texteRap = des.map((r) => `Désaccord — ${r.lieu} / ${r.indicateur} : ${fmtDec(r.ecartPct, 1)} % d’écart. ${r.note || ''}`).join('\n');
+  else if (ctx.rapprochement.length) texteRap = `Aucun désaccord chiffré sur ${ctx.rapprochement.length} recoupement(s).${nonComp.length ? ` ${nonComp.length} recoupement(s) non comparables (périmètre ou source).` : ''}`;
+  else texteRap = 'Aucun recoupement chiffré disponible sur ce dossier (limite dite).';
+  film.push({ kind: 'contradiction', titre: 'Rapprochement — ce qui se contredit', agent: 'Rapprochement des sources', tour: 1, texte: texteRap, indicateurId: 'ind-population', focus: retenue ? { ...xy(retenue), zoom: 40000 } : null });
+  film.push({
+    kind: 'confrontation', titre: 'Tour 2 — confrontation', agent: 'Tous les agents', tour: 2,
+    texte: ctx.agents.map((a) => `${a.nom} : ${a.tour2 || '—'}${(a.questionsTour2 || []).length ? ` Nouvelles questions : ${a.questionsTour2.map((q) => `« ${q} »`).join(' · ')}` : ''}`).join('\n'),
+    indicateurId: null, focus: retenue ? { ...xy(retenue), zoom: 40000 } : null,
+  });
+  for (const s of ctx.scenarios.slice(0, 3)) {
+    const c = (s.calculs || []).slice(0, 2).map((x) => `${x.libelle} = ${typeof x.valeur === 'number' ? fmtInt(x.valeur) : x.valeur}${x.unite ? ` ${x.unite}` : ''}`).join(' ; ');
+    film.push({
+      kind: 'scenario', titre: `Scénario ${s.id} — ${s.titre}`, agent: 'Simulation et scénarios', tour: 2,
+      texte: `Déclenché par (mesuré) : ${s.declencheur}\nHypothèses [H] : ${(s.hypotheses || []).map((h) => `${h.code} ${h.texte} (${h.valeur})`).join(' ; ')}\nCalcul [C] : ${c}\nIncertitudes : ${(s.incertitudes || []).join(' ')}`,
+      indicateurId: null, terrain: true, focus: simulation?.site ? { lat: simulation.site.lat, lon: simulation.site.lon, zoom: simulation.zoom || 16000 } : null,
+    });
+  }
+  if (!ctx.scenarios.length && simulation?.site) {
+    film.push({ kind: 'terrain', titre: 'Vue terrain simulée', agent: 'Simulation et scénarios', tour: 2, texte: `${simulation.label} — ${simulation.points.length} point(s), ${simulation.flux.length} flux.`, indicateurId: null, terrain: true, focus: { lat: simulation.site.lat, lon: simulation.site.lon, zoom: simulation.zoom || 16000 } });
+  }
+
+  const echecs = [...new Set([...(ctx.agents || []).flatMap((a) => a.echecs || []), ...(modelLog?.errors || []), ...(echecsEquipe || []), ...((ctx.recherchesAgent || []).filter((r) => !r.ok).map((r) => `Recherche « ${r.requete} » : ${r.echec}`))])].slice(0, 14);
+
+  return {
+    v: 1, nom: `${SCENARIO_LABELS[scenario] || 'Dossier'} — ${retenue?.nom || 'zone'}`, scenario, scenarioLabel: SCENARIO_LABELS[scenario] || scenario || 'Dossier',
+    lieu: ctx.lieux.map((l) => l.nom), retenue: retenue?.nom || null, question: String(question || '').slice(0, 600), consult, tours: 1,
+    agents: ctx.agents.map((a) => ({
+      id: a.id, nom: a.nom, activePar: a.activePar || null, questionsSource: a.questionsSource || null,
+      questions: (a.questions || []).slice(0, 2), questionsTour2: (a.questionsTour2 || []).slice(0, 2),
+      mesures: (a.mesures || []).slice(0, 8).map((m) => ({ libelle: m.libelle, valeur: m.valeur, source: m.source, date: m.date || null, url: m.url || null })),
+      echecs: (a.echecs || []).slice(0, 3), tour2: a.tour2 || null,
+    })),
+    indicateurs, film,
+    passe: {
+      series: seriesPasse, ouvertures,
+      note: 'Seules les séries réellement portées par les sources lues sont affichées. Un point isolé n’est pas une tendance ; les millésimes absents ne sont pas extrapolés.',
+    },
+    futur: { projets, tendances, hypotheses },
+    actualites: ctx.actualites ? {
+      ok: !!ctx.actualites.ok, query: ctx.actualites.query, readAt: ctx.actualites.readAt || null, source: ctx.actualites.source || null,
+      reason: ctx.actualites.reason || null, echecs: (ctx.actualites.tried || []).filter((t) => !t.ok).map((t) => ({ source: t.source, raison: t.reason })),
+      articles: (ctx.actualites.articles || []).slice(0, 8).map((a) => ({ titre: a.title, url: a.url, domaine: a.domain || null, date: a.publishedAt || null })),
+    } : null,
+    recherchesAgent: (ctx.recherchesAgent || []).map((r) => ({
+      agent: r.agent, agentNom: r.agentNom, requete: r.requete, source: r.source, date: r.readAt || null, url: r.url || null,
+      ok: !!r.ok, echec: r.echec || null,
+      articles: (r.articles || []).slice(0, 5).map((a) => ({ titre: a.title, url: a.url, domaine: a.domain || null, date: a.publishedAt || null })),
+    })),
+    scenarios: ctx.scenarios.map((s) => ({ id: s.id, titre: s.titre, declencheur: s.declencheur, hypotheses: s.hypotheses || [], base: s.base || [], calculs: s.calculs || [], incertitudes: s.incertitudes || [] })),
+    echecs,
+    modele: { disponibles: !!modelLog?.disponibles, calls: modelLog?.calls || 0, ok: modelLog?.ok || 0, provider: modelLog?.provider || null, model: modelLog?.model || null, erreurs: (modelLog?.errors || []).slice(0, 2) },
   };
 }
 
