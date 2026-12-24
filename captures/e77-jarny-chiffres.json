@@ -1,0 +1,176 @@
+{
+  "question": "Ouvrir un commerce ?",
+  "graine": 770017,
+  "n": 50000,
+  "apres": {
+    "mediane": 725,
+    "p10": 663,
+    "p90": 789,
+    "min": 570,
+    "max": 851,
+    "tempsMs": 102.3,
+    "avantApres": [
+      {
+        "libelle": "Sans contexte décisif (population actuelle × 10 % [H])",
+        "valeur": 820,
+        "source": "population lue 8 200"
+      },
+      {
+        "libelle": "Avec contexte retenu (tendances centrales des paramètres sourcés)",
+        "valeur": 733,
+        "variationPct": -10.6,
+        "source": "Régularité TER — Grand Est ; Événements routiers actifs — Bison Futé/DIR (30 km) ; Ouvrages d’art SNCF à moins de 25 km ; Projection de population Omphale (2023→2030) ; Revenu du quartier / commune ; Hauteur d’eau — L'Yron à Jarny [Droitaumont] ; Événement météo prévu (gel, pluie ≥ 5 mm ou ≥ 30 °C)"
+      }
+    ],
+    "sensibilite": [
+      {
+        "id": "revenu_iris",
+        "nom": "Revenu du quartier / commune",
+        "swingPct": 16.7,
+        "bas": 641.9,
+        "haut": 778.9,
+        "source": "INSEE — recensement RP 2022 et FiLoSoFi 2021 à l’IRIS (fichiers iris-*.json consolidés)",
+        "plage": "0.89 → 1.08 ×"
+      },
+      {
+        "id": "ouvrages_sncf",
+        "nom": "Ouvrages d’art SNCF à moins de 25 km",
+        "swingPct": 7.3,
+        "bas": 684.3,
+        "haut": 743.8,
+        "source": "SNCF Open Data — liste des ponts-route (génie civil, API Explore v2.1)",
+        "plage": "0.92 → 1 ×"
+      },
+      {
+        "id": "regularite_ter",
+        "nom": "Régularité TER — Grand Est",
+        "swingPct": 1.9,
+        "bas": 714,
+        "haut": 729.5,
+        "source": "SNCF Open Data — régularité mensuelle TER par région (API Explore v2.1)",
+        "plage": "90.28 → 94.41 %"
+      },
+      {
+        "id": "evenements_voirie",
+        "nom": "Événements routiers actifs — Bison Futé/DIR (30 km)",
+        "swingPct": 1.5,
+        "bas": 726,
+        "haut": 714,
+        "source": "Bison Futé / DIR — événements routiers DATEX II (RRN)",
+        "plage": "0 → 0.33 probabilité"
+      },
+      {
+        "id": "projection_omphale",
+        "nom": "Projection de population Omphale (2023→2030)",
+        "swingPct": 1.2,
+        "bas": 707.2,
+        "haut": 716.9,
+        "source": "Insee — Omphale 2026, scénario central",
+        "plage": "-0.41 → -0.14 %/an"
+      },
+      {
+        "id": "meteo_evenement",
+        "nom": "Événement météo prévu (gel, pluie ≥ 5 mm ou ≥ 30 °C)",
+        "swingPct": 0.9,
+        "bas": 721.2,
+        "haut": 714,
+        "source": "Open-Meteo Forecast API (modèle public mondial)",
+        "plage": "0 → 0.2 probabilité/jour"
+      },
+      {
+        "id": "hauteur_eau",
+        "nom": "Hauteur d’eau — L'Yron à Jarny [Droitaumont]",
+        "swingPct": 0,
+        "bas": 714,
+        "haut": 714,
+        "source": "Hub’Eau hydrométrie (Eaufrance / OFB) — API v2",
+        "plage": "218 → 233 mm"
+      }
+    ],
+    "params": [
+      {
+        "id": "regularite_ter",
+        "min": 90.28,
+        "max": 94.41,
+        "tendance": 90.28,
+        "unite": "%",
+        "source": "SNCF Open Data — régularité mensuelle TER par région (API Explore v2.1)",
+        "date": "2026-11"
+      },
+      {
+        "id": "evenements_voirie",
+        "min": 0,
+        "max": 0.33,
+        "tendance": 0.33,
+        "unite": "probabilité",
+        "source": "Bison Futé / DIR — événements routiers DATEX II (RRN)",
+        "date": "2026-12-24"
+      },
+      {
+        "id": "ouvrages_sncf",
+        "min": 0.92,
+        "max": 1,
+        "tendance": 0.96,
+        "unite": "×",
+        "source": "SNCF Open Data — liste des ponts-route (génie civil, API Explore v2.1)",
+        "date": "2026-12-24"
+      },
+      {
+        "id": "projection_omphale",
+        "min": -0.41,
+        "max": -0.14,
+        "tendance": -0.22,
+        "unite": "%/an",
+        "source": "Insee — Omphale 2026, scénario central",
+        "date": "2023–2030"
+      },
+      {
+        "id": "revenu_iris",
+        "min": 0.89,
+        "max": 1.08,
+        "tendance": 0.99,
+        "unite": "×",
+        "source": "INSEE — recensement RP 2022 et FiLoSoFi 2021 à l’IRIS (fichiers iris-*.json consolidés)",
+        "date": "2022 / 2021"
+      },
+      {
+        "id": "hauteur_eau",
+        "min": 218,
+        "max": 233,
+        "tendance": 219,
+        "unite": "mm",
+        "source": "Hub’Eau hydrométrie (Eaufrance / OFB) — API v2",
+        "date": "2026-12-24"
+      },
+      {
+        "id": "meteo_evenement",
+        "min": 0,
+        "max": 0.2,
+        "tendance": 0.2,
+        "unite": "probabilité/jour",
+        "source": "Open-Meteo Forecast API (modèle public mondial)",
+        "date": "2026-12-24"
+      }
+    ]
+  },
+  "sansTer": {
+    "mediane": 754,
+    "p10": 690,
+    "p90": 821,
+    "tempsMs": 96.18
+  },
+  "avant": {
+    "mediane": 792,
+    "p10": 731,
+    "p90": 856,
+    "tempsMs": 95.94,
+    "paramsUsed": [
+      "projection_omphale",
+      "revenu_iris",
+      "hauteur_eau",
+      "meteo_evenement"
+    ]
+  },
+  "ecartMedianeSansTer": -29,
+  "ecartMedianeAvant": -67
+}

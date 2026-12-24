@@ -1,0 +1,396 @@
+[
+  {
+    "code": "80148",
+    "nom": "Buigny-lès-Gamaches",
+    "dept": "80",
+    "http": 200,
+    "ok": true,
+    "ms": 4668,
+    "sousRequetes": 9,
+    "couverture": {
+      "officiel": 18,
+      "presse": 0,
+      "manquant": 4,
+      "dimensions": 8
+    },
+    "plu": null,
+    "rne": {
+      "conseillers": 11,
+      "femmesPct": 45.5,
+      "ageMoyen": 42.5,
+      "maire": "Jérémy MOREAU"
+    },
+    "qpv": 0,
+    "bison": {
+      "ok": false,
+      "total": 0,
+      "travaux": 0,
+      "trafic": 0,
+      "errors": [
+        "Bison Futé / DIR : HTTP 525 [HTTP_525]"
+      ]
+    },
+    "ter": {
+      "ok": true,
+      "region": "Hauts-de-France",
+      "taux": 83.04,
+      "min": 83.04,
+      "max": 91.38,
+      "errors": []
+    },
+    "ponts": {
+      "ok": true,
+      "total": 5
+    },
+    "eau": {
+      "ok": false,
+      "station": null,
+      "hauteurCm": null,
+      "troncon": {
+        "label": "Tronçon AP7 · vert",
+        "km": 18.6
+      }
+    },
+    "iris": {
+      "ok": false,
+      "quartiers": 1,
+      "errors": [
+        "IRIS : aucun revenu médian publié pour cette commune (1 IRIS lus dans l’agrégat officiel — source cherchée : FiLoSoFi IRIS)."
+      ]
+    },
+    "vigilance": {
+      "ok": false,
+      "errors": [
+        "Vigilance : jeton absent du Worker (secret METEO_FRANCE_TOKEN non configuré) ; compte créé, validation e-mail en attente."
+      ]
+    },
+    "dims": [
+      {
+        "id": "urbanisme",
+        "statut": "trouvé",
+        "n": 1
+      },
+      {
+        "id": "chantiers",
+        "statut": "trouvé",
+        "n": 5
+      },
+      {
+        "id": "meteo",
+        "statut": "trouvé",
+        "n": 2
+      },
+      {
+        "id": "politique",
+        "statut": "trouvé",
+        "n": 1
+      },
+      {
+        "id": "saisonnalite",
+        "statut": "partiel",
+        "n": 2
+      },
+      {
+        "id": "inegalites",
+        "statut": "non trouvé",
+        "n": 0
+      }
+    ],
+    "proj": 5,
+    "sensibilite": [
+      {
+        "id": "ouvrages_sncf",
+        "swingPct": 7.2
+      },
+      {
+        "id": "regularite_ter",
+        "swingPct": 3.9
+      },
+      {
+        "id": "projection_omphale",
+        "swingPct": 1.6
+      },
+      {
+        "id": "meteo_evenement",
+        "swingPct": 0
+      }
+    ],
+    "avantApres": [
+      {
+        "libelle": "Sans contexte décisif (population actuelle × 10 % [H])",
+        "valeur": 40,
+        "source": "population lue 397"
+      },
+      {
+        "libelle": "Avec contexte retenu (tendances centrales des paramètres sourcés)",
+        "valeur": 34,
+        "variationPct": -13.6,
+        "source": "Régularité TER — Hauts-de-France ; Ouvrages d’art SNCF à moins de 25 km ; Projection de population Omphale (2023→2030) ; Événement météo prévu (gel, pluie ≥ 5 mm ou ≥ 30 °C)"
+      }
+    ]
+  },
+  {
+    "code": "24386",
+    "nom": "Saint-Cernin-de-l'Herm",
+    "dept": "24",
+    "http": 200,
+    "ok": true,
+    "ms": 3477,
+    "sousRequetes": 10,
+    "couverture": {
+      "officiel": 18,
+      "presse": 0,
+      "manquant": 3,
+      "dimensions": 8
+    },
+    "plu": null,
+    "rne": {
+      "conseillers": 11,
+      "femmesPct": 45.5,
+      "ageMoyen": 62,
+      "maire": "Daniel CONCHOU"
+    },
+    "qpv": 0,
+    "bison": {
+      "ok": false,
+      "total": 0,
+      "travaux": 0,
+      "trafic": 0,
+      "errors": [
+        "Bison Futé / DIR : HTTP 525 [HTTP_525]"
+      ]
+    },
+    "ter": {
+      "ok": true,
+      "region": "Nouvelle-Aquitaine",
+      "taux": 83.85000000000001,
+      "min": 82.86,
+      "max": 91.79,
+      "errors": []
+    },
+    "ponts": {
+      "ok": true,
+      "total": 23
+    },
+    "eau": {
+      "ok": true,
+      "station": {
+        "nom": "La Thèze à Saint-Martin-le-Redon - Boussac",
+        "km": 15.3
+      },
+      "hauteurCm": 34.9,
+      "troncon": {
+        "label": "Tronçon DO1 · vert",
+        "km": 14.8
+      }
+    },
+    "iris": {
+      "ok": false,
+      "quartiers": 1,
+      "errors": [
+        "IRIS : aucun revenu médian publié pour cette commune (1 IRIS lus dans l’agrégat officiel — source cherchée : FiLoSoFi IRIS)."
+      ]
+    },
+    "vigilance": {
+      "ok": false,
+      "errors": [
+        "Vigilance : jeton absent du Worker (secret METEO_FRANCE_TOKEN non configuré) ; compte créé, validation e-mail en attente."
+      ]
+    },
+    "dims": [
+      {
+        "id": "urbanisme",
+        "statut": "trouvé",
+        "n": 1
+      },
+      {
+        "id": "chantiers",
+        "statut": "trouvé",
+        "n": 5
+      },
+      {
+        "id": "meteo",
+        "statut": "trouvé",
+        "n": 2
+      },
+      {
+        "id": "politique",
+        "statut": "trouvé",
+        "n": 1
+      },
+      {
+        "id": "saisonnalite",
+        "statut": "partiel",
+        "n": 2
+      },
+      {
+        "id": "inegalites",
+        "statut": "non trouvé",
+        "n": 0
+      }
+    ],
+    "proj": 5,
+    "sensibilite": [
+      {
+        "id": "ouvrages_sncf",
+        "swingPct": 7.4
+      },
+      {
+        "id": "regularite_ter",
+        "swingPct": 4.3
+      },
+      {
+        "id": "projection_omphale",
+        "swingPct": 2.1
+      },
+      {
+        "id": "hauteur_eau",
+        "swingPct": 0
+      }
+    ],
+    "avantApres": [
+      {
+        "libelle": "Sans contexte décisif (population actuelle × 10 % [H])",
+        "valeur": 19,
+        "source": "population lue 193"
+      },
+      {
+        "libelle": "Avec contexte retenu (tendances centrales des paramètres sourcés)",
+        "valeur": 17,
+        "variationPct": -10.7,
+        "source": "Régularité TER — Nouvelle-Aquitaine ; Ouvrages d’art SNCF à moins de 25 km ; Projection de population Omphale (2023→2030) ; Hauteur d’eau — La Thèze à Saint-Martin-le-Redon - Boussac ; Événement météo prévu (gel, pluie ≥ 5 mm ou ≥ 30 °C)"
+      }
+    ]
+  },
+  {
+    "code": "63251",
+    "nom": "Neuf-Église",
+    "dept": "63",
+    "http": 200,
+    "ok": true,
+    "ms": 3813,
+    "sousRequetes": 10,
+    "couverture": {
+      "officiel": 18,
+      "presse": 0,
+      "manquant": 3,
+      "dimensions": 8
+    },
+    "plu": null,
+    "rne": {
+      "conseillers": 11,
+      "femmesPct": 54.5,
+      "ageMoyen": 49,
+      "maire": "Karine BOURNAT GONZALEZ"
+    },
+    "qpv": 0,
+    "bison": {
+      "ok": true,
+      "total": 0,
+      "travaux": 0,
+      "trafic": 0,
+      "errors": []
+    },
+    "ter": {
+      "ok": true,
+      "region": "Auvergne-Rhône-Alpes",
+      "taux": 87.42,
+      "min": 87.07000000000001,
+      "max": 91.35,
+      "errors": []
+    },
+    "ponts": {
+      "ok": true,
+      "total": 37
+    },
+    "eau": {
+      "ok": true,
+      "station": {
+        "nom": "La Sioule à Châteauneuf-les-Bains",
+        "km": 8.5
+      },
+      "hauteurCm": 77.5,
+      "troncon": {
+        "label": "Tronçon AL15 · vert",
+        "km": 4.2
+      }
+    },
+    "iris": {
+      "ok": false,
+      "quartiers": 1,
+      "errors": [
+        "IRIS : aucun revenu médian publié pour cette commune (1 IRIS lus dans l’agrégat officiel — source cherchée : FiLoSoFi IRIS)."
+      ]
+    },
+    "vigilance": {
+      "ok": false,
+      "errors": [
+        "Vigilance : jeton absent du Worker (secret METEO_FRANCE_TOKEN non configuré) ; compte créé, validation e-mail en attente."
+      ]
+    },
+    "dims": [
+      {
+        "id": "urbanisme",
+        "statut": "trouvé",
+        "n": 1
+      },
+      {
+        "id": "chantiers",
+        "statut": "trouvé",
+        "n": 4
+      },
+      {
+        "id": "meteo",
+        "statut": "trouvé",
+        "n": 2
+      },
+      {
+        "id": "politique",
+        "statut": "trouvé",
+        "n": 1
+      },
+      {
+        "id": "saisonnalite",
+        "statut": "partiel",
+        "n": 2
+      },
+      {
+        "id": "inegalites",
+        "statut": "non trouvé",
+        "n": 0
+      }
+    ],
+    "proj": 5,
+    "sensibilite": [
+      {
+        "id": "ouvrages_sncf",
+        "swingPct": 7.4
+      },
+      {
+        "id": "regularite_ter",
+        "swingPct": 2
+      },
+      {
+        "id": "projection_omphale",
+        "swingPct": 2
+      },
+      {
+        "id": "meteo_evenement",
+        "swingPct": 0.9
+      }
+    ],
+    "avantApres": [
+      {
+        "libelle": "Sans contexte décisif (population actuelle × 10 % [H])",
+        "valeur": 33,
+        "source": "population lue 332"
+      },
+      {
+        "libelle": "Avec contexte retenu (tendances centrales des paramètres sourcés)",
+        "valeur": 30,
+        "variationPct": -10.4,
+        "source": "Régularité TER — Auvergne-Rhône-Alpes ; Ouvrages d’art SNCF à moins de 25 km ; Projection de population Omphale (2023→2030) ; Événement météo prévu (gel, pluie ≥ 5 mm ou ≥ 30 °C)"
+      }
+    ]
+  }
+]
