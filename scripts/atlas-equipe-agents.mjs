@@ -772,15 +772,15 @@ async function appelModele(callModel, { system, user, maxTokens = 650, timeoutMs
 
 const SYSTEM_TOUR1 = [
   'Tu coordonnes une équipe d’agents d’étude de terrain pour ATLAS.',
-  'Chaque agent reçoit les résultats du premier tour (chiffres réels fournis en JSON). Pour CHAQUE agent actif, écris 2 à 3 questions précises qui naissent UNIQUEMENT de ces chiffres — jamais une liste générique — et choisis les outils utiles parmi ceux listés pour l’agent.',
+  'Chaque agent reçoit les résultats du premier tour (chiffres réels fournis en JSON). Pour CHAQUE agent actif, écris 1 à 2 questions COURTES (120 caractères maximum chacune) qui naissent UNIQUEMENT de ces chiffres — jamais une liste générique — et choisis 1 ou 2 outils utiles parmi ceux listés pour l’agent.',
   'N’invente aucun chiffre, aucune source, aucune URL. Tu ne calcules rien : les mesures sont faites par les outils.',
-  'Réponds uniquement par un objet JSON valide : {"agents":{"<id>":{"questions":["..."],"outils":["..."]}}}.',
+  'Réponds uniquement par un JSON COMPACT valide, sans texte avant ni après : {"agents":{"<id>":{"questions":["..."],"outils":["..."]}}}.',
 ].join('\n');
 
 const SYSTEM_TOUR2 = [
   'Tu confrontes les résultats du tour 1 de l’équipe d’agents ATLAS.',
-  'À partir des seuls résultats fournis, écris pour chaque agent actif une phrase de confrontation (accords, désaccords entre sources, manques), puis 0 à 2 nouvelles questions nées de ces résultats et les agents à activer (parmi "sante" seulement, ou vide).',
-  'N’invente aucun chiffre, aucune source, aucune URL. Réponds uniquement par un JSON valide : {"confrontations":{"<id>":"..."},"questions":{"<id>":["..."]},"activer":["..."]}.',
+  'À partir des seuls résultats fournis, écris pour chaque agent actif UNE phrase courte de confrontation (160 caractères maximum : accords, désaccords entre sources, manques), puis 0 à 1 nouvelle question courte née de ces résultats et les agents à activer (parmi "sante" seulement, ou vide).',
+  'N’invente aucun chiffre, aucune source, aucune URL. Réponds uniquement par un JSON COMPACT valide, sans texte avant ni après : {"confrontations":{"<id>":"..."},"questions":{"<id>":["..."]},"activer":["..."]}.',
 ].join('\n');
 
 /* ---------- Exécution de l'équipe ---------- */
@@ -824,7 +824,7 @@ export async function executerEquipeAgents(options = {}) {
   }
 
   // 2) Tour 1 : le modèle génère les questions de chaque agent à partir des chiffres.
-  const tour1 = await appelModele(callModel, { system: SYSTEM_TOUR1, user: JSON.stringify(etatCompact(ctx)), maxTokens: 1400 });
+  const tour1 = await appelModele(callModel, { system: SYSTEM_TOUR1, user: JSON.stringify(etatCompact(ctx)), maxTokens: 2200 });
   modelLog.calls += 1;
   if (tour1.ok) {
     modelLog.ok += 1; modelLog.provider = tour1.provider; modelLog.model = tour1.model; modelLog.disponibles = true;
@@ -1021,12 +1021,12 @@ export async function executerEquipeAgents(options = {}) {
 
   // 5) Tour 2 : confrontation. Le modèle reçoit les résultats de tous les agents.
   const digest = {
-    agents: ctx.agents.map((a) => ({ id: a.id, nom: a.nom, questions: a.questions, mesures: a.mesures.slice(0, 8), echecs: a.echecs })),
+    agents: ctx.agents.map((a) => ({ id: a.id, nom: a.nom, questions: a.questions.slice(0, 1), mesures: a.mesures.slice(0, 5), echecs: a.echecs.slice(0, 2) })),
     rapprochement: ctx.rapprochement.map((r) => ({ lieu: r.lieu, indicateur: r.indicateur, A: r.sourceA?.valeur, B: r.sourceB?.valeur, verdict: r.verdict, ecartPct: r.ecartPct })),
     scenarios: ctx.scenarios.map((s) => ({ id: s.id, titre: s.titre, hypotheses: s.hypotheses, calculs: s.calculs })),
     actualites: ctx.actualites ? { ok: ctx.actualites.ok, query: ctx.actualites.query, source: ctx.actualites.source, readAt: ctx.actualites.readAt, articles: (ctx.actualites.articles || []).slice(0, 5).map((a) => ({ titre: a.title, date: a.publishedAt, url: a.url })), tried: ctx.actualites.tried } : null,
   };
-  const tour2 = await appelModele(callModel, { system: SYSTEM_TOUR2, user: JSON.stringify(digest).slice(0, 9000), maxTokens: 1600 });
+  const tour2 = await appelModele(callModel, { system: SYSTEM_TOUR2, user: JSON.stringify(digest).slice(0, 6500), maxTokens: 1500 });
   let tour2Json = null;
   if (modelLog.calls < MODEL_MAX_CALLS) {
     modelLog.calls += 1;
