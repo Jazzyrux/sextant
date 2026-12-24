@@ -4336,7 +4336,7 @@ function aiChatStreamDossier(result, started = Date.now()) {
         name: 'atlas_dossier_metier',
         args: { scenario: result?.scenario || 'dossier', departement: result?.dept || null },
         step: 1,
-        result: { ok: true, scenario: result?.scenario || null, sousRequetes: result?.sousRequetes ?? 0, notes: result?.notes || [], carte: result?.action ? { posee: true, resume: result?.carteResume || null } : { posee: false, raison: result?.carteResume || 'aucune donnée géolocalisée' } },
+        result: { ok: true, scenario: result?.scenario || null, sousRequetes: result?.sousRequetes ?? 0, sousRequetesMoteur: result?.sousRequetesMoteur ?? null, sousRequetesEquipe: result?.sousRequetesEquipe ?? null, notes: result?.notes || [], carte: result?.action ? { posee: true, resume: result?.carteResume || null } : { posee: false, raison: result?.carteResume || 'aucune donnée géolocalisée' } },
         source: 'ATLAS — moteur dossier métier (sources publiques sourcées et datées)',
         path: '/api/ai/chat',
       }));

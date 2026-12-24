@@ -2877,6 +2877,8 @@ export async function queryZoneTravel({
   osrmMinIntervalMs = OSRM_MIN_INTERVAL_MS,
   osrmTableBases = OSRM_TABLE_BASES,
   forceRefresh = false,
+  skipDiscovery = false,
+  maxPairCalls = Infinity,
 } = {}) {
   const geocodeCache = new Map();
   const geocodeMeta = { requests: 0, bytes: 0, latencyMs: 0 };
@@ -2919,7 +2921,9 @@ export async function queryZoneTravel({
       provider: 'itineraire',
     }));
   }
-  const svc = await discoverNavigation({ fetchImpl, clock, forceRefresh });
+  const svc = skipDiscovery
+    ? { base: osrmTableBases[0], profileDefault: 'car', resourceId: null, candidates: osrmTableBases, discovery: { skipped: true } }
+    : await discoverNavigation({ fetchImpl, clock, forceRefresh });
   const cacheKey = `travel|${parsed.mode}|${JSON.stringify(parsed)}|${profile || ''}|${optimization || ''}`;
   if (!forceRefresh) {
     const cached = cacheGet(cacheKey, clock);
@@ -2997,6 +3001,21 @@ export async function queryZoneTravel({
     };
     cacheSet(cacheKey, value, cacheTtlMs, clock, 128);
     return value;
+  }
+  const pairsNeeded = n * (n - 1);
+  const maxPairs = Number.isFinite(Number(maxPairCalls)) ? Math.max(0, Number(maxPairCalls)) : pairsNeeded;
+  if (maxPairs < pairsNeeded) {
+    return {
+      ok: false,
+      mode: 'matrix',
+      error: `matrice OSRM table indisponible : repli par paires désactivé (${pairsNeeded} appels nécessaires, plafond ${maxPairs}) pour tenir sous la limite de sous-requêtes Worker`,
+      errorCode: 'WORKER_BUDGET_MATRIX',
+      pairsNeeded,
+      maxRouteCalls: maxPairs,
+      tableAttempts: table.attempts,
+      cache: cacheKey,
+      cached: false,
+    };
   }
   const distances = Array.from({ length: n }, () => Array(n).fill(0));
   const durations = Array.from({ length: n }, () => Array(n).fill(0));
