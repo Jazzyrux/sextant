@@ -538,7 +538,7 @@ function resultatDepuisCache(cache, params = {}, limit = 25) {
   const rows = cache.companies.map((c) => ({
     siren: c[0], nom_complet: c[1], tranche_effectif_salarie: c[4] || 'NN', nombre_etablissements_ouverts: c[6] || 0,
     siege: { commune: c[2], libelle_commune: c[3], departement: String(c[2] || '').startsWith('97') ? String(c[2]).slice(0, 3) : String(c[2] || '').slice(0, 2), date_creation: c[5] || null, annee_tranche_effectif_salarie: null },
-    matching_etablissements: (Array.isArray(c[7]) && c[7].length ? c[7] : [[c[2], c[3], '']]).map((e) => ({ commune: e[0], libelle_commune: e[1], siret: e[2] || '' })),
+    matching_etablissements: (Array.isArray(c[7]) && c[7].length ? c[7] : [[c[2], c[3], '', null]]).map((e) => ({ commune: e[0], libelle_commune: e[1], siret: e[2] || '', adresse: e[3] || null })),
   })).filter((r) => {
     if (params.commune) {
       const hit = String(r.siege.commune) === String(params.commune) || r.matching_etablissements.some((e) => String(e.commune) === String(params.commune));
@@ -1555,7 +1555,7 @@ async function casProspection(reader, fetchImpl, ctx) {
       cacheLocal = cache;
       res = resultatDepuisCache(cache, { tranche_effectif_salarie: tranches.join(',') }, Math.max(1, cache.companies.length));
       res.pages = 1; res.tronque = false;
-      reader.note(`API Recherche d’Entreprises en direct indisponible (${e.message}) : repli sur le cache local du ${cache.consultedAt || '?'} (même source, extrait filtré NAF ${naf} à la constitution ; millésime de tranche non conservé ; adresses non conservées dans le cache).`);
+      reader.note(`API Recherche d’Entreprises en direct indisponible (${e.message}) : repli sur le cache local du ${cache.consultedAt || '?'} (même source, extrait filtré NAF ${naf} à la constitution ; millésime de tranche non conservé ; adresses reprises du cache local quand l’extrait les conserve, sinon « adresse non mesurée »).`);
     } else { res.error = e.message; reader.note(`API Recherche d’Entreprises : ${e.message}`); }
   }
   if (ctx.epci) {
@@ -1604,7 +1604,7 @@ async function casProspection(reader, fetchImpl, ctx) {
   lines.push(`**Filtre métier appliqué à la source** : activité principale ${naf}, établissements actifs, département ${dept}, tranche d'effectif ${tranches.map((t) => trancheLabel(t)).join(' / ')}. **Résultat : ${res.error ? 'non mesuré' : `${fmtInt(res.total)} établissement(s) / entreprise(s)`}** (${cacheLocal ? `cache local de l’API Recherche d’Entreprises du ${cacheLocal.consultedAt || '?'}` : 'API Recherche d’Entreprises, consultée le ' + consult}).`);
   if (res.error) lines.push(`- Lecture impossible : ${res.error}.`);
   else {
-    lines.push(`**Total lu à la source : ${fmtInt(totalLu)} ; liste affichée : ${fmtInt(affichees)}/${fmtInt(totalLu)}**${cacheLocal ? ' (cache local, pagination d’origine non rejouée ; adresses non conservées)' : ` (pagination jusqu’au bout : ${res.pages} page(s) de 25 résultats)`}${res.tronque ? ` — plafond de pagination atteint, il manque ${fmtInt(res.total - res.results.length)} résultat(s).` : '.'}`);
+    lines.push(`**Total lu à la source : ${fmtInt(totalLu)} ; liste affichée : ${fmtInt(affichees)}/${fmtInt(totalLu)}**${cacheLocal ? ' (cache local, pagination d’origine non rejouée ; adresses reprises du cache local quand elles y sont conservées)' : ` (pagination jusqu’au bout : ${res.pages} page(s) de 25 résultats)`}${res.tronque ? ` — plafond de pagination atteint, il manque ${fmtInt(res.total - res.results.length)} résultat(s).` : '.'}`);
     lines.push(`\n**Poches denses sur ${fmtInt(affichees)} établissement(s) listé(s)** (implantations situées dans le département ${dept}, pas un échantillon) :`);
     lines.push(`\n| Commune | Entreprises | Population | Prix DVF médian |`);
     lines.push(`|---|---|---|---|`);
