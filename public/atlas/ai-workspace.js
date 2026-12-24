@@ -1826,10 +1826,44 @@
           if (error?.name === 'AbortError') assistant.content += '\n\n_Équipe d’agents interrompue._';
           else assistant.content += `\n\n_Équipe d’agents indisponible (${String(error?.message || error).slice(0, 100)}) : aucun chiffre inventé._`;
         }
+        // Passe 3 côté client : contexte décisif (6 spécialistes + 50 000 scénarios locaux) dans une
+        // invocation Worker séparée (budget neuf, ≤ 8 sous-requêtes), puis fusion dans l'écran du dossier.
+        if (suitePayload?.dossier && !controller.signal.aborted) {
+          const tCtx = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+          try {
+            const ctxResponse = await fetcher('/api/ai/contexte-decisif', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+              body: JSON.stringify({ question: suitePayload.question || '', dossier: suitePayload.dossier }),
+              signal: controller.signal,
+            }, { tries: 1, delayMs: 200 });
+            if (ctxResponse.ok) {
+              const ctxData = await ctxResponse.json();
+              if (ctxData?.ok !== false) {
+                if (ctxData.texte) assistant.content += `\n\n${ctxData.texte}`;
+                const acts = Array.isArray(assistant.actions) ? assistant.actions : [];
+                const last = [...acts].reverse().find((a) => a && a.ecran);
+                if (last && ctxData.contexte) {
+                  last.ecran.contexte = ctxData.contexte;
+                  last.ecran.scenariosMasse = ctxData.scenariosMasse || null;
+                  last.ecran.indicateurs = [...(last.ecran.indicateurs || []), ...(ctxData.indicateurs || [])];
+                  last.ecran.film = [...(last.ecran.film || []), ...(ctxData.film || [])];
+                  last.ecran.comptesContexte = ctxData.comptes || null;
+                  last.ecran.contexteNote = ctxData.note || null;
+                  window.ATLAS_DOSSIER?.load?.(last.ecran, last);
+                }
+                assistant.contexteMsClient = Math.round(((typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now()) - tCtx);
+                assistant.contexteNote = ctxData.note || null;
+              }
+            }
+          } catch (error) {
+            if (error?.name !== 'AbortError') assistant.content += `\n\n_Contexte décisif indisponible (${String(error?.message || error).slice(0, 100)}) : aucun fait inventé._`;
+          }
+        }
         const fullMs = Math.round(((typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now()) - t0);
         assistant.tourMs = fullMs;
-        assistant.tourDetail = { moteurMs: assistant.moteurMs ?? null, equipeMs: assistant.equipeMs ?? assistant.equipeMsClient ?? null };
-        const detail = [assistant.tourDetail.moteurMs != null ? `moteur ${(assistant.tourDetail.moteurMs / 1000).toFixed(2)} s` : null, assistant.tourDetail.equipeMs != null ? `équipe ${(assistant.tourDetail.equipeMs / 1000).toFixed(2)} s` : null].filter(Boolean).join(' + ');
+        assistant.tourDetail = { moteurMs: assistant.moteurMs ?? null, equipeMs: assistant.equipeMs ?? assistant.equipeMsClient ?? null, contexteMs: assistant.contexteMsClient ?? null };
+        const detail = [assistant.tourDetail.moteurMs != null ? `moteur ${(assistant.tourDetail.moteurMs / 1000).toFixed(2)} s` : null, assistant.tourDetail.equipeMs != null ? `équipe ${(assistant.tourDetail.equipeMs / 1000).toFixed(2)} s` : null, assistant.tourDetail.contexteMs != null ? `contexte ${(assistant.tourDetail.contexteMs / 1000).toFixed(2)} s` : null].filter(Boolean).join(' + ');
         assistant.content += `\n\n_⏱ Tour complet (envoi → texte affiché) : ${(fullMs / 1000).toFixed(2)} s${detail ? ` — ${detail}` : ''}._`;
         scheduleRender();
       }

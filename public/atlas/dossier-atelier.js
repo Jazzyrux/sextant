@@ -214,6 +214,44 @@
         <p class="adp-small"><b>Incertitudes</b> : ${esc((s.incertitudes || []).join(' '))}</p></article>`).join('') || '<p class="adp-empty">Aucun scénario chiffrable : chiffres de base manquants, aucune hypothèse inventée.</p>'}
     </section>`);
 
+    // Étape 75 — contexte décisif (6 spécialistes) et simulation en masse (50 000 tirages).
+    const cx = e.contexte;
+    if (cx) {
+      const dims = cx.dimensions || [];
+      const specs = cx.specialistes || [];
+      parts.push(`<section class="adp-sec" id="adpSecContexte"><h3>Contexte décisif <span class="adp-count">${dims.length} dimensions</span></h3>
+        <p class="adp-note">Troisième temps de chaque demande : six spécialistes décident de leurs questions à partir du lieu, du métier et de la date. Chaque fait porte source, date, URL, portée et agent ; ce qui n’est pas trouvé est dit.</p>
+        <details class="adp-details"><summary><b>Questions et raisonnement des spécialistes (${specs.length})</b></summary>
+          <ul class="adp-list">${specs.map((s) => `<li><b>${esc(s.nom)}</b> — « ${esc(s.question)} »<br><small>${esc(s.raisonnement)}</small></li>`).join('')}</ul>
+        </details>
+        ${dims.map((d) => `<article class="adp-card"><strong>${esc(d.nom)} — ${esc(d.statut)}</strong>
+          ${(d.faits || []).length ? `<ul class="adp-list">${d.faits.map((f) => `<li><b>${esc(f.libelle)}</b> : ${esc(f.valeur)}<br><small>${esc(f.source)}${f.date ? ` · ${esc(f.date)}` : ''} · portée ${esc(f.portee || '')} · ${esc(f.agent || '')}${f.url ? ` · <a href="${esc(f.url)}" target="_blank" rel="noopener">source</a>` : ''}</small></li>`).join('')}</ul>` : '<p class="adp-small adp-err">Non trouvé.</p>'}
+          ${d.manque ? `<p class="adp-small"><b>Manque / source cherchée</b> : ${esc(d.manque)}</p>` : ''}</article>`).join('')}
+        ${e.comptesContexte ? `<p class="adp-small"><b>Comptes contexte (invocation 3)</b> : ${esc(String(e.comptesContexte.total))} / ${esc(String(e.comptesContexte.plafond))} sous-requête(s) — ${esc((e.comptesContexte.parSource || []).map((s) => `${s.source} ${s.appels}`).join(' ; ') || 'aucun appel')}</p>` : ''}
+      </section>`);
+    }
+    const sm = e.scenariosMasse;
+    if (sm) {
+      const maxBin = Math.max(1, ...(sm.histogramme || []).map((b) => b.count));
+      parts.push(`<section class="adp-sec" id="adpSecMasse"><h3>Simulation en masse — ${esc(String(sm.n))} scénarios <span class="adp-count">graine ${esc(String(sm.graine))}</span></h3>
+        <p class="adp-note">${esc(String(sm.n))} tirages locaux en ${esc(String(sm.tempsMs))} ms, aucun LLM par scénario, graine fixe rejouable (${esc(sm.graineTexte || '')}).</p>
+        <article class="adp-card"><strong>Médiane ${esc(String(sm.mediane))} · P10 ${esc(String(sm.p10))} · P90 ${esc(String(sm.p90))}</strong>
+          <p class="adp-small">Pire ${esc(String(sm.min))} · meilleur ${esc(String(sm.max))} · moyenne ${esc(String(sm.moyenne))} · seuil ${esc(String(sm.seuil))} (base sans contexte) · probabilité sous le seuil : ${esc(String(sm.probabiliteSousSeuil))} %.</p>
+          <p class="adp-small"><b>Métrique</b> : ${esc(sm.metrique || '')}. ${esc(sm.note || '')}</p>
+          <h4>Histogramme (20 classes)</h4>
+          <ul class="adp-list">${(sm.histogramme || []).map((b) => `<li>${esc(String(b.min))}–${esc(String(b.max))} : <progress max="${maxBin}" value="${b.count}"></progress> ${esc(String(b.count))}</li>`).join('')}</ul>
+          <h4>Sensibilité — ce qui fait le plus basculer le résultat</h4>
+          <ul class="adp-list">${(sm.sensibilite || []).map((x) => `<li><b>${esc(x.nom)}</b> : ${esc(String(x.swingPct))} % (${esc(x.plage || '')}) — ${esc(x.source || '')}</li>`).join('') || '<li>aucun paramètre connu : résultat non calculé</li>'}</ul>
+          <h4>Paramètres tirés (plages sourcées)</h4>
+          <ul class="adp-list">${(sm.parametres || []).map((p) => `<li><b>${esc(p.nom)}</b> : ${p.used ? `plage ${esc(String(p.min))} → ${esc(String(p.max))} ${esc(p.unite || '')} — ${esc(p.source || '')}${p.date ? ` (${esc(p.date)})` : ''}${p.hypothesis ? ` — ${esc(p.hypothesis)}` : ''}` : `inconnu — ${esc(p.unknown || 'non trouvé')}`}</li>`).join('')}</ul>
+          <h4>Avant / après contexte</h4>
+          <ul class="adp-list">${(sm.avantApres || []).map((a) => `<li>${esc(a.libelle)} : <b>${esc(String(a.valeur))}</b>${a.variationPct != null ? ` (${esc(String(a.variationPct))} %)` : ''} — ${esc(a.source || '')}</li>`).join('')}</ul>
+          <h4>5 scénarios extrêmes sourcés</h4>
+          <ul class="adp-list">${(sm.extremes || []).map((x) => `<li>${esc(x.rang)} : <b>${esc(String(x.valeur))}</b> (${esc(x.part || '')})</li>`).join('')}</ul>
+        </article>
+      </section>`);
+    }
+
     const series = e.passe?.series || [];
     const ouvertures = e.passe?.ouvertures || [];
     parts.push(`<section class="adp-sec"><h3>Passé — séries datées</h3>
