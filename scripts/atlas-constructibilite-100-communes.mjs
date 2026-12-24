@@ -40,14 +40,20 @@ const echantillon = [...tirées, ...omTirées.filter((c) => !tirées.some((x) =>
 async function tester(c, idx) {
   const t0 = Date.now();
   const dossier = { bestCode: c.code, rows: [{ code: c.code, nom: c.nom, dept: c.dept, centre: { lat: c.lat, lon: c.lon } }] };
-  let status = 0, json = null, erreur = null;
-  try {
-    const res = await fetch(`${BASE}/api/ai/constructibilite`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ question: 'Implanter un entrepôt logistique de 3 000 m² au moins', dossier, seuil: 3000 }), signal: AbortSignal.timeout(120000) });
-    status = res.status;
-    json = await res.json().catch(() => null);
-    if (!res.ok) erreur = `HTTP ${res.status}`;
-    else if (json?.ok === false) erreur = json.error || 'ok=false';
-  } catch (e) { erreur = String(e.message || e); }
+  let status = 0, json = null, erreur = null, essais = 0;
+  for (let essai = 0; essai < 3; essai++) {
+    essais += 1; status = 0; json = null; erreur = null;
+    try {
+      const res = await fetch(`${BASE}/api/ai/constructibilite`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ question: 'Implanter un entrepôt logistique de 3 000 m² au moins', dossier, seuil: 3000 }), signal: AbortSignal.timeout(120000) });
+      status = res.status;
+      json = await res.json().catch(() => null);
+      if (!res.ok) erreur = `HTTP ${res.status}`;
+      else if (json?.ok === false) erreur = json.error || 'ok=false';
+    } catch (e) { erreur = String(e.message || e); }
+    if (!erreur) break;
+    if (![429, 500, 502, 503, 504].includes(status) && !/timeout|abort|fetch failed/i.test(erreur)) break;
+    await new Promise((r) => setTimeout(r, 1200 * (essai + 1)));
+  }
   const cb = json || {};
   const pprLu = Boolean(cb.ppr?.lu);
   const contraintes = Array.isArray(cb.contraintes) ? cb.contraintes.length : 0;
@@ -67,7 +73,7 @@ async function tester(c, idx) {
   const budget = Number(cb.sousRequetes ?? cb.comptes?.utilises ?? NaN);
   return {
     idx: idx + 1, code: c.code, nom: c.nom, dept: c.dept, dromCom: isOm(c.dept),
-    status, ok: status === 200 && !erreur, erreur, ms: Date.now() - t0,
+    status, essais, ok: status === 200 && !erreur, erreur, ms: Date.now() - t0,
     nbval, dims,
     parcelles: cb.parcelles ? { total: cb.parcelles.total, auDessusSeuil: cb.parcelles.auDessusSeuil, source: cb.parcelles.source || null } : null,
     zonesPublie: cb.zones?.publie ?? null,

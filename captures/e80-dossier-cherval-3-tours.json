@@ -1,5 +1,5 @@
 {
- "date": "2026-12-24T11:45:34.477Z",
+ "date": "2026-12-24T12:01:43.437Z",
  "base": "https://sextant-application-wgbp6l.freebuff.site",
  "dossier": {
   "bestCode": "24119",
@@ -8,11 +8,9 @@
     "code": "24119",
     "nom": "Cherval",
     "dept": "24",
-    "lat": 45.3903,
-    "lon": 0.3896,
     "centre": {
-     "lat": 45.3903,
-     "lon": 0.3896
+     "lat": 45.3944,
+     "lon": 0.3886
     }
    }
   ]
@@ -22,8 +20,1128 @@
   2,
   3
  ],
+ "resumeTours": [
+  {
+   "tour": 1,
+   "status": 200,
+   "ok": true,
+   "sousRequetes": 0,
+   "decision": {
+    "parcelle": "24119000ZB0108",
+    "surface": 5038,
+    "motif": "meilleure surface éligible dans l’enveloppe foncière [H] de 21 000 € après le fait nouveau ; foncier réel 7 053 €"
+   },
+   "changement": {
+    "avant": "24119000ZP0133",
+    "apres": "24119000ZB0108",
+    "raison": "fait nouveau : vente DVF 2025-10-02 (2025-273745) à 1.4 €/m² sur 66192 m², source DVF géolocalisées (DGFiP / data.gouv.fr) ; le foncier de 24119000ZB0108 devient 7 053 € et tient dans l’enveloppe [H] de 21 000 €",
+    "source": "DVF géolocalisées (DGFiP / data.gouv.fr)",
+    "date": "2025-10-02"
+   },
+   "blocages": []
+  },
+  {
+   "tour": 2,
+   "status": 200,
+   "ok": true,
+   "sousRequetes": 5,
+   "decision": {
+    "parcelle": "24119000ZB0108",
+    "surface": 5038,
+    "motif": "meilleure surface éligible dans l’enveloppe foncière [H] de 21 000 € après le fait nouveau ; foncier réel 7 053 €"
+   },
+   "changement": {
+    "avant": "24119000ZP0133",
+    "apres": "24119000ZB0108",
+    "raison": "fait nouveau : vente DVF 2025-10-02 (2025-273745) à 1.4 €/m² sur 66192 m², source DVF géolocalisées (DGFiP / data.gouv.fr) ; le foncier de 24119000ZB0108 devient 7 053 € et tient dans l’enveloppe [H] de 21 000 €",
+    "source": "DVF géolocalisées (DGFiP / data.gouv.fr)",
+    "date": "2025-10-02"
+   },
+   "blocages": []
+  },
+  {
+   "tour": 3,
+   "status": 200,
+   "ok": true,
+   "sousRequetes": 2,
+   "decision": {
+    "parcelle": "24119000ZB0108",
+    "surface": 5038,
+    "motif": "meilleure surface éligible dans l’enveloppe foncière [H] de 21 000 € après le fait nouveau ; foncier réel 7 053 €"
+   },
+   "changement": {
+    "avant": "24119000ZP0133",
+    "apres": "24119000ZB0108",
+    "raison": "fait nouveau : vente DVF 2025-10-02 (2025-273745) à 1.4 €/m² sur 66192 m², source DVF géolocalisées (DGFiP / data.gouv.fr) ; le foncier de 24119000ZB0108 devient 7 053 € et tient dans l’enveloppe [H] de 21 000 €",
+    "source": "DVF géolocalisées (DGFiP / data.gouv.fr)",
+    "date": "2025-10-02"
+   },
+   "blocages": []
+  }
+ ],
  "derniereReponse": {
-  "error": "Dossier trop grand",
-  "code": "BODY_TOO_LARGE"
+  "ok": true,
+  "code": "24119",
+  "nom": "Cherval",
+  "dept": "24",
+  "date": "2026-12-24",
+  "tours": [
+   {
+    "tour": 1,
+    "titre": "Recherche de terrain et verdict de contraintes",
+    "date": "2026-12-24",
+    "faits": [
+     "1298 parcelle(s), seuil 3000 m² ; zonage publié ; PPR non lu ; sites non publiés ; monuments publiés",
+     "24119000ZP0103 : 6218 m² — bloquée (monument_abords)",
+     "24119000ZB0108 : 5038 m² — contraintes non publiées",
+     "24119000AA0044 : 4643 m² — bloquée (monument_abords)",
+     "La meilleure parcelle 24119000ZP0103 est exclue : monument_abords : château · Cherval (Dordogne) (491 m, rayon 500 m) — Base Mérimée (POP, ministère de la Culture) — 2026-12-15"
+    ],
+    "decision": {
+     "parcelle": "24119000ZB0108",
+     "surface": 5038,
+     "verdict": "contraintes_non_publiees",
+     "motif": "meilleure parcelle éligible au seuil après contraintes"
+    },
+    "blocages": [
+     {
+      "source": "sites classés/inscrits",
+      "raison": "référentiel départemental illisible (Unexpected token '<', \"<!doctype \"... is not valid JSON)",
+      "date": "2026-12-24"
+     },
+     {
+      "source": "Géorisques WFS — PPR approuvés",
+      "raison": "HTTP 404",
+      "date": "2026-12-24"
+     }
+    ]
+   },
+   {
+    "tour": 2,
+    "titre": "Chiffrage réel et hypothèses explicites",
+    "date": "2026-12-24",
+    "faits": [
+     "DVF 2023/2024 : 4 vente(s) de terrain comparable(s) ; prix médian 4.44 €/m² ; lecture complète des pages lues",
+     "2023-10-31 : 103 992 € pour 23840 m² = 4.36 €/m² (2023-282756, DVF géolocalisées (DGFiP / data.gouv.fr))",
+     "2023-07-24 : 542 500 € pour 46306 m² = 11.72 €/m² (2023-278672, DVF géolocalisées (DGFiP / data.gouv.fr))",
+     "2023-05-15 : 368 217 € pour 81473 m² = 4.52 €/m² (2023-276051, DVF géolocalisées (DGFiP / data.gouv.fr))",
+     "2023-04-06 : 45 486 € pour 44390 m² = 1.02 €/m² (2023-274920, DVF géolocalisées (DGFiP / data.gouv.fr))",
+     "Taxe foncière 2026 : TFPB cumulée 45.45 % ; TFPNB cumulée 88.11 % — source Taxe foncière 2026 : taux votés par commune 2023-2026 (DGFiP / DGCL, data.gouv.fr)",
+     "Hypothèses explicites [H] : viabilisation 35 €/m², aménagement 10 €/m², instruction ADS 2 mois, base taxable = 0,5 % de la valeur foncière, enveloppe foncière 21 000 €.",
+     "24119000ZB0108 : 5038 m², foncier 22 369 € (réel), travaux 226 710 € [H], total 249 079 €, taxe annuelle 99 € [H]",
+     "24119000ZP0133 : 4585 m², foncier 20 357 € (réel), travaux 206 325 € [H], total 226 682 €, taxe annuelle 90 € [H]",
+     "24119000ZP0134 : 4585 m², foncier 20 357 € (réel), travaux 206 325 € [H], total 226 682 €, taxe annuelle 90 € [H]",
+     "24119000ZP0135 : 4584 m², foncier 20 353 € (réel), travaux 206 280 € [H], total 226 633 €, taxe annuelle 90 € [H]"
+    ],
+    "chiffrages": [
+     {
+      "parcelle": "24119000ZB0108",
+      "surface": 5038,
+      "zone": "UC",
+      "prix_reference_m2": 4.44,
+      "foncier": {
+       "reel": 22368.72,
+       "source": "DVF comparable (prix réel des ventes)",
+       "date": "2026-12-24"
+      },
+      "viabilisation": {
+       "hypothese": 176330,
+       "taux_m2": 35,
+       "marque": "[H]"
+      },
+      "amenagement": {
+       "hypothese": 50380,
+       "taux_m2": 10,
+       "marque": "[H]"
+      },
+      "total_travaux_hypothetique": 226710,
+      "total": {
+       "reel_plus_hypotheses": 249078.72,
+       "part_reelle": 22368.72,
+       "part_hypothese": 226710
+      },
+      "taxe_fonciere": {
+       "taux_cumule_pct": 88.11,
+       "base_taxable_hypothese": 111.84,
+       "base_marque": "[H]",
+       "montant_annuel_hypothese": 98.54,
+       "source": "Taxe foncière 2026 par commune (data.gouv.fr)"
+      },
+      "delais": {
+       "instruction_ads_mois": 2,
+       "marque": "[H]",
+       "raison": "aucune source communale de délai ADS publiée dans les sources lues"
+      },
+      "enveloppe_fonciere_hypothese": 21000,
+      "marque_enveloppe": "[H]",
+      "entre_enveloppe": false
+     },
+     {
+      "parcelle": "24119000ZP0133",
+      "surface": 4585,
+      "zone": "UC",
+      "prix_reference_m2": 4.44,
+      "foncier": {
+       "reel": 20357.4,
+       "source": "DVF comparable (prix réel des ventes)",
+       "date": "2026-12-24"
+      },
+      "viabilisation": {
+       "hypothese": 160475,
+       "taux_m2": 35,
+       "marque": "[H]"
+      },
+      "amenagement": {
+       "hypothese": 45850,
+       "taux_m2": 10,
+       "marque": "[H]"
+      },
+      "total_travaux_hypothetique": 206325,
+      "total": {
+       "reel_plus_hypotheses": 226682.4,
+       "part_reelle": 20357.4,
+       "part_hypothese": 206325
+      },
+      "taxe_fonciere": {
+       "taux_cumule_pct": 88.11,
+       "base_taxable_hypothese": 101.79,
+       "base_marque": "[H]",
+       "montant_annuel_hypothese": 89.69,
+       "source": "Taxe foncière 2026 par commune (data.gouv.fr)"
+      },
+      "delais": {
+       "instruction_ads_mois": 2,
+       "marque": "[H]",
+       "raison": "aucune source communale de délai ADS publiée dans les sources lues"
+      },
+      "enveloppe_fonciere_hypothese": 21000,
+      "marque_enveloppe": "[H]",
+      "entre_enveloppe": true
+     },
+     {
+      "parcelle": "24119000ZP0134",
+      "surface": 4585,
+      "zone": "UC",
+      "prix_reference_m2": 4.44,
+      "foncier": {
+       "reel": 20357.4,
+       "source": "DVF comparable (prix réel des ventes)",
+       "date": "2026-12-24"
+      },
+      "viabilisation": {
+       "hypothese": 160475,
+       "taux_m2": 35,
+       "marque": "[H]"
+      },
+      "amenagement": {
+       "hypothese": 45850,
+       "taux_m2": 10,
+       "marque": "[H]"
+      },
+      "total_travaux_hypothetique": 206325,
+      "total": {
+       "reel_plus_hypotheses": 226682.4,
+       "part_reelle": 20357.4,
+       "part_hypothese": 206325
+      },
+      "taxe_fonciere": {
+       "taux_cumule_pct": 88.11,
+       "base_taxable_hypothese": 101.79,
+       "base_marque": "[H]",
+       "montant_annuel_hypothese": 89.69,
+       "source": "Taxe foncière 2026 par commune (data.gouv.fr)"
+      },
+      "delais": {
+       "instruction_ads_mois": 2,
+       "marque": "[H]",
+       "raison": "aucune source communale de délai ADS publiée dans les sources lues"
+      },
+      "enveloppe_fonciere_hypothese": 21000,
+      "marque_enveloppe": "[H]",
+      "entre_enveloppe": true
+     },
+     {
+      "parcelle": "24119000ZP0135",
+      "surface": 4584,
+      "zone": "UC",
+      "prix_reference_m2": 4.44,
+      "foncier": {
+       "reel": 20352.96,
+       "source": "DVF comparable (prix réel des ventes)",
+       "date": "2026-12-24"
+      },
+      "viabilisation": {
+       "hypothese": 160440,
+       "taux_m2": 35,
+       "marque": "[H]"
+      },
+      "amenagement": {
+       "hypothese": 45840,
+       "taux_m2": 10,
+       "marque": "[H]"
+      },
+      "total_travaux_hypothetique": 206280,
+      "total": {
+       "reel_plus_hypotheses": 226632.96,
+       "part_reelle": 20352.96,
+       "part_hypothese": 206280
+      },
+      "taxe_fonciere": {
+       "taux_cumule_pct": 88.11,
+       "base_taxable_hypothese": 101.76,
+       "base_marque": "[H]",
+       "montant_annuel_hypothese": 89.66,
+       "source": "Taxe foncière 2026 par commune (data.gouv.fr)"
+      },
+      "delais": {
+       "instruction_ads_mois": 2,
+       "marque": "[H]",
+       "raison": "aucune source communale de délai ADS publiée dans les sources lues"
+      },
+      "enveloppe_fonciere_hypothese": 21000,
+      "marque_enveloppe": "[H]",
+      "entre_enveloppe": true
+     },
+     {
+      "parcelle": "24119000ZP0136",
+      "surface": 4584,
+      "zone": "UC",
+      "prix_reference_m2": 4.44,
+      "foncier": {
+       "reel": 20352.96,
+       "source": "DVF comparable (prix réel des ventes)",
+       "date": "2026-12-24"
+      },
+      "viabilisation": {
+       "hypothese": 160440,
+       "taux_m2": 35,
+       "marque": "[H]"
+      },
+      "amenagement": {
+       "hypothese": 45840,
+       "taux_m2": 10,
+       "marque": "[H]"
+      },
+      "total_travaux_hypothetique": 206280,
+      "total": {
+       "reel_plus_hypotheses": 226632.96,
+       "part_reelle": 20352.96,
+       "part_hypothese": 206280
+      },
+      "taxe_fonciere": {
+       "taux_cumule_pct": 88.11,
+       "base_taxable_hypothese": 101.76,
+       "base_marque": "[H]",
+       "montant_annuel_hypothese": 89.66,
+       "source": "Taxe foncière 2026 par commune (data.gouv.fr)"
+      },
+      "delais": {
+       "instruction_ads_mois": 2,
+       "marque": "[H]",
+       "raison": "aucune source communale de délai ADS publiée dans les sources lues"
+      },
+      "enveloppe_fonciere_hypothese": 21000,
+      "marque_enveloppe": "[H]",
+      "entre_enveloppe": true
+     }
+    ],
+    "dvf": {
+     "source": "DVF géolocalisées (DGFiP / data.gouv.fr, API tabulaire)",
+     "annees": [
+      {
+       "annee": 2023,
+       "resourceTitle": "DVF 2023",
+       "resourceId": "c7cc1608-2e27-4754-8f59-54391ef363c6",
+       "url": "https://tabular-api.data.gouv.fr/api/resources/c7cc1608-2e27-4754-8f59-54391ef363c6/data/?page=1&page_size=100&code_commune__exact=24119",
+       "lignes": 66,
+       "mutations": 10
+      },
+      {
+       "annee": 2024,
+       "resourceTitle": "DVF 2024",
+       "resourceId": "e7421d40-c719-459c-a942-38d3a0a23fdf",
+       "url": "https://tabular-api.data.gouv.fr/api/resources/e7421d40-c719-459c-a942-38d3a0a23fdf/data/?page=1&page_size=100&code_commune__exact=24119",
+       "lignes": 13,
+       "mutations": 4
+      }
+     ],
+     "mutations": [
+      {
+       "id_mutation": "2023-283826",
+       "date": "2023-12-18",
+       "nature": "Vente",
+       "valeur_fonciere": 185000,
+       "surface_terrain": 3868,
+       "surface_bati": 70,
+       "types": [
+        "Maison",
+        "Dépendance"
+       ],
+       "prix_m2_terrain": 47.83,
+       "terrain_seul": false,
+       "latitude": 45.39901179366248,
+       "longitude": 0.4021839000000015,
+       "adresse": "L ETANG DES FAVRES",
+       "source": "DVF géolocalisées (DGFiP / data.gouv.fr)",
+       "annee": 2023
+      },
+      {
+       "id_mutation": "2023-283178",
+       "date": "2023-11-28",
+       "nature": "Vente",
+       "valeur_fonciere": 13000,
+       "surface_terrain": 223,
+       "surface_bati": 55,
+       "types": [
+        "Maison"
+       ],
+       "prix_m2_terrain": 58.3,
+       "terrain_seul": false,
+       "latitude": 45.394557752207675,
+       "longitude": 0.37314365,
+       "adresse": "LE BOURG",
+       "source": "DVF géolocalisées (DGFiP / data.gouv.fr)",
+       "annee": 2023
+      },
+      {
+       "id_mutation": "2023-282756",
+       "date": "2023-10-31",
+       "nature": "Vente",
+       "valeur_fonciere": 103992,
+       "surface_terrain": 23840,
+       "surface_bati": null,
+       "types": [],
+       "prix_m2_terrain": 4.36,
+       "terrain_seul": true,
+       "latitude": 45.37148707955264,
+       "longitude": 0.41256245000000047,
+       "adresse": "LES MOUYAUX",
+       "source": "DVF géolocalisées (DGFiP / data.gouv.fr)",
+       "annee": 2023
+      },
+      {
+       "id_mutation": "2023-278672",
+       "date": "2023-07-24",
+       "nature": "Vente",
+       "valeur_fonciere": 542500,
+       "surface_terrain": 46306,
+       "surface_bati": null,
+       "types": [],
+       "prix_m2_terrain": 11.72,
+       "terrain_seul": true,
+       "latitude": 45.37118614290546,
+       "longitude": 0.41043775,
+       "adresse": "LES MOUYAUX",
+       "source": "DVF géolocalisées (DGFiP / data.gouv.fr)",
+       "annee": 2023
+      },
+      {
+       "id_mutation": "2023-277587",
+       "date": "2023-06-27",
+       "nature": "Vente",
+       "valeur_fonciere": 163000,
+       "surface_terrain": 368,
+       "surface_bati": 120,
+       "types": [
+        "Maison"
+       ],
+       "prix_m2_terrain": 442.93,
+       "terrain_seul": false,
+       "latitude": 45.38877175763191,
+       "longitude": 0.3777590000000005,
+       "adresse": "50 IMP DES ACACIAS",
+       "source": "DVF géolocalisées (DGFiP / data.gouv.fr)",
+       "annee": 2023
+      },
+      {
+       "id_mutation": "2023-276157",
+       "date": "2023-05-16",
+       "nature": "Vente",
+       "valeur_fonciere": 286737,
+       "surface_terrain": 3630,
+       "surface_bati": 180,
+       "types": [
+        "Maison"
+       ],
+       "prix_m2_terrain": 78.99,
+       "terrain_seul": false,
+       "latitude": 45.38373057599375,
+       "longitude": 0.40837845000000117,
+       "adresse": "360 RTE DE CHANTERAPIDE",
+       "source": "DVF géolocalisées (DGFiP / data.gouv.fr)",
+       "annee": 2023
+      },
+      {
+       "id_mutation": "2023-276051",
+       "date": "2023-05-15",
+       "nature": "Vente",
+       "valeur_fonciere": 368217.4,
+       "surface_terrain": 81473,
+       "surface_bati": null,
+       "types": [],
+       "prix_m2_terrain": 4.52,
+       "terrain_seul": true,
+       "latitude": 45.39630484700612,
+       "longitude": 0.40225220000000106,
+       "adresse": "GRAND PRE",
+       "source": "DVF géolocalisées (DGFiP / data.gouv.fr)",
+       "annee": 2023
+      },
+      {
+       "id_mutation": "2023-274920",
+       "date": "2023-04-06",
+       "nature": "Vente",
+       "valeur_fonciere": 45486,
+       "surface_terrain": 44390,
+       "surface_bati": null,
+       "types": [],
+       "prix_m2_terrain": 1.02,
+       "terrain_seul": true,
+       "latitude": 45.379552401916314,
+       "longitude": 0.42561675000000077,
+       "adresse": "LA GANETTE",
+       "source": "DVF géolocalisées (DGFiP / data.gouv.fr)",
+       "annee": 2023
+      },
+      {
+       "id_mutation": "2023-274258",
+       "date": "2023-03-22",
+       "nature": "Vente",
+       "valeur_fonciere": 22500,
+       "surface_terrain": 3960,
+       "surface_bati": 60,
+       "types": [
+        "Maison",
+        "Dépendance"
+       ],
+       "prix_m2_terrain": 5.68,
+       "terrain_seul": false,
+       "latitude": 45.398882288582584,
+       "longitude": 0.37255755000000135,
+       "adresse": "LE BOURBET",
+       "source": "DVF géolocalisées (DGFiP / data.gouv.fr)",
+       "annee": 2023
+      },
+      {
+       "id_mutation": "2023-271256",
+       "date": "2023-01-19",
+       "nature": "Vente",
+       "valeur_fonciere": 84700,
+       "surface_terrain": 172,
+       "surface_bati": 99,
+       "types": [
+        "Maison"
+       ],
+       "prix_m2_terrain": 492.44,
+       "terrain_seul": false,
+       "latitude": 45.3950525454361,
+       "longitude": 0.3739500500000009,
+       "adresse": "27 RTE DES MARAIS",
+       "source": "DVF géolocalisées (DGFiP / data.gouv.fr)",
+       "annee": 2023
+      },
+      {
+       "id_mutation": "2024-256077",
+       "date": "2024-10-22",
+       "nature": "Vente",
+       "valeur_fonciere": 115000,
+       "surface_terrain": 10480,
+       "surface_bati": 150,
+       "types": [
+        "Maison"
+       ],
+       "prix_m2_terrain": 10.97,
+       "terrain_seul": false,
+       "latitude": 45.37754793954446,
+       "longitude": 0.3809362500000006,
+       "adresse": "LA SAUVANIE",
+       "source": "DVF géolocalisées (DGFiP / data.gouv.fr)",
+       "annee": 2024
+      },
+      {
+       "id_mutation": "2024-253673",
+       "date": "2024-07-31",
+       "nature": "Vente",
+       "valeur_fonciere": 18000,
+       "surface_terrain": 420,
+       "surface_bati": 86,
+       "types": [
+        "Maison"
+       ],
+       "prix_m2_terrain": 42.86,
+       "terrain_seul": false,
+       "latitude": 45.3771501184596,
+       "longitude": 0.3560104500000008,
+       "adresse": "1347 RTE DES GRANGES",
+       "source": "DVF géolocalisées (DGFiP / data.gouv.fr)",
+       "annee": 2024
+      },
+      {
+       "id_mutation": "2024-253625",
+       "date": "2024-07-18",
+       "nature": "Vente",
+       "valeur_fonciere": 230000,
+       "surface_terrain": 1346,
+       "surface_bati": 106,
+       "types": [
+        "Dépendance",
+        "Maison"
+       ],
+       "prix_m2_terrain": 170.88,
+       "terrain_seul": false,
+       "latitude": 45.39488517891648,
+       "longitude": 0.3757964000000007,
+       "adresse": "63 RTE DU LEVANT",
+       "source": "DVF géolocalisées (DGFiP / data.gouv.fr)",
+       "annee": 2024
+      },
+      {
+       "id_mutation": "2024-251701",
+       "date": "2024-05-30",
+       "nature": "Vente",
+       "valeur_fonciere": 6000,
+       "surface_terrain": 780,
+       "surface_bati": 42,
+       "types": [
+        "Maison"
+       ],
+       "prix_m2_terrain": 7.69,
+       "terrain_seul": false,
+       "latitude": 45.37804721462597,
+       "longitude": 0.38095760000000095,
+       "adresse": "LA SAUVANIE",
+       "source": "DVF géolocalisées (DGFiP / data.gouv.fr)",
+       "annee": 2024
+      }
+     ],
+     "comparaisons": [
+      {
+       "id_mutation": "2023-282756",
+       "date": "2023-10-31",
+       "nature": "Vente",
+       "valeur_fonciere": 103992,
+       "surface_terrain": 23840,
+       "surface_bati": null,
+       "types": [],
+       "prix_m2_terrain": 4.36,
+       "terrain_seul": true,
+       "latitude": 45.37148707955264,
+       "longitude": 0.41256245000000047,
+       "adresse": "LES MOUYAUX",
+       "source": "DVF géolocalisées (DGFiP / data.gouv.fr)",
+       "annee": 2023
+      },
+      {
+       "id_mutation": "2023-278672",
+       "date": "2023-07-24",
+       "nature": "Vente",
+       "valeur_fonciere": 542500,
+       "surface_terrain": 46306,
+       "surface_bati": null,
+       "types": [],
+       "prix_m2_terrain": 11.72,
+       "terrain_seul": true,
+       "latitude": 45.37118614290546,
+       "longitude": 0.41043775,
+       "adresse": "LES MOUYAUX",
+       "source": "DVF géolocalisées (DGFiP / data.gouv.fr)",
+       "annee": 2023
+      },
+      {
+       "id_mutation": "2023-276051",
+       "date": "2023-05-15",
+       "nature": "Vente",
+       "valeur_fonciere": 368217.4,
+       "surface_terrain": 81473,
+       "surface_bati": null,
+       "types": [],
+       "prix_m2_terrain": 4.52,
+       "terrain_seul": true,
+       "latitude": 45.39630484700612,
+       "longitude": 0.40225220000000106,
+       "adresse": "GRAND PRE",
+       "source": "DVF géolocalisées (DGFiP / data.gouv.fr)",
+       "annee": 2023
+      },
+      {
+       "id_mutation": "2023-274920",
+       "date": "2023-04-06",
+       "nature": "Vente",
+       "valeur_fonciere": 45486,
+       "surface_terrain": 44390,
+       "surface_bati": null,
+       "types": [],
+       "prix_m2_terrain": 1.02,
+       "terrain_seul": true,
+       "latitude": 45.379552401916314,
+       "longitude": 0.42561675000000077,
+       "adresse": "LA GANETTE",
+       "source": "DVF géolocalisées (DGFiP / data.gouv.fr)",
+       "annee": 2023
+      }
+     ],
+     "tronque": false,
+     "date": "2026-12-24",
+     "notes": []
+    },
+    "taxe": {
+     "commune": "Cherval",
+     "taux_tfpb_commune_2026_pct": 31.54,
+     "taux_tfpb_cumule_2026_pct": 45.45,
+     "taux_tfpnb_cumule_2026_pct": 88.11,
+     "source": "Taxe foncière 2026 : taux votés par commune 2023-2026 (DGFiP / DGCL, data.gouv.fr)",
+     "url": "https://baissemonimpot.fr/donnees/taxe-fonciere-communes-2026.csv",
+     "date": "2026",
+     "millesime": "2026"
+    },
+    "decision": {
+     "parcelle": "24119000ZP0133",
+     "surface": 4585,
+     "motif": "meilleure surface éligible dans l’enveloppe foncière [H] de 21 000 € ; foncier réel 20 357 €"
+    },
+    "blocages": []
+   },
+   {
+    "tour": 3,
+    "titre": "Fait nouveau et bascule de la décision",
+    "date": "2026-12-24",
+    "faits": [
+     "Nouvelle vente DVF 2025-10-02 : 92 417 € pour 66192 m² = 1.4 €/m² (2025-273745)",
+     "Prix de référence mis à jour : 1.4 €/m² (2025).",
+     "24119000ZB0108 : 5038 m², foncier 7 053 €, total 233 763 €, dans l’enveloppe : oui",
+     "24119000ZP0133 : 4585 m², foncier 6 419 €, total 212 744 €, dans l’enveloppe : oui",
+     "24119000ZP0134 : 4585 m², foncier 6 419 €, total 212 744 €, dans l’enveloppe : oui",
+     "24119000ZP0135 : 4584 m², foncier 6 418 €, total 212 698 €, dans l’enveloppe : oui"
+    ],
+    "chiffrages": [
+     {
+      "parcelle": "24119000ZB0108",
+      "surface": 5038,
+      "zone": "UC",
+      "prix_reference_m2": 1.4,
+      "foncier": {
+       "reel": 7053.2,
+       "source": "DVF comparable (prix réel des ventes)",
+       "date": "2026-12-24"
+      },
+      "viabilisation": {
+       "hypothese": 176330,
+       "taux_m2": 35,
+       "marque": "[H]"
+      },
+      "amenagement": {
+       "hypothese": 50380,
+       "taux_m2": 10,
+       "marque": "[H]"
+      },
+      "total_travaux_hypothetique": 226710,
+      "total": {
+       "reel_plus_hypotheses": 233763.2,
+       "part_reelle": 7053.2,
+       "part_hypothese": 226710
+      },
+      "taxe_fonciere": {
+       "taux_cumule_pct": 88.11,
+       "base_taxable_hypothese": 35.27,
+       "base_marque": "[H]",
+       "montant_annuel_hypothese": 31.08,
+       "source": "Taxe foncière 2026 par commune (data.gouv.fr)"
+      },
+      "delais": {
+       "instruction_ads_mois": 2,
+       "marque": "[H]",
+       "raison": "aucune source communale de délai ADS publiée dans les sources lues"
+      },
+      "enveloppe_fonciere_hypothese": 21000,
+      "marque_enveloppe": "[H]",
+      "entre_enveloppe": true
+     },
+     {
+      "parcelle": "24119000ZP0133",
+      "surface": 4585,
+      "zone": "UC",
+      "prix_reference_m2": 1.4,
+      "foncier": {
+       "reel": 6419,
+       "source": "DVF comparable (prix réel des ventes)",
+       "date": "2026-12-24"
+      },
+      "viabilisation": {
+       "hypothese": 160475,
+       "taux_m2": 35,
+       "marque": "[H]"
+      },
+      "amenagement": {
+       "hypothese": 45850,
+       "taux_m2": 10,
+       "marque": "[H]"
+      },
+      "total_travaux_hypothetique": 206325,
+      "total": {
+       "reel_plus_hypotheses": 212744,
+       "part_reelle": 6419,
+       "part_hypothese": 206325
+      },
+      "taxe_fonciere": {
+       "taux_cumule_pct": 88.11,
+       "base_taxable_hypothese": 32.1,
+       "base_marque": "[H]",
+       "montant_annuel_hypothese": 28.28,
+       "source": "Taxe foncière 2026 par commune (data.gouv.fr)"
+      },
+      "delais": {
+       "instruction_ads_mois": 2,
+       "marque": "[H]",
+       "raison": "aucune source communale de délai ADS publiée dans les sources lues"
+      },
+      "enveloppe_fonciere_hypothese": 21000,
+      "marque_enveloppe": "[H]",
+      "entre_enveloppe": true
+     },
+     {
+      "parcelle": "24119000ZP0134",
+      "surface": 4585,
+      "zone": "UC",
+      "prix_reference_m2": 1.4,
+      "foncier": {
+       "reel": 6419,
+       "source": "DVF comparable (prix réel des ventes)",
+       "date": "2026-12-24"
+      },
+      "viabilisation": {
+       "hypothese": 160475,
+       "taux_m2": 35,
+       "marque": "[H]"
+      },
+      "amenagement": {
+       "hypothese": 45850,
+       "taux_m2": 10,
+       "marque": "[H]"
+      },
+      "total_travaux_hypothetique": 206325,
+      "total": {
+       "reel_plus_hypotheses": 212744,
+       "part_reelle": 6419,
+       "part_hypothese": 206325
+      },
+      "taxe_fonciere": {
+       "taux_cumule_pct": 88.11,
+       "base_taxable_hypothese": 32.1,
+       "base_marque": "[H]",
+       "montant_annuel_hypothese": 28.28,
+       "source": "Taxe foncière 2026 par commune (data.gouv.fr)"
+      },
+      "delais": {
+       "instruction_ads_mois": 2,
+       "marque": "[H]",
+       "raison": "aucune source communale de délai ADS publiée dans les sources lues"
+      },
+      "enveloppe_fonciere_hypothese": 21000,
+      "marque_enveloppe": "[H]",
+      "entre_enveloppe": true
+     },
+     {
+      "parcelle": "24119000ZP0135",
+      "surface": 4584,
+      "zone": "UC",
+      "prix_reference_m2": 1.4,
+      "foncier": {
+       "reel": 6417.6,
+       "source": "DVF comparable (prix réel des ventes)",
+       "date": "2026-12-24"
+      },
+      "viabilisation": {
+       "hypothese": 160440,
+       "taux_m2": 35,
+       "marque": "[H]"
+      },
+      "amenagement": {
+       "hypothese": 45840,
+       "taux_m2": 10,
+       "marque": "[H]"
+      },
+      "total_travaux_hypothetique": 206280,
+      "total": {
+       "reel_plus_hypotheses": 212697.6,
+       "part_reelle": 6417.6,
+       "part_hypothese": 206280
+      },
+      "taxe_fonciere": {
+       "taux_cumule_pct": 88.11,
+       "base_taxable_hypothese": 32.09,
+       "base_marque": "[H]",
+       "montant_annuel_hypothese": 28.27,
+       "source": "Taxe foncière 2026 par commune (data.gouv.fr)"
+      },
+      "delais": {
+       "instruction_ads_mois": 2,
+       "marque": "[H]",
+       "raison": "aucune source communale de délai ADS publiée dans les sources lues"
+      },
+      "enveloppe_fonciere_hypothese": 21000,
+      "marque_enveloppe": "[H]",
+      "entre_enveloppe": true
+     },
+     {
+      "parcelle": "24119000ZP0136",
+      "surface": 4584,
+      "zone": "UC",
+      "prix_reference_m2": 1.4,
+      "foncier": {
+       "reel": 6417.6,
+       "source": "DVF comparable (prix réel des ventes)",
+       "date": "2026-12-24"
+      },
+      "viabilisation": {
+       "hypothese": 160440,
+       "taux_m2": 35,
+       "marque": "[H]"
+      },
+      "amenagement": {
+       "hypothese": 45840,
+       "taux_m2": 10,
+       "marque": "[H]"
+      },
+      "total_travaux_hypothetique": 206280,
+      "total": {
+       "reel_plus_hypotheses": 212697.6,
+       "part_reelle": 6417.6,
+       "part_hypothese": 206280
+      },
+      "taxe_fonciere": {
+       "taux_cumule_pct": 88.11,
+       "base_taxable_hypothese": 32.09,
+       "base_marque": "[H]",
+       "montant_annuel_hypothese": 28.27,
+       "source": "Taxe foncière 2026 par commune (data.gouv.fr)"
+      },
+      "delais": {
+       "instruction_ads_mois": 2,
+       "marque": "[H]",
+       "raison": "aucune source communale de délai ADS publiée dans les sources lues"
+      },
+      "enveloppe_fonciere_hypothese": 21000,
+      "marque_enveloppe": "[H]",
+      "entre_enveloppe": true
+     }
+    ],
+    "dvf": {
+     "source": "DVF géolocalisées (DGFiP / data.gouv.fr, API tabulaire)",
+     "annees": [
+      {
+       "annee": 2025,
+       "resourceTitle": "DVF 2025",
+       "resourceId": "b3a0c6d2-2a5a-45a3-81a8-9e860caf5e14",
+       "url": "https://tabular-api.data.gouv.fr/api/resources/b3a0c6d2-2a5a-45a3-81a8-9e860caf5e14/data/?page=1&page_size=100&code_commune__exact=24119",
+       "lignes": 35,
+       "mutations": 6
+      }
+     ],
+     "mutations": [
+      {
+       "id_mutation": "2025-273745",
+       "date": "2025-10-02",
+       "nature": "Vente",
+       "valeur_fonciere": 92417.05,
+       "surface_terrain": 66192,
+       "surface_bati": null,
+       "types": [],
+       "prix_m2_terrain": 1.4,
+       "terrain_seul": true,
+       "latitude": 45.38028383185353,
+       "longitude": 0.38594625000000043,
+       "adresse": "LE RECOURS",
+       "source": "DVF géolocalisées (DGFiP / data.gouv.fr)",
+       "annee": 2025
+      },
+      {
+       "id_mutation": "2025-271812",
+       "date": "2025-08-01",
+       "nature": "Vente",
+       "valeur_fonciere": 33000,
+       "surface_terrain": 1887,
+       "surface_bati": 210,
+       "types": [
+        "Dépendance",
+        "Maison"
+       ],
+       "prix_m2_terrain": 17.49,
+       "terrain_seul": false,
+       "latitude": 45.394219512070336,
+       "longitude": 0.3749793000000011,
+       "adresse": "8 PL SAINT MARTIN",
+       "source": "DVF géolocalisées (DGFiP / data.gouv.fr)",
+       "annee": 2025
+      },
+      {
+       "id_mutation": "2025-271026",
+       "date": "2025-07-15",
+       "nature": "Vente",
+       "valeur_fonciere": 51400,
+       "surface_terrain": 1640,
+       "surface_bati": 78,
+       "types": [
+        "Maison"
+       ],
+       "prix_m2_terrain": 31.34,
+       "terrain_seul": false,
+       "latitude": 45.37702523901594,
+       "longitude": 0.3564441000000005,
+       "adresse": "1371 RTE DES GRANGES",
+       "source": "DVF géolocalisées (DGFiP / data.gouv.fr)",
+       "annee": 2025
+      },
+      {
+       "id_mutation": "2025-266711",
+       "date": "2025-03-13",
+       "nature": "Vente",
+       "valeur_fonciere": 222725,
+       "surface_terrain": 2200,
+       "surface_bati": 140,
+       "types": [
+        "Dépendance",
+        "Maison"
+       ],
+       "prix_m2_terrain": 101.24,
+       "terrain_seul": false,
+       "latitude": 45.39372159854685,
+       "longitude": 0.38304330000000053,
+       "adresse": "632 RTE DU LEVANT",
+       "source": "DVF géolocalisées (DGFiP / data.gouv.fr)",
+       "annee": 2025
+      },
+      {
+       "id_mutation": "2025-266917",
+       "date": "2025-03-11",
+       "nature": "Vente",
+       "valeur_fonciere": 207548,
+       "surface_terrain": 1825,
+       "surface_bati": 90,
+       "types": [
+        "Dépendance",
+        "Maison"
+       ],
+       "prix_m2_terrain": 113.72,
+       "terrain_seul": false,
+       "latitude": 45.39154048691483,
+       "longitude": 0.4119851500000016,
+       "adresse": "569 RTE DU PEYRAT",
+       "source": "DVF géolocalisées (DGFiP / data.gouv.fr)",
+       "annee": 2025
+      },
+      {
+       "id_mutation": "2025-265939",
+       "date": "2025-02-06",
+       "nature": "Vente",
+       "valeur_fonciere": 533000,
+       "surface_terrain": 10572,
+       "surface_bati": 252,
+       "types": [
+        "Maison",
+        "Dépendance"
+       ],
+       "prix_m2_terrain": 50.42,
+       "terrain_seul": false,
+       "latitude": 45.3827606963156,
+       "longitude": 0.36291815000000055,
+       "adresse": "661 RTE DE BEAUPINE",
+       "source": "DVF géolocalisées (DGFiP / data.gouv.fr)",
+       "annee": 2025
+      }
+     ],
+     "comparaisons": [
+      {
+       "id_mutation": "2025-273745",
+       "date": "2025-10-02",
+       "nature": "Vente",
+       "valeur_fonciere": 92417.05,
+       "surface_terrain": 66192,
+       "surface_bati": null,
+       "types": [],
+       "prix_m2_terrain": 1.4,
+       "terrain_seul": true,
+       "latitude": 45.38028383185353,
+       "longitude": 0.38594625000000043,
+       "adresse": "LE RECOURS",
+       "source": "DVF géolocalisées (DGFiP / data.gouv.fr)",
+       "annee": 2025
+      }
+     ],
+     "tronque": false,
+     "date": "2026-12-24",
+     "notes": []
+    },
+    "taxe": {
+     "commune": "Cherval",
+     "taux_tfpb_commune_2026_pct": 31.54,
+     "taux_tfpb_cumule_2026_pct": 45.45,
+     "taux_tfpnb_cumule_2026_pct": 88.11,
+     "source": "Taxe foncière 2026 : taux votés par commune 2023-2026 (DGFiP / DGCL, data.gouv.fr)",
+     "url": "https://baissemonimpot.fr/donnees/taxe-fonciere-communes-2026.csv",
+     "date": "2026",
+     "millesime": "2026"
+    },
+    "decision": {
+     "parcelle": "24119000ZB0108",
+     "surface": 5038,
+     "motif": "meilleure surface éligible dans l’enveloppe foncière [H] de 21 000 € après le fait nouveau ; foncier réel 7 053 €"
+    },
+    "changement": {
+     "avant": "24119000ZP0133",
+     "apres": "24119000ZB0108",
+     "raison": "fait nouveau : vente DVF 2025-10-02 (2025-273745) à 1.4 €/m² sur 66192 m², source DVF géolocalisées (DGFiP / data.gouv.fr) ; le foncier de 24119000ZB0108 devient 7 053 € et tient dans l’enveloppe [H] de 21 000 €",
+     "source": "DVF géolocalisées (DGFiP / data.gouv.fr)",
+     "date": "2025-10-02"
+    },
+    "blocages": []
+   }
+  ],
+  "dossier": {
+   "bestCode": "24119",
+   "rows": [
+    {
+     "code": "24119",
+     "nom": "Cherval",
+     "dept": "24",
+     "lat": 45.3903,
+     "lon": 0.3896,
+     "centre": {
+      "lat": 45.3903,
+      "lon": 0.3896
+     }
+    }
+   ]
+  },
+  "cache": "R2 (lecture)",
+  "taxe": {
+   "commune": "Cherval",
+   "taux_tfpb_commune_2026_pct": 31.54,
+   "taux_tfpb_cumule_2026_pct": 45.45,
+   "taux_tfpnb_cumule_2026_pct": 88.11,
+   "source": "Taxe foncière 2026 : taux votés par commune 2023-2026 (DGFiP / DGCL, data.gouv.fr)",
+   "url": "https://baissemonimpot.fr/donnees/taxe-fonciere-communes-2026.csv",
+   "date": "2026",
+   "millesime": "2026"
+  },
+  "tour": 3,
+  "texte": "## Décision d’investissement — 24119 (24119)\n- Tours enregistrés : 3/3 ; dossier mémoire : R2 (lecture) ; date : 2026-12-24.\n### Tour 1 — Recherche de terrain et verdict de contraintes\n- 1298 parcelle(s), seuil 3000 m² ; zonage publié ; PPR non lu ; sites non publiés ; monuments publiés\n- 24119000ZP0103 : 6218 m² — bloquée (monument_abords)\n- 24119000ZB0108 : 5038 m² — contraintes non publiées\n- 24119000AA0044 : 4643 m² — bloquée (monument_abords)\n- La meilleure parcelle 24119000ZP0103 est exclue : monument_abords : château · Cherval (Dordogne) (491 m, rayon 500 m) — Base Mérimée (POP, ministère de la Culture) — 2026-12-15\n- Décision : **24119000ZB0108** (5038 m²) — meilleure parcelle éligible au seuil après contraintes\n- Blocage daté : sites classés/inscrits — référentiel départemental illisible (Unexpected token '<', \"<!doctype \"... is not valid JSON) (2026-12-24)\n- Blocage daté : Géorisques WFS — PPR approuvés — HTTP 404 (2026-12-24)\n### Tour 2 — Chiffrage réel et hypothèses explicites\n- DVF 2023/2024 : 4 vente(s) de terrain comparable(s) ; prix médian 4.44 €/m² ; lecture complète des pages lues\n- 2023-10-31 : 103 992 € pour 23840 m² = 4.36 €/m² (2023-282756, DVF géolocalisées (DGFiP / data.gouv.fr))\n- 2023-07-24 : 542 500 € pour 46306 m² = 11.72 €/m² (2023-278672, DVF géolocalisées (DGFiP / data.gouv.fr))\n- 2023-05-15 : 368 217 € pour 81473 m² = 4.52 €/m² (2023-276051, DVF géolocalisées (DGFiP / data.gouv.fr))\n- 2023-04-06 : 45 486 € pour 44390 m² = 1.02 €/m² (2023-274920, DVF géolocalisées (DGFiP / data.gouv.fr))\n- Taxe foncière 2026 : TFPB cumulée 45.45 % ; TFPNB cumulée 88.11 % — source Taxe foncière 2026 : taux votés par commune 2023-2026 (DGFiP / DGCL, data.gouv.fr)\n- Hypothèses explicites [H] : viabilisation 35 €/m², aménagement 10 €/m², instruction ADS 2 mois, base taxable = 0,5 % de la valeur foncière, enveloppe foncière 21 000 €.\n- 24119000ZB0108 : 5038 m², foncier 22 369 € (réel), travaux 226 710 € [H], total 249 079 €, taxe annuelle 99 € [H]\n- 24119000ZP0133 : 4585 m², foncier 20 357 € (réel), travaux 206 325 € [H], total 226 682 €, taxe annuelle 90 € [H]\n- 24119000ZP0134 : 4585 m², foncier 20 357 € (réel), travaux 206 325 € [H], total 226 682 €, taxe annuelle 90 € [H]\n- 24119000ZP0135 : 4584 m², foncier 20 353 € (réel), travaux 206 280 € [H], total 226 633 €, taxe annuelle 90 € [H]\n- Décision : **24119000ZP0133** (4585 m²) — meilleure surface éligible dans l’enveloppe foncière [H] de 21 000 € ; foncier réel 20 357 €\n### Tour 3 — Fait nouveau et bascule de la décision\n- Nouvelle vente DVF 2025-10-02 : 92 417 € pour 66192 m² = 1.4 €/m² (2025-273745)\n- Prix de référence mis à jour : 1.4 €/m² (2025).\n- 24119000ZB0108 : 5038 m², foncier 7 053 €, total 233 763 €, dans l’enveloppe : oui\n- 24119000ZP0133 : 4585 m², foncier 6 419 €, total 212 744 €, dans l’enveloppe : oui\n- 24119000ZP0134 : 4585 m², foncier 6 419 €, total 212 744 €, dans l’enveloppe : oui\n- 24119000ZP0135 : 4584 m², foncier 6 418 €, total 212 698 €, dans l’enveloppe : oui\n- Décision : **24119000ZB0108** (5038 m²) — meilleure surface éligible dans l’enveloppe foncière [H] de 21 000 € après le fait nouveau ; foncier réel 7 053 €\n- Changement : 24119000ZP0133 → 24119000ZB0108 — fait nouveau : vente DVF 2025-10-02 (2025-273745) à 1.4 €/m² sur 66192 m², source DVF géolocalisées (DGFiP / data.gouv.fr) ; le foncier de 24119000ZB0108 devient 7 053 € et tient dans l’enveloppe [H] de 21 000 €",
+  "sousRequetes": 2,
+  "comptes": {
+   "plafond": 10,
+   "utilises": 2,
+   "journal": [
+    {
+     "libelle": "data.gouv — DVF géolocalisées",
+     "url": "https://www.data.gouv.fr/api/1/datasets/demandes-de-valeurs-foncieres-geolocalisees/",
+     "ok": true
+    },
+    {
+     "libelle": "DVF 2025 — ventes commune 24119",
+     "url": "https://tabular-api.data.gouv.fr/api/resources/b3a0c6d2-2a5a-45a3-81a8-9e860caf5e14/data/?page=1&page_size=100&code_commune__exact=24119",
+     "ok": true
+    }
+   ]
+  },
+  "ms": 4164
  }
 }
