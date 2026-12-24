@@ -1490,7 +1490,8 @@
       if (action.clear) return `dossier-clear|${text(action.label)}`;
       const pts = Array.isArray(action.points) ? action.points.length : 0;
       const com = Array.isArray(action.communes) ? action.communes.length : 0;
-      return `dossier|${text(action.label)}|${text(action.bbox)}|${pts}|${com}|${text(action.resume || '')}`;
+      const sim = action.simulation?.active ? `|sim:${text(action.simulation.site?.lat)}:${text(action.simulation.site?.lon)}:${text(action.simulation.label)}` : '';
+      return `dossier|${text(action.label)}|${text(action.bbox)}|${pts}|${com}|${text(action.resume || '')}${sim}`;
     }
     return `raw|${JSON.stringify(action)}`;
   }
@@ -1643,6 +1644,7 @@
     }
     if (action.type === 'dossierOverlay') {
       if (action.clear) {
+        window.ATLAS_EXPERIENCE?.exitSimulationMode?.();
         window.ATLAS_EXPERIENCE?.clearDossierOverlay?.();
         state.context = captureContext();
         renderContextStrip();
@@ -1657,6 +1659,16 @@
       const zoom = action.bbox ? fitDossierZoom(action.bbox) : (Number(action.zoom) > 0 ? Number(action.zoom) : 6);
       if (Number.isFinite(lat) && Number.isFinite(lon)) {
         window.ATLAS_EXPERIENCE?.focusZone?.({ lat, lon, zoom, label: action.label || 'Dossier métier' });
+      }
+      if (action.simulation?.active) {
+        const entered = window.ATLAS_EXPERIENCE?.enterSimulationMode?.(action.simulation, action);
+        if (entered !== false) {
+          state.context = captureContext();
+          renderContextStrip();
+          window.toast?.(`Mode simulation terrain : ${action.simulation.site?.nom || 'site'} — autres couches éteintes`);
+          if (!background) setMode('globe');
+          return;
+        }
       }
       if (overlay !== false) {
         state.context = captureContext();

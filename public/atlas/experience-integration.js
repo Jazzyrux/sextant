@@ -111,7 +111,7 @@
       else{context2d.globalAlpha=.6;context2d.lineWidth=4;context2d.beginPath();context2d.moveTo(x,y);context2d.lineTo(x,y-8-n*38);context2d.stroke();context2d.globalAlpha=.9;context2d.beginPath();context2d.arc(x,y-8-n*38,2.5,0,Math.PI*2);context2d.fill();}
     }context2d.restore();
   }
-  let dossierOverlay=null;
+  let dossierOverlay=null,simulationMode=null;
   function syncDossierClass(){
     const on=Boolean(dossierOverlay);
     document.body.classList.toggle('atlas-dossier-overlay',on);
@@ -119,12 +119,68 @@
   }
   function showDossierOverlay(input){
     if(!input||typeof input!=='object')return false;
-    const points=Array.isArray(input.points)?input.points.filter(p=>Number.isFinite(Number(p?.lat))&&Number.isFinite(Number(p?.lon))).slice(0,400):[];
-    const communes=Array.isArray(input.communes)?input.communes.filter(c=>c&&(c.centre||Array.isArray(c.contour))).slice(0,60):[];
-    const lines=Array.isArray(input.lines)?input.lines.filter(l=>l?.from&&l?.to).slice(0,80):[];
+    const sim=input.simulation&&input.simulation.active?input.simulation:null;
+    const ptsIn=sim&&Array.isArray(sim.points)?sim.points:input.points;
+    const comIn=sim&&Array.isArray(sim.points)?[]:input.communes;
+    const linIn=sim&&Array.isArray(sim.flux)?sim.flux:input.lines;
+    const legIn=sim&&Array.isArray(sim.legende)?sim.legende:input.legend;
+    const points=Array.isArray(ptsIn)?ptsIn.filter(p=>Number.isFinite(Number(p?.lat))&&Number.isFinite(Number(p?.lon))).slice(0,400):[];
+    const communes=Array.isArray(comIn)?comIn.filter(c=>c&&(c.centre||Array.isArray(c.contour))).slice(0,60):[];
+    const lines=Array.isArray(linIn)?linIn.filter(l=>l?.from&&l?.to).slice(0,80):[];
     if(!points.length&&!communes.length)return false;
-    dossierOverlay={points,communes,lines,bbox:Array.isArray(input.bbox)?input.bbox:null,legend:Array.isArray(input.legend)?input.legend.slice(0,10):[],source:String(input.source||''),label:String(input.label||'Dossier métier')};
+    dossierOverlay={points,communes,lines,bbox:sim?null:(Array.isArray(input.bbox)?input.bbox:null),legend:Array.isArray(legIn)?legIn.slice(0,10):[],source:String(sim?sim.source:input.source||''),label:String(sim?sim.label:input.label||'Dossier métier'),simulation:sim?{label:sim.label,titre:sim.titre,site:sim.site,disclaimer:sim.disclaimer}:null};
     syncDossierClass();dirty=true;return true;
+  }
+  function ensureSimBanner(sim){
+    let el=document.getElementById('atlasSimBanner');
+    if(!el){el=document.createElement('div');el.id='atlasSimBanner';el.className='atlas-sim-banner';el.setAttribute('role','status');document.body.append(el);}
+    const scen=(sim.scenarios||[]).slice(0,2).map(s=>`${s.id} · ${esc(s.titre)}`).join(' — ');
+    const nbConc=(sim.points||[]).filter(p=>p.kind==='concurrent').length;
+    el.innerHTML=`<div class="atlas-sim-head"><span class="atlas-sim-badge">MODE SIMULATION</span><strong>${esc(sim.site?.nom||'Terrain')}</strong><button type="button" id="atlasSimExit" aria-label="Quitter la simulation">Quitter la simulation</button></div><p class="atlas-sim-sub">${esc(scen||sim.titre||'Scénario')}</p><p class="atlas-sim-note">Autres couches éteintes · relief et volumes de bâtiments réels (BD TOPO) · site au centre de ${esc(sim.site?.nom||'la commune')} (pas une parcelle géocodée) · ${nbConc} concurrent(s) repéré(s) · ${(sim.flux||[]).length} flux · scénarios = hypothèses écrites sur chiffres réels lus.</p>`;
+    const btn=el.querySelector('#atlasSimExit');if(btn)btn.onclick=()=>exitSimulationMode();
+    return el;
+  }
+  function enterSimulationMode(sim,action){
+    if(!sim||!sim.site||!Number.isFinite(Number(sim.site.lat))||!Number.isFinite(Number(sim.site.lon)))return false;
+    if(simulationMode)exitSimulationMode({silent:true});
+    const live=window.ATLAS_LIVE;
+    const snapshot={lat,lon,zoom,lens,themes:new Set(activeThemes),active:new Set(active),liveIds:live?.enabledIds?.()||[],buildings:window.ATLAS_BUILDINGS?.isEnabled?.()===true};
+    const actionNormal=action?{...action,simulation:undefined}:null;
+    simulationMode={sim,snapshot,action:actionNormal};
+    window.ATLAS_EXPERIENCE?.beforeCameraChange?.();
+    shell?.minimizeAll?.();
+    document.body.classList.add('atlas-simulation-mode');
+    if(live?.enabledIds){for(const id of live.enabledIds()){try{live.toggle(id,false);}catch{}}}
+    try{window.ATLAS_SIMULATION?.clearGlobe?.();}catch{}
+    try{window.ATLAS_LIVE?.setThematic?.(null);}catch{}
+    activeThemes.clear();active.clear();refreshData();
+    try{setLens('Globe');}catch{}
+    window.ATLAS_BUILDINGS?.setEnabled?.(true);
+    showDossierOverlay({...action,simulation:sim});
+    ensureSimBanner(sim);
+    const zoom=Math.max(Number(sim.zoom)||16000,9000);
+    const label=String(sim.label||'Simulation');
+    place=label.slice(0,120);const labelEl=$('placeLabel');if(labelEl)labelEl.textContent=place;
+    focusZone({lat:Number(sim.site.lat),lon:Number(sim.site.lon),zoom,label});
+    dirty=true;window.ATLAS_REDRAW?.();
+    return true;
+  }
+  function exitSimulationMode({silent=false}={}){
+    if(!simulationMode)return false;
+    const {snapshot,action}=simulationMode;
+    simulationMode=null;
+    document.body.classList.remove('atlas-simulation-mode');
+    document.getElementById('atlasSimBanner')?.remove();
+    if(!silent){
+      const live=window.ATLAS_LIVE;
+      for(const id of snapshot.liveIds||[]){if(live&&!live.isOn?.(id)){try{live.toggle(id,true);}catch{}}}
+      activeThemes=snapshot.themes;active=new Set(snapshot.active);refreshData();
+      try{setLens(snapshot.lens||'Globe');}catch{}
+      if(action)showDossierOverlay(action);else clearDossierOverlay();
+      focusZone({lat:snapshot.lat,lon:snapshot.lon,zoom:snapshot.zoom,label:'Carte normale'});
+    }
+    dirty=true;window.ATLAS_REDRAW?.();
+    return true;
   }
   function clearDossierOverlay(){dossierOverlay=null;syncDossierClass();dirty=true;}
   function wrapCanvasText(context2d,text,maxWidth,maxLines=99){
@@ -163,7 +219,7 @@
   }
   function drawDossierOverlay(context2d){
     if(!dossierOverlay)return;
-    const colors={retenue:'#c9ff9a',exaequo:'#d5ff8a',concurrent:'#f6b26b',arret:'#8be2bd',depart:'#7ec8ff',cible:'#d5a6ff',entreprise:'#d5a6ff',commune:'#7fe3d4'};
+    const colors={retenue:'#c9ff9a',exaequo:'#d5ff8a',concurrent:'#f6b26b',arret:'#8be2bd',depart:'#7ec8ff',cible:'#d5a6ff',entreprise:'#d5a6ff',commune:'#7fe3d4',site:'#ff6b6b',flux:'#7ec8ff'};
     const projectPoint=(lon,lat)=>{const p=project(Number(lat),Number(lon));return p&&p[2]>0.02?{x:p[0],y:p[1]}:null;};
     const compact=W<750;
     context2d.save();context2d.lineJoin='round';context2d.lineCap='round';
@@ -176,19 +232,26 @@
       const ce=c.centre?projectPoint(c.centre.lon,c.centre.lat):null;
       if(ce&&(c.retenue||c.exaequo)){context2d.beginPath();context2d.arc(ce.x,ce.y,9,0,Math.PI*2);context2d.strokeStyle='rgba(201,255,154,.55)';context2d.lineWidth=2;context2d.stroke();}
     }
-    // 2) Tracé de tournée : segments lisibles + flèches de sens + numéros d'ordre.
+    // 2) Tracé de tournée / flux : segments lisibles + flèches de sens.
     for(const l of dossierOverlay.lines){
       const a=projectPoint(l.from.lon,l.from.lat),b=projectPoint(l.to.lon,l.to.lat);if(!a||!b)continue;
+      const lineColor=l.flux?'#7ec8ff':'#f6b26b';
       context2d.beginPath();context2d.moveTo(a.x,a.y);context2d.lineTo(b.x,b.y);
-      context2d.strokeStyle='rgba(6,18,24,.9)';context2d.lineWidth=6;context2d.stroke();
-      context2d.strokeStyle='#f6b26b';context2d.lineWidth=2.8;context2d.stroke();
+      context2d.strokeStyle='rgba(6,18,24,.9)';context2d.lineWidth=l.flux?4.6:6;context2d.stroke();
+      context2d.strokeStyle=lineColor;context2d.lineWidth=l.flux?2:2.8;context2d.stroke();
       const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);
       if(len>18){
-        const ux=dx/len,uy=dy/len,mx=a.x+dx*0.58,my=a.y+dy*0.58,size=7;
+        const ux=dx/len,uy=dy/len,mx=a.x+dx*0.58,my=a.y+dy*0.58,size=l.flux?5.5:7;
         context2d.beginPath();context2d.moveTo(mx+ux*size,my+uy*size);
         context2d.lineTo(mx-ux*size+uy*size*0.6,my-uy*size-ux*size*0.6);
         context2d.lineTo(mx-ux*size-uy*size*0.6,my-uy*size+ux*size*0.6);
-        context2d.closePath();context2d.fillStyle='#f6b26b';context2d.fill();
+        context2d.closePath();context2d.fillStyle=lineColor;context2d.fill();
+        if(l.flux&&l.durationMin!=null&&len>54){
+          context2d.font='600 10px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif';context2d.textBaseline='middle';
+          const txt=`${Math.round(Number(l.durationMin))} min`;
+          context2d.lineWidth=3;context2d.strokeStyle='rgba(6,18,24,.92)';context2d.strokeText(txt,mx+8,my-2);
+          context2d.fillStyle='#bfe4ff';context2d.fillText(txt,mx+8,my-2);
+        }
       }
     }
     // 3) Points.
@@ -196,6 +259,10 @@
       const q=projectPoint(p.lon,p.lat);if(!q)continue;
       const color=colors[p.kind]||'#f6b26b';
       const small=p.kind==='concurrent'||p.kind==='entreprise';
+      if(p.kind==='site'){
+        context2d.beginPath();context2d.arc(q.x,q.y,17,0,Math.PI*2);context2d.strokeStyle='rgba(255,107,107,.55)';context2d.lineWidth=2;context2d.stroke();
+        context2d.beginPath();context2d.arc(q.x,q.y,11,0,Math.PI*2);context2d.strokeStyle='rgba(255,107,107,.9)';context2d.lineWidth=2.4;context2d.stroke();
+      }
       context2d.beginPath();context2d.arc(q.x,q.y,small?3.8:5.5,0,Math.PI*2);
       context2d.fillStyle='rgba(6,18,24,.9)';context2d.fill();
       context2d.beginPath();context2d.arc(q.x,q.y,small?2.4:3.6,0,Math.PI*2);
@@ -254,9 +321,11 @@
     const labels=[];
     for(const p of dossierOverlay.points){
       if(!p.label)continue;
-      if(p.kind==='depart')labels.push({text:String(p.label).slice(0,40),pt:p,prio:1,color:'#eaf7f4'});
+      if(p.kind==='site')labels.push({text:`SITE · ${String(p.label||'').replace(/^Site\s*—\s*/i,'').slice(0,34)}`,pt:p,prio:0,color:'#ffd2d2'});
+      else if(p.kind==='depart')labels.push({text:String(p.label).slice(0,40),pt:p,prio:1,color:'#eaf7f4'});
       else if(p.kind==='arret')labels.push({text:String(p.label).slice(0,40),pt:p,prio:2,color:'#eaf7f4'});
       else if(p.kind==='cible')labels.push({text:String(p.label).slice(0,40),pt:p,prio:3,color:'#eaf7f4'});
+      else if(dossierOverlay.simulation&&p.kind==='concurrent')labels.push({text:String(p.label).slice(0,34),pt:p,prio:6,color:'#f6c48a'});
     }
     for(const c of dossierOverlay.communes){
       if(!(c.retenue||c.exaequo||c.ancre)||!c.centre||!c.nom)continue;
@@ -492,7 +561,7 @@
     restore(saved){if(!saved)return;activeThemes=new Set((Array.isArray(saved.themes)?saved.themes:legacy.defaultLayers).filter(id=>legacy.layers.some(l=>l.id===id)));year=Math.max(2018,Math.min(2032,Number(saved.observationYear)||2026));themeSymbol=['points','bubbles','columns'].includes(saved.themeSymbol)?saved.themeSymbol:'points';refreshData();mapTools.restore(saved.spatial||{});relationId=saved.relationId||null;if(relationId)drawRelations(relationId,false);dirty=true;},
     tick(t){shell.tick(t);if(t-lastSync<600)return;lastSync=t;const signature=[month,year,points.length,selected?.id,pins.map(p=>p.id).join(','),[...active].join(',')].join('|');if(signature!==lastSignature){lastSignature=signature;updateWatchStatus();}if(!anim&&!drag)workspaces.refresh();},
     draw(context2d){drawDossierOverlay(context2d);drawThemeSymbols(context2d);drawRoute(context2d);mapTools.renderOverlay(context2d,{...camera(),project:(a,b)=>{const p=project(a,b);return {x:p[0],y:p[1],z:p[2]};}});},
-    showDossierOverlay,clearDossierOverlay,getDossierOverlay:()=>dossierOverlay,
+    showDossierOverlay,clearDossierOverlay,getDossierOverlay:()=>dossierOverlay,enterSimulationMode,exitSimulationMode,isSimulationMode:()=>Boolean(simulationMode),getSimulationMode:()=>simulationMode?{label:simulationMode.sim.label,site:simulationMode.sim.site}:null,
     pointer(type,event){const consumed=mapTools.onPointerEvent(type,event,camera());if(consumed){dirty=true;if(!mapTools.isActive())over.style.cursor='';}return consumed;},
     hoverAt(event){if(dossierOverlay){const tip=document.getElementById('tooltip');if(tip)tip.style.display='none';return true;}if(mapTools.isActive())return true;const p=getPoint(event.clientX,event.clientY);if(!p?._atlasTyped)return false;hover=p;const tip=$('tooltip');tip.innerHTML=`<div class="mono accent">${p.legacyId?'DOSSIER FICTIF':p.legacyEventId?'SIGNAL DE DÉMONSTRATION':'OBSERVATION SYNTHÉTIQUE'}</div><strong>${esc(p.name)}</strong><div>${esc(num(p.measure.value))} ${esc(p.measure.unit)}</div><small>${p.atlasObservation?`${p.year||year} · `:''}${esc(p.measure.label)} · cliquer pour épingler</small>`;tip.style.display='block';tip.style.left=Math.min(W-245,event.clientX+17)+'px';tip.style.top=Math.max(12,Math.min(H-130,event.clientY+17))+'px';return true;},
     registerPanel(el,key,title){return shell.registerPanel(el,key,title,{onClose:()=>{panels.delete(key);el.remove();}});},

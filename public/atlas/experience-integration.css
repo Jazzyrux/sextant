@@ -57,6 +57,35 @@ body.atlas-dossier-overlay .carto-map-scale,
 body.atlas-dossier-overlay #cartography-scale{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
 body.atlas-dossier-overlay #tooltip{display:none!important}
 
+/* Étape 70 — mode simulation terrain : autres couches et gestionnaires éteints, seuls la scène réelle et les repères du scénario restent. */
+body.atlas-simulation-mode #edgeLayers,
+body.atlas-simulation-mode #liveWorld,
+body.atlas-simulation-mode .searchbox,
+body.atlas-simulation-mode .hud,
+body.atlas-simulation-mode .mini,
+body.atlas-simulation-mode .timeline,
+body.atlas-simulation-mode .metrics,
+body.atlas-simulation-mode .legend,
+body.atlas-simulation-mode #buildings3dHud,
+body.atlas-simulation-mode #buildings3dTray,
+body.atlas-simulation-mode #cartography-quick,
+body.atlas-simulation-mode #cartography-legend,
+body.atlas-simulation-mode #cartography-scale,
+body.atlas-simulation-mode #tooltip,
+body.atlas-simulation-mode .panel,
+body.atlas-simulation-mode .floatcard,
+body.atlas-simulation-mode .toast,
+body.atlas-simulation-mode #atlasNav{display:none!important}
+body.atlas-simulation-mode .atlas-sim-banner{display:flex}
+.atlas-sim-banner{position:fixed;top:calc(8px + env(safe-area-inset-top));left:8px;right:8px;z-index:80;max-width:540px;margin:0 auto;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,107,107,.65);background:rgba(4,16,22,.92);color:#eaf7f4;font:12px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;box-shadow:0 8px 24px #000a;backdrop-filter:blur(8px);flex-direction:column;gap:5px;box-sizing:border-box}
+.atlas-sim-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.atlas-sim-badge{background:#ff6b6b;color:#1b0505;font-weight:800;font-size:10px;letter-spacing:.08em;padding:3px 7px;border-radius:6px;white-space:nowrap}
+.atlas-sim-head strong{font-size:13px;min-width:0;overflow-wrap:anywhere}
+#atlasSimExit{margin-left:auto;min-height:44px;padding:8px 12px;border-radius:9px;border:1px solid #ffb3b3;background:#3a1212;color:#ffe3e3;font-weight:700;font-size:12px;cursor:pointer}
+.atlas-sim-sub{margin:0;font-weight:600;color:#ffd7d7;overflow-wrap:anywhere}
+.atlas-sim-note{margin:0;color:#9dbfb9;font-size:10.5px;line-height:1.45;overflow-wrap:anywhere}
+@media(max-width:480px){.atlas-sim-banner{padding:9px 10px}.atlas-sim-head strong{font-size:12px}.atlas-sim-note{font-size:10px}}
+
 /* Étape 68 — le titre du dossier ne recouvre plus la ligne de compteurs du HUD, et les étiquettes longues reviennent à la ligne. */
 body.atlas-dossier-overlay .hud{display:flex;flex-direction:column;align-items:center}
 body.atlas-dossier-overlay .hud .sub,body.atlas-dossier-overlay .hud .place,body.atlas-dossier-overlay .hud .counts{flex:0 0 auto;position:static}
