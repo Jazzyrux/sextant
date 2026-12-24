@@ -866,7 +866,7 @@ export async function executerEquipeAgents(options = {}) {
     }
     if (precedent?.dvfAnnees?.byCode && codes.some((c) => precedent.dvfAnnees.byCode[c])) {
       ctx.dvfAnnees = { ...precedent.dvfAnnees, dont: 'repris du dossier précédent' };
-    } else if (['implantation', 'sante', 'logistique', 'mna', 'prospection'].includes(scenario)) {
+    } else if (['implantation', 'logistique', 'mna', 'prospection'].includes(scenario)) {
       ctx.dvfAnnees = await chargerDvfAnnees(reader, dept, codes);
       if (ctx.dvfAnnees.errors.length) echecsEquipe.push(...ctx.dvfAnnees.errors.map((e) => `DVF : ${e}`));
     }
@@ -1106,6 +1106,11 @@ export async function executerEquipeAgents(options = {}) {
     }
     let rpps = null;
     if (precedent?.rpps?.communes) rpps = precedent.rpps;
+    else if (lieux.length && lieux.every((l) => l.generalistes != null)) rpps = {
+      source: dossier?.rppsGeneralistes?.source || 'Annuaire Santé RPPS',
+      millesime: dossier?.rppsGeneralistes?.millesime || '2026-12-23',
+      communes: Object.fromEntries(lieux.map((l) => [String(l.code), l.generalistes])),
+    };
     else if (reader.canUse(1)) {
       try { rpps = await reader.assetJson('/atlas/referentiels/rpps/generalistes-par-commune.json'); } catch (e) { agent.echecs.push(`RPPS indisponible : ${e.message}`); }
     }
