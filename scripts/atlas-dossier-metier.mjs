@@ -3156,7 +3156,7 @@ async function repondreRelance(message, dossier, options = {}) {
   out.dossier = { ...out.dossier, relances: (dossier.relances || 0) + 1 };
   const carte = construireCarte(out.dossier);
   const equipe = await enrichirAvecEquipe({ question: message, out, carte, options, precedent: dossier.equipe || null, relance: true });
-  const texte = `${encoderDossier(out.dossier)}\n\n${out.texte}\n\n${equipe?.texte || ''}\n\n${ligneCarte(carte)}`;
+  const texte = `${encoderDossier(dossierPourMarqueur(out.dossier))}\n\n${out.texte}\n\n${equipe?.texte || ''}\n\n${ligneCarte(carte)}`;
   return { ok: true, scenario: out.dossier.scenario, dept: out.dossier.dept || null, texte, sousRequetes: reader.used, notes: reader.notes, relance: true, dossier: out.dossier, action: carte.action, carteResume: carte.resume || carte.raison };
 }
 
