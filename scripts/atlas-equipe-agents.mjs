@@ -10,11 +10,40 @@
 // sa date ; une hypothèse est écrite comme hypothèse ([H]) ; un calcul ([C])
 // montre les chiffres réels qu'il utilise. Un désaccord entre sources est dit.
 import { queryZoneTravel } from '../src/layers/franceIgn/zoneBusiness.js';
+import { auditOutreMer } from './atlas-outre-mer-audit.mjs';
 
 const TIMEOUT_MS = 12000;
-const MAX_NET = 18;
-const AGENT_BUDGET = 12;
+// Budget compté par invocation du Worker (équipe seule depuis l'étape 74 : le moteur tourne dans
+// une invocation séparée côté client). 10 appels comptés laissent la place au modèle et au cache.
+const MAX_NET = 10;
+const AGENT_BUDGET = 10;
 const MODEL_MAX_CALLS = 3;
+const ASSET_MEMO = new WeakMap();
+// Découpage des fichiers IRIS (ranges.json) et date du référentiel (index.json) embarqués :
+// deux lectures d'actifs statiques en moins par invocation froide (971-974 couverts par iris-27/28).
+const IRIS_WRITTEN_AT = '2026-12-15';
+const IRIS_RANGES = [
+  ['iris/iris-01.json', '010010000', '041240000'], ['iris/iris-02.json', '041260000', '091530000'],
+  ['iris/iris-03.json', '091540000', '130750104'], ['iris/iris-04.json', '130750105', '163810000'],
+  ['iris/iris-05.json', '163820000', '214790000'], ['iris/iris-06.json', '214800000', '253170000'],
+  ['iris/iris-07.json', '253180000', '283850000'], ['iris/iris-08.json', '283860000', '313870000'],
+  ['iris/iris-09.json', '313880000', '340320604'], ['iris/iris-10.json', '340320701', '381280000'],
+  ['iris/iris-11.json', '381290000', '412950101'], ['iris/iris-12.json', '412950102', '460860000'],
+  ['iris/iris-13.json', '460870000', '511420000'], ['iris/iris-14.json', '511430000', '543950905'],
+  ['iris/iris-15.json', '543951001', '575640000'], ['iris/iris-16.json', '575650000', '595991102'],
+  ['iris/iris-17.json', '595991103', '623240000'], ['iris/iris-18.json', '623250000', '644450204'],
+  ['iris/iris-19.json', '644450205', '680860000'], ['iris/iris-20.json', '680870000', '710780000'],
+  ['iris/iris-21.json', '710790000', '751051703'], ['iris/iris-22.json', '751051704', '766100000'],
+  ['iris/iris-23.json', '766110000', '792050000'], ['iris/iris-24.json', '792070000', '831120102'],
+  ['iris/iris-25.json', '831120103', '883870000'], ['iris/iris-26.json', '883880000', '920640112'],
+  ['iris/iris-27.json', '920710101', '971040101'], ['iris/iris-28.json', '971040102', '974240105'],
+].map(([file, first, last]) => ({ file, first, last }));
+function assetMemoFor(env) {
+  if (!env || typeof env !== 'object') return null;
+  let memo = ASSET_MEMO.get(env);
+  if (!memo) { memo = new Map(); ASSET_MEMO.set(env, memo); }
+  return memo;
+}
 
 export const AGENTS_METIER = Object.freeze([
   { id: 'concurrence', nom: 'Concurrence', metier: 'Concurrence et marché local', mission: 'Concurrents directs et indirects, densité, ouvertures et fermetures récentes, zones saturées, angles morts.', outils: ['dossier', 'dvf_annees', 'actualites'] },
@@ -120,31 +149,65 @@ function extraitBrut(text) {
 
 /* ---------- Lecteur réseau propre à l'équipe (budget borné) ---------- */
 
-function createAgentReader({ env, requestUrl, fetchImpl, maxNet = MAX_NET }) {
+function libelleReferentiel(path) {
+  return `référentiel statique ${String(path || '').replace('/atlas/referentiels/', '').replace('/data/layers/', 'DVF ')}`;
+}
+function createAgentReader({ env, requestUrl, fetchImpl, maxNet = MAX_NET, sharedCache = null }) {
   let used = 0;
   let reserve = 0;
   const limite = Math.max(1, Math.min(MAX_NET, Number(maxNet) || MAX_NET));
   const notes = [];
-  const cache = new Map();
+  const cache = sharedCache || new Map();
+  const memo = assetMemoFor(env);
+  const journal = [];
+  let agentActif = null;
   const base = requestUrl || 'https://atlas.internal/';
+  const journaliser = (entry) => {
+    if (!entry || !entry.source) return;
+    journal.push({ agent: entry.agent || agentActif || 'equipe', source: entry.source, appels: Number(entry.appels) || 0, cache: entry.cache || null, ms: Math.max(0, Math.round(Number(entry.ms) || 0)), ok: entry.ok !== false, echec: entry.echec || null });
+  };
   async function assetJson(path) {
-    if (cache.has(path)) return cache.get(path);
+    const lib = libelleReferentiel(path);
+    if (cache.has(path)) {
+      journaliser({ source: lib, appels: 0, cache: 'lecture partagée dans l’invocation', ms: 0, ok: true });
+      return cache.get(path);
+    }
+    if (memo?.has(path)) {
+      const data = memo.get(path);
+      cache.set(path, data);
+      journaliser({ source: lib, appels: 0, cache: 'mémoire du Worker (jour)', ms: 0, ok: true });
+      return data;
+    }
     if (!env?.ASSETS?.fetch) throw new Error('référentiel local non relié');
-    if (used >= limite) throw new Error('budget de sous-requêtes de l’équipe atteint avant cette lecture');
-    used += 1;
-    const res = await env.ASSETS.fetch(new Request(new URL(path, base), { method: 'GET' }));
-    if (!res.ok) throw new Error(`référentiel absent (${res.status})`);
-    const data = await res.json();
-    cache.set(path, data);
-    return data;
-  }
-  async function urlFetch(url, { headers = {}, timeoutMs = TIMEOUT_MS, libelle = 'lecture' } = {}) {
     if (used >= limite) {
+      journaliser({ source: lib, appels: 0, cache: null, ms: 0, ok: false, echec: 'BUDGET' });
+      throw new Error('budget de sous-requêtes de l’équipe atteint avant cette lecture');
+    }
+    used += 1;
+    const t0 = Date.now();
+    try {
+      const res = await env.ASSETS.fetch(new Request(new URL(path, base), { method: 'GET' }));
+      if (!res.ok) throw new Error(`référentiel absent (${res.status})`);
+      const data = await res.json();
+      cache.set(path, data);
+      memo?.set(path, data);
+      journaliser({ source: lib, appels: 1, cache: null, ms: Date.now() - t0, ok: true });
+      return data;
+    } catch (error) {
+      journaliser({ source: lib, appels: 1, cache: null, ms: Date.now() - t0, ok: false, echec: String(error?.message || error).slice(0, 60) });
+      throw error;
+    }
+  }
+  async function urlFetch(url, { headers = {}, timeoutMs = TIMEOUT_MS, libelle = 'lecture', agent = null } = {}) {
+    const qui = agent || agentActif || 'equipe';
+    if (used >= limite) {
+      journaliser({ source: libelle, agent: qui, appels: 0, ms: 0, ok: false, echec: 'BUDGET' });
       const err = new Error('budget de sous-requêtes de l’équipe atteint avant cet appel');
       err.code = 'BUDGET';
       throw err;
     }
     used += 1;
+    const t0 = Date.now();
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
@@ -154,19 +217,23 @@ function createAgentReader({ env, requestUrl, fetchImpl, maxNet = MAX_NET }) {
         err.code = `HTTP_${res.status}`;
         throw err;
       }
+      journaliser({ source: libelle, agent: qui, appels: 1, ms: Date.now() - t0, ok: true });
       return res;
     } catch (error) {
       if (error?.name === 'AbortError') {
         const err = new Error(`délai dépassé (${Math.round(timeoutMs / 1000)} s)`);
         err.code = 'TIMEOUT';
+        journaliser({ source: libelle, agent: qui, appels: 1, ms: Date.now() - t0, ok: false, echec: 'TIMEOUT' });
         throw err;
       }
       if (!error?.code) error.code = 'RESEAU';
+      journaliser({ source: libelle, agent: qui, appels: 1, ms: Date.now() - t0, ok: false, echec: String(error.code || error.message || error).slice(0, 40) });
       throw error;
     } finally { clearTimeout(timer); }
   }
   return {
-    assetJson, urlFetch,
+    assetJson, urlFetch, journaliser,
+    setAgent: (id) => { agentActif = id || null; },
     get env() { return env; },
     canUse: (n = 1) => used + n + reserve <= limite,
     compter: (n = 1) => { used += Math.max(0, Number(n) || 0); },
@@ -176,6 +243,7 @@ function createAgentReader({ env, requestUrl, fetchImpl, maxNet = MAX_NET }) {
     get reserve() { return reserve; },
     get remaining() { return Math.max(0, limite - used - reserve); },
     get notes() { return notes; },
+    get journal() { return journal; },
   };
 }
 
@@ -268,7 +336,7 @@ function codeErreurSource(error) {
   return 'RESEAU';
 }
 
-async function chercherFlux(reader, q, { light = false, dept = null, commune = null, intervalMs = GOOGLE_MIN_INTERVAL_MS, useCache = true } = {}) {
+async function chercherFlux(reader, q, { light = false, dept = null, commune = null, intervalMs = GOOGLE_MIN_INTERVAL_MS, useCache = true, maxSources = 3, agent = null } = {}) {
   const readAt = new Date().toISOString();
   const day = todayIso();
   const cacheKey = reader?.env ? `${day}/${String(dept || 'fr').toUpperCase()}/${newsSlug(commune || 'tout')}/${newsHash(q)}` : null;
@@ -276,7 +344,9 @@ async function chercherFlux(reader, q, { light = false, dept = null, commune = n
     const cached = await newsCacheGet(reader, cacheKey);
     if (cached) {
       const { _stockage, ...rest } = cached;
-      return { ...rest, cached: true, cache: { hit: true, jour: day, lieu: commune || dept || null, cle: cacheKey, stockage: _stockage, lecture: `cache du jour ${day} pour ${commune || dept || 'le lieu'} (${_stockage}) — aucun appel réseau` } };
+      const stockage = _stockage || 'cache';
+      reader?.journaliser?.({ source: stockage === 'mémoire du Worker' ? 'cache mémoire actualités' : 'cache R2 actualités (AI_SESSIONS)', agent: agent || 'actualites', appels: 0, cache: stockage, ms: 0, ok: true });
+      return { ...rest, cached: true, cache: { hit: true, jour: day, lieu: commune || dept || null, cle: cacheKey, stockage, lecture: `cache du jour ${day} pour ${commune || dept || 'le lieu'} (${stockage}) — aucun appel réseau` } };
     }
   }
   const google = `https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=fr&gl=FR&ceid=FR:fr`;
@@ -336,10 +406,13 @@ async function chercherFlux(reader, q, { light = false, dept = null, commune = n
     essais.push(() => runRss(`ICI ${iciKey} (flux direct)`, ici, 6000, (a) => norm(`${a.title} ${a.domain}`).includes(cible)));
   }
   if (!light) essais.push(() => runGdelt());
-  for (const essai of essais) {
-    const r = await essai();
+  // Une source qui répond HTTP 200 (même VIDE) arrête les essais : on ne paie pas Bing puis ICI
+  // pour un zéro déjà constaté. Bing et ICI ne servent que de repli quand Google échoue (429, réseau).
+  const max = Math.max(1, Math.min(Number(maxSources) || essais.length, essais.length));
+  for (let i = 0; i < max; i++) {
+    const r = await essais[i]();
     sources.push(r);
-    if (r.articles?.length) break;
+    if (r.ok) break;
   }
   const tried = sources.map((s) => {
     if (s.ok) return { source: s.source, ok: true, count: s.count, ...(s.code === 'VIDE' ? { code: 'VIDE', reason: s.reason } : {}) };
@@ -375,7 +448,7 @@ export async function rechercherActualites(reader, query, querySecteur = null, o
   const q = String(query || '').trim().slice(0, 200);
   const readAt = new Date().toISOString();
   if (!q) return { ok: false, query: q, readAt, articles: [], tried: [], reason: 'requête vide' };
-  return chercherFlux(reader, q, { light: opts.light === true, dept: opts.dept || null, commune: opts.commune || null, intervalMs: opts.intervalMs, useCache: opts.useCache !== false });
+  return chercherFlux(reader, q, { light: opts.light === true, dept: opts.dept || null, commune: opts.commune || null, intervalMs: opts.intervalMs, useCache: opts.useCache !== false, maxSources: opts.maxSources, agent: opts.agent || null });
 }
 
 // Recherches web ciblées PAR MÉTIER d'agent : une requête écrite par métier, un résultat daté, URL, date et requête conservées.
@@ -395,7 +468,7 @@ async function rechercherMetier(reader, { agent, agentNom, requete, dept = null,
   const q = String(requete || '').trim().slice(0, 180);
   const base = { agent, agentNom, requete: q, readAt, source: null, url: null, articles: [], echec: null, tried: [] };
   if (!reader.canUse(1)) return { ...base, ok: false, echec: 'budget de sous-requêtes atteint [BUDGET]', code: 'BUDGET' };
-  const res = await chercherFlux(reader, q, { light: true, dept, commune });
+  const res = await chercherFlux(reader, q, { light: true, dept, commune, maxSources: 2, agent });
   const avec = res.ok ? res : null;
   return {
     ...base,
@@ -414,8 +487,18 @@ async function rechercherMetier(reader, { agent, agentNom, requete, dept = null,
 async function rechercherBodacc(reader, { commune, dept = null }) {
   const readAt = new Date().toISOString();
   const nom = String(commune || '').trim();
-  const base = { ok: false, source: 'BODACC (DILA, annonces commerciales)', url: null, readAt, faits: [], code: null, echec: null };
+  const base = { ok: false, source: 'BODACC (DILA, annonces commerciales)', url: null, readAt, faits: [], code: null, echec: null, cache: null };
   if (!nom) return { ...base, echec: 'commune absente' };
+  const cacheKey = reader?.env ? `bodacc/${todayIso()}/${String(dept || 'fr').toUpperCase()}/${newsSlug(nom)}` : null;
+  if (cacheKey) {
+    const cached = await newsCacheGet(reader, cacheKey);
+    if (cached) {
+      const { _stockage, ...rest } = cached;
+      const stockage = _stockage || 'cache';
+      reader?.journaliser?.({ source: 'cache BODACC lieu/jour', agent: 'actualites', appels: 0, cache: stockage, ms: 0, ok: true });
+      return { ...rest, cached: true, cache: { hit: true, jour: todayIso(), lieu: nom, cle: cacheKey, stockage, lecture: `cache BODACC du jour ${todayIso()} pour ${nom} (${stockage}) — aucun appel réseau` } };
+    }
+  }
   if (!reader.canUse(1)) return { ...base, code: 'BUDGET', echec: 'budget de sous-requêtes atteint [BUDGET]' };
   const where = `ville="${nom.replace(/"/g, '\\"')}" AND dateparution >= "2025-01-01" AND (familleavis="creation" OR familleavis="vente" OR familleavis="radiation")`;
   const url = `https://bodacc-datadila.opendatasoft.com/api/explore/v2.1/catalog/datasets/annonces-commerciales/records?${new URLSearchParams({
@@ -423,7 +506,7 @@ async function rechercherBodacc(reader, { commune, dept = null }) {
     select: 'id,dateparution,familleavis_lib,typeavis_lib,commercant,ville,url_complete,acte',
   }).toString()}`;
   try {
-    const res = await reader.urlFetch(url, { headers: { Accept: 'application/json' }, timeoutMs: 9000, libelle: 'BODACC' });
+    const res = await reader.urlFetch(url, { headers: { Accept: 'application/json' }, timeoutMs: 9000, libelle: 'BODACC (DILA, annonces commerciales)', agent: 'actualites' });
     const data = JSON.parse(await res.text());
     const rows = Array.isArray(data?.results) ? data.results : [];
     const faits = rows.map((r) => {
@@ -441,7 +524,9 @@ async function rechercherBodacc(reader, { commune, dept = null }) {
         url: lien,
       };
     });
-    return { ...base, ok: true, url, faits, tried: [{ source: base.source, ok: true, count: faits.length }] };
+    const value = { ...base, ok: true, url, faits, tried: [{ source: base.source, ok: true, count: faits.length }] };
+    if (cacheKey) await newsCacheSet(reader, cacheKey, value);
+    return value;
   } catch (error) {
     const code = codeErreurSource(error);
     return { ...base, url, code, echec: `${String(error?.message || error).slice(0, 100)} [${code}]`, tried: [{ source: base.source, ok: false, code, reason: String(error?.message || error).slice(0, 80) }] };
@@ -462,11 +547,10 @@ const MOTS_ACTUS = {
 export async function chargerIris(reader, dept, communes) {
   const out = { byCode: {}, meta: null, errors: [] };
   try {
-    const ranges = await reader.assetJson('/atlas/referentiels/iris/ranges.json');
-    const man = await reader.assetJson('/atlas/referentiels/iris/index.json');
+    const ranges = IRIS_RANGES;
     out.meta = {
-      source: 'INSEE RP 2022 (population, âge, CSP, familles, ménages) et FiLoSoFi 2021 (revenu médian, quartiles, taux de pauvreté), maillage IRIS ; référentiel ATLAS du ' + (man?.writtenAt || 'date non renseignée'),
-      millesimePop: 'RP 2022', millesimeRevenu: 'FiLoSoFi 2021', referentiel: man?.writtenAt || null,
+      source: 'INSEE RP 2022 (population, âge, CSP, familles, ménages) et FiLoSoFi 2021 (revenu médian, quartiles, taux de pauvreté), maillage IRIS ; référentiel ATLAS du ' + IRIS_WRITTEN_AT,
+      millesimePop: 'RP 2022', millesimeRevenu: 'FiLoSoFi 2021', referentiel: IRIS_WRITTEN_AT,
     };
     const parts = new Map();
     for (const c of communes) {
@@ -482,6 +566,10 @@ export async function chargerIris(reader, dept, communes) {
         const data = await reader.assetJson('/atlas/referentiels/' + file);
         if (Array.isArray(data?.features)) features.push(...data.features);
       } catch (e) { out.errors.push(`${file} : ${e.message}`); }
+    }
+    if (!parts.size && ['971', '972', '973', '974', '976'].includes(String(dept))) {
+      if (String(dept) === '976') out.meta.source += ' — Mayotte : aucune donnée RP à l’IRIS n’est diffusée par l’INSEE (hors champ) ; aucun profil inventé.';
+      else out.meta.source += ` — département ${dept} hors des plages IRIS de l’agrégat local (971-974 sont dans iris-27/28).`;
     }
     for (const c of communes) {
       const code = String(c.code || '');
@@ -578,7 +666,7 @@ export async function chargerSeriesInsee(reader, dept, codes) {
 /* ---------- Zonage ARS médecins (donnée ouverte DataSanté / Atlasanté) ---------- */
 
 export async function chargerZonageArs(reader, dept, codes) {
-  const out = { byCode: {}, meta: null, errors: [] };
+  const out = { byCode: {}, meta: null, errors: [], dept: dept || null };
   if (!dept) return out;
   try {
     const data = await reader.assetJson(`/atlas/referentiels/zonage-ars/medecins-${String(dept).toUpperCase()}.json`);
@@ -596,6 +684,21 @@ export async function chargerZonageArs(reader, dept, codes) {
 function libelleZonageArs(niveau) {
   const map = { '1_ZIP': 'ZIP — zone d’intervention prioritaire', '2_ZAC': 'ZAC — zone d’action complémentaire', '3_HZ': 'hors zonage', '4_ZAR': 'ZAR — zone d’action régionale', NC: 'non communiqué (NC)' };
   return map[String(niveau || '')] || String(niveau || 'non renseigné');
+}
+
+/* ---------- Découpage administratif INSEE COG 2026 (canton, arrondissement, département) ---------- */
+
+export async function chargerDecoupage(reader, dept) {
+  const out = { byCode: {}, meta: null, errors: [] };
+  if (!dept) return out;
+  try {
+    const data = await reader.assetJson(`/atlas/referentiels/decoupage/communes-${String(dept).toUpperCase()}.json`);
+    out.meta = { source: data.source || 'INSEE — Code officiel géographique 2026', millesime: data.millesime || 'COG INSEE 2026', url: 'https://insee.fr/fr/statistiques/fichier/8740222/cog_ensemble_2026_csv.zip' };
+    out.byCode = data.communes || {};
+  } catch (error) {
+    out.errors.push(`découpage ${dept} : ${error?.message || error}`);
+  }
+  return out;
 }
 
 /* ---------- État des lieux (à partir du dossier métier déjà mesuré) ---------- */
@@ -1113,9 +1216,9 @@ const SYSTEM_TOUR2 = [
 /* ---------- Exécution de l'équipe ---------- */
 
 export async function executerEquipeAgents(options = {}) {
-  const { question, scenario, dept, deptLabel = null, naf = null, dossier, carte, env, requestUrl, fetchImpl = (...a) => fetch(...a), callModel = null, precedent = null, relance = false, maxNet = MAX_NET } = options;
+  const { question, scenario, dept, deptLabel = null, naf = null, dossier, carte, env, requestUrl, fetchImpl = (...a) => fetch(...a), callModel = null, precedent = null, relance = false, maxNet = MAX_NET, sharedCache = null } = options;
   const consult = dossier?.consult || todayIso();
-  const reader = createAgentReader({ env, requestUrl, fetchImpl, maxNet });
+  const reader = createAgentReader({ env, requestUrl, fetchImpl, maxNet, sharedCache });
   const lieux = construireLieux(dossier);
   const retenue = lieux.find((l) => l.retenue) || lieux[0] || null;
   const modelLog = { calls: 0, ok: 0, provider: null, model: null, errors: [], disponibles: false };
@@ -1127,8 +1230,9 @@ export async function executerEquipeAgents(options = {}) {
     dvfAnnees: { byCode: {}, years: [], errors: [] },
     inseeSeries: { byCode: {}, meta: null, errors: [] },
     zonageArs: { byCode: {}, meta: null, errors: [] },
+    decoupage: { byCode: {}, meta: null, errors: [] },
     actualites: null, recherchesAgent: [], bodacc: null, projets: [], acces: null, scenarios: [], rapprochement: [],
-    agents: [], modelLog,
+    agents: [], modelLog, descentePresse: null,
   };
 
   const actifs = ['concurrence', 'economie', 'sociologie', 'passeFutur', 'actualites', 'terrain', 'simulation'];
@@ -1137,6 +1241,8 @@ export async function executerEquipeAgents(options = {}) {
 
   // 1) Profils IRIS et DVF par année : lus avant le tour 1 pour que les questions naissent des chiffres.
   const codes = lieux.map((l) => String(l.code)).filter(Boolean);
+  // Profils partagés : la lecture est imputée à Économie (demandeuse), les autres agents la réutilisent.
+  reader.setAgent('economie');
   if (codes.length) {
     if (precedent?.iris?.byCode && codes.some((c) => precedent.iris.byCode[c])) {
       ctx.iris = { ...precedent.iris, dont: 'repris du dossier précédent' };
@@ -1157,6 +1263,7 @@ export async function executerEquipeAgents(options = {}) {
       if (ctx.inseeSeries.errors.length) echecsEquipe.push(...ctx.inseeSeries.errors.map((e) => `Séries INSEE : ${e}`));
     }
   }
+  reader.setAgent(null);
 
   // 2) Tour 1 : le modèle génère les questions de chaque agent à partir des chiffres.
   const tour1 = await appelModele(callModel, { system: SYSTEM_TOUR1, user: JSON.stringify(etatCompact(ctx)), maxTokens: 900, timeoutMs: 16000 });
@@ -1268,41 +1375,83 @@ export async function executerEquipeAgents(options = {}) {
     return Math.ceil(dests / 8);
   })();
   if (lotsOsrmReserves) reader.setReserve(lotsOsrmReserves);
-  const repriseCriteres = Boolean(relance && precedent?.actualites && (() => {
+  // Cache par lieu et par jour : une relance le même jour reprend l'actualité, les recherches par
+  // métier, le BODACC et la descente du tour précédent sans aucun appel réseau (même si la question change).
+  const repriseJour = Boolean(relance && precedent?.actualites && String(precedent.actualites.readAt || '').slice(0, 10) === todayIso());
+  const repriseCriteres = repriseJour || Boolean(relance && precedent?.actualites && (() => {
     const q = String(question || '').toLowerCase();
     if (/actualit|projet|chantier|permis|ouverture|fermeture|annonce|travaux|presse|web|nouveau|r[ée]cent|investissement|immobilier|sociolog|sant[ée]|march[ée]/.test(q)) return false;
     return /\b(concurrent|concurrents|habitant|habitants|population|minute|minutes|seuil|plafond|max|maximum|minimum|moins de|plus de|dvf|prix|m2|m²|surface|seulement|juste|crit[eè]re)\b/.test(q);
   })());
   if (retenue && repriseCriteres) {
-    ctx.actualites = { ...precedent.actualites, repris: 'relance de seuil : actualité du tour précédent reprise sans réseau' };
+    ctx.actualites = { ...precedent.actualites, repris: repriseJour ? `relance : actualité, recherches et BODACC du tour précédent repris sans réseau (cache lieu/jour ${todayIso()})` : 'relance de seuil : actualité du tour précédent reprise sans réseau' };
     ctx.recherchesAgent = precedent.recherchesAgent || [];
     ctx.bodacc = precedent.bodacc || null;
+    ctx.decoupage = precedent.decoupage || ctx.decoupage;
+    ctx.descentePresse = precedent.descentePresse || null;
+    reader.journaliser?.({ source: 'cache lieu/jour (tour précédent)', agent: 'actualites', appels: 0, cache: 'dossier précédent du même jour', ms: 0, ok: true });
     const deptCourt = String(deptLabel || '').replace(/\(\d+[A-Z0-9]*\)/gi, '').replace(/\s+/g, ' ').trim();
     ctx.actualitesDept = deptCourt;
   } else if (retenue && (agentParId.actualites || agentParId.passeFutur)) {
     const mots = MOTS_ACTUS[scenario] || 'actualité';
     const deptCourt = String(deptLabel || '').replace(/\(\d+[A-Z0-9]*\)/gi, '').replace(/\s+/g, ' ').trim();
     const qLocal = deptCourt ? `${retenue.nom} ${deptCourt}` : retenue.nom;
-    ctx.actualites = await rechercherActualites(reader, qLocal, `${retenue.nom} ${mots}`, { dept, commune: retenue.nom });
+    ctx.actualites = await rechercherActualites(reader, qLocal, `${retenue.nom} ${mots}`, { dept, commune: retenue.nom, agent: 'actualites' });
     ctx.actualitesDept = deptCourt;
-    // Presse locale : si la commune n'a aucun article propre, la recherche descend au département
-    // (canton et arrondissement ne sont pas fournis par geo.api.gouv.fr) et la descente est écrite.
+    // Descente presse : commune → canton (COG INSEE 2026) → arrondissement → département.
+    // Chaque niveau est une requête nommée, datée et sourcée ; on s'arrête au premier qui trouve.
+    // La source de découpage est l'agrégat statique COG 2026 (canton ou pseudo-canton ville, arrondissement).
     {
       const arts = ctx.actualites?.articles || [];
       const cible = norm(retenue.nom);
       const mentionneCommune = arts.some((a) => norm(`${a.title || ''} ${a.domain || ''}`).includes(cible));
-      const essaiCommune = { query: qLocal, ok: !!ctx.actualites?.ok, articles: arts.length, source: ctx.actualites?.source || null, tried: ctx.actualites?.tried || [], cache: ctx.actualites?.cache || null };
+      const essaiCommune = { query: qLocal, ok: !!ctx.actualites?.ok, articles: arts.length, source: ctx.actualites?.source || null, tried: ctx.actualites?.tried || [], cache: ctx.actualites?.cache || null, luLe: ctx.actualites?.readAt?.slice(0, 10) || todayIso(), urls: arts.slice(0, 3).map((a) => ({ titre: a.title, date: a.publishedAt?.slice(0, 10) || null, url: a.url })) };
       if (deptCourt && (!ctx.actualites?.ok || !arts.length || !mentionneCommune)) {
-        if (reader.canUse(1)) {
-          const qDept = `${deptCourt} actualité locale`;
-          const resDept = await rechercherActualites(reader, qDept, null, { light: true, dept, commune: null });
-          if (resDept.ok && resDept.articles?.length) {
-            ctx.actualites = { ...resDept, niveau: 'departement', requeteCommune: qLocal, requeteDepartement: qDept, essaiCommune, descendu: `Aucune presse propre à ${retenue.nom} (requête communale « ${qLocal} » : ${!essaiCommune.ok ? essaiCommune.tried.map((t) => `${t.source} [${t.code || 'ECHEC'}]`).join(', ') || 'échec' : `${essaiCommune.articles} article(s)`}) : la recherche est descendue au département ${deptCourt} (requête « ${qDept} ») — canton et arrondissement ne sont pas fournis par geo.api.gouv.fr.` };
-          } else {
-            ctx.actualites = { ...(ctx.actualites || resDept), niveau: 'commune', requeteCommune: qLocal, requeteDepartement: qDept, essaiCommune, descendu: `Aucune presse propre à ${retenue.nom} ; la recherche est descendue au département ${deptCourt} (requête « ${qDept} ») sans article non plus${resDept && !resDept.ok ? ` (${resDept.reason || (resDept.tried || []).map((t) => `${t.source} [${t.code || 'ECHEC'}]`).join(', ')})` : ''}. Canton et arrondissement ne sont pas fournis par geo.api.gouv.fr.` };
+        if (!ctx.decoupage?.meta) {
+          reader.setAgent('actualites');
+          const dec = await chargerDecoupage(reader, dept);
+          if (dec.byCode && Object.keys(dec.byCode).length) ctx.decoupage = dec;
+          else echecsEquipe.push(...dec.errors.map((e) => `Découpage COG : ${e}`));
+          reader.setAgent(null);
+        }
+        const entry = ctx.decoupage?.byCode?.[String(retenue.code)] || Object.values(ctx.decoupage?.byCode || {}).find((x) => x && norm(x.cn || '') === cible) || null;
+        const traces = [{ niveau: 'commune', territoire: retenue.nom, code: String(retenue.code || ''), requete: qLocal, ok: essaiCommune.ok, articles: essaiCommune.articles, source: essaiCommune.source, luLe: essaiCommune.luLe, urls: essaiCommune.urls, statut: mentionneCommune ? 'article propre' : (arts.length ? 'aucun article ne cite la commune' : 'aucun article') }];
+        const qDept = `${deptCourt} actualité locale`;
+        const niveaux = [];
+        if (entry?.cn) {
+          if (norm(entry.cn) === cible) traces.push({ niveau: 'canton', territoire: entry.cn, code: entry.c, requete: null, statut: 'non applicable', raison: `pseudo-canton ville « ${entry.cn} » homonyme de la commune (COG 2026, TYPECT V) : aucun territoire de presse distinct` });
+          else niveaux.push({ niveau: 'canton', nom: entry.cn, code: entry.c, requete: `${entry.cn} ${deptCourt} actualité locale` });
+        } else traces.push({ niveau: 'canton', territoire: null, requete: null, statut: 'non applicable', raison: 'canton absent du COG INSEE 2026 pour cette commune' });
+        if (entry?.an) niveaux.push({ niveau: 'arrondissement', nom: entry.an, code: entry.a, requete: `${entry.an} ${deptCourt} actualité locale` });
+        else traces.push({ niveau: 'arrondissement', territoire: null, requete: null, statut: 'non applicable', raison: `aucun arrondissement dans le COG INSEE 2026 pour le département ${dept} (Mayotte n’en a pas)` });
+        niveaux.push({ niveau: 'departement', nom: deptCourt, code: dept, requete: qDept });
+        let trouve = null;
+        let derniere = null;
+        for (const lvl of niveaux) {
+          if (!reader.canUse(1)) {
+            traces.push({ niveau: lvl.niveau, territoire: lvl.nom, code: lvl.code, requete: lvl.requete, ok: false, articles: 0, statut: 'non tenté', raison: 'quota de sous-requêtes de l’invocation atteint (aucun appel réseau envoyé)' });
+            break;
           }
+          const res = await rechercherActualites(reader, lvl.requete, null, { light: true, dept, commune: null, agent: 'actualites', maxSources: 2 });
+          derniere = res;
+          const nb = res?.ok ? (res.articles?.length || 0) : 0;
+          traces.push({ niveau: lvl.niveau, territoire: lvl.nom, code: lvl.code, requete: lvl.requete, ok: !!res?.ok, articles: nb, source: res?.source || null, luLe: res?.readAt?.slice(0, 10) || todayIso(), urls: (res?.articles || []).slice(0, 3).map((a) => ({ titre: a.title, date: a.publishedAt?.slice(0, 10) || null, url: a.url })), cache: res?.cache?.stockage || null, statut: nb ? 'article trouvé' : (res?.ok ? 'aucun article' : `échec${res?.reason ? ` (${String(res.reason).slice(0, 80)})` : ''}`) });
+          if (nb) { trouve = { res, lvl }; break; }
+        }
+        const libNiveau = { commune: 'commune', canton: 'canton', arrondissement: 'arrondissement', departement: 'département' };
+        const descTxt = traces.map((t) => {
+          const lib = libNiveau[t.niveau] || t.niveau;
+          if (t.statut === 'non applicable') return `${lib} : non applicable — ${t.raison}`;
+          if (t.statut === 'non tenté') return `${lib} ${t.territoire || ''} : non tenté — ${t.raison}`;
+          const urls = (t.urls || []).map((u) => `${u.date || 'date non fournie'} ${u.url}`).join(' ; ');
+          return `${lib} « ${t.requete} » : ${t.statut} (${t.articles} article(s)${t.source ? `, ${t.source}` : ''}${t.luLe ? `, lu le ${t.luLe}` : ''}${t.cache ? `, cache ${t.cache}` : ''}${urls ? ` — ${urls}` : ''})`;
+        }).join(' → ');
+        const entete = `Aucune presse propre à ${retenue.nom}${!essaiCommune.ok ? ` (requête communale « ${qLocal} » en échec)` : mentionneCommune ? '' : ` (requête communale « ${qLocal} » : ${arts.length} article(s), aucun ne cite ${retenue.nom})`}. Descente sur le découpage INSEE COG 2026 : ${descTxt}.${trouve ? ` Trouvé au niveau ${trouve.lvl.niveau} (${trouve.lvl.nom}) : ${trouve.res.articles.slice(0, 3).map((a) => `${a.publishedAt?.slice(0, 10) || 'date non fournie'} ${a.url}`).join(' ; ')}.` : ' Aucun article trouvé à aucun niveau testé ; aucun fait n’est affirmé.'}`;
+        ctx.descentePresse = { traces, niveauTrouve: trouve?.lvl?.niveau || null, territoireTrouve: trouve?.lvl?.nom || null, sourceDecoupage: ctx.decoupage?.meta || null, texte: entete };
+        if (trouve) {
+          ctx.actualites = { ...trouve.res, niveau: trouve.lvl.niveau, requeteCommune: qLocal, requeteDepartement: qDept, essaiCommune, descendu: entete, niveaux: traces, descente: ctx.descentePresse };
         } else {
-          ctx.actualites = { ...ctx.actualites, niveau: 'commune', requeteCommune: qLocal, essaiCommune, descendu: `Aucune presse propre à ${retenue.nom} ; descente au département ${deptCourt} non tentée : budget de sous-requêtes de l’équipe atteint.` };
+          ctx.actualites = { ...(ctx.actualites || derniere), niveau: 'commune', requeteCommune: qLocal, requeteDepartement: qDept, essaiCommune, descendu: entete, niveaux: traces, descente: ctx.descentePresse };
         }
       } else {
         ctx.actualites = { ...ctx.actualites, niveau: 'commune', requeteCommune: qLocal, essaiCommune };
@@ -1453,6 +1602,7 @@ export async function executerEquipeAgents(options = {}) {
             const res = await queryZoneTravel({ points: pts.map((p) => `${p.lon},${p.lat}`).join(';'), profile: 'car', optimization: 'fastest', fetchImpl, clock: () => Date.now(), skipDiscovery: true, maxPairCalls: 0 });
             const sousReq = res?.tableAttempts?.length || 1;
             reader.compter(sousReq);
+            reader.journaliser?.({ source: 'OSRM public — table (lots de 8 destinations)', agent: 'terrain', appels: sousReq, ms: Number.isFinite(Number(res?.latencyMs)) ? Number(res.latencyMs) : (Date.now() - t0), ok: !!(res?.ok && res.matrix), echec: res?.ok ? null : String(res?.error || 'réponse inattendue').slice(0, 60) });
             lotInfo.sousRequetes = sousReq;
             lotInfo.ms = Number.isFinite(Number(res?.latencyMs)) ? Math.round(Number(res.latencyMs)) : null;
             lotInfo.wallMs = Date.now() - t0;
@@ -1554,6 +1704,7 @@ export async function executerEquipeAgents(options = {}) {
       ctx.agents.push(agent);
       agentParId.sante = agent;
     }
+    reader.setAgent('sante');
     let rpps = null;
     if (precedent?.rpps?.communes) rpps = precedent.rpps;
     else if (lieux.length && lieux.every((l) => l.generalistes != null)) rpps = {
@@ -1583,7 +1734,17 @@ export async function executerEquipeAgents(options = {}) {
     if (!agent.mesures.length) agent.echecs.push('Généralistes RPPS non lus pour ces communes.');
     ctx.rpps = rpps ? { source: rpps.source || 'Annuaire Santé RPPS', millesime: rpps.millesime || null, communes: communesRpps || undefined } : null;
     // Zonage ARS médecins : donnée ouverte publiée (DataSanté / Atlasanté), lue pour toute commune demandeuse.
-    if (dept && reader.canUse(1)) {
+    // Repris du tour précédent le même jour s'il existe déjà pour ce département (aucune lecture).
+    if (precedent?.zonageArs?.byCode && Object.keys(precedent.zonageArs.byCode).length && String(precedent.zonageArs.dept || dept) === String(dept)) {
+      ctx.zonageArs = { ...precedent.zonageArs, dont: 'repris du dossier précédent' };
+      reader.journaliser?.({ source: 'référentiel zonage ARS (tour précédent)', agent: 'sante', appels: 0, cache: 'dossier précédent du même jour', ms: 0, ok: true });
+      for (const l of lieux) {
+        const z = ctx.zonageArs.byCode[String(l.code)];
+        if (!z) continue;
+        l.zonageArs = z;
+        agent.mesures.push({ libelle: `Zonage ARS médecins — ${l.nom}`, valeur: `${libelleZonageArs(z.niveau)}${z.dateArrete ? ` (arrêté ${z.dateArrete})` : ''}`, source: ctx.zonageArs.meta?.source || 'DataSanté / Atlasanté (data.gouv.fr)', date: z.dateArrete || ctx.zonageArs.meta?.dateMaj || consult });
+      }
+    } else if (dept && reader.canUse(1)) {
       ctx.zonageArs = await chargerZonageArs(reader, dept, lieux.map((l) => l.code));
       if (ctx.zonageArs.errors.length) agent.echecs.push(...ctx.zonageArs.errors.map((e) => `Zonage ARS : ${e}`));
       for (const l of lieux) {
@@ -1594,8 +1755,9 @@ export async function executerEquipeAgents(options = {}) {
       }
       if (!Object.keys(ctx.zonageArs.byCode).length && !ctx.zonageArs.meta) agent.echecs.push('Zonage ARS médecins non lu pour ce département : référentiel ouvert absent.');
     } else if (dept) {
-      agent.echecs.push('Zonage ARS non chargé : budget de sous-requêtes de l’équipe atteint avant la lecture du référentiel.');
+      agent.echecs.push('Zonage ARS non chargé : quota de sous-requêtes de l’équipe atteint avant la lecture du référentiel.');
     }
+    reader.setAgent(null);
     // Recalcul des scénarios avec le nouvel agent santé pour le cas santé ou âge élevé.
     if (scenario === 'sante' || santeDemandee) ctx.scenarios = construireScenarios(ctx, scenario, consult);
     ctx.rapprochement = construireRapprochement(lieux, ctx.iris, ctx.dvfAnnees, ctx.actualites);
@@ -1628,29 +1790,83 @@ export async function executerEquipeAgents(options = {}) {
   // 6) Simulation sur le terrain : site réel (centre de commune), concurrents réels, flux vers les communes comparées.
   const simulation = construireSimulation({ lieux, retenue, carte, scenarios: ctx.scenarios, consult, actualites: ctx.actualites, acces: ctx.acces });
 
+  // 7) Comptes réels de l'invocation : par source et par agent (lectures partagées et cache compris).
+  const comptesEquipe = construireComptesEquipe(reader, ctx);
+
   // 7) Synthèse écrite, chiffrée et sourcée.
-  const texte = syntheseEquipe(ctx, { simulation, modelLog, sousRequetes: reader.used });
+  const texte = syntheseEquipe(ctx, { simulation, modelLog, sousRequetes: reader.used, comptes: comptesEquipe });
 
   // 7 bis) Écran étape 71 : dossier visible, indicateurs, film du débat, passé et futur datés.
-  const ecran = construireEcran({ ctx, question, scenario, consult, simulation, modelLog, echecsEquipe });
+  const ecran = construireEcran({ ctx, question, scenario, consult, simulation, modelLog, echecsEquipe, comptes: comptesEquipe });
 
   // 8) Dossier compact pour les relances et la preuve.
   const equipeDossier = {
     v: 1, consult, scenario, actifs: ctx.agents.map((a) => a.id),
     agents: ctx.agents.map((a) => ({ id: a.id, nom: a.nom, questions: a.questions, questionsSource: a.questionsSource, questionsTour2: a.questionsTour2 || [], mesures: a.mesures.slice(0, 12), echecs: a.echecs, tour2: a.tour2, activePar: a.activePar || null })),
     rapprochement: ctx.rapprochement, scenarios: ctx.scenarios,
-    actualites: ctx.actualites ? { ok: ctx.actualites.ok, query: ctx.actualites.query, readAt: ctx.actualites.readAt, source: ctx.actualites.source, url: ctx.actualites.url || null, articles: (ctx.actualites.articles || []).slice(0, 8), tried: ctx.actualites.tried, reason: ctx.actualites.reason || null, cache: ctx.actualites.cache || null, niveau: ctx.actualites.niveau || null, descendu: ctx.actualites.descendu || null, requeteCommune: ctx.actualites.requeteCommune || null, requeteDepartement: ctx.actualites.requeteDepartement || null, essaiCommune: ctx.actualites.essaiCommune || null, memeRequete: true } : null,
+    actualites: ctx.actualites ? { ok: ctx.actualites.ok, query: ctx.actualites.query, readAt: ctx.actualites.readAt, source: ctx.actualites.source, url: ctx.actualites.url || null, articles: (ctx.actualites.articles || []).slice(0, 8), tried: ctx.actualites.tried, reason: ctx.actualites.reason || null, cache: ctx.actualites.cache || null, niveau: ctx.actualites.niveau || null, descendu: ctx.actualites.descendu || null, requeteCommune: ctx.actualites.requeteCommune || null, requeteDepartement: ctx.actualites.requeteDepartement || null, essaiCommune: ctx.actualites.essaiCommune || null, niveaux: ctx.actualites.niveaux || null, descente: ctx.descentePresse || null, repris: ctx.actualites.repris || null, memeRequete: true } : null,
     recherchesAgent: (ctx.recherchesAgent || []).map((r) => ({ agent: r.agent, agentNom: r.agentNom, requete: r.requete, readAt: r.readAt, source: r.source, url: r.url, ok: r.ok, echec: r.echec, code: r.code || null, cache: r.cache || null, tried: r.tried || [], articles: (r.articles || []).slice(0, 6) })),
     bodacc: ctx.bodacc || null,
     iris: { byCode: ctx.iris.byCode, meta: ctx.iris.meta, errors: ctx.iris.errors },
     inseeSeries: ctx.inseeSeries || { byCode: {}, meta: null, errors: [] },
     zonageArs: ctx.zonageArs && (Object.keys(ctx.zonageArs.byCode || {}).length || ctx.zonageArs.meta) ? ctx.zonageArs : null,
-    dvfAnnees: ctx.dvfAnnees, rpps: ctx.rpps || null,
+    dvfAnnees: ctx.dvfAnnees,     rpps: ctx.rpps || null, decoupage: ctx.decoupage?.meta ? ctx.decoupage : null, descentePresse: ctx.descentePresse || null,
+    outreMer: auditOutreMer(dept),
+    comptes: comptesEquipe,
     acces: ctx.acces?.ok ? { ok: true, source: ctx.acces.source, license: ctx.acces.license, matrix: ctx.acces.matrix, idxRet: ctx.acces.idxRet, codes: ctx.acces.codes || lieux.map((l) => String(l.code)), appels: ctx.acces.appels || null, nonMesures: ctx.acces.nonMesures || null, note: ctx.acces.note || null } : null,
     actualitesProjets: ctx.actualitesProjets ? { ok: ctx.actualitesProjets.ok, query: ctx.actualitesProjets.query, readAt: ctx.actualitesProjets.readAt, source: ctx.actualitesProjets.source, articles: ctx.actualitesProjets.articles || [], tried: ctx.actualitesProjets.tried || [], reason: ctx.actualitesProjets.reason || null } : null,
     modele: { ...modelLog }, echecs: echecsEquipe, simulation: simulation ? { active: true, label: simulation.label, site: simulation.site } : null,
   };
-  return { ok: true, texte, equipe: equipeDossier, ecran, simulation, sousRequetes: reader.used, echecs: echecsEquipe, modelLog };
+  return { ok: true, texte, equipe: equipeDossier, ecran, simulation, sousRequetes: reader.used, echecs: echecsEquipe, modelLog, comptes: comptesEquipe };
+}
+
+function construireComptesEquipe(reader, ctx) {
+  const journal = reader.journal || [];
+  const parSourceMap = new Map();
+  for (const e of journal) {
+    const cur = parSourceMap.get(e.source) || { source: e.source, appels: 0, caches: [], echecs: [], ms: 0, agents: new Set() };
+    cur.appels += e.appels || 0;
+    if (e.cache && !cur.caches.includes(e.cache)) cur.caches.push(e.cache);
+    if (e.echec && !cur.echecs.includes(e.echec)) cur.echecs.push(e.echec);
+    cur.ms += e.ms || 0;
+    cur.agents.add(e.agent || 'equipe');
+    parSourceMap.set(e.source, cur);
+  }
+  const parSource = [...parSourceMap.values()].map((s) => ({ source: s.source, appels: s.appels, caches: s.caches, echecs: s.echecs, ms: s.ms, agents: [...s.agents] })).sort((a, b) => b.appels - a.appels || a.source.localeCompare(b.source));
+  const sourcePartagee = {
+    economie: [/iris/, /series-/], concurrence: [/actualites|Google News|Bing News|cache (R2|mémoire|lieu)/],
+    sociologie: [/iris/, /series-/, /dvf/], passeFutur: [/dvf/, /series-/],
+    sante: [/iris/, /rpps|generalistes/, /zonage/], actualites: [/actualites|Google News|Bing News|BODACC|cache/],
+    terrain: [/OSRM/, /overpass|cadastre/i], simulation: [/iris|series|dvf|rpps|zonage|OSRM/],
+  };
+  const toutesSources = [...parSourceMap.values()];
+  const parAgent = ctx.agents.map((a) => {
+    const entries = journal.filter((e) => e.agent === a.id);
+    const src = new Map();
+    let appels = 0;
+    for (const e of entries) {
+      const cur = src.get(e.source) || { source: e.source, appels: 0, cache: null, ms: 0 };
+      cur.appels += e.appels || 0;
+      if (e.cache) cur.cache = e.cache;
+      cur.ms += e.ms || 0;
+      appels += e.appels || 0;
+      src.set(e.source, cur);
+    }
+    // Lectures partagées : l'agent utilise un référentiel lu une seule fois pour plusieurs agents.
+    // Comptées 0 appel chez lui, avec la mention « lecture partagée » (le coût reste chez le demandeur).
+    for (const re of (sourcePartagee[a.id] || [])) {
+      if ([...src.keys()].some((s) => re.test(s))) continue;
+      for (const ps of toutesSources) {
+        if (ps.appels <= 0 || !re.test(ps.source)) continue;
+        if ([...src.keys()].includes(ps.source)) continue;
+        src.set(ps.source, { source: ps.source, appels: 0, cache: `lecture partagée (${[...(ps.agents || [])].join(', ')})`, ms: 0, partage: true });
+      }
+    }
+    return { agent: a.id, nom: a.nom, appels, sources: [...src.values()].sort((x, y) => y.appels - x.appels || x.source.localeCompare(y.source)) };
+  });
+  // Les lectures d'infrastructure (découpage, référentiels partagés) restent visibles hors agent.
+  const horsAgent = journal.filter((e) => !ctx.agents.some((a) => a.id === e.agent)).map((e) => ({ agent: e.agent, source: e.source, appels: e.appels, cache: e.cache }));
+  return { plafond: MAX_NET, total: reader.used, parSource, parAgent, horsAgent, journal: journal.slice(0, 120) };
 }
 
 function construireScenarios(ctx, scenario, consult) {
@@ -1797,7 +2013,7 @@ function construireIndicateurs(ctx, { consult, naf = null }) {
   return inds;
 }
 
-function construireEcran({ ctx, question, scenario, consult, simulation, modelLog, echecsEquipe = [] }) {
+function construireEcran({ ctx, question, scenario, consult, simulation, modelLog, echecsEquipe = [], comptes = null }) {
   const retenue = ctx.retenue || null;
   const naf = ctx.naf || null;
   const indicateurs = construireIndicateurs(ctx, { consult, naf });
@@ -1953,6 +2169,7 @@ function construireEcran({ ctx, question, scenario, consult, simulation, modelLo
       ok: !!ctx.actualites.ok, query: ctx.actualites.query, readAt: ctx.actualites.readAt || null, source: ctx.actualites.source || null, url: ctx.actualites.url || null,
       reason: ctx.actualites.reason || null, cache: ctx.actualites.cache || null, niveau: ctx.actualites.niveau || 'commune', descendu: ctx.actualites.descendu || null,
       requeteCommune: ctx.actualites.requeteCommune || null, requeteDepartement: ctx.actualites.requeteDepartement || null, essaiCommune: ctx.actualites.essaiCommune || null,
+      niveaux: ctx.actualites.niveaux || ctx.descentePresse?.traces || null, descente: ctx.descentePresse || ctx.actualites.descente || null,
       echecs: (ctx.actualites.tried || []).filter((t) => !t.ok || t.code === 'VIDE').map((t) => ({ source: t.source, raison: t.reason, code: t.code || null })),
       articles: (ctx.actualites.articles || []).slice(0, 8).map((a) => ({ titre: a.title, url: a.url, domaine: a.domain || null, date: a.publishedAt || null })),
       bodacc: ctx.bodacc ? {
@@ -1970,13 +2187,15 @@ function construireEcran({ ctx, question, scenario, consult, simulation, modelLo
     scenarios: ctx.scenarios.map((s) => ({ id: s.id, titre: s.titre, declencheur: s.declencheur, hypotheses: s.hypotheses || [], base: s.base || [], calculs: s.calculs || [], incertitudes: s.incertitudes || [] })),
     acces: ctx.acces?.ok ? { source: ctx.acces.source, license: ctx.acces.license, note: ctx.acces.note || null, appels: ctx.acces.appels || null, nonMesures: ctx.acces.nonMesures || null, codes: ctx.acces.codes || null } : null,
     echecs,
+    outreMer: auditOutreMer(ctx.dept),
+    comptes: comptes || null,
     modele: { disponibles: !!modelLog?.disponibles, calls: modelLog?.calls || 0, ok: modelLog?.ok || 0, provider: modelLog?.provider || null, model: modelLog?.model || null, erreurs: (modelLog?.errors || []).slice(0, 2) },
   };
 }
 
 /* ---------- Synthèse lisible ---------- */
 
-function syntheseEquipe(ctx, { simulation, modelLog, sousRequetes = 0 }) {
+function syntheseEquipe(ctx, { simulation, modelLog, sousRequetes = 0, comptes = null }) {
   const L = [];
   const nomsAgents = ctx.agents.map((a) => a.nom);
   L.push(`## Équipe d’agents — ${ctx.agents.length} agent(s), 2 tours`);
@@ -1984,8 +2203,16 @@ function syntheseEquipe(ctx, { simulation, modelLog, sousRequetes = 0 }) {
     ? `**Modèle** : ${[modelLog.provider, modelLog.model].filter(Boolean).join(' · ') || 'modèle branché'} — ${modelLog.calls} appel(s) court(s) JSON (tour 1 questions, tour 2 confrontation), ${modelLog.ok} réussi(s).`
     : `**Modèle** : indisponible pour cette invocation (${modelLog.errors.slice(0, 2).join(' ; ') || 'aucun appel abouti'}) — les questions sont dérivées directement des chiffres mesurés, sans invention.`;
   L.push(modeleTxt);
-  L.push(`**Budget réseau de l’équipe** : ${sousRequetes} / ${MAX_NET} sous-requêtes (hors moteur dossier ; limite du Worker ≈ 50 par invocation).`);
+  L.push(`**Budget réseau de cette invocation (équipe seule)** : ${sousRequetes} / ${MAX_NET} sous-requêtes comptées ; le moteur dossier tourne dans une invocation Worker séparée (passe côté client), donc chaque invocation reste loin du plafond plateforme.`);
+  if (comptes) {
+    L.push('**Comptes par source** : ' + (comptes.parSource.length ? comptes.parSource.map((s) => `${s.source} — ${s.appels} appel(s)${s.ms ? `, ${s.ms} ms` : ''}${s.caches.length ? `, cache : ${s.caches.join(' / ')}` : ''}${s.echecs.length ? `, échec : ${s.echecs.join(' / ')}` : ''}`).join(' ; ') : 'aucun appel') + '.');
+    L.push('**Comptes par agent (par source)** : ' + (comptes.parAgent.length ? comptes.parAgent.map((a) => `${a.nom} — ${a.sources.length ? a.sources.map((s) => `${s.source} : ${s.appels}${s.cache ? ` (cache ${s.cache})` : ''}`).join(', ') : 'aucune lecture propre (chiffres du dossier moteur)'}`).join(' ; ') : 'aucun agent') + '.');
+  }
   L.push(`**Agents actifs** : ${nomsAgents.join(' · ')}.`);
+  const om = auditOutreMer(ctx.dept);
+  if (om) {
+    L.push(`**Outre-mer — ${om.nom} (${om.code}) : trous dits par source** (audit du ${'2026-12-24'}, aucun chiffre inventé) : ${om.lignes.join(' | ')}.`);
+  }
   L.push('');
   L.push('| Agent | Ce qu’il a mesuré (chiffres réels) | Source et date | Échec / limite |');
   L.push('|---|---|---|---|');
@@ -2021,8 +2248,8 @@ function syntheseEquipe(ctx, { simulation, modelLog, sousRequetes = 0 }) {
   L.push('');
   if (ctx.actualites) {
     L.push('### Actualités et Internet (web daté, URL citée)');
-    if (ctx.actualites.ok) {
-      L.push(`Recherche « ${ctx.actualites.query} » lue le ${ctx.actualites.readAt?.slice(0, 10)} via ${ctx.actualites.source} — ${ctx.actualites.articles?.length || 0} article(s) retenu(s)${ctx.actualites.cache?.hit ? ` (${ctx.actualites.cache.lecture})` : ''}${ctx.actualites.niveau === 'departement' ? ' [descente au département]' : ''}.`);
+          if (ctx.actualites.ok) {
+      L.push(`Recherche « ${ctx.actualites.query} » lue le ${ctx.actualites.readAt?.slice(0, 10)} via ${ctx.actualites.source} — ${ctx.actualites.articles?.length || 0} article(s) retenu(s)${ctx.actualites.cache?.hit ? ` (${ctx.actualites.cache.lecture})` : ''}${ctx.actualites.niveau && ctx.actualites.niveau !== 'commune' ? ` [descente : niveau ${ctx.actualites.niveau}]` : ''}.`);
       if (ctx.actualites.descendu) L.push(`- ${ctx.actualites.descendu}`);
       if (ctx.actualites.articles?.length) {
         for (const art of ctx.actualites.articles.slice(0, 8)) L.push(`- ${art.publishedAt ? art.publishedAt.slice(0, 10) : 'date non fournie'} — **${art.title}** — ${art.domain || ''} — ${art.url}`);

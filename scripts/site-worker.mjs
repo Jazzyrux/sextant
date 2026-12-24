@@ -11,7 +11,7 @@ import { BUILTIN_SKILLS } from './atlas-ai-catalog.mjs';
 import { aiChercherCouches, aiChercherSources, aiChargerCatalogueCouches, aiFicheModelePolitique, aiModelePolitiqueValide, aiPolitiqueDemander } from './atlas-ai-outils.mjs';
 import { createAtlasService } from './atlas-service.mjs';
 import { atlasComputeRoute } from './atlas-compute.mjs';
-import { estDossierMetier, extraireDossier, repondreDossierMetier } from './atlas-dossier-metier.mjs';
+import { estDossierMetier, extraireDossier, repondreDossierMetier, repondreSuiteEquipe } from './atlas-dossier-metier.mjs';
 import {
   AI_CLOUD_KEYS,
   AI_KEYLESS_PROVIDERS,
@@ -4330,7 +4330,7 @@ function aiChatStreamDossier(result, started = Date.now()) {
         toolsRequested: true, toolsSupported: true, dossierMetier: true,
       };
       controller.enqueue(sse('meta', meta));
-      controller.enqueue(sse('pass', { pass: 1, maxPasses: 1, maxMs: 60000, phase: 'analyse', elapsedMs: Date.now() - started, remainingMs: 60000 }));
+      controller.enqueue(sse('pass', { pass: 1, maxPasses: 2, maxMs: 60000, phase: 'analyse (moteur dossier)', elapsedMs: Date.now() - started, remainingMs: 60000 }));
       controller.enqueue(sse('tool', {
         callId: 'dossier-1',
         name: 'atlas_dossier_metier',
@@ -4340,10 +4340,12 @@ function aiChatStreamDossier(result, started = Date.now()) {
         source: 'ATLAS — moteur dossier métier (sources publiques sourcées et datées)',
         path: '/api/ai/chat',
       }));
-      if (result?.action) controller.enqueue(sse('action', { ...result.action, tool: 'atlas_dossier_metier', callId: 'dossier-1' }));
+      if (result?.action)       controller.enqueue(sse('action', { ...result.action, tool: 'atlas_dossier_metier', callId: 'dossier-1' }));
       else controller.enqueue(sse('action', { type: 'map', action: 'dossier', clear: true, label: result?.scenario ? `Dossier ${result.scenario}` : 'Dossier métier', resume: result?.carteResume || null, tool: 'atlas_dossier_metier', callId: 'dossier-1' }));
       controller.enqueue(sse('delta', { text: texte }));
-      controller.enqueue(sse('done', { ok: true, mode: 'key', passes: 1, maxPasses: 1, ms: Date.now() - started, dossierMetier: true }));
+      // Passe 2 : le client rappelle /api/ai/dossier-suite dans une invocation Worker séparée (budget neuf).
+      if (result?.suite) controller.enqueue(sse('dossierSuite', { ...result.suite, sousRequetesMoteur: result.sousRequetesMoteur ?? result.sousRequetes ?? 0, comptesMoteur: result.comptesMoteur || null }));
+      controller.enqueue(sse('done', { ok: true, mode: 'key', passes: result?.suite ? 2 : 1, maxPasses: result?.suite ? 2 : 1, ms: Date.now() - started, dossierMetier: true }));
       controller.close();
     },
   });
@@ -4384,11 +4386,12 @@ async function aiChatRoute(request, env, ctx = null) {
   const dernierMessageUtilisateur = [...clean].reverse().find((entry) => entry.role === 'user');
   const dossierConversation = extraireDossier(clean);
   if (dernierMessageUtilisateur && (estDossierMetier(dernierMessageUtilisateur.content) || dossierConversation)) {
+    const startedDossier = Date.now();
     const callModel = await aiEquipeModele(env);
     const dossier = await repondreDossierMetier(dernierMessageUtilisateur.content, {
-      env, requestUrl: request.url, fetchImpl: (...args) => fetch(...args), historique: clean, callModel,
+      env, requestUrl: request.url, fetchImpl: (...args) => fetch(...args), historique: clean, callModel, sansEquipe: true,
     });
-    if (dossier?.texte) return aiChatStreamDossier(dossier, Date.now());
+    if (dossier?.texte) return aiChatStreamDossier(dossier, startedDossier);
   }
   const enabledTools = Array.isArray(body?.enabledTools) ? body.enabledTools.filter((id) => typeof id === 'string') : null;
   const skillId = String(body?.skill || '').trim();
@@ -4522,6 +4525,50 @@ async function aiChatRoute(request, env, ctx = null) {
   });
 }
 
+async function aiDossierSuiteRoute(request, env) {
+  const origin = request.headers.get('Origin');
+  if (origin && origin !== new URL(request.url).origin)
+    return json(403, { error: 'Origine refusée', code: 'ORIGIN_DENIED' });
+  let body;
+  try {
+    const raw = await request.text();
+    if (raw.length > 512 * 1024) return json(413, { error: 'Dossier trop grand', code: 'BODY_TOO_LARGE' });
+    body = JSON.parse(raw || '{}');
+  } catch {
+    return json(400, { error: 'Corps JSON invalide', code: 'INVALID_JSON' });
+  }
+  const started = Date.now();
+  const callModel = await aiEquipeModele(env);
+  const result = await repondreSuiteEquipe(body, {
+    env, requestUrl: request.url, fetchImpl: (...args) => fetch(...args), callModel,
+  });
+  const encoder = new TextEncoder();
+  const sse = (event, data) => encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+  const stream = new ReadableStream({
+    start(controller) {
+      controller.enqueue(sse('meta', {
+        provider: 'atlas', providerId: 'atlas', label: 'ATLAS — équipe d’agents', mode: 'key', keyless: false, free: false,
+        model: 'equipe-agents', maxPasses: 1, maxMs: 60000, agent: { maxPasses: 1, maxMs: 60000 },
+        toolsRequested: true, toolsSupported: true, dossierMetier: true, dossierPasse: 2,
+      }));
+      controller.enqueue(sse('pass', { pass: 1, maxPasses: 1, maxMs: 60000, phase: 'analyse (équipe d’agents)', elapsedMs: Date.now() - started, remainingMs: 60000 }));
+      controller.enqueue(sse('tool', {
+        callId: 'dossier-equipe-1', name: 'atlas_dossier_metier_equipe', args: { passe: 2 }, step: 1,
+        result: { ok: result?.ok !== false, sousRequetes: result?.sousRequetesEquipe ?? 0, sousRequetesMoteur: result?.sousRequetesMoteur ?? 0, comptes: result?.comptes || null },
+        source: 'ATLAS — équipe d’agents (sources publiques sourcées et datées)', path: '/api/ai/dossier-suite',
+      }));
+      if (result?.action) controller.enqueue(sse('action', { ...result.action, tool: 'atlas_dossier_metier_equipe', callId: 'dossier-equipe-1' }));
+      controller.enqueue(sse('delta', { text: result?.texte || '' }));
+      controller.enqueue(sse('done', { ok: result?.ok !== false, mode: 'key', passes: 1, maxPasses: 1, ms: Date.now() - started, dossierMetier: true, dossierPasse: 2 }));
+      controller.close();
+    },
+  });
+  return new Response(stream, {
+    status: 200,
+    headers: { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache, no-transform', 'Connection': 'keep-alive', 'X-Accel-Buffering': 'no' },
+  });
+}
+
 async function aiRoute(request, env, url, ctx = null) {
   const sub = url.pathname === '/api/ai' ? '/' : url.pathname.slice('/api/ai'.length).replace(/\/+$/, '') || '/';
   const method = request.method;
@@ -4542,6 +4589,10 @@ async function aiRoute(request, env, url, ctx = null) {
   if (sub === '/chat') {
     if (method !== 'POST') return json(405, { error: 'POST seulement', code: 'METHOD_NOT_ALLOWED' });
     return aiChatRoute(request, env, ctx);
+  }
+  if (sub === '/dossier-suite') {
+    if (method !== 'POST') return json(405, { error: 'POST seulement', code: 'METHOD_NOT_ALLOWED' });
+    return aiDossierSuiteRoute(request, env);
   }
   if (sub === '/' || sub === '/insight') {
     if (method === 'GET' && sub === '/') return json(200, await aiStatusJson(env));

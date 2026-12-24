@@ -211,7 +211,7 @@ test('étape 73 — appels Google News espacés de 1 200 ms quand le cache est f
   assert.ok(stamps[1] - stamps[0] >= 1050, `délai mesuré entre appels Google : ${stamps[1] - stamps[0]} ms`);
 });
 
-test('étape 73 — commune sans presse propre : la recherche descend au département et le dit', async () => {
+test('étape 73/74 — commune sans presse propre : la recherche descend au canton (COG 2026) et le dit', async () => {
   const env = assetEnv();
   const urls = [];
   const fetchImpl = async (url) => {
@@ -229,22 +229,25 @@ test('étape 73 — commune sans presse propre : la recherche descend au départ
     callModel: null, maxNet: 60,
   });
   const act = out.equipe.actualites;
-  assert.equal(act.niveau, 'departement');
+  assert.equal(act.niveau, 'canton');
   assert.equal(act.requeteCommune, 'Balan Ardennes');
   assert.equal(act.requeteDepartement, 'Ardennes actualité locale');
   assert.match(act.descendu, /Aucune presse propre à Balan/);
-  assert.match(act.descendu, /descendue au département Ardennes/);
-  assert.match(act.descendu, /canton et arrondissement ne sont pas fournis par geo\.api\.gouv\.fr/);
+  assert.match(act.descendu, /Descente sur le découpage INSEE COG 2026/);
+  assert.match(act.descendu, /canton « Sedan-3 Ardennes actualité locale » : article trouvé/);
+  assert.match(act.descendu, /Trouvé au niveau canton \(Sedan-3\)/);
   assert.equal(act.essaiCommune.articles, 1);
-  assert.equal(act.query, 'Ardennes actualité locale');
+  assert.equal(act.query, 'Sedan-3 Ardennes actualité locale');
   assert.equal(act.articles[0].url, 'https://exemple.test/actus/ardennes-plan');
+  assert.ok(act.niveaux.some((n) => n.niveau === 'commune' && n.statut === 'aucun article ne cite la commune'));
+  assert.ok(act.niveaux.some((n) => n.niveau === 'canton' && n.statut === 'article trouvé' && n.code === '0816'));
   assert.ok(urls.some((u) => /news\.google\.com/.test(u) && decodeURIComponent(u).includes('q=Balan Ardennes')));
-  assert.ok(urls.some((u) => /news\.google\.com/.test(u) && decodeURIComponent(u).includes('q=Ardennes actualité locale')));
-  assert.match(out.texte, /Recherche « Ardennes actualité locale »/);
-  assert.match(out.texte, /descente au département/);
+  assert.ok(urls.some((u) => /news\.google\.com/.test(u) && decodeURIComponent(u).includes('q=Sedan-3 Ardennes actualité locale')));
+  assert.match(out.texte, /Recherche « Sedan-3 Ardennes actualité locale »/);
+  assert.match(out.texte, /descente : niveau canton/);
   assert.match(out.texte, /Aucune presse propre à Balan/);
-  assert.equal(out.ecran.actualites.niveau, 'departement');
-  assert.match(out.ecran.actualites.descendu, /département Ardennes/);
+  assert.equal(out.ecran.actualites.niveau, 'canton');
+  assert.match(out.ecran.actualites.descendu, /canton/);
 });
 
 test('étape 73 — isochrone hors Loiret : axe A34 lu sur Overpass autour de Sedan, OSRM table et Valhalla public', async () => {

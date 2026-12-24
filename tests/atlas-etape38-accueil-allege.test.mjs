@@ -22,7 +22,7 @@ function runBoot() {
   ];
   const stylePlaceholders = [
     { getAttribute: (name) => (name === 'href' ? '/atlas/studio.css?v=20261216r' : null) },
-    { getAttribute: (name) => (name === 'href' ? '/atlas/ai-workspace.css?v=20261224e' : null) },
+    { getAttribute: (name) => (name === 'href' ? '/atlas/ai-workspace.css?v=20261224f' : null) },
   ];
   const document = {
     readyState: 'complete',
@@ -86,12 +86,12 @@ test('étape 38 : le premier lot ne charge ni IA, ni fiche de lieu, ni modules o
   assert.ok(loadedScripts.includes('/atlas/app.js?v=20261217c'));
   assert.ok(loadedScripts.includes('/atlas/terrain-dem.js?v=20261218a'));
   assert.ok(loadedScripts.includes('/atlas/hub.js?v=r2'));
-  assert.ok(loadedScripts.includes('/atlas/infocards.js?v=20261224e'));
+  assert.ok(loadedScripts.includes('/atlas/infocards.js?v=20261224f'));
   for (const lazy of ['ai-workspace.js', 'place-sheet.js', 'place-engine.js', 'reconstruction.js', 'model3d.js']) {
     assert.equal(loadedScripts.some((src) => src.includes(lazy)), false, `${lazy} ne part pas au premier écran`);
   }
   assert.ok(loadedStyles.includes('/atlas/studio.css?v=20261216r'));
-  assert.equal(loadedStyles.includes('/atlas/ai-workspace.css?v=20261224e'), false);
+  assert.equal(loadedStyles.includes('/atlas/ai-workspace.css?v=20261224f'), false);
 });
 
 test('étape 38 : l’IA se charge à son ouverture, puis s’ouvre normalement', async () => {
@@ -100,7 +100,7 @@ test('étape 38 : l’IA se charge à son ouverture, puis s’ouvre normalement'
   await window.ATLAS_EXPERIENCE.action('ai', 'chat');
   await wait(40);
   assert.ok(loadedScripts.includes('/atlas/ai-workspace.js?v=20261223b'));
-  assert.ok(loadedStyles.includes('/atlas/ai-workspace.css?v=20261224e'));
+  assert.ok(loadedStyles.includes('/atlas/ai-workspace.css?v=20261224f'));
   assert.deepEqual(calls.find((entry) => entry[0] === 'exp'), ['exp', 'ai', 'chat']);
   await window.aiPanel('chat');
   await wait(10);
@@ -112,7 +112,7 @@ test('étape 38 : fiche de lieu et modules optionnels partent à la demande ou �
   await wait(40);
   await window.ATLAS_LOAD_PLACE();
   assert.ok(loadedScripts.includes('/atlas/place-engine.js?v=20261216i'));
-  assert.ok(loadedScripts.includes('/atlas/place-sheet.js?v=20261224e'));
+  assert.ok(loadedScripts.includes('/atlas/place-sheet.js?v=20261224f'));
   assert.equal(loadedScripts.some((src) => src.includes('reconstruction.js')), false);
   const trigger = listeners.get('pointerdown')?.[0];
   assert.equal(typeof trigger, 'function');
@@ -136,9 +136,9 @@ test('étape 38 : taxis, état PLU et sources bâtiments ne partent plus au boot
 test('étape 38 : le HTML précharge la police, versions à jour', () => {
   assert.ok(html.includes('rel="preload" href="/atlas/assets/fonts/SpaceGrotesk_400Regular.ttf"'));
   assert.equal(html.includes('rel="preload" href="/atlas/assets/globe-texture.jpg"'), false);
-  assert.ok(html.includes('/atlas/boot-deferred.js?v=20261224e'));
+  assert.ok(html.includes('/atlas/boot-deferred.js?v=20261224f'));
   assert.ok(html.includes('/atlas/app.js?v=20261217c'));
-  assert.ok(html.includes('/atlas/live-layers.js?v=20261224e'));
+  assert.ok(html.includes('/atlas/live-layers.js?v=20261224f'));
   assert.ok(html.includes('/atlas/taxis-live.js?v=20261217b'));
-  assert.ok(boot.includes('/atlas/buildings3d.js?v=20261224e'));
+  assert.ok(boot.includes('/atlas/buildings3d.js?v=20261224f'));
 });

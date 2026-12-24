@@ -1124,8 +1124,8 @@ test('étape 11 — front : 3 nouvelles couches dans zone-flux, filtres NAF/effe
   assert.ok(live.includes('mergedCatalog') && live.includes('ATLAS_ZONE_FLUX?.catalog?.()'), 'live-layers fusionne le catalogue zone sans doublon');
   assert.ok(live.includes("'fr-entreprises'") && live.includes("'fr-population-communes'") && live.includes("'fr-permis-construire'"));
   const html = readFileSync('index.html', 'utf8');
-  assert.ok(html.includes('/atlas/zone-flux.js?v=20261224e'));
-  assert.ok(html.includes('/atlas/live-layers.js?v=20261224e'));
+  assert.ok(html.includes('/atlas/zone-flux.js?v=20261224f'));
+  assert.ok(html.includes('/atlas/live-layers.js?v=20261224f'));
 });
 
 /* ---------- 8. Flux réels + nbval 100 ---------- */

@@ -235,8 +235,9 @@
     const ra = e.recherchesAgent || [];
     // Recherche locale (ou départementale après descente) : cache du jour et descente affichés tels quels.
     parts.push(`<section class="adp-sec"><h3>Actualité et recherches par métier</h3>
-      ${act ? `<article class="adp-card"><strong>Recherche ${act.niveau === 'departement' ? 'départementale' : 'locale'} « ${esc(act.query)} »</strong><small>${esc(act.source || 'source ?')} · lue le ${esc((act.readAt || '').slice(0, 10))}${act.cache?.hit ? ` · cache du jour (${esc(act.cache.stockage || 'cache')}, aucun appel réseau)` : ''}${act.ok ? '' : ' · échec'}${act.url ? ` · <a href="${esc(act.url)}" target="_blank" rel="noopener">requête</a>` : ''}</small>
+      ${act ? `<article class="adp-card"><strong>Recherche ${act.niveau === 'departement' ? 'départementale' : act.niveau === 'arrondissement' ? 'arrondissement' : act.niveau === 'canton' ? 'cantonale' : 'locale'} « ${esc(act.query)} »${act.niveau && act.niveau !== 'commune' ? ` <small>— descente : ${esc(act.niveau)}</small>` : ''}</strong><small>${esc(act.source || 'source ?')} · lue le ${esc((act.readAt || '').slice(0, 10))}${act.cache?.hit ? ` · cache du jour (${esc(act.cache.stockage || 'cache')}, aucun appel réseau)` : ''}${act.ok ? '' : ' · échec'}${act.url ? ` · <a href="${esc(act.url)}" target="_blank" rel="noopener">requête</a>` : ''}</small>
         ${act.descendu ? `<p class="adp-small adp-note">${esc(act.descendu)}</p>` : ''}
+        ${(act.niveaux || []).length ? `<ul class="adp-list">${(act.niveaux || []).map((n) => `<li><b>${esc(n.niveau)}</b>${n.territoire ? ` ${esc(n.territoire)}` : ''}${n.requete ? ` — « ${esc(n.requete)} »` : ''} : ${esc(n.statut || '')}${n.articles != null ? ` (${esc(String(n.articles))} article(s))` : ''}${n.source ? ` · ${esc(n.source)}` : ''}${n.luLe ? ` · ${esc(n.luLe)}` : ''}${n.raison ? ` — ${esc(n.raison)}` : ''}${(n.urls || []).length ? `<br>${(n.urls || []).map((u) => `${esc(u.date || 'date non fournie')} — <a href="${esc(u.url)}" target="_blank" rel="noopener">${esc(u.url)}</a>`).join(' ; ')}` : ''}</li>`).join('')}</ul>` : ''}
         ${!act.ok ? `<p class="adp-small">Échec : ${esc(act.reason || 'sources indisponibles')} — aucune actualité inventée.</p>` : ''}
         ${(act.articles || []).map((a) => `<div class="adp-art"><span>${esc((a.date || '').slice(0, 10) || 'date non fournie')} · ${esc(a.domaine || '')}</span><a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.titre)}</a></div>`).join('') || (act.ok ? '<p class="adp-small">0 article trouvé pour cette requête.</p>' : '')}
         ${(act.echecs || []).length ? `<p class="adp-small adp-err">Sources en échec : ${(act.echecs || []).map((x) => `${esc(x.source)} (${esc(x.code || 'ECHEC')} — ${esc(x.raison)})`).join(' ; ')}</p>` : ''}</article>` : '<p class="adp-empty">Aucune recherche d’actualité lancée.</p>'}
@@ -257,6 +258,18 @@
       </section>`);
     }
 
+    const cp = e.comptes;
+    if (cp) {
+      const ps = cp.parSource || [];
+      const pa = cp.parAgent || [];
+      parts.push(`<section class="adp-sec"><h3>Comptes de sous-requêtes — équipe seule <span class="adp-count">${esc(String(cp.total))} / ${esc(String(cp.plafond))}</span></h3>
+        <p class="adp-note">Une lecture qui sert plusieurs agents n’est comptée qu’une fois ; le cache lieu/jour et la mémoire du Worker sont montrés à 0 appel.</p>
+        <ul class="adp-list">${ps.map((s) => `<li><b>${esc(s.source)}</b> : ${esc(String(s.appels))} appel(s)${s.caches?.length ? ` · cache : ${esc(s.caches.join(' / '))}` : ''}${s.echecs?.length ? ` · échec : ${esc(s.echecs.join(' / '))}` : ''}${s.agents?.length ? ` · agents : ${esc(s.agents.join(', '))}` : ''}</li>`).join('') || '<li>aucun appel</li>'}</ul>
+        <h4>Par agent</h4>
+        <ul class="adp-list">${pa.map((a) => `<li><b>${esc(a.nom)}</b> : ${(a.sources || []).length ? (a.sources || []).map((s) => `${esc(s.source)} ${esc(String(s.appels))}${s.cache ? ` (cache ${esc(s.cache)})` : ''}`).join(' ; ') : 'aucune lecture propre (chiffres du dossier moteur)'}</li>`).join('')}</ul>
+      </section>`);
+    }
+
     const agents = e.agents || [];
     parts.push(`<section class="adp-sec"><h3>Ce qui a été mesuré, par agent <span class="adp-count">${agents.length}</span></h3>
       ${agents.map((a) => `<details class="adp-details"><summary><b>${esc(a.nom)}</b>${a.activePar ? ` <small>(allumé par : ${esc(a.activePar)})</small>` : ''}</summary>
@@ -266,6 +279,12 @@
         ${(a.echecs || []).length ? `<p class="adp-small adp-err"><b>Échecs</b> : ${a.echecs.map(esc).join(' ; ')}</p>` : ''}
       </details>`).join('')}
     </section>`);
+
+    if (e.outreMer) {
+      parts.push(`<section class="adp-sec"><h3>Outre-mer — trous par source <span class="adp-count">${esc(e.outreMer.nom)}</span></h3>
+        <ul class="adp-list">${(e.outreMer.lignes || []).map((l) => `<li>${esc(l)}</li>`).join('')}</ul>
+      </section>`);
+    }
 
     parts.push(`<section class="adp-sec"><h3>Ce qui reste cassé ou limité</h3>
       ${(e.echecs || []).length ? `<ul class="adp-list adp-err">${e.echecs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p class="adp-note">Aucun échec signalé sur ce tour.</p>'}

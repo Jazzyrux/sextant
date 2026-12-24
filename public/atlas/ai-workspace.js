@@ -1780,6 +1780,7 @@
       connector: state.connectorId,
     };
     let failed = null;
+    const t0 = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
     try {
       const fetcher = window.ATLAS_RESILIENCE?.fetchResilient || fetch;
       const response = await fetcher('/api/ai/chat', {
@@ -1799,6 +1800,39 @@
         });
       }
       await readSse(response, assistant);
+      // Passe 2 côté client : l'équipe d'agents s'exécute dans une invocation Worker séparée
+      // (budget neuf), puis le chronomètre du tour complet est écrit dans la réponse.
+      if (assistant.dossierSuite && !controller.signal.aborted) {
+        const suitePayload = assistant.dossierSuite;
+        delete assistant.dossierSuite;
+        try {
+          const tEquipe = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+          const suiteResponse = await fetcher('/api/ai/dossier-suite', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+            body: JSON.stringify(suitePayload),
+            signal: controller.signal,
+          }, { tries: 2, delayMs: 300 });
+          const suiteType = suiteResponse.headers.get('content-type') || '';
+          if (suiteResponse.ok && suiteType.includes('text/event-stream')) {
+            assistant.done = false;
+            await readSse(suiteResponse, assistant);
+            assistant.equipeMsClient = Math.round(((typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now()) - tEquipe);
+          } else {
+            const ep = await suiteResponse.json().catch(() => null);
+            assistant.content += `\n\n_Équipe d’agents indisponible (${ep?.error || `HTTP ${suiteResponse.status}`}) : aucun chiffre inventé._`;
+          }
+        } catch (error) {
+          if (error?.name === 'AbortError') assistant.content += '\n\n_Équipe d’agents interrompue._';
+          else assistant.content += `\n\n_Équipe d’agents indisponible (${String(error?.message || error).slice(0, 100)}) : aucun chiffre inventé._`;
+        }
+        const fullMs = Math.round(((typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now()) - t0);
+        assistant.tourMs = fullMs;
+        assistant.tourDetail = { moteurMs: assistant.moteurMs ?? null, equipeMs: assistant.equipeMs ?? assistant.equipeMsClient ?? null };
+        const detail = [assistant.tourDetail.moteurMs != null ? `moteur ${(assistant.tourDetail.moteurMs / 1000).toFixed(2)} s` : null, assistant.tourDetail.equipeMs != null ? `équipe ${(assistant.tourDetail.equipeMs / 1000).toFixed(2)} s` : null].filter(Boolean).join(' + ');
+        assistant.content += `\n\n_⏱ Tour complet (envoi → texte affiché) : ${(fullMs / 1000).toFixed(2)} s${detail ? ` — ${detail}` : ''}._`;
+        scheduleRender();
+      }
       // Flux coupé sans conclusion ni erreur (hébergeur) et sans texte encore
       // affiché : on relance une seule fois, sans laisser une réponse vide.
       if (!assistant.done && !assistant.error && !String(assistant.content || '').trim()) {
@@ -1959,6 +1993,8 @@
       } else if (eventName === 'delta') {
         assistant.content += String(data.text || '');
         scheduleRender();
+      } else if (eventName === 'dossierSuite') {
+        assistant.dossierSuite = data;
       } else if (eventName === 'error') {
         assistant.error = {
           code: data.code || 'AI_ERROR',
@@ -1977,6 +2013,8 @@
         if (typeof data.toolsSupported === 'boolean') assistant.toolsSupported = data.toolsSupported;
         if (data.toolsRefused) assistant.toolsRefused = data.toolsRefused;
         if (data.passes !== undefined && data.passes !== null) assistant.passesCount = data.passes;
+        if (data.dossierMetier && data.dossierPasse === 2) assistant.equipeMs = data.ms;
+        else if (data.dossierMetier && data.ms != null) assistant.moteurMs = data.ms;
         if (data.maxPasses !== undefined && data.maxPasses !== null) {
           assistant.agent = { ...(assistant.agent || {}), maxPasses: data.maxPasses, ...(data.maxMs !== undefined && data.maxMs !== null ? { maxMs: data.maxMs } : {}) };
         }

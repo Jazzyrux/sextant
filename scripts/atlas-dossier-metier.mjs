@@ -4,7 +4,27 @@
 import { queryZoneTravel } from '../src/layers/franceIgn/zoneBusiness.js';
 import { executerEquipeAgents } from './atlas-equipe-agents.mjs';
 
-const BUDGET_MAX = 14;
+const BUDGET_MAX = 10;
+const ASSET_MEMO = new WeakMap();
+function assetMemoFor(env) {
+  if (!env || typeof env !== 'object') return null;
+  let memo = ASSET_MEMO.get(env);
+  if (!memo) { memo = new Map(); ASSET_MEMO.set(env, memo); }
+  return memo;
+}
+function libelleUrl(url) {
+  try {
+    const u = new URL(url);
+    const h = u.hostname.replace(/^www\./, '');
+    if (h === 'geo.api.gouv.fr') return u.pathname.startsWith('/communes') ? 'geo.api.gouv.fr — communes' : u.pathname.startsWith('/departements') ? 'geo.api.gouv.fr — départements' : `geo.api.gouv.fr — ${u.pathname}`;
+    if (h === 'recherche-entreprises.api.gouv.fr') return 'API Recherche d’Entreprises';
+    if (h.endsWith('opendatasoft.com')) return `${h} (BODACC/opendata)`;
+    if (h === 'overpass-api.de' || h === 'overpass.kumi.systems') return 'Overpass OSM';
+    if (h === 'router.project-osrm.org') return 'OSRM public';
+    if (h === 'valhalla1.openstreetmap.de') return 'Valhalla public';
+    return h;
+  } catch { return 'lecture'; }
+}
 const TIMEOUT_MS = 22000;
 const RAE_ENDPOINT = 'https://recherche-entreprises.api.gouv.fr/search';
 const GEO_ENDPOINT = 'https://geo.api.gouv.fr';
@@ -108,21 +128,51 @@ function yearsSince(dateIso) {
   return Math.max(0, Math.floor((Date.now() - t) / (365.25 * 86400000)));
 }
 
-function createReader({ env, requestUrl, fetchImpl }) {
-  const cache = new Map();
+function createReader({ env, requestUrl, fetchImpl, sharedCache = null }) {
+  const cache = sharedCache || new Map();
+  const memo = assetMemoFor(env);
+  const journal = [];
   let used = 0;
   const notes = [];
   const canCall = () => used < BUDGET_MAX;
+  const journaliser = (source, appels, extra = {}) => journal.push({ agent: extra.agent || 'moteur', source, appels, cache: extra.cache || null, ms: Math.max(0, Math.round(Number(extra.ms) || 0)), ok: extra.ok !== false, echec: extra.echec || null });
   async function assetJson(path) {
     if (cache.has(path)) return cache.get(path);
+    const lib = `référentiel statique ${String(path).replace('/atlas/referentiels/', '').replace('/data/layers/', 'DVF ')}`;
+    if (memo?.has(path)) {
+      const data = memo.get(path);
+      cache.set(path, data);
+      journaliser(lib, 0, { cache: 'mémoire du Worker (jour)' });
+      return data;
+    }
     if (!env?.ASSETS?.fetch) throw new Error('référentiel local non relié');
     if (!canCall()) throw new Error('budget de sous-requêtes atteint avant cette lecture');
     used += 1;
-    const res = await env.ASSETS.fetch(new Request(new URL(path, requestUrl || 'https://atlas.internal/'), { method: 'GET' }));
-    if (!res.ok) throw new Error(`référentiel absent (${res.status})`);
-    const data = await res.json();
-    cache.set(path, data);
-    return data;
+    const t0 = Date.now();
+    try {
+      const res = await env.ASSETS.fetch(new Request(new URL(path, requestUrl || 'https://atlas.internal/'), { method: 'GET' }));
+      if (!res.ok) throw new Error(`référentiel absent (${res.status})`);
+      const data = await res.json();
+      cache.set(path, data);
+      memo?.set(path, data);
+      journaliser(lib, 1, { ms: Date.now() - t0 });
+      return data;
+    } catch (error) {
+      journaliser(lib, 1, { ms: Date.now() - t0, ok: false, echec: String(error?.message || error).slice(0, 60) });
+      throw error;
+    }
+  }
+  function comptes() {
+    const map = new Map();
+    for (const e of journal) {
+      const cur = map.get(e.source) || { source: e.source, appels: 0, caches: [], echecs: [], ms: 0 };
+      cur.appels += e.appels || 0;
+      if (e.cache && !cur.caches.includes(e.cache)) cur.caches.push(e.cache);
+      if (e.echec && !cur.echecs.includes(e.echec)) cur.echecs.push(e.echec);
+      cur.ms += e.ms || 0;
+      map.set(e.source, cur);
+    }
+    return { plafond: BUDGET_MAX, total: used, parSource: [...map.values()].sort((a, b) => b.appels - a.appels || a.source.localeCompare(b.source)), journal: journal.slice(0, 80) };
   }
   async function urlJson(url, { tentatives = 4 } = {}) {
     let lastErr = null;
@@ -132,6 +182,7 @@ function createReader({ env, requestUrl, fetchImpl }) {
       if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, pauses[attempt]));
       if (!canCall()) throw new Error(lastErr ? lastErr.message : 'budget de sous-requêtes atteint avant cet appel');
       used += 1;
+      journaliser(libelleUrl(url), 1, { ms: 0 });
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
       try {
@@ -151,6 +202,7 @@ function createReader({ env, requestUrl, fetchImpl }) {
   async function urlJsonRepli(url) {
     if (!canCall()) throw new Error('budget de sous-requêtes atteint avant cet appel');
     used += 1;
+    journaliser(libelleUrl(`https://r.jina.ai/${url}`), 1, { ms: 0 });
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 28000);
     try {
@@ -168,6 +220,7 @@ function createReader({ env, requestUrl, fetchImpl }) {
   async function urlJsonTranslate(url) {
     if (!canCall()) throw new Error('budget de sous-requêtes atteint avant cet appel');
     used += 1;
+    journaliser(libelleUrl(url), 1, { ms: 0, cache: 'repli lecture' });
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 25000);
     try {
@@ -188,6 +241,7 @@ function createReader({ env, requestUrl, fetchImpl }) {
   async function urlJsonMicrolink(url) {
     if (!canCall()) throw new Error('budget de sous-requêtes atteint avant cet appel');
     used += 1;
+    journaliser(libelleUrl('https://api.microlink.io/'), 1, { ms: 0, cache: 'repli lecture' });
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 28000);
     try {
@@ -208,7 +262,7 @@ function createReader({ env, requestUrl, fetchImpl }) {
     }
   }
   return {
-    assetJson, urlJson, urlJsonRepli, urlJsonMicrolink, urlJsonTranslate,
+    assetJson, urlJson, urlJsonRepli, urlJsonMicrolink, urlJsonTranslate, comptes,
     note: (text) => { if (text && !notes.includes(text)) notes.push(text); },
     get env() { return env; },
     get requestUrl() { return requestUrl; },
@@ -2393,8 +2447,6 @@ async function casSante(reader, fetchImpl, ctx) {
   const risks = await georisquesParCommune(reader, cibles).catch((e) => { reader.note(`Géorisques local indisponible (${e.message})`); return null; });
   const finess = await finessParCommune(reader, dept, cibles).catch((e) => { reader.note(`FINESS département ${dept} indisponible (${e.message})`); return null; });
   const centres = await centresSanteParCommune(reader, dept, cibles).catch((e) => { reader.note(`centres de santé indisponibles (${e.message})`); return null; });
-  let rppsIndex = null;
-  try { rppsIndex = await reader.assetJson('/atlas/referentiels/rpps/index.json'); } catch (e) { reader.note(`index RPPS indisponible (${e.message})`); }
   const rppsGen = await chargerGeneralistes(reader);
   const zonageArs = await chargerZonageArs(reader, dept, cibles.map((c) => c.code));
   const criteres = {
@@ -3179,6 +3231,7 @@ async function enrichirAvecEquipe({ question, out, carte, options, precedent = n
       naf: out.dossier?.naf || null, dossier: out.dossier, carte, env, requestUrl, fetchImpl,
       callModel: options.callModel || null, precedent, relance,
       maxNet: options.maxNetEquipeRelance ?? options.maxNetEquipe ?? undefined,
+      sharedCache: options.sharedCache || null,
     });
   } catch (error) {
     equipe = {
@@ -3198,7 +3251,8 @@ async function enrichirAvecEquipe({ question, out, carte, options, precedent = n
 async function repondreRelance(message, dossier, options = {}) {
   const { env, requestUrl } = options;
   const fetchImpl = options.fetchImpl || ((...args) => fetch(...args));
-  const reader = createReader({ env, requestUrl, fetchImpl });
+  const sharedCache = options.sharedCache || new Map();
+  const reader = createReader({ env, requestUrl, fetchImpl, sharedCache });
   let out;
   if (dossier.scenario === 'mna') out = await relanceMna(reader, fetchImpl, {}, dossier, message);
   else if (dossier.scenario === 'implantation') out = await relanceImplantation(reader, fetchImpl, {}, dossier, message);
@@ -3208,13 +3262,20 @@ async function repondreRelance(message, dossier, options = {}) {
   else out = await relanceLogistique(reader, fetchImpl, {}, dossier, message);
   out.dossier = { ...out.dossier, relances: (dossier.relances || 0) + 1 };
   const carte = construireCarte(out.dossier);
+  if (options.sansEquipe) {
+    const comptesMoteur = reader.comptes();
+    const srcTxt = comptesMoteur.parSource.map((s) => `${s.source} ${s.appels}${s.caches.length ? ` (cache ${s.caches.join('/')})` : ''}`).join(' ; ') || 'aucun';
+    const noteMoteur = `sous-requêtes invocation 1 (moteur seul) : ${reader.used} / ${BUDGET_MAX} — par source : ${srcTxt}`;
+    const texte = `${encoderDossier(dossierPourMarqueur(out.dossier))}\n\n${out.texte}\n\n${ligneCarte(carte)}\n\n_${noteMoteur}_`;
+    return { ok: true, scenario: out.dossier.scenario, dept: out.dossier.dept || null, texte, sousRequetes: reader.used, sousRequetesMoteur: reader.used, sousRequetesEquipe: 0, comptesMoteur, notes: [...reader.notes, noteMoteur], relance: true, dossier: out.dossier, action: carte.action, carteResume: carte.resume || carte.raison, suite: { question: message, dossier: out.dossier, precedentEquipe: dossier.equipe || null, relance: true, sousRequetesMoteur: reader.used, comptesMoteur } };
+  }
   const maxNetEquipeRelance = Math.max(4, 18 - reader.used);
-  const equipe = await enrichirAvecEquipe({ question: message, out, carte, options: { ...options, maxNetEquipeRelance }, precedent: dossier.equipe || null, relance: true });
+  const equipe = await enrichirAvecEquipe({ question: message, out, carte, options: { ...options, maxNetEquipeRelance, sharedCache }, precedent: dossier.equipe || null, relance: true });
   const texte = `${encoderDossier(dossierPourMarqueur(out.dossier))}\n\n${out.texte}\n\n${equipe?.texte || ''}\n\n${ligneCarte(carte)}`;
   const sousRequetesEquipe = Number(equipe?.sousRequetes) || 0;
   const sousRequetes = reader.used + sousRequetesEquipe;
   const noteBudget = `sous-requêtes de cette invocation : ${sousRequetes} (moteur ${reader.used} + équipe ${sousRequetesEquipe}) sur une limite Worker de 50 ; matrice OSRM découpée par lots de 8 destinations maximum, communes non mesurées écrites avec leur raison si le budget est épuisé.`;
-  return { ok: true, scenario: out.dossier.scenario, dept: out.dossier.dept || null, texte: `${texte}\n\n_${noteBudget}_`, sousRequetes, sousRequetesMoteur: reader.used, sousRequetesEquipe, notes: [...reader.notes, noteBudget], relance: true, dossier: out.dossier, action: carte.action, carteResume: carte.resume || carte.raison };
+  return { ok: true, scenario: out.dossier.scenario, dept: out.dossier.dept || null, texte: `${texte}\n\n_${noteBudget}_`, sousRequetes, sousRequetesMoteur: reader.used, sousRequetesEquipe, comptesMoteur: reader.comptes(), comptesEquipe: equipe?.comptes || null, notes: [...reader.notes, noteBudget], relance: true, dossier: out.dossier, action: carte.action, carteResume: carte.resume || carte.raison };
 }
 
 export async function repondreDossierMetier(message, options = {}) {
@@ -3231,7 +3292,8 @@ export async function repondreDossierMetier(message, options = {}) {
     const scenario = analyse.scenario || chooseScenario(message, nafExplicit);
     const naf = analyse.naf || nafExplicit;
     if (!scenario) return null;
-    const reader = createReader({ env, requestUrl, fetchImpl });
+    const sharedCache = options.sharedCache || new Map();
+    const reader = createReader({ env, requestUrl, fetchImpl, sharedCache });
     const departements = await fetchDepartements(reader);
     const depts = detectDepartements(message, departements);
     const metMatch = String(message).match(/\bm[ée]tropole\s+(?:de\s+|du\s+|des\s+|d['’]\s*)?([A-Za-zÀ-ÿ'’-]+)/i);
@@ -3282,17 +3344,62 @@ export async function repondreDossierMetier(message, options = {}) {
     else if (scenario === 'sante') out = await casSante(reader, fetchImpl, ctx);
     else out = await casLogistique(reader, fetchImpl, ctx);
     const contours = new Map(communes.filter((c) => c?.contour).map((c) => [String(c.code), c.contour]));
-    out.dossier = { ...out.dossier, relances: 0 };
+    out.dossier = { ...out.dossier, relances: 0, equipe: undefined };
     const carte = construireCarte(out.dossier, { contours });
+    if (options.sansEquipe) {
+      const comptesMoteur = reader.comptes();
+      const srcTxt = comptesMoteur.parSource.map((s) => `${s.source} ${s.appels}${s.caches.length ? ` (cache ${s.caches.join('/')})` : ''}`).join(' ; ') || 'aucun';
+      const noteMoteur = `sous-requêtes invocation 1 (moteur seul) : ${reader.used} / ${BUDGET_MAX} — par source : ${srcTxt}`;
+      const texte = `${encoderDossier(dossierPourMarqueur(out.dossier))}\n\n${out.texte}\n\n${ligneCarte(carte)}\n\n_${noteMoteur}_`;
+      return { ok: true, scenario, dept, texte, sousRequetes: reader.used, sousRequetesMoteur: reader.used, sousRequetesEquipe: 0, comptesMoteur, notes: [...reader.notes, noteMoteur], dossier: out.dossier, action: carte.action, carteResume: carte.resume || carte.raison, suite: { question: message, dossier: out.dossier, precedentEquipe: null, relance: false, sousRequetesMoteur: reader.used, comptesMoteur } };
+    }
     const maxNetEquipe = Math.max(4, 18 - reader.used);
-    const equipe = await enrichirAvecEquipe({ question: message, out, carte, options: { ...options, maxNetEquipe } });
+    const equipe = await enrichirAvecEquipe({ question: message, out, carte, options: { ...options, maxNetEquipe, sharedCache } });
     const texte = `${encoderDossier(dossierPourMarqueur(out.dossier))}\n\n${out.texte}\n\n${equipe?.texte || ''}\n\n${ligneCarte(carte)}`;
     const sousRequetesEquipe = Number(equipe?.sousRequetes) || 0;
     const sousRequetes = reader.used + sousRequetesEquipe;
     const noteBudget = `sous-requêtes de cette invocation : ${sousRequetes} (moteur ${reader.used} + équipe ${sousRequetesEquipe}) sur une limite Worker de 50 ; matrice OSRM découpée par lots de 8 destinations maximum, communes non mesurées écrites avec leur raison si le budget est épuisé.`;
-    return { ok: true, scenario, dept, texte: `${texte}\n\n_${noteBudget}_`, sousRequetes, sousRequetesMoteur: reader.used, sousRequetesEquipe, notes: [...reader.notes, noteBudget], dossier: out.dossier, action: carte.action, carteResume: carte.resume || carte.raison };
+    return { ok: true, scenario, dept, texte: `${texte}\n\n_${noteBudget}_`, sousRequetes, sousRequetesMoteur: reader.used, sousRequetesEquipe, comptesMoteur: reader.comptes(), comptesEquipe: equipe?.comptes || null, notes: [...reader.notes, noteBudget], dossier: out.dossier, action: carte.action, carteResume: carte.resume || carte.raison };
   } catch (error) {
     return { ok: false, scenario: null, texte: `**Dossier métier non abouti** : les sources nécessaires n'ont pas pu être lues (${String(error?.message || error).slice(0, 160)}). Aucun chiffre n'est inventé ; réessayez dans un instant.`, sousRequetes: 0, notes: [] };
+  }
+}
+
+// Passe 2 côté client (étape 74) : l'équipe s'exécute dans sa propre invocation Worker, avec son
+// propre budget de sous-requêtes (10), après le moteur dossier (invocation 1, budget 10).
+export async function repondreSuiteEquipe(payload = {}, options = {}) {
+  const { question, dossier, precedentEquipe = null, relance = false, sousRequetesMoteur = 0, comptesMoteur = null } = payload || {};
+  const { env, requestUrl } = options;
+  const fetchImpl = options.fetchImpl || ((...args) => fetch(...args));
+  if (!dossier || typeof dossier !== 'object') {
+    return { ok: false, texte: '## Équipe d’agents — indisponible\nDossier absent : aucun chiffre n’est inventé.', sousRequetes: 0, sousRequetesEquipe: 0, echecs: ['dossier absent'] };
+  }
+  try {
+    const out = { dossier, texte: '' };
+    const carte = construireCarte(dossier);
+    const equipe = await enrichirAvecEquipe({
+      question: String(question || ''), out, carte,
+      options: { ...options, maxNetEquipe: options.maxNetEquipe ?? 10, maxNetEquipeRelance: options.maxNetEquipeRelance ?? 10 },
+      precedent: precedentEquipe || null, relance: Boolean(relance),
+    });
+    const sousEquipe = Number(equipe?.sousRequetes) || 0;
+    const total = (Number(sousRequetesMoteur) || 0) + sousEquipe;
+    const note = `tour complet en 2 invocations Worker séparées : moteur ${Number(sousRequetesMoteur) || 0} sous-requête(s) (invocation 1) + équipe ${sousEquipe} (invocation 2) = ${total} ; chaque invocation reste sous son propre plafond (moteur 10, équipe 10, plateforme 50).`;
+    const texte = `${equipe?.texte || ''}${equipe?.texte ? '\n\n' : ''}${ligneCarte(carte)}\n\n_${note}_`;
+    const comptes = {
+      moteur: comptesMoteur || null, equipe: equipe?.comptes || null,
+      totalMoteur: Number(sousRequetesMoteur) || 0, totalEquipe: sousEquipe, total,
+    };
+    return {
+      ok: true, texte, sousRequetes: sousEquipe, sousRequetesEquipe: sousEquipe, sousRequetesMoteur: Number(sousRequetesMoteur) || 0,
+      comptes, action: carte.action, carteResume: carte.resume || carte.raison, dossier: out.dossier,
+      equipe: equipe?.equipe || null, echecs: equipe?.echecs || [], modelLog: equipe?.modelLog || null,
+    };
+  } catch (error) {
+    return {
+      ok: false, texte: `## Équipe d’agents — indisponible\nL’équipe n’a pas pu s’exécuter (${String(error?.message || error).slice(0, 160)}) : aucun chiffre n’est inventé.`,
+      sousRequetes: 0, sousRequetesEquipe: 0, sousRequetesMoteur: Number(sousRequetesMoteur) || 0, echecs: [String(error?.message || error).slice(0, 180)],
+    };
   }
 }
 
