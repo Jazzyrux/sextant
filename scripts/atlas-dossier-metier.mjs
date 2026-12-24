@@ -338,6 +338,23 @@ function communesCibles(message, communes) {
   return named;
 }
 
+function autourDeCommune(message, nommees, communes, { radiusKm = 20, max = 8 } = {}) {
+  const m = norm(message);
+  if (!/autour|alentours|communes voisines|proches? de/.test(m)) return null;
+  let anchor = nommees?.[0] || null;
+  if (!anchor) {
+    const found = matchCommunesInText(message, communes);
+    anchor = found[0] || null;
+  }
+  if (!anchor) return null;
+  const ce = centreOf(anchor);
+  if (!ce) return null;
+  const autour = communes.filter((c) => centreOf(c)).map((c) => ({ c, km: c.code === anchor.code ? 0 : haversineKm(ce, centreOf(c)) }))
+    .filter((x) => x.km <= radiusKm).sort((a, b) => a.km - b.km);
+  const list = autour.slice(0, max).map((x) => x.c);
+  return { communes: list, anchor, radiusKm, total: autour.length, max };
+}
+
 async function dvfMedians(reader, dept, codes) {
   const wanted = new Set(codes);
   const ratios = new Map();
@@ -1675,7 +1692,8 @@ async function relanceTournee(reader, fetchImpl, ctx, dossier, message) {
 async function casSante(reader, fetchImpl, ctx) {
   const { message, dept, communes, communeByCode } = ctx;
   const named = communesCibles(message, communes);
-  const cibles = named.length ? named : communes.slice(0, 3);
+  const around = autourDeCommune(message, named, communes);
+  const cibles = around ? around.communes : named.length ? named : communes.slice(0, 3);
   const consult = fmtToday();
   const dvf = await dvfMedians(reader, dept, cibles.map((c) => c.code)).catch((e) => { reader.note(`DVF département ${dept} indisponible (${e.message})`); return { byCode: {}, years: [] }; });
   const risks = await georisquesParCommune(reader, cibles).catch((e) => { reader.note(`Géorisques local indisponible (${e.message})`); return null; });
@@ -1683,7 +1701,7 @@ async function casSante(reader, fetchImpl, ctx) {
   const centres = await centresSanteParCommune(reader, dept, cibles).catch((e) => { reader.note(`centres de santé indisponibles (${e.message})`); return null; });
   let rppsIndex = null;
   try { rppsIndex = await reader.assetJson('/atlas/referentiels/rpps/index.json'); } catch (e) { reader.note(`index RPPS indisponible (${e.message})`); }
-  const criteres = { popMin: ctx.popMin ?? 15000, dvfMax: ctx.dvfMax ?? 1300, generaliste: !ctx.sansGeneraliste };
+  const criteres = { popMin: ctx.popMin ?? 15000, dvfMax: ctx.dvfMax ?? 1300, generaliste: !ctx.sansGeneraliste, ...(around ? { rayonKm: around.radiusKm, autourDe: around.anchor.nom } : {}) };
   const rows = cibles.map((c) => {
     const pop = Number(c.population);
     const dv = dvf.byCode[c.code] || {};
@@ -1704,6 +1722,7 @@ async function casSante(reader, fetchImpl, ctx) {
   const lines = [];
   lines.push(`## Maison de santé — ${ctx.deptLabel} : comparaison ${cibles.map((c) => c.nom).join(' / ')}`);
   lines.push(`**Critères** : population > ${fmtInt(criteres.popMin)} hab. · moins de 3 médecins généralistes pour 10 000 hab. (RPPS, non mesuré) · DVF médian < ${fmtInt(criteres.dvfMax)} €/m² · risques Géorisques limités.`);
+  if (around) lines.push(`**Périmètre « autour de ${around.anchor.nom} »** : rayon par défaut de ${around.radiusKm} km autour du chef-lieu (distance à vol d'oiseau) — ${around.communes.length} communes retenues sur ${around.total} dans ce rayon (maximum ${around.max}), triées par distance à ${around.anchor.nom}.`);
   lines.push(`**Sources** : population INSEE RP via geo.api.gouv.fr (${consult}) ; DVF files.data.gouv.fr ${dvf.years?.join(' et ') || '2024-2025'} (médiane €/m² par vente Maison/Appartement) ; risques Géorisques (${risks?.meta?.source || 'Géorisques WFS ouvert'}, relevé local du ${risks?.meta?.writtenAt || 'date non renseignée'}, maille ${risks?.meta?.grid ?? 0.02}°, ${risks ? fmtInt(risks.meta.totalCells) : '?'} cellules) ; FINESS (${finess?.source || 'open-finess'}, ${finess?.millesime || 'fichier open-finess enrichi data.gouv.fr daté du 2025-03-27, consulté le ' + consult}) ; centres de santé (${centres?.source || 'CNAM'}, ${centres?.millesime || 'millésime non renseigné'}) ; RPPS (${rppsIndex?.provider || 'Annuaire Santé RPPS'}, relevé du ${rppsIndex?.writtenAt || 'date non renseignée'}, ${fmtInt(rppsIndex?.count)} points).`);
   lines.push(`\n| Commune | Population | DVF médian | Risques Géorisques | FINESS (établissements) | Centres de santé (dont généralistes) |`);
   lines.push(`|---|---|---|---|---|---|`);
@@ -1732,6 +1751,29 @@ async function relanceSante(reader, fetchImpl, ctx, dossier, message) {
   let rows = (dossier.rows || []).map((r) => ({ ...r }));
   const changes = [];
   if (/sans contrainte de generaliste|sans generaliste|sans critere.*generaliste/.test(m)) { cr.generaliste = false; changes.push('contrainte médecins généralistes retirée'); }
+  if (/autour|alentours|communes voisines/.test(m)) {
+    const communes = await fetchCommunes(reader, dossier.dept).catch(() => []);
+    const nommees = matchCommunesInText(message, communes);
+    const rowAnchor = rows.find((r) => m.includes(normLoose(r.nom)));
+    const anchor = nommees[0] || (rowAnchor ? communes.find((c) => String(c.code) === String(rowAnchor.code)) : null);
+    const around = anchor ? autourDeCommune(message, [anchor], communes) : null;
+    if (around) {
+      const existing = new Map(rows.map((r) => [String(r.code), r]));
+      const nouvelles = around.communes.filter((c) => !existing.has(String(c.code)));
+      const dvfNew = nouvelles.length ? await dvfMedians(reader, dossier.dept, nouvelles.map((c) => c.code)).catch(() => ({ byCode: {} })) : { byCode: {} };
+      const risksNew = nouvelles.length ? await georisquesParCommune(reader, nouvelles).catch(() => null) : null;
+      const finessNew = nouvelles.length ? await finessParCommune(reader, dossier.dept, nouvelles).catch(() => null) : null;
+      const centresNew = nouvelles.length ? await centresSanteParCommune(reader, dossier.dept, nouvelles).catch(() => null) : null;
+      rows = around.communes.map((c) => {
+        const old = existing.get(String(c.code));
+        if (old) return old;
+        const dv = dvfNew.byCode?.[c.code] || {}; const risk = risksNew?.byCode?.[c.code]; const fin = finessNew?.byCode?.[c.code]; const cs = centresNew?.byCode?.[c.code];
+        return { code: c.code, nom: c.nom, centre: centreOf(c), pop: Number.isFinite(Number(c.population)) ? Number(c.population) : null, dvfMedian: dv.median ?? null, dvfVentes: dv.ventes ?? 0, riskEvenements: risk?.evenements ?? null, riskCellules: risk?.cellules ?? null, finessEtablissements: fin?.etablissements ?? null, centres: cs?.centres ?? null, centresGeneralistes: cs?.generalistes ?? null };
+      });
+      cr.rayonKm = around.radiusKm; cr.autourDe = around.anchor.nom;
+      changes.push(`périmètre élargi autour de ${around.anchor.nom} : rayon par défaut ${around.radiusKm} km, ${around.communes.length} communes retenues sur ${around.total} dans le rayon`);
+    }
+  }
   const minRisk = Math.min(...rows.map((r) => r.riskEvenements ?? Infinity));
   const evalRow = (r) => {
     const checks = [
@@ -1747,6 +1789,7 @@ async function relanceSante(reader, fetchImpl, ctx, dossier, message) {
   lignes.push(`## Relance maison de santé — ${dossier.deptLabel || 'Ardennes (08)'}`);
   const questionComparaison = /pourquoi|explique|classe|classement|plutot|centre de sante|lesquels/.test(m);
   lignes.push(`**Dossier conservé** : ${rows.map((r) => r.nom).join(', ')} ; critères population > ${fmtInt(cr.popMin)} hab., DVF médian < ${fmtInt(cr.dvfMax)} €/m², risques Géorisques limités ; généralistes RPPS non mesuré. **Modifié** : ${changes.length ? changes.join(' ; ') : questionComparaison ? 'question d’explication, aucun seuil modifié' : 'aucun seuil modifié (question sur le dossier)'}.`);
+  if (cr.rayonKm) lignes.push(`**Périmètre** : rayon par défaut de ${cr.rayonKm} km autour de ${cr.autourDe || rows[0]?.nom} (distance à vol d'oiseau entre chefs-lieux), communes triées par distance.`);
   if (/centre de sante|lesquels ont un centre/.test(m)) {
     lignes.push(`\n**Communes du dossier avec un centre de santé (CNAM, ${dossier.consult || consult})**`);
     lignes.push(`\n| Commune | Centres de santé | Dont avec médecin généraliste |`);
@@ -1781,7 +1824,8 @@ async function relanceSante(reader, fetchImpl, ctx, dossier, message) {
 async function casLogistique(reader, fetchImpl, ctx) {
   const { message, dept, communes, communeByCode } = ctx;
   const named = communesCibles(message, communes);
-  const cibles = named.length ? named : communes.slice(0, 3);
+  const around = autourDeCommune(message, named, communes);
+  const cibles = around ? around.communes : named.length ? named : communes.slice(0, 3);
   const consult = fmtToday();
   const dvf = await dvfMedians(reader, dept, cibles.map((c) => c.code)).catch((e) => { reader.note(`DVF département ${dept} indisponible (${e.message})`); return { byCode: {}, years: [] }; });
   const risks = await georisquesParCommune(reader, cibles).catch((e) => { reader.note(`Géorisques local indisponible (${e.message})`); return null; });
@@ -1791,7 +1835,7 @@ async function casLogistique(reader, fetchImpl, ctx) {
     if (!ref || !centreOf(c)) { access[c.code] = null; continue; }
     try { access[c.code] = await routeLeg(reader, fetchImpl, centreOf(c), centreOf(ref)); } catch (e) { access[c.code] = null; reader.note(`accessibilité routière de ${c.nom} non mesurée (${e.message})`); }
   }
-  const criteres = { popMin: ctx.popMin ?? 20000, maxAccessMin: 30, refNom: ref?.nom || null };
+  const criteres = { popMin: ctx.popMin ?? 20000, maxAccessMin: 30, refNom: ref?.nom || null, ...(around ? { rayonKm: around.radiusKm, autourDe: around.anchor.nom } : {}) };
   const rows = cibles.map((c) => {
     const pop = Number(c.population);
     const dv = dvf.byCode[c.code] || {};
@@ -1815,6 +1859,7 @@ async function casLogistique(reader, fetchImpl, ctx) {
   const lines = [];
   lines.push(`## Entrepôt logistique — ${ctx.deptLabel} : comparaison ${cibles.map((c) => c.nom).join(' / ')}`);
   lines.push(`**Critères** : population > ${fmtInt(criteres.popMin)} hab. · prix DVF médian le plus bas · risques Géorisques les plus faibles · accessibilité routière ≤ ${fmtInt(criteres.maxAccessMin)} min vers ${ref ? ref.nom : 'le pôle principal du département'}.`);
+  if (around) lines.push(`**Périmètre « autour de ${around.anchor.nom} »** : rayon par défaut de ${around.radiusKm} km autour du chef-lieu (distance à vol d'oiseau) — ${around.communes.length} communes retenues sur ${around.total} dans ce rayon (maximum ${around.max}), triées par distance à ${around.anchor.nom}.`);
   lines.push(`**Sources** : population INSEE RP via geo.api.gouv.fr (${consult}) ; DVF files.data.gouv.fr ${dvf.years?.join(' et ') || '2024-2025'} (médiane €/m² par vente Maison/Appartement) ; risques Géorisques (${risks?.meta?.source || 'Géorisques WFS ouvert'}, relevé local du ${risks?.meta?.writtenAt || 'date non renseignée'}, maille ${risks?.meta?.grid ?? 0.02}°) ; accessibilité = API Géoplateforme — Calcul d’itinéraire (voiture, optimisation la plus rapide, Licence Ouverte 2.0).`);
   lines.push(`\n| Commune | Population | DVF médian | Risques Géorisques | Accessibilité routière → ${ref ? ref.nom : '?'} |`);
   lines.push(`|---|---|---|---|---|`);

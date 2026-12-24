@@ -169,6 +169,33 @@ test('étape 66 — relance M&A : deux meilleures comparées sur le prix au m² 
   assert.match(out.texte, /Beta est la plus proche de Le Havre/);
 });
 
+test('étape 66 — « communes autour » rend les voisines dans le rayon par défaut, classées', async () => {
+  const point = (lon, lat) => ({ type: 'Point', coordinates: [lon, lat] });
+  const communes = [
+    { nom: 'Sedan', code: '08409', population: 16200, centre: point(4.94, 49.7) },
+    { nom: 'Bazeilles', code: '08053', population: 2500, centre: point(4.97, 49.68) },
+    { nom: 'Douzy', code: '08145', population: 2100, centre: point(5.03, 49.67) },
+    { nom: 'Carignan', code: '08090', population: 3000, centre: point(5.17, 49.63) },
+    { nom: 'Rethel', code: '08362', population: 7400, centre: point(4.36, 49.51) },
+  ];
+  const dossier = { v: 1, scenario: 'sante', dept: '08', deptLabel: 'Ardennes (08)', consult: '2026-12-24', criteres: { popMin: 15000, dvfMax: 1300, generaliste: true }, rows: [{ code: '08409', nom: 'Sedan', centre: { lon: 4.94, lat: 49.7 }, pop: 16200, dvfMedian: 1100, dvfVentes: 120, riskEvenements: 3, riskCellules: 1, finessEtablissements: 2, centres: 1, centresGeneralistes: 1 }] };
+  const fetchImpl = async (url) => {
+    const u = String(url);
+    if (u.includes('geo.api.gouv.fr/communes')) return Response.json(communes);
+    throw new Error(`réseau inattendu : ${u}`);
+  };
+  const out = await repondreDossierMetier('Compare Sedan et les communes autour', { env, requestUrl: 'https://atlas.internal/', fetchImpl, historique: histDossier(dossier) });
+  assert.equal(out.relance, true);
+  assert.equal(out.dossier.criteres.rayonKm, 20);
+  assert.equal(out.dossier.criteres.autourDe, 'Sedan');
+  assert.ok(out.dossier.rows.length >= 4, 'voisines ajoutées');
+  assert.equal(out.dossier.rows[0].nom, 'Sedan');
+  assert.ok(out.dossier.rows.some((r) => r.nom === 'Bazeilles'));
+  assert.ok(out.dossier.rows.some((r) => r.nom === 'Rethel') === false, 'Rethel à plus de 20 km reste hors rayon');
+  assert.match(out.texte, /rayon par défaut de 20 km autour de Sedan/);
+  assert.ok(out.action.communes.length >= 4);
+});
+
 test('étape 66 — relance prospection : les 20 plus gros avec leur adresse', async () => {
   const resultats = Array.from({ length: 30 }, (_, i) => ({
     siren: String(100000000 + i), nom: `Transport ${i + 1}`, code: '38185', commune: 'Grenoble', centre: { lon: 5.72, lat: 45.18 },
