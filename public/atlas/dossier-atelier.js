@@ -202,7 +202,7 @@
     let data = null;
     try {
       for (const tour of [1, 2, 3]) {
-        const res = await fetch('/api/ai/investissement', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ dossier, tour, constructibilite: cb, budgetFoncier: 21000 }) });
+        const res = await fetch('/api/ai/investissement', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ dossier, tour, budgetFoncier: 21000 }) });
         const j = await res.json();
         if (!res.ok || j.ok === false) { body.innerHTML = `<p class="adp-small adp-err">${esc(j.texte || j.error || `HTTP ${res.status}`)}</p>`; return; }
         data = j;

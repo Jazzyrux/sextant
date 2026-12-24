@@ -304,7 +304,7 @@ export async function repondreConstructibilite(payload = {}, options = {}) {
       } catch (e) { blocages.push({ source: 'pack officiel', raison: `lecture impossible (${e.message})`, date: today }); }
     }
     // 2. Détail complet à la parcelle : cache R2 d'abord.
-    const cacheKey = `atlas-constructibilite/detail/${commune.code}.json`;
+    const cacheKey = `atlas-constructibilite/e80/${commune.code}.json`;
     let detail = null, cache = 'absent';
     const cacheR2 = env?.AI_SESSIONS;
     if (cacheR2 && typeof cacheR2.get === 'function') {

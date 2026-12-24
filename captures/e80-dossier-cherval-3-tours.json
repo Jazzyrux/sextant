@@ -1,0 +1,29 @@
+{
+ "date": "2026-12-24T11:45:34.477Z",
+ "base": "https://sextant-application-wgbp6l.freebuff.site",
+ "dossier": {
+  "bestCode": "24119",
+  "rows": [
+   {
+    "code": "24119",
+    "nom": "Cherval",
+    "dept": "24",
+    "lat": 45.3903,
+    "lon": 0.3896,
+    "centre": {
+     "lat": 45.3903,
+     "lon": 0.3896
+    }
+   }
+  ]
+ },
+ "toursDemandes": [
+  1,
+  2,
+  3
+ ],
+ "derniereReponse": {
+  "error": "Dossier trop grand",
+  "code": "BODY_TOO_LARGE"
+ }
+}
