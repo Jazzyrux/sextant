@@ -96,7 +96,9 @@ test('étape 78 : agrégats statiques France entière — échelles de revenu, G
   const build = readFileSync('scripts/atlas-registres-build.mjs', 'utf8');
   for (const attendu of ['chargerRevenus', 'buildGtfs', 'buildBisonRegions', 'buildPacifique', 'revenuCommune', 'revenuDept', 'bisonRegions', 'pacifique']) assert.ok(build.includes(attendu), `build : ${attendu}`);
   const src = readFileSync('scripts/atlas-contexte-decisif.mjs', 'utf8');
-  for (const attendu of ['ISPF', 'ISEE', 'STSEE', 'GTFS statique', 'reprise bornée', 'remplacement régional', 'revenu commune', 'base départementale']) assert.ok(src.includes(attendu), `source : ${attendu}`);
+  for (const attendu of ['ISPF', 'ISEE', 'STSEE', 'GTFS statique', 'reprise bornée', 'remplacement régional', 'revenu commune', 'base départementale', '2[AB]']) assert.ok(src.includes(attendu), `source : ${attendu}`);
+  const p2b = JSON.parse(readFileSync('public/atlas/referentiels/officiel/officiel-2B.json', 'utf8'));
+  assert.ok(p2b.iris.communes['2B069']?.length > 0, 'IRIS Corse 2B069 présent dans l’agrégat');
   const d24 = JSON.parse(readFileSync('public/atlas/referentiels/officiel/officiel-24.json', 'utf8'));
   assert.ok(d24.iris.revenuCommune['24386'].r > 0, 'revenu commune 24386 présent');
   assert.ok(d24.iris.revenuDept.r > 0);

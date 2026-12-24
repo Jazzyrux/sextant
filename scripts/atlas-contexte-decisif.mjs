@@ -130,7 +130,7 @@ function extraireActualites(dossier) {
 /* ---------- Six dimensions : lecture des faits réels ---------- */
 async function lireIrisQuartiers(reader, lieu, dossier, officiel = null) {
   const out = { ok: false, source: 'INSEE RP 2022 + FiLoSoFi 2021 à l’IRIS', date: '2022 / 2021', maille: 'IRIS', quartiers: [], commune: null, fallback: null, reference: null, errors: [] };
-  if (lieu.pays !== 'France' || !lieu.dept || !/^\d{5}$/.test(lieu.code)) { out.errors.push('IRIS : hors France ou code commune absent — source cherchée : recensement national / portail open data local.'); return out; }
+  if (lieu.pays !== 'France' || !lieu.dept || !/^(\d{5}|2[AB]\d{3})$/i.test(lieu.code)) { out.errors.push('IRIS : hors France ou code commune absent — source cherchée : recensement national / portail open data local.'); return out; }
   const pack = officiel?.data?.iris;
   let sourceNom = out.source, sourceDate = out.date;
   try {
