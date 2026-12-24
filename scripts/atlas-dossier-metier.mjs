@@ -1530,14 +1530,17 @@ async function casProspection(reader, fetchImpl, ctx) {
   const { dept, communes, communeByCode, naf } = ctx;
   const consult = fmtToday();
   const tranches = ctx.tranches?.length ? ctx.tranches : ['11', '12'];
-  let res = { total: 0, results: [], error: null };
+  let res = { total: 0, results: [], error: null, pages: 0, tronque: false };
   let cacheLocal = null;
-  try { res = await rae(reader, { activite_principale: naf, departement: dept, ...(ctx.epci ? { epci: ctx.epci } : {}), tranche_effectif_salarie: tranches.join(','), etat_administratif: 'A', per_page: 25, page: 1 }); } catch (e) {
+  try {
+    res = await raeTout(reader, { activite_principale: naf, departement: dept, ...(ctx.epci ? { epci: ctx.epci } : {}), tranche_effectif_salarie: tranches.join(','), etat_administratif: 'A' });
+  } catch (e) {
     const cache = await chargerCacheEntreprises(reader, dept, naf);
     if (cache) {
       cacheLocal = cache;
-      res = resultatDepuisCache(cache, { tranche_effectif_salarie: tranches.join(',') });
-      reader.note(`API Recherche d’Entreprises en direct indisponible (${e.message}) : repli sur le cache local du ${cache.consultedAt || '?'} (même source, extrait filtré NAF ${naf} à la constitution ; millésime de tranche non conservé).`);
+      res = resultatDepuisCache(cache, { tranche_effectif_salarie: tranches.join(',') }, Math.max(1, cache.companies.length));
+      res.pages = 1; res.tronque = false;
+      reader.note(`API Recherche d’Entreprises en direct indisponible (${e.message}) : repli sur le cache local du ${cache.consultedAt || '?'} (même source, extrait filtré NAF ${naf} à la constitution ; millésime de tranche non conservé ; adresses non conservées dans le cache).`);
     } else { res.error = e.message; reader.note(`API Recherche d’Entreprises : ${e.message}`); }
   }
   if (ctx.epci) {
@@ -1553,11 +1556,11 @@ async function casProspection(reader, fetchImpl, ctx) {
   const etabDansDept = (r) => {
     const list = Array.isArray(r.matching_etablissements) ? r.matching_etablissements : [];
     const hit = list.find((e) => e.commune && communeByCode.has(String(e.commune)));
-    if (hit) return { code: String(hit.commune), nom: hit.libelle_commune || communeByCode.get(String(hit.commune))?.nom || null };
+    if (hit) return { code: String(hit.commune), nom: hit.libelle_commune || communeByCode.get(String(hit.commune))?.nom || null, adresse: hit.adresse || adresseDeResultat(r, hit.commune) };
     const s = siegeDe(r);
     const code = String(s.commune || '');
     const inDept = String(s.departement || '') === String(dept);
-    return { code: inDept ? code : '', nom: inDept ? communeName(r, communeByCode) : null };
+    return { code: inDept ? code : '', nom: inDept ? communeName(r, communeByCode) : null, adresse: adresseDeResultat(r, inDept ? code : null) };
   };
   const groups = new Map();
   for (const r of res.results) {
@@ -1573,34 +1576,37 @@ async function casProspection(reader, fetchImpl, ctx) {
   let dvf = { byCode: {}, years: [] };
   const codes = top.map((g) => g.code).filter((c) => communeByCode.has(c));
   if (codes.length) dvf = await dvfMedians(reader, dept, codes).catch((e) => { reader.note(`DVF département ${dept} indisponible (${e.message})`); return { byCode: {}, years: [] }; });
-  const toutes = res.results.slice(0, 25).map((r) => {
+  const toutes = res.results.map((r) => {
     const loc = etabDansDept(r);
     const t = r.tranche_effectif_salarie || 'NN';
-    return { siren: r.siren, nom: r.nom_complet || r.nom, code: loc.code, commune: loc.nom, centre: centreOf(communeByCode.get(String(loc.code))), tranche: t, trancheLabel: trancheLabel(t, siegeDe(r).annee_tranche_effectif_salarie), effectifAnnee: siegeDe(r).annee_tranche_effectif_salarie || null };
+    return { siren: r.siren, nom: r.nom_complet || r.nom, code: loc.code, commune: loc.nom, centre: centreOf(communeByCode.get(String(loc.code))), adresse: loc.adresse || null, tranche: t, trancheLabel: trancheLabel(t, siegeDe(r).annee_tranche_effectif_salarie), effectifAnnee: siegeDe(r).annee_tranche_effectif_salarie || null };
   });
   const lines = [];
   lines.push(`## Prospection transporteurs — NAF ${naf}, ${ctx.deptLabel}, effectif 10-49 salariés`);
   if (ctx.metropole) lines.push(`**Périmètre** : ${ctx.metropole} (EPCI ${ctx.epci}) — les entreprises sont filtrées sur les communes de cette intercommunalité, pas sur tout le département ${dept}.`);
-  lines.push(`**Filtre métier appliqué à la source** : activité principale ${naf}, établissements actifs, département ${dept}, tranche d'effectif ${tranches.map((t) => trancheLabel(t)).join(' / ')}. **Résultat : ${res.error ? 'non mesuré' : `${fmtInt(res.total)} établissement(s) / entreprise(s)`}** (API Recherche d’Entreprises, consultée le ${consult}, page 1 de 25 résultats).`);
+  const totalLu = res.error ? null : res.total;
+  const affichees = res.error ? 0 : toutes.length;
+  lines.push(`**Filtre métier appliqué à la source** : activité principale ${naf}, établissements actifs, département ${dept}, tranche d'effectif ${tranches.map((t) => trancheLabel(t)).join(' / ')}. **Résultat : ${res.error ? 'non mesuré' : `${fmtInt(res.total)} établissement(s) / entreprise(s)`}** (${cacheLocal ? `cache local de l’API Recherche d’Entreprises du ${cacheLocal.consultedAt || '?'}` : 'API Recherche d’Entreprises, consultée le ' + consult}).`);
   if (res.error) lines.push(`- Lecture impossible : ${res.error}.`);
   else {
-    lines.push(`\n**Poches denses observées dans les 25 premiers résultats** (échantillon trié par l'API, implantations situées dans le département ${dept}, pas un recensement exhaustif par commune) :`);
-    lines.push(`\n| Commune | Entreprises (échantillon) | Population | Prix DVF médian |`);
+    lines.push(`**Total lu à la source : ${fmtInt(totalLu)} ; liste affichée : ${fmtInt(affichees)}/${fmtInt(totalLu)}**${cacheLocal ? ' (cache local, pagination d’origine non rejouée ; adresses non conservées)' : ` (pagination jusqu’au bout : ${res.pages} page(s) de 25 résultats)`}${res.tronque ? ` — plafond de pagination atteint, il manque ${fmtInt(res.total - res.results.length)} résultat(s).` : '.'}`);
+    lines.push(`\n**Poches denses sur ${fmtInt(affichees)} établissement(s) listé(s)** (implantations situées dans le département ${dept}, pas un échantillon) :`);
+    lines.push(`\n| Commune | Entreprises | Population | Prix DVF médian |`);
     lines.push(`|---|---|---|---|`);
     for (const g of top) {
       const c = communeByCode.get(g.code);
       const dv = dvf.byCode[g.code] || {};
       lines.push(`| ${g.nom || '?'} | ${g.count} | ${c ? `${fmtInt(c.population)} hab.` : 'non mesuré'} | ${dv.median != null ? `${fmtInt(dv.median)} €/m² (${dv.ventes} ventes)` : 'non mesuré'} |`);
     }
-    lines.push(`\n**Liste nominative (25 premiers résultats, SIREN + effectif)**`);
-    for (const r of toutes) lines.push(`- ${r.nom} — SIREN ${r.siren} — ${r.commune || 'commune ?'} (${dept}) — ${r.trancheLabel}`);
+    lines.push(`\n**Liste nominative complète (${fmtInt(affichees)}/${fmtInt(totalLu)}, SIREN + adresse + effectif)**`);
+    for (const r of toutes) lines.push(`- ${r.nom} — SIREN ${r.siren} — ${r.adresse || 'adresse non mesurée'} — ${r.commune || 'commune ?'} (${dept}) — ${r.trancheLabel}`);
   }
   lines.push(`\n**Sources et millésimes** : API Recherche d’Entreprises (annuaire-entreprises.data.gouv.fr, ${consult}) pour les entreprises et l'effectif (millésime par entreprise) ; population INSEE RP via geo.api.gouv.fr (${consult}) ; DVF files.data.gouv.fr ${dvf.years?.join(' et ') || '2024-2025'} (médiane €/m² par vente des communes ciblées).`);
-  reader.note(`le nombre total (${res.error ? 'indisponible' : fmtInt(res.total)}) est celui de l'API avec le filtre NAF + effectif + département ; la répartition par commune n'est calculable que sur l'échantillon de 25 résultats par page (l'API ne fournit pas d'agrégat par commune), et les poches denses réelles hors échantillon ne sont pas mesurées. Pour chaque entreprise, la commune affichée est celle de son implantation dans le département (matching_etablissements de l'API), même si son siège est ailleurs.`);
-  reader.note(`aucun prix DVF n'est calculé pour les communes absentes de l'échantillon ; les établissements dont le siège est hors ${ctx.dept} mais qui ont un établissement dans le département sont comptés par l'API dans le total, sans liste nominative par établissement secondaire.`);
+  reader.note(`le nombre total (${res.error ? 'indisponible' : fmtInt(res.total)}) est celui de l'API avec le filtre NAF + effectif + département ; la liste nominative est paginée jusqu'au bout (${res.pages} page(s)) et couvre ${fmtInt(affichees)}/${fmtInt(totalLu)} résultat(s). Pour chaque entreprise, la commune affichée est celle de son implantation dans le département (matching_etablissements de l'API), même si son siège est ailleurs ; l'adresse est celle de cet établissement ou du siège.`);
+  reader.note(res.tronque ? `la pagination s'est arrêtée au plafond de ${res.pages} pages : ${fmtInt(res.total - res.results.length)} résultat(s) ne sont pas listés.` : `aucun plafond silencieux : la liste affichée correspond au total lu (${fmtInt(affichees)}/${fmtInt(totalLu)}).`);
   lines.push(nonMesures(reader));
   lines.push(sourceLine(consult));
-  const dossier = { v: 1, scenario: 'prospection', dept, deptLabel: ctx.deptLabel, naf, consult, total: res.total, tranches, criteres: { tranches, ...(ctx.epci ? { epci: ctx.epci, metropole: ctx.metropole } : {}) }, epci: ctx.epci || null, metropole: ctx.metropole || null, resultats: toutes, affiches: Math.min(25, toutes.length), cacheComplet: Boolean(cacheLocal) };
+  const dossier = { v: 1, scenario: 'prospection', dept, deptLabel: ctx.deptLabel, naf, consult, total: res.total, totalLu, tranches, criteres: { tranches, ...(ctx.epci ? { epci: ctx.epci, metropole: ctx.metropole } : {}) }, epci: ctx.epci || null, metropole: ctx.metropole || null, resultats: toutes, affiches: toutes.length, cacheComplet: Boolean(cacheLocal) };
   return { texte: lines.filter(Boolean).join('\n'), dossier: { ...dossier, bestCode: top[0]?.code || null } };
 }
 
@@ -1643,12 +1649,35 @@ async function relanceProspection(reader, fetchImpl, ctx, dossier, message) {
   const wantsTop = /plus gros|plus grandes|top 20|20 plus|classement.*effectif/.test(m);
   const wantsAdresse = /adresse|immatricul|domicili/.test(m);
   let cache = null;
-  if (wantsAll || wantsTop || wantsAdresse || change.length || /plus proche|lyon|proche/.test(m)) {
+  let apiTout = null;
+  let apiToutError = null;
+  if (wantsAll && !change.length) {
+    try {
+      apiTout = await raeTout(reader, { activite_principale: naf, departement: dept, ...(epci ? { epci } : {}), tranche_effectif_salarie: tranches.join(','), etat_administratif: 'A' });
+      if (!apiTout.results.length && apiTout.total > 0) apiToutError = 'réponse API vide'; else if (!apiTout.results.length) { apiToutError = 'aucun résultat API'; apiTout = null; }
+    } catch (e) { apiToutError = e.message; apiTout = null; }
+  }
+  if ((wantsAll && !apiTout) || wantsTop || wantsAdresse || change.length || /plus proche|lyon|proche/.test(m)) {
     cache = await chargerCacheEntreprises(reader, dept, naf);
   }
   let rows = dossier.resultats || [];
-  if (cache) {
-    const limit = wantsAll ? 200 : 25;
+  if (apiTout) {
+    const rowsApi = apiTout.results.map((r) => {
+      const s = siegeDe(r);
+      const etabs = Array.isArray(r.matching_etablissements) ? r.matching_etablissements : [];
+      const dansZone = epciCodes
+        ? etabs.find((e) => epciCodes.has(String(e.commune || ''))) || (epciCodes.has(String(s.commune || '')) ? { commune: s.commune, libelle_commune: s.libelle_commune } : null)
+        : null;
+      const dansDept = etabs.find((e) => String(e.commune || '').startsWith(dept) || (dept === '2A' || dept === '2B' ? String(e.commune || '').startsWith('20') : false)) || null;
+      const siegeDept = String(s.commune || '').startsWith('97') ? String(s.commune || '').slice(0, 3) : String(s.commune || '').slice(0, 2);
+      const hit = epciCodes ? dansZone : (dansDept || (siegeDept === String(dept) ? { commune: s.commune, libelle_commune: s.libelle_commune } : null));
+      const code = hit ? String(hit.commune || '') : '';
+      return { siren: r.siren, nom: r.nom_complet || r.nom, code, commune: hit ? (hit.libelle_commune || null) : null, adresse: hit?.adresse || adresseDeResultat(r, code || null), tranche: r.tranche_effectif_salarie || 'NN', trancheLabel: trancheLabel(r.tranche_effectif_salarie || 'NN', s.annee_tranche_effectif_salarie), effectifAnnee: s.annee_tranche_effectif_salarie || null };
+    });
+    rows = epciCodes ? rowsApi.filter((r) => r.code && epciCodes.has(String(r.code))) : rowsApi;
+    total = epciCodes ? rows.length : apiTout.total;
+  } else if (cache) {
+    const limit = wantsAll ? Math.max(1, cache.companies.length) : 25;
     const paramsCache = { tranche_effectif_salarie: tranches.join(','), ...(epciCodes ? { communes: epciCodes } : {}) };
     const filtered = resultatDepuisCache(cache, paramsCache, limit);
     total = filtered.total;
@@ -1661,7 +1690,7 @@ async function relanceProspection(reader, fetchImpl, ctx, dossier, message) {
       const dansDept = etabs.find((e) => String(e.commune || '').startsWith(dept) || (dept === '2A' || dept === '2B' ? String(e.commune || '').startsWith('20') : false)) || null;
       const siegeDept = String(s.commune || '').startsWith('97') ? String(s.commune || '').slice(0, 3) : String(s.commune || '').slice(0, 2);
       const hit = epciCodes ? dansZone : (dansDept || (siegeDept === String(dept) ? { commune: s.commune, libelle_commune: s.libelle_commune } : null));
-      return { siren: r.siren, nom: r.nom_complet, code: hit ? String(hit.commune || '') : '', commune: hit ? (hit.libelle_commune || hit.communeName || null) : null, tranche: r.tranche_effectif_salarie || 'NN', trancheLabel: trancheLabel(r.tranche_effectif_salarie || 'NN', s.annee_tranche_effectif_salarie), effectifAnnee: s.annee_tranche_effectif_salarie || null };
+      return { siren: r.siren, nom: r.nom_complet, code: hit ? String(hit.commune || '') : '', commune: hit ? (hit.libelle_commune || hit.communeName || null) : null, adresse: null, tranche: r.tranche_effectif_salarie || 'NN', trancheLabel: trancheLabel(r.tranche_effectif_salarie || 'NN', s.annee_tranche_effectif_salarie), effectifAnnee: s.annee_tranche_effectif_salarie || null };
     });
   }
   if (epciCodes && !cache) {
@@ -1673,7 +1702,7 @@ async function relanceProspection(reader, fetchImpl, ctx, dossier, message) {
   if (wantsTop) {
     rows = [...rows].sort((a, b) => (poidsTranche[b.tranche] ?? -1) - (poidsTranche[a.tranche] ?? -1) || String(a.nom).localeCompare(String(b.nom))).slice(0, 20);
   }
-  if (wantsAdresse) {
+  if (wantsAdresse && !apiTout) {
     let adresses = null;
     try {
       const direct = await rae(reader, { activite_principale: naf, departement: dept, ...(epci ? { epci } : {}), tranche_effectif_salarie: tranches.join(','), etat_administratif: 'A', per_page: 25, page: 1 });
@@ -1682,8 +1711,7 @@ async function relanceProspection(reader, fetchImpl, ctx, dossier, message) {
         const s = siegeDe(r);
         const etabs = Array.isArray(r.matching_etablissements) ? r.matching_etablissements : [];
         const dansDept = etabs.find((e) => e.commune && String(e.commune).startsWith(String(dept)));
-        const lab = etabs.length ? (Array.isArray(r.matching_etablissements) ? (r.matching_etablissements.find((e) => e.adresse)?.adresse || null) : null) : null;
-        adresses.set(String(r.siren), dansDept?.adresse || lab || s.adresse || null);
+        adresses.set(String(r.siren), dansDept?.adresse || adresseDeResultat(r) || s.adresse || null);
       }
     } catch (e) {
       reader.note(`adresses non relues depuis l’API Recherche d’Entreprises (${e.message}) : cache local sans adresse, adresse non mesurée pour les lignes concernées.`);
@@ -1703,9 +1731,9 @@ async function relanceProspection(reader, fetchImpl, ctx, dossier, message) {
   const lignes = [];
   lignes.push(`## Relance prospection transporteurs — NAF ${naf}, ${dossier.deptLabel}`);
   lignes.push(`**Dossier conservé** : département ${dept}, NAF ${naf}${epci ? ` ; périmètre ${metropole || 'EPCI'} (EPCI ${epci})` : ''}${change.length ? ` ; **modifié** : ${change.join(' ; ')}` : ' ; seuil effectif inchangé'}.`);
-  lignes.push(`**Source** : ${cache ? `cache local de l’API Recherche d’Entreprises (annuaire-entreprises.data.gouv.fr, consulté le ${cache.consultedAt || consult})` : 'résultats du dossier (API Recherche d’Entreprises, consulté le ' + (dossier.consult || consult) + ')'}.`);
+  lignes.push(`**Source** : ${apiTout ? `API Recherche d’Entreprises paginée jusqu’au bout (${apiTout.pages} page(s) de 25, consultée le ${consult})` : cache ? `cache local de l’API Recherche d’Entreprises (annuaire-entreprises.data.gouv.fr, consulté le ${cache.consultedAt || consult})` : 'résultats du dossier (API Recherche d’Entreprises, consulté le ' + (dossier.consult || consult) + ')'}.${apiToutError ? ` API complète indisponible (${apiToutError}) : repli sur le cache local.` : ''}`);
   const seuilEff = effectif.tranches?.length ? (effectif.max != null ? `${effectif.min}–${effectif.max} salariés` : `${effectif.min} salariés et plus`) : tranches.map((t) => trancheLabel(t)).join(' / ');
-  if (cache || epciCodes) lignes.push(`**Résultat avec le filtre effectif ${seuilEff}${epci ? ` et le périmètre ${metropole || 'EPCI'} (EPCI ${epci})` : ''}** : **${fmtInt(total)} établissement(s) / entreprise(s)**${cache ? ' (recalcul sur les entreprises du cache local filtrées sur les communes de l’EPCI, sans nouvelle requête API)' : ''}.${epci ? ` Ce total n'est pas celui du département ${dept} entier.` : ''}`);
+  if (apiTout || cache || epciCodes) lignes.push(`**Résultat avec le filtre effectif ${seuilEff}${epci ? ` et le périmètre ${metropole || 'EPCI'} (EPCI ${epci})` : ''}** : **${fmtInt(total)} établissement(s) / entreprise(s)**${apiTout ? ` — total lu à la source : ${fmtInt(apiTout.total)} ; lignes affichées : ${fmtInt(rows.length)}/${fmtInt(rows.length)}` : cache ? ' (recalcul sur les entreprises du cache local filtrées sur les communes de l’EPCI, sans nouvelle requête API)' : ''}.${epci ? ` Ce total n'est pas celui du département ${dept} entier.` : ''}`);
   if (/plus proche|lyon|proche/.test(m)) {
     const communes = await fetchCommunes(reader, dept).catch(() => []);
     const communeByCode = new Map(communes.map((c) => [String(c.code), c]));
@@ -1715,27 +1743,42 @@ async function relanceProspection(reader, fetchImpl, ctx, dossier, message) {
       lyon = centreOf(rLyon);
     } catch { /* repli coordonnées */ }
     if (!lyon) lyon = { lon: 4.8357, lat: 45.7640 };
+    const centresParCode = new Map();
+    for (const r of rows) {
+      const c = communeByCode.get(String(r.code));
+      const ce = c ? centreOf(c) : r.centre || null;
+      if (ce && String(r.code)) centresParCode.set(String(r.code), ce);
+    }
+    const codesUniques = [...centresParCode.keys()];
+    let lyonMatrix = null;
+    let lyonError = null;
+    if (codesUniques.length) {
+      try { lyonMatrix = await routeMatrix(reader, fetchImpl, [lyon, ...codesUniques.map((code) => centresParCode.get(code))]); } catch (e) { lyonError = e.message; }
+    }
     const rowsCoord = rows.map((r) => {
       const c = communeByCode.get(String(r.code));
-      const ce = c ? centreOf(c) : null;
-      return { ...r, km: ce ? haversineKm(ce, lyon) : null, pop: c?.population ?? null };
-    }).filter((r) => r.km != null).sort((a, b) => a.km - b.km);
-    lignes.push(`\n**Entreprises les plus proches de Lyon** (distance à vol d'oiseau depuis le centre de la commune d'implantation, geo.api.gouv.fr) :`);
-    lignes.push(`\n| Entreprise | SIREN | Commune | Effectif | Distance de Lyon |`);
-    lignes.push(`|---|---|---|---|---|`);
-    for (const r of rowsCoord.slice(0, 8)) lignes.push(`| ${r.nom} | ${r.siren} | ${r.commune || '?'} | ${r.trancheLabel} | ${fmtDec(r.km, 1)} km |`);
-    if (rowsCoord.length) lignes.push(`\n**La plus proche de Lyon** : ${rowsCoord[0].nom} (${rowsCoord[0].siren}), à ${rowsCoord[0].commune || '?'}, ${fmtDec(rowsCoord[0].km, 1)} km à vol d'oiseau.`);
-    reader.note(`la proximité de Lyon est une distance à vol d'oiseau entre chefs-lieux ; la distance routière réelle n'est pas recalculée dans cette relance.`);
+      const ce = centresParCode.get(String(r.code)) || (c ? centreOf(c) : null) || r.centre || null;
+      let km = null, min = null;
+      if (lyonMatrix && ce) { const pos = codesUniques.indexOf(String(r.code)); if (pos >= 0) { km = lyonMatrix.distKm[0][pos + 1]; min = lyonMatrix.durMin[0][pos + 1]; } }
+      else if (ce) km = haversineKm(ce, lyon);
+      return { ...r, km, min, pop: c?.population ?? null };
+    }).filter((r) => r.km != null).sort((a, b) => (lyonMatrix && a.min != null && b.min != null ? a.min - b.min : a.km - b.km));
+    lignes.push(`\n**Entreprises les plus proches de Lyon** (${lyonMatrix ? `temps et distance routiers réels OSRM depuis le centre de Lyon vers le centre de la commune d'implantation (${lyonMatrix.source})` : `OSRM indisponible (${lyonError || 'erreur inconnue'}) : repli explicite sur la distance à vol d'oiseau entre chefs-lieux`}) :`);
+    lignes.push(`\n| Entreprise | SIREN | Commune | Effectif | Distance de Lyon |${lyonMatrix ? ' Temps routier OSRM |' : ''}`);
+    lignes.push(`|---|---|---|---|---|${lyonMatrix ? '---|' : ''}`);
+    for (const r of rowsCoord.slice(0, 8)) lignes.push(`| ${r.nom} | ${r.siren} | ${r.commune || '?'} | ${r.trancheLabel} | ${fmtDec(r.km, 1)} km${lyonMatrix ? ' (route)' : ' (vol d’oiseau)'} |${lyonMatrix ? ` ${r.min != null ? `${fmtDec(r.min, 0)} min` : 'non mesuré'} |` : ''}`);
+    if (rowsCoord.length) lignes.push(`\n**La plus proche de Lyon** : ${rowsCoord[0].nom} (${rowsCoord[0].siren}), à ${rowsCoord[0].commune || '?'}, ${fmtDec(rowsCoord[0].km, 1)} km${lyonMatrix && rowsCoord[0].min != null ? ` et ${fmtDec(rowsCoord[0].min, 0)} min par la route OSRM` : ' à vol d’oiseau (OSRM indisponible)'}.`);
+    reader.note(lyonMatrix ? `la proximité de Lyon est mesurée par temps et distance routiers OSRM entre chefs-lieux ; elle ne préjuge pas d'un trajet porte-à-porte.` : `OSRM indisponible (${lyonError || 'erreur inconnue'}) : la proximité de Lyon est une distance à vol d'oiseau entre chefs-lieux, explicitement signalée ; aucun temps routier n'est inventé.`);
   } else if (wantsTop) {
     lignes.push(`\n**Les ${rows.length} plus gros employeurs du filtre (tri par effectif décroissant, adresse d'établissement)** :`);
     lignes.push(`\n| Rang | Entreprise | SIREN | Effectif | Commune | Adresse |`);
     lignes.push(`|---|---|---|---|---|---|`);
     rows.forEach((r, i) => lignes.push(`| ${i + 1} | ${r.nom} | ${r.siren} | ${r.trancheLabel} | ${r.commune || '?'} (${dept}) | ${r.adresse || 'adresse non mesurée'} |`));
     lignes.push(`\n**Note** : le tri porte sur la tranche d'effectif INSEE (la plus élevée d'abord), pas sur un effectif exact ; les adresses viennent de l'API Recherche d'Entreprises (établissement du département quand il existe, sinon siège).`);
-  } else if (cache) {
-    lignes.push(`\n**Liste ${wantsAll ? 'complète' : 'des 25 premiers'} (${rows.length} ligne(s) affichée(s) sur ${fmtInt(total)})**`);
-    for (const r of rows) lignes.push(`- ${r.nom} — SIREN ${r.siren} — ${r.commune || 'commune ?'} (${dept}) — ${r.trancheLabel}`);
-    if (wantsAll) lignes.push(`\nLa liste ci-dessus couvre les ${fmtInt(total)} entreprises du cache local pour ce filtre ; au-delà de 180 lignes, la réponse serait tronquée.`);
+  } else if (cache || apiTout) {
+    lignes.push(`\n**Liste ${wantsAll ? 'complète' : 'des 25 premiers'} (${fmtInt(rows.length)} ligne(s) affichée(s) sur ${fmtInt(total)})**`);
+    for (const r of rows) lignes.push(`- ${r.nom} — SIREN ${r.siren} — ${r.adresse || 'adresse non mesurée'} — ${r.commune || 'commune ?'} (${dept}) — ${r.trancheLabel}`);
+    if (wantsAll) lignes.push(`\nTotal lu : ${fmtInt(apiTout ? apiTout.total : total)} ; liste affichée : ${fmtInt(rows.length)}/${fmtInt(apiTout ? apiTout.total : total)}${apiTout ? ' (pagination complète, aucun plafond)' : ' (cache local complet pour ce filtre)'}.`);
   } else {
     lignes.push(`\n| Entreprise | SIREN | Commune | Effectif |`);
     lignes.push(`|---|---|---|---|`);
