@@ -70,64 +70,6 @@ function dateFrToIso(v) {
   const m = String(v || '').trim().match(/^(\d{2})-(\d{2})-(\d{4})$/);
   return m ? `${m[3]}-${m[2]}-${m[1]}` : (String(v || '').slice(0, 10) || null);
 }
-async function lirePprWfs(net, commune) {
-  const out = { lu: false, source: 'Géorisques WFS — PPR approuvés (DGPR / BRGM)', url: null, couche: null, couchesDecouvertes: [], features: [], communes: 0, risques: [], date: todayIso(), raison: null };
-  try {
-    const j = await (await net(`https://www.data.gouv.fr/api/1/datasets/?q=${encodeURIComponent('PPRN PPRT France métropolitaine DROM-COM')}&page_size=5`, 'data.gouv — découverte du service PPR')).json();
-    const datasets = j.data || [];
-    let ds = null; let res = null;
-    for (const d of datasets) { const r = (d.resources || []).find((x) => /wms/i.test(String(x.format || '')) && /georisques\.gouv\.fr/i.test(String(x.url || ''))); if (r) { ds = d; res = r; break; } }
-    if (!res) { ds = datasets.find((d) => /PPR/i.test(d.title || '')) || datasets[0]; res = (ds?.resources || []).find((r) => /wms/i.test(String(r.format || '')) && r.url) || (ds?.resources || []).find((r) => r.url); }
-    if (!res?.url) throw new Error('service WFS PPR introuvable dans la découverte data.gouv');
-    const wfs = new URL(res.url).origin + '/services';
-    out.url = wfs;
-    const hWfs = { Accept: 'text/xml, application/xml, */*', 'User-Agent': 'Mozilla/5.0 (compatible; ATLAS/1.0; +https://sextant-application-wgbp6l.freebuff.site)' };
-    // Les capacités WMS du service découvert portent les noms de couches ; le WFS expose les mêmes préfixées ms:.
-    let xml = null; let layers = []; let derr = null;
-    for (const [u, hh] of [[res.url, hWfs], [res.url, {}]]) {
-      try {
-        const txt = await (await net(u, 'Géorisques — capacités PPR', { headers: hh })).text();
-        xml = txt;
-        layers = [...new Set([...String(txt).matchAll(/<Name>([^<]*APPROUV[^<]*)<\/Name>/g)].map((m) => m[1].trim()).filter((n) => /PPR/i.test(n)).map((n) => (/^ms:/i.test(n) ? n : `ms:${n}`)))];
-        if (layers.length) break;
-        derr = new Error(`capacités sans couche PPR (${txt.length} car., début : ${txt.slice(0, 100).replace(/\s+/g, ' ')})`);
-      } catch (e) { derr = e; }
-    }
-    if (!layers.length) throw derr || new Error('aucune couche PPR approuvée dans les capacités du service');
-    out.couchesDecouvertes = layers.slice(0, 12);
-    const couche = layers.find((n) => /INOND/i.test(n)) || layers[0];
-    out.couche = couche;
-    if (commune.lat == null || commune.lon == null) throw new Error('centre commune absent pour la lecture PPR');
-    const bbox = `${commune.lat - 0.1},${commune.lon - 0.1},${commune.lat + 0.1},${commune.lon + 0.1},EPSG:4326`;
-    const fUrl = `${wfs}?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=${encodeURIComponent(couche)}&SRSNAME=EPSG:4326&outputFormat=geojson&COUNT=200&bbox=${bbox}`;
-    const resF = await net(fUrl.replace(wfs, out.url), `Géorisques WFS — ${couche}`, { headers: hWfs });
-    const jf = await resF.json();
-    const feats = Array.isArray(jf.features) ? jf.features : [];
-    const vus = new Set();
-    for (const f of feats) {
-      const pr = f.properties || {};
-      const lib = pr.lib_pprn || pr.libelle || pr.nom || 'PPR sans nom';
-      const risque = pr.lib_risque || pr.type_risque || 'risque non précisé';
-      const geo = f.geometry && ['Polygon', 'MultiPolygon'].includes(f.geometry.type) ? f.geometry : null;
-      if (!geo) { out.raison = `emprise PPR publiée sans géométrie exploitable (${lib})`; continue; }
-      const apro = dateFrToIso(pr.dat_approbation || pr.dat_modification || pr.dat_prescription) || out.date;
-      const code = String(pr.cod_commune || pr.code_insee || '').trim();
-      if (code) vus.add(code);
-      out.features.push({
-        type: 'ppr_approuve', libelle: `${lib} — ${risque}${pr.lib_alea ? ` (${pr.lib_alea})` : ''}`,
-        plan: lib, risque, code: pr.cod_nat || null, commune: pr.lib_commune || null,
-        date: apro, source: out.source, url: fUrl, chemin: `géométrie WFS PPR ${couche} (centroïde de parcelle)`,
-        geometry: geo, bbox: bboxOfGeometry(geo), bloquant: /inond|submersion|feu|mouvement|avalanche/i.test(risque),
-      });
-      if (pr.lib_risque && !out.risques.includes(pr.lib_risque)) out.risques.push(pr.lib_risque);
-    }
-    out.communes = vus.size;
-    out.lu = true;
-    out.note = feats.length ? `${feats.length} emprise(s) PPR lue(s) dans l’emprise communale (${vus.size} commune(s))` : 'aucune emprise PPR approuvée publiée dans l’emprise communale (couche lue)';
-  } catch (e) { out.raison = String(e.message || e).slice(0, 200); out.lu = false; }
-  return out;
-}
-
 async function decompressGzip(buffer) {
   const u8 = new Uint8Array(buffer);
   if (u8[0] !== 0x1f || u8[1] !== 0x8b) return Buffer.from(u8).toString('utf8');
@@ -149,20 +91,21 @@ function lieuDe(dossier) {
   return { code, dept, nom, lat: Number.isFinite(lat) ? lat : null, lon: Number.isFinite(lon) ? lon : null, population: commune.population ?? best.population ?? null };
 }
 
-function parseCadastre(geojson) {
+function parseCadastre(geojson, seuil = 0, codeCommune = null) {
   const parcelles = [];
   for (const f of geojson?.features || []) {
     const p = f.properties || {};
+    if (codeCommune && p.code_insee && String(p.code_insee) !== String(codeCommune)) continue;
     const contenance = Number(p.contenance);
     const centroid = centroidOfGeometry(f.geometry) || [NaN, NaN];
     const bbox = bboxOfGeometry(f.geometry);
     if (!bbox) continue;
+    const gardeGeom = !Number.isFinite(contenance) || contenance >= Number(seuil || 0);
     parcelles.push({
-      id: String(p.id || `${p.code_dep || ''}${p.code_com || ''}${p.section || ''}${p.numero || ''}`),
+      id: String(p.id || p.idu || `${p.code_dep || ''}${p.code_com || ''}${p.section || ''}${p.numero || ''}`),
       section: p.section || null, numero: p.numero || null,
       contenance: Number.isFinite(contenance) ? Math.round(contenance) : null,
-      lat: centroid[1], lon: centroid[0], bbox, geometry: f.geometry,
-      client: p.comptecommunal ? undefined : undefined,
+      lat: centroid[1], lon: centroid[0], bbox, geometry: gardeGeom ? f.geometry : undefined,
     });
   }
   return parcelles;
@@ -236,7 +179,7 @@ function buildText(out) {
     L.push(`- Aucune contrainte trouvée dans les référentiels interrogés (${(out.sourcesContraintes || []).map((s) => s.nom).join(' ; ') || 'aucun'}).`);
   }
   if (out.contraintesCommune?.length) L.push(`- Risques communaux (Géorisques GASPAR, liste sans géométrie parcellaire, rattachés au centre) : ${out.contraintesCommune.slice(0, 8).map((r) => r.libelle).join(' · ')} — source : ${out.contraintesCommune[0].source} — date : ${out.contraintesCommune[0].date || '?'} — chemin : ${out.contraintesCommune[0].chemin}.`);
-  if (out.ppr) L.push(`- PPR approuvés (WFS Géorisques, couche ${out.ppr.couche || '?'}${out.ppr.lu ? '' : ' non lue'}) : ${out.ppr.note || out.ppr.raison || '?'}${out.ppr.url ? ` — ${out.ppr.url}` : ''} — date ${out.ppr.date || '?'}.`);
+  if (out.ppr) L.push(`- PPR et inondation (${out.ppr.lu ? `pack précalculé, couches ${out.ppr.couche || '?'}` : 'pack précalculé absent ou en échec'}) : ${out.ppr.note || out.ppr.raison || '?'}${out.ppr.nextPass ? ` ; prochain passage ${out.ppr.nextPass}` : ''}${out.ppr.url ? ` — source ${out.ppr.url}` : ''} — date ${out.ppr.date || '?'}.`);
   if (out.classement?.length) {
     for (const c of out.classement.slice(0, 5)) L.push(`- Verdict ${c.id} : **${c.verdict?.libelle || 'contraintes non publiées'}**${c.verdict?.raison ? ` — ${c.verdict.raison}` : ''}.`);
   }
@@ -316,7 +259,7 @@ export async function repondreConstructibilite(payload = {}, options = {}) {
       } catch (e) { blocages.push({ source: 'pack officiel', raison: `lecture impossible (${e.message})`, date: today }); }
     }
     // 2. Détail complet à la parcelle : cache R2 d'abord.
-    const cacheKey = `atlas-constructibilite/e80v4/${commune.code}.json`;
+    const cacheKey = `atlas-constructibilite/e80v5/${commune.code}.json`;
     let detail = null, cache = 'absent';
     const cacheR2 = env?.AI_SESSIONS;
     if (cacheR2 && typeof cacheR2.get === 'function') {
@@ -332,22 +275,82 @@ export async function repondreConstructibilite(payload = {}, options = {}) {
     if (!detail) {
       const urls = { cadastre: CADASTRE(commune.code) };
       let parcelles = [], erreurCadastre = null, zones = null, monuments = null, sites = null, risques = null, ppr = null;
-      const [cadRes, monRes, siteRes, riskRes, pprRes] = await Promise.allSettled([
-        (async () => {
-          const res = await net(urls.cadastre, 'cadastre Etalab — parcelles de la commune', { timeoutMs: 90000, headers: { Accept: 'application/json, application/gzip, */*' } });
+      // 1) PPR et inondation : lecture exclusive du pack départemental (le Worker n'appelle jamais Géorisques).
+      let pprPack = null, pprIndex = null, pprErr = null;
+      if (commune.dept) {
+        try { pprPack = await asset(`/atlas/referentiels/contraintes/ppr-${commune.dept}.json`, `pack PPR/inondation ${commune.dept}`); }
+        catch (e) { pprErr = e; }
+      }
+      if (!pprPack?.ok) {
+        try { pprIndex = await asset('/atlas/referentiels/contraintes/ppr-index.json', 'index des packs PPR'); } catch (e) { /* index absent : raison datée plus bas */ }
+      }
+      const nextPass = pprPack?.nextPass || pprIndex?.nextPass || null;
+      if (pprPack?.ok) {
+        const risquesSet = [...new Set((pprPack.features || []).map((f) => f.risque).filter(Boolean))];
+        ppr = {
+          lu: true, source: pprPack.source?.nom || 'Packs PPR précalculés (source Géorisques)', url: pprPack.source?.url || null,
+          couche: (pprPack.layers || []).join(', '), couchesDecouvertes: pprPack.layers || [],
+          features: pprPack.features || [], communes: new Set((pprPack.features || []).map((f) => f.codeCommune).filter(Boolean)).size,
+          risques: risquesSet, date: pprPack.date || String(pprPack.fetchedAt || today).slice(0, 10), recupereLe: pprPack.fetchedAt || null,
+          note: `${pprPack.count ?? (pprPack.features || []).length} emprise(s) PPR/inondation du pack départemental ppr-${commune.dept}.json (récupérées le ${String(pprPack.fetchedAt || pprPack.date || '?').slice(0, 10)}${nextPass ? ` ; prochain passage ${nextPass}` : ''})`,
+          nextPass, chemin: `/atlas/referentiels/contraintes/ppr-${commune.dept}.json`,
+        };
+        sourcesContraintes.push({ nom: ppr.source, date: ppr.date, chemin: `/atlas/referentiels/contraintes/ppr-${commune.dept}.json (${ppr.features.length} emprise(s) précalculées)` });
+      } else {
+        const why = pprPack ? `pack PPR du département ${commune.dept} en échec (${pprPack.raison || 'raison non écrite dans le pack'})` : `département ${commune.dept} absent du pack PPR précalculé`;
+        const raison = `${why} ; prochain passage prévu le ${nextPass || 'date non planifiée'}`;
+        ppr = { lu: false, source: 'Packs PPR précalculés (hors Worker, source Géorisques)', url: pprPack?.source?.url || pprIndex?.source?.url || null, features: [], raison, note: raison, nextPass, date: today, couche: null, couchesDecouvertes: [], chemin: `/atlas/referentiels/contraintes/ppr-${commune.dept}.json` };
+        blocages.push({ source: 'PPR précalculé', raison, date: today, prochainPassage: nextPass, chemin: `/atlas/referentiels/contraintes/ppr-${commune.dept}.json` });
+      }
+      // 2) Parcellaire : tuiles WFS cadastrale (section/emprise exposée par la source) avec cache R2 par tuile,
+      //    puis repli archive communale si le WFS n'est pas configuré ou échoue.
+      const wfsCfg = pprPack?.cadastreWfs || pprIndex?.cadastreWfs || null;
+      if (wfsCfg && commune.lat != null && commune.lon != null) {
+        // La source GeoPF refuse bbox + CQL_FILTER ensemble (HTTP 500 « mutually exclusive ») :
+        // on lit la commune par CQL code_insee et on pagine par startIndex (page = tuile de cache R2).
+        // Si la source expose un jour la section, la clé de page reste le cache par tuile.
+        const totalEst = Number(agregat?.parcelles?.total || 0);
+        const pagesMax = Math.max(1, Math.min(10, Math.ceil(totalEst / 5000) || 1));
+        let tuilesOk = 0, tuilesKo = 0, page = 0, tronque = false;
+        while (page < pagesMax && !tronque) {
+          const key = `atlas-constructibilite/tuiles/${commune.code}/page-${page}.json`;
+          let cached = null;
+          if (cacheR2 && typeof cacheR2.get === 'function') { try { const obj = await cacheR2.get(key); if (obj) cached = JSON.parse(await obj.text()); } catch (e) { journal.push({ libelle: 'cache tuile', ok: false, raison: String(e.message || e) }); } }
+          if (cached?.ok && cached.seuil === seuil && Array.isArray(cached.parcelles)) { parcelles.push(...cached.parcelles); tuilesOk++; if (!cached.tronque) break; page++; continue; }
+          const url = `${wfsCfg.url}?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=${encodeURIComponent(wfsCfg.couche)}&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=5000&startIndex=${page * 5000}&CQL_FILTER=${encodeURIComponent(`${wfsCfg.champCommune || 'code_insee'}='${commune.code}'${seuil > 0 ? ` AND contenance >= ${Math.floor(seuil)}` : ''}`)}`;
+          let ok = false, lastErr = null;
+          for (let essai = 1; essai <= 3; essai++) {
+            if (used >= LIMIT) { lastErr = new Error('budget atteint'); break; }
+            try {
+              const res = await net(url, `cadastre WFS tuile page ${page} (essai ${essai})`, { timeoutMs: 60000, headers: { Accept: 'application/json' } });
+              const j = await res.json();
+              const feats = Array.isArray(j.features) ? j.features : [];
+              const parsed = parseCadastre(j, seuil, commune.code);
+              tronque = feats.length >= 5000;
+              if (tronque) blocages.push({ source: 'cadastre WFS tuile', raison: `page ${page} plafonnée à 5 000 entités (lecture non exhaustive, datée) ; page suivante demandée`, date: today, tuile: key });
+              if (cacheR2 && typeof cacheR2.put === 'function') { try { await cacheR2.put(key, JSON.stringify({ ok: true, fetchedAt: new Date().toISOString(), seuil, count: parsed.length, tronque, parcelles: parsed }), { httpMetadata: { contentType: 'application/json' } }); } catch (e) { journal.push({ libelle: 'cache tuile écriture', ok: false, raison: String(e.message || e) }); } }
+              parcelles.push(...parsed); ok = true; tuilesOk++; break;
+            } catch (e) { lastErr = e; if (e.code === 'BUDGET') break; await new Promise((r) => setTimeout(r, 250 * essai)); }
+          }
+          if (!ok) { tuilesKo++; blocages.push({ source: 'cadastre WFS tuile', raison: `tuile page ${page} non lue après 3 essais (${String(lastErr?.message || 'erreur').slice(0, 120)}) : entrée de cache manquante, nouvel essai au prochain appel`, date: today, tuile: key }); break; }
+          page++;
+        }
+        if (tuilesKo) blocages.push({ source: 'cadastre WFS', raison: `${tuilesKo} page(s) manquante(s) pour ${commune.code} — cache tuile incomplet, prochain appel réessaie`, date: today });
+        if (!parcelles.length && tuilesOk === 0) erreurCadastre = `aucune page cadastre WFS lue (${tuilesKo} en échec)`;
+      }
+      if (!parcelles.length && used < LIMIT) {
+        try {
+          const res = await net(urls.cadastre, 'cadastre Etalab — archive communale (repli)', { timeoutMs: 90000, headers: { Accept: 'application/json, application/gzip, */*' } });
           const txt = await decompressGzip(await res.arrayBuffer());
-          return parseCadastre(JSON.parse(txt));
-        })(),
+          parcelles = parseCadastre(JSON.parse(txt), seuil, commune.code);
+        } catch (e) { erreurCadastre = erreurCadastre || String(e.message || e); }
+      }
+      if (erreurCadastre && !parcelles.length) blocages.push({ source: 'cadastre', raison: erreurCadastre.slice(0, 200), date: today, url: urls.cadastre, chemin: wfsCfg ? `WFS ${wfsCfg.couche} par tuiles + cache R2, puis archive communale` : 'archive communale Etalab' });
+      // 3) Monuments et sites : packs départementaux uniquement.
+      const [monRes, siteRes] = await Promise.allSettled([
         (async () => commune.dept ? await asset(`/atlas/referentiels/contraintes/monuments-${commune.dept}.json`, `monuments historiques ${commune.dept}`) : null)(),
         (async () => commune.dept ? await asset(`/atlas/referentiels/contraintes/sites-${commune.dept}.json`, `sites classés/inscrits ${commune.dept}`) : null)(),
-        (async () => {
-          const res = await net(`https://www.georisques.gouv.fr/api/v1/gaspar/risques?code_insee=${encodeURIComponent(commune.code)}`, 'Géorisques GASPAR — risques commune');
-          return await res.json();
-        })(),
-        lirePprWfs(net, commune),
       ]);
-      if (cadRes.status === 'fulfilled') parcelles = cadRes.value;
-      else { erreurCadastre = String(cadRes.reason?.message || cadRes.reason); blocages.push({ source: 'cadastre Etalab (archive communale)', raison: erreurCadastre.slice(0, 200), date: today, url: urls.cadastre, chemin: 'https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/<dept>/<code>/cadastre-<code>-parcelles.json.gz' }); }
       // Zonage : emprise réelle des parcelles lues (ou centre du lieu), lecture WFS GPU comptée au budget.
       let bboxZones = null;
       if (parcelles.length) {
@@ -355,7 +358,11 @@ export async function repondreConstructibilite(payload = {}, options = {}) {
         for (const p of parcelles) { const [x0, y0, x1, y1] = p.bbox; if (x0 < w) w = x0; if (x1 > e2) e2 = x1; if (y0 < s2) s2 = y0; if (y1 > n2) n2 = y1; }
         bboxZones = [w, s2, e2, n2];
       } else if (commune.lat != null && commune.lon != null) bboxZones = [commune.lon - 0.06, commune.lat - 0.05, commune.lon + 0.06, commune.lat + 0.05];
-      if (used >= LIMIT) { journal.push({ libelle: 'WFS GPU zone_urba', ok: false, raison: 'budget atteint' }); zones = { publie: false, raison: 'budget de sous-requêtes atteint avant la lecture du zonage', zones: [], url: null, date: today }; }
+      if (agregat?.zones?.publie === true && agregat.zones.repartition) {
+        // Zonage déjà précalculé dans le pack : aucun appel WFS GPU live.
+        zones = { publie: true, precalcule: true, pack: true, source: 'Pack constructibilité précalculé (API Carto GPU / IGN)', url: agregat.zones.url || null, date: agregat.zones.date || agregatMeta?.date || today, zones: [], tronque: !!agregat.zones.tronque, repartitionPack: agregat.zones.repartition, parcellesAssigneesPack: agregat.zones.parcellesAssignees ?? null };
+        journal.push({ libelle: 'zonage GPU (pack précalculé)', ok: true, path: `/atlas/referentiels/officiel/officiel-${commune.dept}.json` });
+      } else if (used >= LIMIT) { journal.push({ libelle: 'WFS GPU zone_urba', ok: false, raison: 'budget atteint' }); zones = { publie: false, raison: 'budget de sous-requêtes atteint avant la lecture du zonage', zones: [], url: null, date: today }; }
       else {
         used += 1;
         try { zones = await fetchZones(bboxZones, fetchImpl); journal.push({ libelle: 'WFS GPU zone_urba', url: zones.url, ok: true }); }
@@ -366,11 +373,7 @@ export async function repondreConstructibilite(payload = {}, options = {}) {
       if (siteRes.status === 'fulfilled' && siteRes.value) { sites = siteRes.value; sourcesContraintes.push({ nom: 'Sites classés et inscrits (ministère de la Transition écologique)', date: sites.readAt || today, chemin: `/atlas/referentiels/contraintes/sites-${commune.dept}.json` }); }
       else if (String(siteRes.reason?.message || '').includes('404')) blocages.push({ source: 'sites classés/inscrits', raison: `aucun site classé ou inscrit publié dans le référentiel national découvert pour le département ${commune.dept} (jeu officiel « Sites classés inscrits » de 70 sites couvrant 4 départements ; HTTP 404 sur contraintes/sites-${commune.dept}.json)`, date: today });
       else blocages.push({ source: 'sites classés/inscrits', raison: `référentiel départemental illisible (${String(siteRes.reason?.message || 'absent').slice(0, 120)})`, date: today });
-      if (riskRes.status === 'fulfilled') risques = riskRes.value;
-      else blocages.push({ source: 'Géorisques GASPAR', raison: `liste communale illisible (${String(riskRes.reason?.message || riskRes.reason).slice(0, 160)})`, date: today, url: `https://www.georisques.gouv.fr/api/v1/gaspar/risques?code_insee=${commune.code}` });
-      ppr = pprRes.status === 'fulfilled' ? pprRes.value : { lu: false, source: 'Géorisques WFS — PPR approuvés (DGPR / BRGM)', features: [], raison: String(pprRes.reason?.message || pprRes.reason || 'lecture PPR impossible').slice(0, 200), date: today };
-      if (ppr.lu) sourcesContraintes.push({ nom: ppr.source, date: ppr.date || today, chemin: `WFS Géorisques — couche ${ppr.couche || 'PPR approuvés'}` });
-      else blocages.push({ source: 'Géorisques WFS — PPR approuvés', raison: ppr.raison || 'lecture PPR indisponible', date: today });
+      // GASPAR n'est plus appelé par le Worker (aucun appel Géorisques à la demande) : la liste communale reste absente et datée.
 
       const parcellesStats = parcelles.length ? statsParcelles(parcelles, seuil) : null;
       if (parcelles.length) {
@@ -382,7 +385,10 @@ export async function repondreConstructibilite(payload = {}, options = {}) {
       let zonesOut = null;
       const zonePoly = zones?.zones || [];
       const repartition = { U: { parcelles: 0, surfaceM2: 0 }, AU: { parcelles: 0, surfaceM2: 0 }, A: { parcelles: 0, surfaceM2: 0 }, N: { parcelles: 0, surfaceM2: 0 }, autre: { parcelles: 0, surfaceM2: 0 } };
-      if (zones?.publie) {
+      if (zones?.publie && zones.precalcule) {
+        for (const k of Object.keys(repartition)) { repartition[k] = { parcelles: Number(zones.repartitionPack?.[k]?.parcelles || 0), surfaceM2: Number(zones.repartitionPack?.[k]?.surfaceM2 || 0) }; }
+        zonesOut = { publie: true, precalcule: true, source: zones.source, url: zones.url, date: zones.date || today, tronque: !!zones.tronque, zonesCount: zones.repartitionPack ? Object.keys(zones.repartitionPack).length : null, parcellesAssignees: Number(zones.parcellesAssigneesPack || 0), repartition, echelle: 'zone de règlement GPU (agrégat précalculé dans le pack)' };
+      } else if (zones?.publie) {
         for (const p of parcelles) {
           const z = zoneDe([p.lon, p.lat], zonePoly);
           p.zone = z?.libelle || null; p.zoneType = z?.type || null; p.zoneTypezone = z?.typezone || null; p.zoneLibelleLong = z?.libelleLong || null;
@@ -396,6 +402,13 @@ export async function repondreConstructibilite(payload = {}, options = {}) {
       const seuilCandidats = parcelles.filter((p) => p.contenance != null && p.contenance >= seuil);
       const mhPoints = monuments?.points || [];
       const siteList = sites?.sites || [];
+      // Préconversion unique [lat,lon] → [lon,lat] + bbox des sites : évite de refaire 50 000 sommets par parcelle.
+      const sitePolygones = siteList.filter((s) => Array.isArray(s.rings) && s.rings.length).map((s) => {
+        const ringsLonLat = s.rings.map((ring) => { const ll = ring.map(([la, lo]) => [lo, la]); if (ll.length) ll.push(ll[0]); return ll; }).filter((r) => r.length >= 4);
+        let w = Infinity, so = Infinity, e = -Infinity, n = -Infinity;
+        for (const r of ringsLonLat) for (const [x, y] of r) { if (x < w) w = x; if (x > e) e = x; if (y < so) so = y; if (y > n) n = y; }
+        return { ...s, ringsLonLat, bbox: [w, so, e, n] };
+      }).filter((s) => s.ringsLonLat.length && Number.isFinite(s.bbox[0]));
       const computeConstraints = (p) => {
         const out = [];
         if (mhPoints.length) {
@@ -406,10 +419,10 @@ export async function repondreConstructibilite(payload = {}, options = {}) {
           }
           if (nearest && nearest.km <= 0.5) out.push({ type: 'monument_abords', libelle: nearest.label, distanceM: Math.round(nearest.km * 1000), lat: r2(nearest.lat), lon: r2(nearest.lon), rayonM: 500, source: 'Base Mérimée (POP, ministère de la Culture)', date: monuments?.writtenAt || '2026-12-15', chemin: `/atlas/referentiels/contraintes/monuments-${commune.dept}.json (rayon 500 m, distance ${Math.round(nearest.km * 1000)} m)`, geometrie: false, bloquant: true });
         }
-        for (const s of siteList) {
-          if (!Array.isArray(s.rings)) continue;
-          // rings stockés [lat, lon] ; test point dans le plus grand anneau (ou tout anneau).
-          const inside = s.rings.some((ring) => { const lonlat = ring.map(([la, lo]) => [lo, la]); return pointInRing([p.lon, p.lat], lonlat.concat([lonlat[0]])); });
+        for (const s of sitePolygones) {
+          const [sw, ss, se, sn] = s.bbox;
+          if (p.lon < sw || p.lon > se || p.lat < ss || p.lat > sn) continue;
+          const inside = s.ringsLonLat.some((ring) => pointInRing([p.lon, p.lat], ring));
           if (inside) out.push({ type: 'site_classe_inscrit', libelle: s.libelle, code: s.code, protection: s.protection, date: s.date, source: 'Sites classés et inscrits (ministère de la Transition écologique / data.gouv.fr)', chemin: `/atlas/referentiels/contraintes/sites-${commune.dept}.json (polygone du site, centroïde de parcelle)`, geometrie: true, bloquant: true });
         }
         for (const f of ppr?.features || []) {
@@ -425,7 +438,7 @@ export async function repondreConstructibilite(payload = {}, options = {}) {
       // Classement avant : zone U/AU prioritaire puis surface ; après : hors contraintes excluantes.
       const score = (p) => (p.contenance || 0) + (p.zoneType === 'U' ? 1e9 : p.zoneType === 'AU' ? 5e8 : 0);
       const avant = [...seuilCandidats].sort((a, b) => score(b) - score(a) || String(a.id).localeCompare(String(b.id)));
-      const eligibles = avant.filter((p) => !(p.contraintes || []).length && (!zonesOut.publie || p.zoneType === 'U' || p.zoneType === 'AU'));
+      const eligibles = avant.filter((p) => !(p.contraintes || []).length && (!zonesOut.publie || zonesOut.precalcule || p.zoneType === 'U' || p.zoneType === 'AU'));
       const exclus = avant.filter((p) => (p.contraintes || []).length);
       const gap = (n) => (Math.abs(n) >= 1e9 ? 'U' : Math.abs(n) >= 5e8 ? 'AU' : 'hors U/AU');
       const sourcesCompletes = !!(monRes.status === 'fulfilled' && monRes.value && siteRes.status === 'fulfilled' && siteRes.value && ppr?.lu);
@@ -461,23 +474,14 @@ export async function repondreConstructibilite(payload = {}, options = {}) {
         agg.get(key).parcelles.push(p.id);
       }
       const contraintes = [...agg.values()];
-      const risquesDetail = (() => {
-        const list = Array.isArray(risques?.risques_detail) ? risques.risques_detail : Array.isArray(risques?.results) ? risques.results : [];
-        const seen = new Set(); const out = [];
-        for (const r of list) {
-          const lib = r.libelle_risque_long || r.libelle_risque || r.libelle || r.nom || r.type_risque || null;
-          if (!lib || seen.has(norm(lib))) continue; seen.add(norm(lib));
-          out.push({ type: 'risque_commune', libelle: lib, lat: commune.lat != null ? r2(commune.lat) : null, lon: commune.lon != null ? r2(commune.lon) : null, source: 'Géorisques GASPAR — risques par commune', date: String(risques?.date_maj || risques?.date || today).slice(0, 10), chemin: `https://www.georisques.gouv.fr/api/v1/gaspar/risques?code_insee=${commune.code}`, geometrie: false });
-        }
-        return out;
-      })();
+      const risquesDetail = [];
       const parcellesBase = agregat?.parcelles || parcellesStats;
       detail = {
         ok: true, commune: { code: commune.code, nom: commune.nom, dept: commune.dept, lat: r2(commune.lat), lon: r2(commune.lon), population: commune.population ?? null },
         date: today, seuil,
         parcelles: parcellesBase ? { ...parcellesBase, source: parcellesBase.source || 'Etalab / DGFiP — cadastre, archive communale des parcelles', url: parcellesBase.url || urls.cadastre, date: parcellesBase.date || today, echelle: parcellesBase.echelle || 'parcelle cadastrale', chemin: parcelles.length ? 'archive communale Etalab lue et décompressée dans l’invocation' : 'agrégat précalculé', ...(erreurCadastre ? { error: erreurCadastre } : {}) } : { total: 0, error: erreurCadastre || 'aucune parcelle', url: urls.cadastre, date: today, seuil },
         zones: zonesOut,
-        ppr: ppr ? { lu: ppr.lu, source: ppr.source, url: ppr.url, couche: ppr.couche, couchesDecouvertes: ppr.couchesDecouvertes || [], features: (ppr.features || []).length, communes: ppr.communes || 0, risques: ppr.risques || [], note: ppr.note || ppr.raison || null, date: ppr.date || today } : null,
+        ppr: ppr ? { lu: ppr.lu, source: ppr.source, url: ppr.url, couche: ppr.couche, couchesDecouvertes: ppr.couchesDecouvertes || [], features: (ppr.features || []).length, communes: ppr.communes || 0, risques: ppr.risques || [], note: ppr.note || ppr.raison || null, raison: ppr.raison || null, date: ppr.date || today, recupereLe: ppr.recupereLe || null, nextPass: ppr.nextPass || null, chemin: ppr.chemin || null } : null,
         contraintes, contraintesCommune: risquesDetail, sourcesContraintes,
         classementAvant, classement, verdicts, exclus: exclus.slice(0, 8).map(packCand), changement,
         polygones: {

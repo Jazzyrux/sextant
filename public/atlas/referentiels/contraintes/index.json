@@ -19,24 +19,14 @@
    "readAt": "2026-12-24",
    "errors": [
     {
-     "url": "https://telechargement.sigena.fr/download/5a02b20e-c0ae-45a9-ae70-96c610a2c71b",
-     "dataset": "Nouvelle-Aquitaine : Sites classés",
-     "raison": "format non reconnu (ni ZIP ni GeoJSON)"
-    },
-    {
-     "url": "https://telechargement.sigloire.fr/download/da8e95c0-d067-11de-b18a-00004f6210c3",
-     "dataset": "Sites Classés en Pays de la Loire",
-     "raison": "format non reconnu (ni ZIP ni GeoJSON)"
-    },
-    {
-     "url": "https://telechargement.picto-occitanie.fr/download/b6c97d8f-0ca1-4ae8-9891-ace43cea698e",
-     "dataset": "[DREAL OCCITANIE] Sites classés ou inscrits en Occitanie",
-     "raison": "format non reconnu (ni ZIP ni GeoJSON)"
+     "url": "https://atom.geo-ide.developpement-durable.gouv.fr/atomArchive/GetResource?id=f9437591-aac2-41d8-ae2a-5d7d4aee6b84&dataType=dataset",
+     "dataset": "Assiettes surfaciques liées aux servitudes relatives aux sites inscrits et classés",
+     "raison": "HTTP 504"
     }
    ]
   },
-  "total": 5537,
-  "placed": 5537,
-  "depts": 10
+  "total": 7171,
+  "placed": 7171,
+  "depts": 47
  }
 }

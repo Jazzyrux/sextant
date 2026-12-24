@@ -18,15 +18,14 @@ function envPpr({ sitesPublie = true } = {}) {
     '/atlas/referentiels/contraintes/monuments-24.json': { dept: '24', writtenAt: '2026-12-15', points: [] },
   };
   if (sitesPublie) files['/atlas/referentiels/contraintes/sites-24.json'] = { dept: '24', readAt: '2026-12-24', sites: [] };
+  files['/atlas/referentiels/contraintes/ppr-24.json'] = { schema: 1, dept: '24', ok: true, fetchedAt: '2026-12-24T09:00:00.000Z', date: '2026-12-24', nextPass: '2026-12-31', count: 1, layers: ['ms:PPRN_COMMUNE_RISQINOND_APPROUV'], features: [{ type: 'ppr_approuve', libelle: 'PPRi Dordogne — Inondation (Crue)', plan: 'PPRi Dordogne', risque: 'Inondation', code: '24DDT20200001', commune: 'Commune-Test', codeCommune: CODE, date: '2020-01-10', source: 'Géorisques — PPR approuvés et zonages inondation (DGPR / BRGM)', url: 'https://www.georisques.gouv.fr/services', couche: 'ms:PPRN_COMMUNE_RISQINOND_APPROUV', chemin: 'pack PPR départemental ppr-24.json — couche ms:PPRN_COMMUNE_RISQINOND_APPROUV (centroïde de parcelle)', geometry: PPR_POLY, bbox: [1.0, 45.0, 1.01, 45.01], bloquant: true }], source: { nom: 'Géorisques — PPR approuvés et zonages inondation (DGPR / BRGM)', url: 'https://www.georisques.gouv.fr/services' }, cadastreWfs: { url: 'https://data.geopf.fr/wfs/ows', couche: 'CADASTRALPARCELS.PARCELLAIRE_EXPRESS:parcelle', champId: 'idu', champCommune: 'code_insee' } };
+  files['/atlas/referentiels/contraintes/ppr-index.json'] = { schema: 1, nextPass: '2026-12-31', cadastreWfs: { url: 'https://data.geopf.fr/wfs/ows', couche: 'CADASTRALPARCELS.PARCELLAIRE_EXPRESS:parcelle', champId: 'idu', champCommune: 'code_insee' }, depts: { '24': { ok: true, fetchedAt: '2026-12-24T09:00:00.000Z', nextPass: '2026-12-31' } } };
   const env = { ASSETS: { fetch: async (req) => { const p = new URL(req.url).pathname; calls.assets.push(p); return files[p] ? json(files[p]) : new Response('not found', { status: 404 }); } } };
   const fetchImpl = async (url, opts = {}) => {
     const u = String(url); calls.fetch.push(u);
-    if (u.includes('data.gouv.fr/api/1/datasets')) return json({ data: [{ title: 'PPRN / PPRT France', resources: [{ format: 'wms', url: 'https://www.georisques.gouv.fr/services?SERVICE=WMS&REQUEST=GetCapabilities' }] }] });
-    if (u.includes('georisques.gouv.fr/services') && u.includes('GetCapabilities')) return new Response('<WFS_Capabilities><Name>ms:PPRN_COMMUNE_RISQINOND_APPROUV</Name><Name>ms:PPRN_COMMUNE_MVT_APPROUV</Name></WFS_Capabilities>', { status: 200 });
-    if (u.includes('georisques.gouv.fr/services') && u.includes('GetFeature')) return json({ type: 'FeatureCollection', features: [{ type: 'Feature', properties: { cod_nat: '24DDT20200001', lib_pprn: 'PPRi Dordogne', lib_risque: 'Inondation', lib_alea: 'Crue', cod_commune: CODE, lib_commune: 'Commune-Test', dat_approbation: '10-01-2020' }, geometry: PPR_POLY }] });
+    if (u.includes('data.geopf.fr/wfs/ows') && /GetFeature/i.test(u) && /PARCELLAIRE|parcelle/i.test(u) && !u.includes('zone_urba')) return json({ type: 'FeatureCollection', features: [parcelle('24999000ZP0001', 1.0, 45.0, 5000), parcelle('24999000ZP0002', 1.02, 45.0, 4000)].map((f) => ({ ...f, properties: { ...f.properties, code_insee: CODE, idu: f.properties.id } })) });
     if (u.includes('cadastre-')) return json({ type: 'FeatureCollection', features: [parcelle('24999000ZP0001', 1.0, 45.0, 5000), parcelle('24999000ZP0002', 1.02, 45.0, 4000)] });
     if (u.includes('zone_urba')) return json({ type: 'FeatureCollection', features: [{ type: 'Feature', properties: { libelle: 'UB', typezone: 'U', datvalid: '20261001' }, geometry: { type: 'Polygon', coordinates: [[[0.99, 44.99], [1.04, 44.99], [1.04, 45.01], [0.99, 45.01], [0.99, 44.99]]] } }] });
-    if (u.includes('gaspar/risques')) return json({ risques_detail: [] });
     throw new Error(`URL inattendue ${u}`);
   };
   return { env, fetchImpl, calls };
@@ -34,25 +33,27 @@ function envPpr({ sitesPublie = true } = {}) {
 const dossier = { bestCode: CODE, rows: [{ code: CODE, nom: 'Commune-Test', dept: '24', centre: { lat: 45.0, lon: 1.0 } }] };
 
 test('étape 80 : PPR WFS réel — polygone couvre la parcelle, source/date/chemin écrits et verdict bloquée', async () => {
-  const { env, fetchImpl } = envPpr();
+  const { env, fetchImpl, calls } = envPpr();
   const r = await repondreConstructibilite({ question: 'Implanter un entrepôt ≥ 3 000 m²', dossier, seuil: 3000 }, { env, fetchImpl, requestUrl: 'https://atlas.test/' });
   assert.equal(r.ok, true);
   assert.ok(r.sousRequetes <= 10, `budget ${r.sousRequetes}`);
   assert.equal(r.ppr.lu, true);
   assert.equal(r.ppr.couche, 'ms:PPRN_COMMUNE_RISQINOND_APPROUV');
-  assert.ok(r.ppr.couchesDecouvertes.includes('ms:PPRN_COMMUNE_MVT_APPROUV'));
+  assert.ok(r.ppr.note.includes('ppr-24.json') && r.ppr.note.includes('récupérées le 2026-12-24'));
+  assert.ok(r.ppr.nextPass === '2026-12-31');
+  assert.ok(!calls.fetch.some((u) => /georisques\.gouv\.fr/.test(u)), 'aucun appel Géorisques dans le Worker');
   const top = r.classementAvant.find((c) => c.id === '24999000ZP0001');
   const second = r.classementAvant.find((c) => c.id === '24999000ZP0002');
   assert.equal(top.verdict.statut, 'bloquee');
   assert.equal(top.contraintes[0].type, 'ppr_approuve');
   assert.match(top.contraintes[0].libelle, /PPRi Dordogne.*Inondation/);
   assert.equal(top.contraintes[0].date, '2020-01-10');
-  assert.ok(top.contraintes[0].chemin.includes('WFS PPR'));
-  assert.ok(top.contraintes[0].source.includes('Géorisques WFS'));
+  assert.ok(top.contraintes[0].chemin.includes('pack PPR départemental'));
+  assert.ok(top.contraintes[0].source.includes('Packs PPR') || top.contraintes[0].source.includes('Géorisques'));
   assert.equal(second.verdict.statut, 'constructible');
   assert.equal(r.classement[0].id, '24999000ZP0002');
   assert.match(r.texte, /Verdict 24999000ZP0002 : \*\*constructible\*\*/);
-  assert.match(r.texte, /PPR approuvés \(WFS Géorisques/);
+  assert.match(r.texte, /PPR et inondation \(pack précalculé/);
 });
 
 test('étape 80 : source absente → « contraintes non publiées », jamais « libre » ni « constructible »', async () => {
@@ -143,6 +144,49 @@ test('étape 80 : trois tours en mémoire R2 — le chiffrage réel puis un fait
   assert.ok(t3.sousRequetes <= 10, `budget ${t3.sousRequetes}`);
 });
 
+test('étape 80 : département absent du pack PPR → date du prochain passage écrite, jamais « libre »', async () => {
+  const { env, fetchImpl, calls } = envPpr();
+  const orig = env.ASSETS.fetch;
+  env.ASSETS.fetch = async (req) => { const p = new URL(req.url).pathname; if (p.endsWith('/ppr-24.json')) return new Response('not found', { status: 404 }); return orig(req); };
+  const r = await repondreConstructibilite({ question: 'Choisir une parcelle ≥ 3 000 m²', dossier, seuil: 3000 }, { env, fetchImpl, requestUrl: 'https://atlas.test/' });
+  assert.equal(r.ok, true);
+  assert.equal(r.ppr.lu, false);
+  assert.match(r.ppr.raison, /absent du pack PPR précalculé/);
+  assert.match(r.ppr.raison, /prochain passage prévu le 2026-12-31/);
+  assert.equal(r.ppr.nextPass, '2026-12-31');
+  assert.ok(r.blocages.some((b) => /PPR précalculé/.test(b.source) && /2026-12-31/.test(b.raison)));
+  assert.ok(r.classementAvant.every((c) => c.verdict.statut === 'contraintes_non_publiees'));
+  assert.ok(!calls.fetch.some((u) => /georisques\.gouv\.fr/.test(u)));
+});
+
+test('étape 80 : cache par tuile cadastrale + 502 après 3 essais = entrée de cache manquante, pas abandon', async () => {
+  const { env, fetchImpl, calls } = envPpr();
+  const store = new Map();
+  const cache = { get: async (k) => (store.has(k) ? { text: async () => store.get(k) } : null), put: async (k, v) => { store.set(k, v); } };
+  env.AI_SESSIONS = cache;
+  // 1er appel : tuile cadastrale écrite dans le cache R2 ; le détail complet aussi.
+  const ok1 = await repondreConstructibilite({ question: 'tènement ≥ 3 000 m²', dossier, seuil: 3000 }, { env, fetchImpl, requestUrl: 'https://atlas.test/' });
+  assert.equal(ok1.ok, true);
+  assert.ok([...store.keys()].some((k) => /atlas-constructibilite\/tuiles\/24999\/page-0\.json/.test(k)), 'tuile en cache R2');
+  // 2e appel avec cache vidé du détail mais tuile présente : aucun appel WFS cadastrale.
+  const store2 = new Map([...store].filter(([k]) => !k.includes('/e80v5/')));
+  const cache2 = { get: async (k) => (store2.has(k) ? { text: async () => store2.get(k) } : null), put: async (k, v) => { store2.set(k, v); } };
+  const env2 = envPpr(); env2.env.AI_SESSIONS = cache2;
+  let wfsCalls = 0;
+  const fetch2 = async (url, opts) => { if (/PARCELLAIRE|parcelle/i.test(String(url)) && String(url).includes('GetFeature') && !String(url).includes('zone_urba')) wfsCalls++; return env2.fetchImpl(url, opts); };
+  const ok2 = await repondreConstructibilite({ question: 'tènement ≥ 3 000 m²', dossier, seuil: 3000 }, { env: env2.env, fetchImpl: fetch2, requestUrl: 'https://atlas.test/' });
+  assert.equal(ok2.ok, true); assert.equal(wfsCalls, 0, 'tuile servie depuis le cache R2');
+  // 502 sur les 3 essais : blocage daté « entrée de cache manquante », repli archive, pas d'abandon silencieux.
+  const env3 = envPpr(); env3.env.AI_SESSIONS = { get: async () => null, put: async () => {} };
+  let essais = 0;
+  const fetch3 = async (url, opts) => { if (/PARCELLAIRE|parcelle/i.test(String(url)) && String(url).includes('GetFeature') && !String(url).includes('zone_urba')) { essais++; return new Response('Site unavailable', { status: 502 }); } return env3.fetchImpl(url, opts); };
+  const ok3 = await repondreConstructibilite({ question: 'tènement ≥ 3 000 m²', dossier, seuil: 3000 }, { env: env3.env, fetchImpl: fetch3, requestUrl: 'https://atlas.test/' });
+  assert.equal(ok3.ok, true);
+  assert.equal(essais, 3, '3 essais sur la page');
+  assert.ok(ok3.blocages.some((b) => /entrée de cache manquante/.test(b.raison) && /3 essais/.test(b.raison)));
+  assert.ok(ok3.classementAvant.length > 0, 'repli archive : la commune reste servie');
+});
+
 test('étape 80 : UI 3 tours, route Worker et module au manifeste', () => {
   const ui = readFileSync('public/atlas/dossier-atelier.js', 'utf8');
   assert.ok(ui.includes('data-adp-invest') && ui.includes('/api/ai/investissement') && ui.includes('adpSecInvestissement'));
@@ -152,6 +196,7 @@ test('étape 80 : UI 3 tours, route Worker et module au manifeste', () => {
   const m = JSON.parse(readFileSync('site-deploy.json', 'utf8'));
   assert.ok(m.modules.some((x) => x.name === 'scripts/atlas-investissement.mjs'));
   const src = readFileSync('scripts/atlas-constructibilite.mjs', 'utf8');
-  assert.ok(src.includes('verdictDe') && src.includes('contraintes_non_publiees') && src.includes('lirePprWfs'));
+  assert.ok(src.includes('verdictDe') && src.includes('contraintes_non_publiees') && src.includes('ppr-${commune.dept}.json'));
+  assert.ok(!src.includes('georisques.gouv.fr/api/v1/gaspar') && !/fetchImpl[^\n]*georisques/.test(src), 'aucun appel Géorisques à la demande');
   assert.ok(!/24999|24119/.test(src), 'aucune commune codée en dur dans le module');
 });

@@ -31,17 +31,21 @@ function makeEnv({ zonesPublie = true, cache = null } = {}) {
   const files = {
     [`/atlas/referentiels/officiel/officiel-24.json`]: packTest(zonesPublie),
     [`/atlas/referentiels/contraintes/monuments-24.json`]: { dept: '24', writtenAt: '2026-12-15', points: [[45.0001, 1.0001, 'château · Commune-Test (Dordogne)']] },
+    [`/atlas/referentiels/contraintes/sites-24.json`]: { dept: '24', readAt: '2026-12-24', sites: [] },
+    [`/atlas/referentiels/contraintes/ppr-24.json`]: { schema: 1, dept: '24', ok: true, fetchedAt: '2026-12-24T00:00:00.000Z', date: '2026-12-24', nextPass: '2026-12-31', count: 0, layers: [], features: [], source: { nom: 'Packs PPR précalculés', url: 'https://www.georisques.gouv.fr/services' }, cadastreWfs: { url: 'https://data.geopf.fr/wfs/ows', couche: 'CADASTRALPARCELS.PARCELLAIRE_EXPRESS:parcelle', champId: 'idu', champCommune: 'code_insee' } },
   };
   const env = { ASSETS: { fetch: async (req) => { const p = new URL(req.url).pathname; calls.assets.push(p); if (files[p]) return gz(files[p]); return new Response('not found', { status: 404 }); } } };
   if (cache) env.AI_SESSIONS = cache;
   const fetchImpl = async (url, opts) => {
     calls.fetch.push(String(url));
     if (String(url).includes('cadastre-')) return gz({ type: 'FeatureCollection', features: [parcelle('24999000ZP0001', 1.0, 45.0, 5000), parcelle('24999000ZP0002', 1.02, 45.0, 4000)] });
+    if (String(url).includes('data.geopf.fr/wfs/ows') && /GetFeature/i.test(String(url)) && /PARCELLAIRE|parcelle/i.test(String(url)) && !String(url).includes('zone_urba')) {
+      return gz({ type: 'FeatureCollection', features: [parcelle('24999000ZP0001', 1.0, 45.0, 5000), parcelle('24999000ZP0002', 1.02, 45.0, 4000)].map((f) => ({ ...f, properties: { ...f.properties, code_insee: CODE, idu: f.properties.id } })) });
+    }
     if (String(url).includes('zone_urba')) {
       if (!zonesPublie) return gz({ type: 'FeatureCollection', features: [] });
       return gz({ type: 'FeatureCollection', features: [{ type: 'Feature', properties: { libelle: 'UB', typezone: 'U', libelong: 'zone urbaine', partition: 'DU_242400000', datvalid: '20261001' }, geometry: ZONE_POLY }] });
     }
-    if (String(url).includes('gaspar/risques')) return gz({ results: 1, risques_detail: [{ libelle_risque_long: 'Inondation' }] });
     throw new Error(`URL inattendue ${url}`);
   };
   return { env, fetchImpl, calls };
@@ -65,10 +69,13 @@ test('étape 79 : meilleure parcelle exclue par des abords de monument → le cl
   assert.match(r.changement.raison, /Base Mérimée/);
   assert.match(r.changement.raison, /2026-12-15/);
   assert.ok(r.contraintes.some((c) => c.type === 'monument_abords' && c.distanceM <= 500 && c.rayonM === 500 && c.source.includes('Mérimée')));
-  assert.ok(r.contraintesCommune.some((c) => /Inondation/.test(c.libelle)));
+  assert.equal(r.contraintesCommune.length, 0, 'aucun appel Géorisques GASPAR à la demande');
+  assert.equal(r.ppr.lu, true);
+  assert.ok(!calls.fetch.some((u) => /georisques\.gouv\.fr/.test(u)), 'aucun appel Géorisques dans le Worker');
   assert.ok(r.calls === undefined);
-  assert.ok(r.comptes.journal.some((j) => /WFS GPU zone_urba/.test(j.libelle) && j.ok));
-  assert.ok(calls.fetch.some((u) => /zone_urba/.test(u)));
+  assert.ok(r.comptes.journal.some((j) => /zonage GPU \(pack précalculé\)/.test(j.libelle) && j.ok));
+  assert.ok(!calls.fetch.some((u) => /zone_urba/.test(u)), 'zonage servi par le pack, pas le WFS live');
+  assert.equal(r.zones.precalcule, true);
   assert.ok(calls.assets.some((p) => /contraintes\/monuments-24\.json/.test(p)));
   assert.ok(r.texte.includes('Changement de décision'));
   assert.ok(r.texte.includes('Échelle') || r.parcelles.echelle.includes('parcelle'));
@@ -93,7 +100,7 @@ test('étape 79 : cache R2 — la deuxième invocation lit le détail sans relir
   const first = makeEnv({ zonesPublie: true, cache });
   const r1 = await repondreConstructibilite({ question: 'tènement ≥ 3 000 m²', dossier, seuil: 3000 }, { env: first.env, fetchImpl: first.fetchImpl, requestUrl: 'https://atlas.test/' });
   assert.match(r1.cache, /R2 \(écriture\)/);
-  assert.ok(store.has(`atlas-constructibilite/e80v4/${CODE}.json`));
+  assert.ok(store.has(`atlas-constructibilite/e80v5/${CODE}.json`));
   const second = makeEnv({ zonesPublie: true, cache });
   const r2 = await repondreConstructibilite({ question: 'tènement ≥ 3 000 m²', dossier, seuil: 3000 }, { env: second.env, fetchImpl: second.fetchImpl, requestUrl: 'https://atlas.test/' });
   assert.match(r2.cache, /R2 \(lecture\)/);

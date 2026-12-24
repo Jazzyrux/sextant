@@ -91,6 +91,13 @@ async function discoverSitesResources() {
     }
     if (urls.length >= 24) break;
   }
+  // Jeux régionaux dont le téléchargement est une application (HTML) : l'API catalogue expose le GeoJSON.
+  const seeds = [
+    { dataset: 'Nouvelle-Aquitaine : Sites classés', resourceTitle: 'Sites classés (SIGENA)', url: 'https://telechargement.sigena.fr/download/5a02b20e-c0ae-45a9-ae70-96c610a2c71b', format: 'esri shapefile', kind: 'shp' },
+    { dataset: 'Sites Classés en Pays de la Loire', resourceTitle: 'Sites classés (SIGLOIRE)', url: 'https://telechargement.sigloire.fr/download/da8e95c0-d067-11de-b18a-00004f6210c3', format: 'esri shapefile', kind: 'shp' },
+    { dataset: '[DREAL OCCITANIE] Sites classés ou inscrits en Occitanie', resourceTitle: 'Sites classés ou inscrits (PICTO Occitanie)', url: 'https://telechargement.picto-occitanie.fr/download/b6c97d8f-0ca1-4ae8-9891-ace43cea698e', format: 'esri shapefile', kind: 'shp' },
+  ];
+  for (const sd of seeds) if (!seen.has(sd.url)) { seen.add(sd.url); urls.push(sd); }
   if (!urls.length) throw new Error('Jeu « Sites classés / inscrits » introuvable sur data.gouv.fr');
   return urls;
 }
@@ -135,8 +142,32 @@ function parseShp(buf) {
   return shapes;
 }
 
+async function chargerDeptsPolygones() {
+  try {
+    const j = await fetchJson('https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=ADMINEXPRESS-COG-CARTO.LATEST:departement&outputFormat=application/json&SRSNAME=EPSG:4326&COUNT=120');
+    return (j.features || []).map((f) => ({ code: String(f.properties?.code_insee || '').toUpperCase(), nom: f.properties?.nom_officiel || '', g: f.geometry })).filter((d) => d.code && d.g);
+  } catch { return []; }
+}
+function pointDansRings(lon, lat, rings) {
+  let inside = false;
+  for (const ring of rings) for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
+    if (((yi > lat) !== (yj > lat)) && (lon < (xj - xi) * (lat - yi) / (yj - yi) + xi)) inside = !inside;
+  }
+  return inside;
+}
+function deptDuPoint(deptsPoly, lon, lat) {
+  for (const d of deptsPoly) {
+    const g = d.g; if (!g) continue;
+    const polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
+    for (const poly of polys) if (pointDansRings(lon, lat, poly)) return d.code;
+  }
+  return null;
+}
+
 async function buildSites() {
   const foundList = await discoverSitesResources();
+  const deptsPoly = await chargerDeptsPolygones();
   const tmpRoot = `/tmp/e80-sites-${process.pid}`;
   await fsp.mkdir(tmpRoot, { recursive: true });
   const byDept = new Map();
@@ -144,30 +175,39 @@ async function buildSites() {
   const pick = (r, re) => { const k = Object.keys(r).find((x) => re.test(x)); return k ? String(r[k] || '').trim() : ''; };
   const ajouter = (rec, inseeRaw, deptRaw) => {
     const insee = String(inseeRaw || '').split(/[,;\s]+/).filter((x) => /^\d{5}|^2[AB]\d{3}/i.test(x));
-    const depts = [...new Set([...insee.map(deptOfInsee), ...String(deptRaw || '').split(/[,;\s]+/).map((x) => x.trim().toUpperCase()).filter((x) => /^(\d{2,3}|2A|2B)$/.test(x))].filter(Boolean))];
+    let depts = [...new Set([...insee.map(deptOfInsee), ...String(deptRaw || '').split(/[,;\s]+/).map((x) => x.trim().toUpperCase()).filter((x) => /^(\d{2,3}|2A|2B)$/.test(x))].filter(Boolean))];
+    if (!depts.length && rec.rings?.[0]?.[0]) {
+      // Jeux régionaux sans code commune (ex. SIGENA) : affectation par le point de la géométrie dans les polygones départementaux officiels.
+      for (const pt of [rec.rings[0][0], rec.rings[0][Math.floor(rec.rings[0].length / 2)]]) {
+        const d = deptDuPoint(deptsPoly, pt[0], pt[1]); if (d) { depts = [d]; break; }
+      }
+    }
     const recFinal = { ...rec, rings: rec.rings.map((ring) => ring.map(([x, y]) => [Math.round(y * 1e5) / 1e5, Math.round(x * 1e5) / 1e5])) };
     placed += 1;
     for (const d of depts) { if (!byDept.has(d)) byDept.set(d, []); byDept.get(d).push(recFinal); }
+  };
+  const ingererGeojson = (j) => {
+    for (const f of j.features || []) {
+      const r = f.properties || {};
+      if (!f.geometry) continue;
+      total += 1;
+      const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : [];
+      const rings = [];
+      for (const poly of polys) for (const ring of poly) rings.push(ring.map(([x, y]) => [x, y]));
+      if (!rings.length) continue;
+      ajouter({
+        code: pick(r, /^(code|num|gid|id)/i) || null, libelle: pick(r, /^(libelle|nom|site)/i) || null, protection: pick(r, /protection|statut|classe|type/i) || (/class/i.test(String(r.nomgen || '')) ? 'Classé' : /inscrit/i.test(String(r.nomgen || '')) ? 'Inscrit' : null),
+        date: pick(r, /^date/i) || null, surface: pick(r, /surface/i) || null, commune: pick(r, /commune/i) || null, departement: pick(r, /dep|dept|insee/i) || null,
+        rings,
+      }, pick(r, /insee|code_commune|code_insee/i), pick(r, /dep|dept|insee/i));
+    }
   };
   for (let idx = 0; idx < foundList.length; idx++) {
     const found = foundList[idx]; const tmp = path.join(tmpRoot, `r${idx}`);
     try {
       if (found.kind === 'geojson') {
         const j = await fetchJson(found.url, { headers: { Accept: 'application/json' } });
-        for (const f of j.features || []) {
-          const r = f.properties || {};
-          if (!f.geometry) continue;
-          total += 1;
-          const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : [];
-          const rings = [];
-          for (const poly of polys) for (const ring of poly) rings.push(ring.map(([x, y]) => [x, y]));
-          if (!rings.length) continue;
-          ajouter({
-            code: pick(r, /^(code|num|id)/i) || null, libelle: pick(r, /^(libelle|nom|site)/i) || null, protection: pick(r, /protection|statut|classe|type/i) || null,
-            date: pick(r, /^date/i) || null, surface: pick(r, /surface/i) || null, commune: pick(r, /commune/i) || null, departement: pick(r, /dep|dept|insee/i) || null,
-            rings,
-          }, pick(r, /insee|code_commune|code_insee/i), pick(r, /dep|dept|insee/i));
-        }
+        ingererGeojson(j);
         continue;
       }
       await fsp.mkdir(tmp, { recursive: true });
@@ -181,16 +221,19 @@ async function buildSites() {
       } else {
         // parfois un fichier unique .shp ou un JSON direct
         if (buf.slice(0, 1).toString() === '{') {
-          const j = JSON.parse(buf.toString('utf8'));
-          for (const f of j.features || []) {
-            if (!f.geometry) continue; total += 1;
-            const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : [];
-            const rings = []; for (const poly of polys) for (const ring of poly) rings.push(ring.map(([x, y]) => [x, y]));
-            if (!rings.length) continue; const r = f.properties || {};
-            ajouter({ code: pick(r, /^(code|num|id)/i) || null, libelle: pick(r, /^(libelle|nom|site)/i) || null, protection: pick(r, /protection|statut|classe|type/i) || null, date: pick(r, /^date/i) || null, surface: pick(r, /surface/i) || null, commune: pick(r, /commune/i) || null, departement: pick(r, /dep|dept|insee/i) || null, rings }, pick(r, /insee|code_commune|code_insee/i), pick(r, /dep|dept|insee/i));
-          }
+          ingererGeojson(JSON.parse(buf.toString('utf8')));
           continue;
         }
+        const m = String(found.url).match(/^https?:\/\/telechargement\.([^/]+)\/download\/([^/?#]+)/i);
+        let okCatalogue = false;
+        if (m) {
+          const apiUrl = `https://catalogue.${m[1]}/api/data/${m[2]}?srs=EPSG:4326`;
+          try {
+            const j = await fetchJson(apiUrl, { headers: { Accept: 'application/json', 'User-Agent': 'ATLAS/1.0 (contraintes)' } });
+            if (Array.isArray(j?.features) && j.features.length) { ingererGeojson(j); okCatalogue = true; }
+          } catch { /* essaye le message ci-dessous */ }
+        }
+        if (okCatalogue) continue;
         throw new Error('format non reconnu (ni ZIP ni GeoJSON)');
       }
       const walk = async (dir) => {
