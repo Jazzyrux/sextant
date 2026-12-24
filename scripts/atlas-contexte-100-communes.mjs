@@ -1,0 +1,152 @@
+// Étape 77 — test de couverture France entière : 100 communes tirées au hasard (métropole + Outre-mer),
+// appel réel POSÉ sur la route prod /api/ai/contexte-decisif, nbval par dimension, échecs par source avec code HTTP.
+// Tirage reproductible (graine), aucune commune ni aucun résultat codé en dur.
+import { writeFileSync, mkdirSync } from 'node:fs';
+
+const args = process.argv.slice(2);
+const arg = (nom, def) => { const i = args.indexOf(`--${nom}`); return i >= 0 && args[i + 1] ? args[i + 1] : def; };
+const BASE = String(arg('base', process.env.ATLAS_BASE || 'https://sextant-application-wgbp6l.freebuff.site')).replace(/\/+$/, '');
+const COUNT = Math.max(1, Number(arg('count', 100)));
+const SEED = Number(arg('seed', 20261224)) >>> 0;
+const CONCURRENCY = Math.max(1, Math.min(8, Number(arg('concurrency', 4))));
+const OUT_JSON = arg('out', 'captures/e77-100-communes.json');
+const OUT_MD = arg('md', OUT_JSON.replace(/\.json$/, '.md'));
+const QUESTIONS = ['Ouvrir un commerce ?', 'Implanter un service de santé ?', 'Ouvrir un tiers-lieu ?'];
+
+function mulberry32(a) { return function () { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const rand = mulberry32(SEED);
+const shuffle = (arr) => { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const isOutreMer = (dept) => !/^(0[1-9]|[1-8]\d|9[0-5]|2[AB])$/.test(String(dept || '').toUpperCase());
+const nowIso = () => new Date().toISOString();
+
+async function chargerCommunes() {
+  const url = 'https://geo.api.gouv.fr/communes?fields=code,nom,centre,codeDepartement,population&format=json';
+  const res = await fetch(url, { headers: { 'User-Agent': 'ATLAS/1.0 (test 100 communes étape 77)' } });
+  if (!res.ok) throw new Error(`geo.api.gouv.fr HTTP ${res.status}`);
+  const list = await res.json();
+  const out = [];
+  for (const c of list) {
+    const lat = Number(c.centre?.coordinates?.[1]), lon = Number(c.centre?.coordinates?.[0]);
+    const dept = String(c.codeDepartement || '').toUpperCase();
+    if (!dept || !Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+    out.push({ code: String(c.code), nom: c.nom || '', dept, lat, lon, pop: Number(c.population) || null });
+  }
+  return { url, total: out.length, list: out };
+}
+
+async function appelCommune(c, idx) {
+  const t0 = Date.now();
+  const dossier = {
+    scenario: idx % 2 ? 'commerce' : 'sante', bestCode: c.code, dept: c.dept, nom: c.nom,
+    rows: [{ code: c.code, dept: c.dept, nom: c.nom, pop: c.pop, commune: { code: c.code, nom: c.nom, centre: { lat: c.lat, lon: c.lon }, population: c.pop } }],
+    equipe: { actualites: { articles: [] } },
+  };
+  const question = QUESTIONS[idx % QUESTIONS.length];
+  const corps = JSON.stringify({ question, dossier, graine: SEED + idx });
+  let status = 0, json = null, err = null;
+  try {
+    const res = await fetch(`${BASE}/api/ai/contexte-decisif`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: corps, signal: AbortSignal.timeout(90000) });
+    status = res.status;
+    const txt = await res.text();
+    try { json = JSON.parse(txt); } catch { err = `JSON invalide (${txt.slice(0, 80)})`; }
+  } catch (e) { err = String(e.message || e); }
+  const ms = Date.now() - t0;
+  const ctx = json?.contexte || null;
+  const dims = ctx ? [...(ctx.dimensions || []), ...(ctx.eauDimension ? [ctx.eauDimension] : []), ...(ctx.projectionsDimension ? [ctx.projectionsDimension] : [])] : [];
+  const nbval = {}, statuts = {};
+  for (const d of dims) { nbval[d.id] = Array.isArray(d.faits) ? d.faits.length : 0; statuts[d.id] = d.statut; }
+  const sources = (ctx?.comptes?.parSource || []).map((s) => ({ source: s.source, appels: s.appels, echecs: s.echecs || [], ms: s.ms, agents: s.agents || [] }));
+  return {
+    code: c.code, nom: c.nom, dept: c.dept, outreMer: isOutreMer(c.dept), question, lat: c.lat, lon: c.lon, pop: c.pop,
+    ok: Boolean(json?.ok), httpStatus: status, ms, erreur: err || (json && !json.ok ? (json.echecs || [json.texte?.slice(0, 160)]) : null),
+    sousRequetes: ctx?.sousRequetes ?? json?.sousRequetes ?? null, plafond: ctx?.comptes?.plafond ?? 10,
+    nbval, statuts, couverture: ctx?.couverture || null, sources,
+    simulation: json?.scenariosMasse ? { n: json.scenariosMasse.n, mediane: json.scenariosMasse.mediane, tempsMs: json.scenariosMasse.tempsMs, graine: json.scenariosMasse.graine } : null,
+    blocages: ctx?.blocages || [],
+  };
+}
+
+async function pool(items, n, fn) {
+  const out = new Array(items.length); let next = 0;
+  await Promise.all(Array.from({ length: Math.min(n, items.length) }, async () => {
+    while (true) { const i = next++; if (i >= items.length) break; out[i] = await fn(items[i], i); }
+  }));
+  return out;
+}
+
+const t0 = Date.now();
+const communes = await chargerCommunes();
+const metro = shuffle(communes.list.filter((c) => !isOutreMer(c.dept)));
+const om = shuffle(communes.list.filter((c) => isOutreMer(c.dept)));
+const wantOm = COUNT >= 20 ? Math.max(1, Math.round(COUNT * 0.15)) : Math.max(1, Math.min(om.length, Math.round(COUNT * 0.15)));
+const wantMetro = Math.min(metro.length, COUNT - Math.min(wantOm, Math.max(0, COUNT - 1)));
+const tirage = [...metro.slice(0, wantMetro), ...om.slice(0, Math.min(wantOm, COUNT - wantMetro))];
+if (tirage.length < COUNT) { const rest = shuffle(communes.list).filter((c) => !tirage.some((x) => x.code === c.code)); tirage.push(...rest.slice(0, COUNT - tirage.length)); }
+const echantillon = tirage.slice(0, COUNT);
+const debutAppels = Date.now();
+const resultats = await pool(echantillon, CONCURRENCY, (c, i) => appelCommune(c, i));
+const dureeRequetesMs = Date.now() - debutAppels;
+
+const echecsParSource = new Map();
+for (const r of resultats) for (const s of r.sources) for (const e of s.echecs) {
+  const code = String(e || 'INCONNU');
+  const key = `${s.source}||${code}`;
+  const cur = echecsParSource.get(key) || { source: s.source, code, communes: 0, exemples: [] };
+  cur.communes += 1; if (cur.exemples.length < 3) cur.exemples.push(`${r.nom} (${r.dept})`);
+  echecsParSource.set(key, cur);
+}
+const echecsRequete = resultats.filter((r) => !r.ok).map((r) => ({ code: r.code, nom: r.nom, dept: r.dept, httpStatus: r.httpStatus, erreur: r.erreur }));
+const dimIds = [...new Set(resultats.flatMap((r) => Object.keys(r.nbval)))];
+const parDimension = {};
+for (const id of dimIds) {
+  const vals = resultats.map((r) => r.nbval[id] ?? 0);
+  const avec = vals.filter((v) => v > 0).length;
+  parDimension[id] = { nbvalTotal: vals.reduce((s, v) => s + v, 0), nbvalMedian: vals.sort((a, b) => a - b)[Math.floor(vals.length / 2)] ?? 0, communesAvecValeur: avec, communesSansValeur: resultats.length - avec };
+}
+const plafondRespecte = resultats.every((r) => r.sousRequetes == null || r.sousRequetes <= 10);
+const resume = {
+  etape: 77, date: nowIso(), base: BASE, graine: SEED, communesDemandees: COUNT, communesTirees: echantillon.length,
+  methodeTirage: `geo.api.gouv.fr (${communes.total} communes) ; ${echantillon.filter((c) => !isOutreMer(c.dept)).length} métropole + ${echantillon.filter((c) => isOutreMer(c.dept)).length} Outre-mer ; graine ${SEED} (mulberry32, mélange Fisher-Yates)`,
+  dureeRequetesMs, dureeSecondes: Math.round(((Date.now() - t0) / 1000) * 10) / 10, requetesReussies: resultats.filter((r) => r.ok).length, requetesEchouees: resultats.filter((r) => !r.ok).length,
+  sousRequetesMax: Math.max(0, ...resultats.map((r) => Number(r.sousRequetes) || 0)), plafondRespecte, parDimension, echecsParSource: [...echecsParSource.values()].sort((a, b) => b.communes - a.communes), echecsRequete,
+};
+const sortie = { resume, resultats };
+mkdirSync(OUT_JSON.replace(/\/[^/]+$/, '') || '.', { recursive: true });
+writeFileSync(OUT_JSON, JSON.stringify(sortie, null, 2));
+
+const L = [];
+L.push(`# Étape 77 — test ${resultats.length} communes (métropole + Outre-mer)`);
+L.push('');
+L.push(`- **Date** : ${resume.date} — **base** : ${BASE} — **graine** : ${SEED}`);
+L.push(`- **Tirage** : ${resume.methodeTirage}`);
+L.push(`- **Temps** : ${resume.dureeSecondes} s pour ${resultats.length} appels (concurrence ${CONCURRENCY}), ${resume.dureeRequetesMs} ms cumulés de requêtes parallèles.`);
+L.push(`- **Réussite** : ${resume.requetesReussies}/${resultats.length} invocations ok ; ${resume.requetesEchouees} échec(s) de requête.`);
+L.push(`- **Budget** : max ${resume.sousRequetesMax}/10 sous-requêtes par invocation ; plafond respecté : ${resume.plafondRespecte ? 'oui' : 'NON'}.`);
+L.push('');
+L.push('## nbval par dimension (nombre de faits/valeurs trouvés)');
+L.push('');
+L.push('| Dimension | nbval total | nbval médian / commune | communes avec valeur | communes sans valeur |');
+L.push('|---|---:|---:|---:|---:|');
+for (const [id, d] of Object.entries(parDimension)) L.push(`| ${id} | ${d.nbvalTotal} | ${d.nbvalMedian} | ${d.communesAvecValeur} | ${d.communesSansValeur} |`);
+L.push('');
+L.push('## Échecs par source et code HTTP (comptes du Worker)');
+L.push('');
+if (!resume.echecsParSource.length) L.push('Aucun échec de source dans les comptes.');
+else {
+  L.push('| Source | Code | Communes concernées | Exemples |');
+  L.push('|---|---|---:|---|');
+  for (const e of resume.echecsParSource) L.push(`| ${e.source} | ${e.code} | ${e.communes} | ${e.exemples.join(', ')} |`);
+}
+L.push('');
+if (resume.echecsRequete.length) { L.push('## Échecs d’invocation'); L.push(''); for (const e of resume.echecsRequete) L.push(`- ${e.nom} (${e.dept}) : HTTP ${e.httpStatus} — ${String(e.erreur || '').slice(0, 200)}`); L.push(''); }
+L.push('## Détail par commune');
+L.push('');
+L.push('| # | Code | Commune | Dept | OM | ok | HTTP | sous-req | ms | nbval (urb/ch/met/pol/sai/ineg/eau/proj) |');
+L.push('|---:|---|---|---|---|---|---:|---:|---:|---|');
+resultats.forEach((r, i) => {
+  const nb = ['urbanisme', 'chantiers', 'meteo', 'politique', 'saisonnalite', 'inegalites', 'eau', 'projections'].map((k) => r.nbval[k] ?? 0).join('/');
+  L.push(`| ${i + 1} | ${r.code} | ${r.nom} | ${r.dept} | ${r.outreMer ? 'oui' : 'non'} | ${r.ok ? 'oui' : 'non'} | ${r.httpStatus} | ${r.sousRequetes ?? '?'} | ${r.ms} | ${nb} |`);
+});
+L.push('');
+writeFileSync(OUT_MD, L.join('\n'));
+console.log(JSON.stringify({ ...resume, sortieJson: OUT_JSON, sortieMd: OUT_MD }, null, 2));

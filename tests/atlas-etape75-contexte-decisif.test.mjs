@@ -19,7 +19,9 @@ const FIXTURE_IRIS = {
     { i: '084090103', l: 'Quartier C · Sedan', m: 'Sedan', d: '08', n: 800, r: 17500, z: 25, p: [[[4.93, 49.71], [4.94, 49.71], [4.94, 49.72], [4.93, 49.72], [4.93, 49.71]]] },
   ],
 };
-const envAvec = () => ({ ASSETS: { fetch: async (req) => { const path = new URL(req.url, 'https://atlas.test').pathname; if (path.endsWith('/iris/iris-02.json')) return new Response(JSON.stringify(FIXTURE_IRIS), { status: 200 }); return ASSETS.fetch(req); } } });
+const normNom = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’']/g, ' ').replace(/\s+/g, ' ').trim();
+const packIris = (fixture) => { const communes = {}; for (const f of fixture.features || []) { const ring = Array.isArray(f.p?.[0]?.[0]) ? f.p[0] : f.p || []; let lon = 0, lat = 0, n = 0; for (const pt of ring) { if (Array.isArray(pt) && Number.isFinite(Number(pt[0])) && Number.isFinite(Number(pt[1]))) { lon += Number(pt[0]); lat += Number(pt[1]); n += 1; } } if (!n) continue; const key = String(f.i).slice(0, 5); (communes[key] ??= []).push({ i: f.i, l: String(f.l || '').split(' · ')[0].trim() || f.m, m: normNom(f.m), n: f.n ?? null, r: f.r ?? null, z: f.z ?? null, lat: lat / n, lon: lon / n }); } return { source: { nom: 'INSEE RP 2022 + FiLoSoFi 2021 à l’IRIS', date: '2022 / 2021' }, communes }; };
+const envAvec = () => ({ ASSETS: { fetch: async (req) => { const path = new URL(req.url, 'https://atlas.test').pathname; if (path.endsWith('/officiel/officiel-08.json')) { const data = lire('officiel/officiel-08.json'); return new Response(JSON.stringify({ ...data, iris: packIris(FIXTURE_IRIS) }), { status: 200 }); } return ASSETS.fetch(req); } } });
 
 function fetchMock({ eau = true } = {}) {
   return async (url) => {
@@ -163,7 +165,7 @@ test('étape 75 : grande ville à arrondissements (Lyon) — IRIS retrouvés par
     { i: '693810101', l: 'Croix-Rousse · Lyon 1er Arrondissement', m: 'Lyon 1er Arrondissement', d: '69', n: 12000, r: 24500, z: 14, p: [[[4.83, 45.77], [4.84, 45.77], [4.84, 45.78], [4.83, 45.78], [4.83, 45.77]]] },
     { i: '693830101', l: 'Part-Dieu · Lyon 3e Arrondissement', m: 'Lyon 3e Arrondissement', d: '69', n: 15000, r: 29000, z: 10, p: [[[4.85, 45.75], [4.86, 45.75], [4.86, 45.76], [4.85, 45.76], [4.85, 45.75]]] },
   ] };
-  const envLyon = { ASSETS: { fetch: async (req) => { const path = new URL(req.url, 'https://atlas.test').pathname; if (path.endsWith('/iris/iris-20.json')) return new Response(JSON.stringify(irisLyon), { status: 200 }); if (path.endsWith('vigicrues.json')) return new Response('{"features":[]}', { status: 200 }); const data = lire(path.replace('/atlas/referentiels/', '')); return data ? new Response(JSON.stringify(data), { status: 200 }) : new Response('{}', { status: 404 }); } } };
+  const envLyon = { ASSETS: { fetch: async (req) => { const path = new URL(req.url, 'https://atlas.test').pathname; if (path.endsWith('/officiel/officiel-69.json')) { const data = lire('officiel/officiel-69.json'); return new Response(JSON.stringify({ ...data, iris: packIris(irisLyon) }), { status: 200 }); } if (path.endsWith('vigicrues.json')) return new Response('{"features":[]}', { status: 200 }); const data = lire(path.replace('/atlas/referentiels/', '')); return data ? new Response(JSON.stringify(data), { status: 200 }) : new Response('{}', { status: 404 }); } } };
   const fetchLyon = async (url) => {
     const u = String(url);
     if (u.includes('api.open-meteo.com')) return new Response(JSON.stringify({ current: { time: '2026-12-24T09:00', temperature_2m: 5, precipitation: 0 }, daily: { time: ['2026-12-24', '2026-12-25'], temperature_2m_max: [10, 11], temperature_2m_min: [4, 5], precipitation_sum: [0, 0.2] } }), { status: 200 });

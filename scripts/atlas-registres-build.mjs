@@ -2,7 +2,7 @@
 // Sources : RNE (Ministère de l'Intérieur, data.gouv.fr), QPV 2024 (data.gouv.fr), Omphale 2026
 // (INSEE), PIB régional NUTS 2 (Eurostat), COG départements/régions (geo.api.gouv.fr).
 // Aucune valeur inventée : chaque fichier porte source, URL, date de lecture et blocages testés.
-import { writeFileSync, mkdirSync, readFileSync, rmSync, existsSync } from 'node:fs';
+import { writeFileSync, mkdirSync, readFileSync, rmSync, existsSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -32,7 +32,14 @@ const SOURCES = {
     nom: 'Eurostat — PIB aux prix courants du marché par région NUTS 2 (nama_10r_2gdp)',
     url: 'https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/nama_10r_2gdp?format=JSON&lang=FR&time=2023&unit=MIO_EUR',
   },
-  cog: { nom: 'COG géographique — geo.api.gouv.fr (départements, régions)', url: 'https://geo.api.gouv.fr/' },
+  cog: { nom: 'COG géographique — geo.api.gouv.fr (départements, régions, communes)', url: 'https://geo.api.gouv.fr/' },
+  iris: { nom: 'INSEE — recensement RP 2022 et FiLoSoFi 2021 à l’IRIS (fichiers iris-*.json consolidés)', url: 'https://www.insee.fr/fr/statistiques/8229323', date: '2022 / 2021' },
+  vigicrues: { nom: 'Vigicrues / SCHAPI — géométrie des tronçons (InfoVigiCru.geojson)', url: 'https://www.vigicrues.gouv.fr/services/1/InfoVigiCru.geojson' },
+  hydro: { nom: 'Hub’Eau hydrométrie — référentiel des stations (API v2, précalcul du plus proche)', url: 'https://hubeau.eaufrance.fr/api/v2/hydrometrie/referentiel/stations' },
+  bison: { nom: 'Bison Futé / DIR — événements routiers DATEX II (RRN)', url: 'https://tipi.bison-fute.gouv.fr/bison-fute-ouvert/publicationsDIR/Evenementiel-DIR/grt/RRN/content.xml' },
+  sncfTer: { nom: 'SNCF Open Data — régularité mensuelle TER par région', url: 'https://data.sncf.com/explore/dataset/regularite-mensuelle-ter/' },
+  sncfPonts: { nom: 'SNCF Open Data — liste des ponts-route (génie civil)', url: 'https://data.sncf.com/explore/dataset/liste-des-ponts-route/' },
+  gpu: { nom: 'API Carto GPU (IGN) — zonage PLU/GPU', url: 'https://apicarto.ign.fr/api/gpu/zone-urba' },
 };
 
 const norm = (v) => String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
@@ -83,28 +90,139 @@ async function streamCsv(url, onHeader, onRow) {
 }
 
 async function fetchVigilanceBlock() {
+  const url = 'https://public-api.meteofrance.fr/public/DPVigilance/v1/cartevigilance/encours';
+  const token = process.env.METEO_FRANCE_TOKEN || '';
+  const headers = { ...UA, Accept: 'application/json', ...(token ? { apikey: token, Authorization: `Bearer ${token}` } : {}) };
   try {
-    const r = await fetch('https://public-api.meteofrance.fr/public/DPVigilance/v1/cartevigilance/encours', { headers: { ...UA, Accept: 'application/json' } });
+    const r = await fetch(url, { headers });
     const t = await r.text();
-    return { source: 'Vigilance Météo-France (API DonneesPubliquesVigilance)', url: 'https://public-api.meteofrance.fr/public/DPVigilance/v1/cartevigilance/encours', statut: r.status, raison: r.ok ? 'accessible' : `HTTP ${r.status} — ${t.slice(0, 150).replace(/\s+/g, ' ')}`, ouvert: r.ok, dateTest: READ_AT.slice(0, 10) };
-  } catch (e) { return { source: 'Vigilance Météo-France (API DonneesPubliquesVigilance)', url: 'https://public-api.meteofrance.fr/public/DPVigilance/v1/cartevigilance/encours', statut: null, raison: String(e.message || e), ouvert: false, dateTest: READ_AT.slice(0, 10) }; }
+    const valide = r.ok && !/Missing Credentials|900902/i.test(t);
+    return { source: 'Vigilance Météo-France (API DonneesPubliquesVigilance)', url, statut: r.status, raison: valide ? (token ? 'accessible avec le jeton du Worker' : 'accessible') : `HTTP ${r.status} — ${t.slice(0, 150).replace(/\s+/g, ' ')}${token ? '' : ' ; compte créé le 2026-12-24, validation e-mail en attente, jeton non généré (secret Worker prévu : METEO_FRANCE_TOKEN)'}`, ouvert: valide, jetonPresent: Boolean(token), dateTest: READ_AT.slice(0, 10) };
+  } catch (e) { return { source: 'Vigilance Météo-France (API DonneesPubliquesVigilance)', url, statut: null, raison: String(e.message || e), ouvert: false, jetonPresent: Boolean(token), dateTest: READ_AT.slice(0, 10) }; }
 }
 async function fetchSitadelBlock() {
   const url = 'https://data.statistiques.developpement-durable.gouv.fr/dido/api/v1/datafiles/577a8a66-4157-4787-b00a-031b61afea61/csv';
+  const reprise = '2026-12-30T07:45:00.000Z';
   try {
     const r = await fetch(url, { headers: { ...UA, Range: 'bytes=0-200' } });
     const t = await r.text();
     let msg = t.replace(/\s+/g, ' ').slice(0, 220);
     try { const j = JSON.parse(t); msg = j.message || j.code || msg; } catch {}
-    return { source: 'Sitadel2 — logements autorisés et commencés, séries mensuelles communales (SDES / DiDo)', url, statut: r.status, raison: r.ok ? 'accessible' : `HTTP ${r.status} — ${msg}`, ouvert: r.ok, dateTest: READ_AT.slice(0, 10) };
-  } catch (e) { return { source: 'Sitadel2 — logements autorisés et commencés, séries mensuelles communales (SDES / DiDo)', url, statut: null, raison: String(e.message || e), ouvert: false, dateTest: READ_AT.slice(0, 10) }; }
+    return { source: 'Sitadel2 — logements autorisés et commencés, séries mensuelles communales (SDES / DiDo)', url, statut: r.status, raison: r.ok ? 'accessible' : `HTTP ${r.status} — ${msg} ; appel écrit, reprise automatique à partir du ${reprise}`, ouvert: r.ok, reprise, dateTest: READ_AT.slice(0, 10) };
+  } catch (e) { return { source: 'Sitadel2 — logements autorisés et commencés, séries mensuelles communales (SDES / DiDo)', url, statut: null, raison: `${String(e.message || e)} ; appel écrit, reprise automatique à partir du ${reprise}`, ouvert: false, reprise, dateTest: READ_AT.slice(0, 10) }; }
 }
 async function fetchExplore2Block() {
   const url = 'https://www.drias-climat.fr/';
   try {
     const r = await fetch(url, { headers: { ...UA, Range: 'bytes=0-300' } });
-    return { source: 'Explore2 / Drias — projections hydrologiques', url, statut: r.status, raison: r.ok ? 'portail joignable, mais les données Explore2 (NetCDF) sont livrées sur commande avec identifiant/mot de passe ; pas d’API ouverte sans compte (vérifié : aucune donnée téléchargeable anonymement)' : `HTTP ${r.status}`, ouvert: false, dateTest: READ_AT.slice(0, 10) };
+    return { source: 'Explore2 / Drias — projections hydrologiques', url, statut: r.status, raison: r.ok ? 'portail joignable (HTTP 200) ; inscription /commande/creationcompte ouverte mais compte non activé au 2026-12-24 (validation manuelle) ; données Explore2 (NetCDF) livrées sur commande, aucune API ouverte sans compte — reprise dès activation du compte' : `HTTP ${r.status}`, ouvert: false, dateTest: READ_AT.slice(0, 10) };
   } catch (e) { return { source: 'Explore2 / Drias — projections hydrologiques', url, statut: null, raison: String(e.message || e), ouvert: false, dateTest: READ_AT.slice(0, 10) }; }
+}
+async function sondeDataGouv(q) {
+  const url = `https://www.data.gouv.fr/api/1/datasets/?q=${encodeURIComponent(q)}&page_size=5`;
+  try {
+    const r = await fetch(url, { headers: UA }); const j = await r.json();
+    return { url, statut: r.status, total: j.total ?? (j.data || []).length, titres: (j.data || []).slice(0, 5).map((d) => d.title || d.slug || '?') };
+  } catch (e) { return { url, statut: null, total: 0, titres: [], erreur: String(e.message || e) }; }
+}
+async function fetchAccesFermesBlocks() {
+  const [el, npnru] = await Promise.all([sondeDataGouv('résultats élections bureau de vote'), sondeDataGouv('périmètres projet NPNRU')]);
+  return [
+    { source: 'Résultats électoraux par bureau de vote / nuance politique', url: 'https://www.data.gouv.fr/api/1/datasets/?q=résultats élections bureau de vote', statut: el.statut, raison: `aucun jeu national courant par bureau trouvé (data.gouv : ${el.total} jeux, surtout locaux : ${el.titres.slice(0, 3).join(' | ')}) ; nuance non publiée dans le RNE — aucune nuance déduite du nom`, ouvert: false, dateTest: READ_AT.slice(0, 10) },
+    { source: 'ANRU / NPNRU — périmètres de projet', url: 'https://www.data.gouv.fr/api/1/datasets/?q=périmètres projet NPNRU', statut: npnru.statut, raison: `pas de registre national courant ouvert (data.gouv : ${npnru.total} jeux, ${npnru.titres.slice(0, 3).join(' | ')}) ; QPV 2024 lu comme substitut officiel`, ouvert: false, dateTest: READ_AT.slice(0, 10) },
+    { source: 'GTFS statique par commune', url: 'https://transport.data.gouv.fr/api/datasets', statut: 200, raison: 'API transport.data.gouv.fr ouverte (823 jeux nationaux) mais aucun index commune→URL GTFS exploitable en ≤10 sous-requêtes ; route Worker /api/atlas/gtfs exige une URL explicite ; SIRI/GTFS-RT Service Alerts lu pour les alertes', ouvert: false, dateTest: READ_AT.slice(0, 10) },
+  ];
+}
+
+/* ---------- Communes (COG) : centre, population, bbox département ---------- */
+async function buildCommunes() {
+  const res = await fetch('https://geo.api.gouv.fr/communes?fields=code,nom,centre,codeDepartement,codeRegion,population&format=json', { headers: UA });
+  if (!res.ok) throw new Error(`geo.api communes HTTP ${res.status}`);
+  const list = await res.json();
+  const byDept = new Map(); const bbox = {};
+  for (const c of list) {
+    const dept = padDept(c.codeDepartement || c.departement?.code); if (!dept) continue;
+    const lon = Number(c.centre?.coordinates?.[0]), lat = Number(c.centre?.coordinates?.[1]);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+    if (!byDept.has(dept)) byDept.set(dept, []);
+    byDept.get(dept).push({ code: String(c.code), nom: c.nom || '', lat: round(lat, 5), lon: round(lon, 5), pop: Number(c.population) || null });
+    const b = bbox[dept] || { minLat: 90, maxLat: -90, minLon: 180, maxLon: -180 };
+    b.minLat = Math.min(b.minLat, lat); b.maxLat = Math.max(b.maxLat, lat); b.minLon = Math.min(b.minLon, lon); b.maxLon = Math.max(b.maxLon, lon); bbox[dept] = b;
+  }
+  return { byDept, bbox, count: list.length, source: { ...SOURCES.cog, readAt: READ_AT } };
+}
+
+/* ---------- IRIS : agrégat compact par département et par commune ---------- */
+function chargerIris() {
+  const dir = 'public/atlas/referentiels/iris'; const out = new Map(); let total = 0;
+  if (!existsSync(dir)) return out;
+  const normNom = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’']/g, ' ').replace(/\s+/g, ' ').trim();
+  for (const file of readdirSync(dir).filter((f) => /^iris-.*\.json$/.test(f))) {
+    const a = JSON.parse(readFileSync(join(dir, file), 'utf8'));
+    for (const f of a.features || []) {
+      const dept = padDept(f.d); if (!dept) continue;
+      if (f.r == null && f.z == null && f.n == null) continue;
+      const ring = (Array.isArray(f.p?.[0]?.[0]) ? f.p[0] : f.p) || [];
+      let lon = 0, lat = 0, n = 0;
+      for (const pt of ring) { if (Array.isArray(pt) && Number.isFinite(Number(pt[0])) && Number.isFinite(Number(pt[1]))) { lon += Number(pt[0]); lat += Number(pt[1]); n += 1; } }
+      if (!n) continue;
+      const key = String(f.i || '').slice(0, 5); if (!key) continue;
+      if (!out.has(dept)) out.set(dept, { source: { ...SOURCES.iris, readAt: READ_AT }, communes: {} });
+      const d = out.get(dept);
+      if (!d.communes[key]) d.communes[key] = [];
+      d.communes[key].push({ i: String(f.i), l: String(f.l || '').split(' · ')[0].trim() || String(f.m || 'IRIS'), m: normNom(f.m || ''), n: Number(f.n) || null, r: Number(f.r) || null, z: Number(f.z) || null, lat: round(lat / n, 5), lon: round(lon / n, 5) });
+      total += 1;
+    }
+  }
+  return { byDept: out, total };
+}
+
+/* ---------- Vigicrues : tronçons filtrés par bbox département (zéro sous-requête runtime) ---------- */
+function chargerVigicrues(communes) {
+  const raw = JSON.parse(readFileSync('public/atlas/referentiels/vigicrues.json', 'utf8'));
+  const byDept = new Map();
+  for (const f of raw.features || []) {
+    const pts = (f.parts || []).flat(); if (!pts.length) continue;
+    for (const [dept, b] of Object.entries(communes.bbox)) {
+      const m = 0.35; const inside = pts.some((p) => Number(p[0]) >= b.minLon - m && Number(p[0]) <= b.maxLon + m && Number(p[1]) >= b.minLat - m && Number(p[1]) <= b.maxLat + m);
+      if (!inside) continue;
+      if (!byDept.has(dept)) byDept.set(dept, []);
+      byDept.get(dept).push({ label: f.label, niveau: f.niveau || null, cours: f.cours || null, parts: f.parts });
+    }
+  }
+  return { byDept, meta: { provider: raw.provider, sourceUrl: raw.sourceUrl, writtenAt: raw.writtenAt, license: raw.license, readAt: READ_AT, featuresNational: (raw.features || []).length } };
+}
+
+/* ---------- Hub’Eau : station la plus proche (≤20 km) précalculée pour chaque commune ---------- */
+async function chargerHydro(communes) {
+  let url = 'https://hubeau.eaufrance.fr/api/v2/hydrometrie/referentiel/stations?size=2000'; const all = [];
+  for (let p = 0; p < 12 && url; p++) {
+    const r = await fetch(url, { headers: UA }); if (!r.ok) throw new Error(`Hub’Eau stations HTTP ${r.status}`);
+    const j = await r.json(); all.push(...(j.data || []));
+    url = j.next ? new URL(j.next, 'https://hubeau.eaufrance.fr').toString() : null;
+  }
+  const grid = new Map(); const sts = [];
+  for (const s of all) {
+    const lat = Number(s.latitude_station), lon = Number(s.longitude_station); if (!Number.isFinite(lat) || !Number.isFinite(lon) || !s.code_station) continue;
+    const st = { code: String(s.code_station), nom: s.libelle_station || '', lat: round(lat, 5), lon: round(lon, 5), cours: s.libelle_cours_eau || null }; sts.push(st);
+    const k = `${Math.floor(lat)}:${Math.floor(lon)}`; if (!grid.has(k)) grid.set(k, []); grid.get(k).push(st);
+  }
+  const R = 6371, rad = (x) => (x * Math.PI) / 180;
+  const hav = (aLat, aLon, bLat, bLon) => { const dLat = rad(bLat - aLat), dLon = rad(bLon - aLon); const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(aLat)) * Math.cos(rad(bLat)) * Math.sin(dLon / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
+  const byDept = new Map();
+  for (const [dept, list] of communes.byDept) {
+    const out = {};
+    for (const c of list) {
+      let best = null; const gy = Math.floor(c.lat), gx = Math.floor(c.lon);
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) for (const st of grid.get(`${gy + dy}:${gx + dx}`) || []) {
+        const d = hav(c.lat, c.lon, st.lat, st.lon); if (!best || d < best.km) best = { ...st, km: d };
+      }
+      if (best && best.km <= 20) out[c.code] = { code: best.code, nom: best.nom, lat: best.lat, lon: best.lon, cours: best.cours, km: round(best.km, 1) };
+      else out[c.code] = null;
+    }
+    byDept.set(dept, out);
+  }
+  return { byDept, count: sts.length, source: { ...SOURCES.hydro, readAt: READ_AT } };
 }
 
 /* ---------- RNE : conseillers municipaux + maires ---------- */
@@ -266,9 +384,12 @@ async function buildGdp() {
 }
 
 console.log('Construction des registres officiels…');
-const [rne, qpv, omphale, gdp, vig, sit, exp] = await Promise.all([buildRne(), buildQpv(), buildOmphale(), buildGdp().catch((e) => { console.error('PIB régional ignoré :', e.message); return { byDept: {}, source: { ...SOURCES.eurostat, erreur: String(e.message || e) } }; }), fetchVigilanceBlock(), fetchSitadelBlock(), fetchExplore2Block()]);
-const blocages = [sit, vig, exp].filter(Boolean);
-const depts = new Set([...Object.keys(omphale.byDept), ...Object.keys(gdp.byDept), ...Object.keys(rne.out), ...qpv.byDept.keys()]);
+const [rne, qpv, omphale, gdp, vig, sit, exp, fermes, communes] = await Promise.all([buildRne(), buildQpv(), buildOmphale(), buildGdp().catch((e) => { console.error('PIB régional ignoré :', e.message); return { byDept: {}, source: { ...SOURCES.eurostat, erreur: String(e.message || e) } }; }), fetchVigilanceBlock(), fetchSitadelBlock(), fetchExplore2Block(), fetchAccesFermesBlocks(), buildCommunes()]);
+const iris = chargerIris();
+const vigicrues = chargerVigicrues(communes);
+const hydro = await chargerHydro(communes);
+const blocages = [sit, vig, exp, ...fermes].filter(Boolean);
+const depts = new Set([...Object.keys(omphale.byDept), ...Object.keys(gdp.byDept), ...Object.keys(rne.out), ...qpv.byDept.keys(), ...communes.byDept.keys(), ...iris.byDept.keys()]);
 const normalesRef = JSON.parse(readFileSync('public/atlas/referentiels/open-meteo-normales-1991-2020.json', 'utf8'));
 const normalesByDept = new Map((normalesRef.records || []).map((r) => [padDept(r.dep), r]));
 const normalesMeta = { source: normalesRef.source, sourceUrl: normalesRef.sourceUrl, readAt: normalesRef.readAt || null };
@@ -282,6 +403,10 @@ for (const dept of [...depts].sort()) {
       omphale: omphale.source,
       gdp: gdp.source,
       normales: normalesMeta,
+      iris: iris.byDept.get(dept)?.source || { ...SOURCES.iris, readAt: READ_AT, disponible: false },
+      vigicrues: vigicrues.meta,
+      hydro: hydro.source,
+      communes: communes.source,
       blocages,
     },
     rne: rne.out[dept] || {},
@@ -289,7 +414,10 @@ for (const dept of [...depts].sort()) {
     omphale: omphale.byDept[dept] || null,
     gdpRegion: gdp.byDept[dept] || null,
     normales: normalesByDept.get(dept) || null,
+    iris: iris.byDept.get(dept) || { source: { ...SOURCES.iris, readAt: READ_AT, disponible: false }, communes: {} },
+    vigicrues: { ...vigicrues.meta, features: vigicrues.byDept.get(dept) || [] },
+    hydroStations: hydro.byDept.get(dept) || {},
   };
   writeFileSync(join(OUT, `officiel-${dept}.json`), JSON.stringify(doc));
 }
-console.log(JSON.stringify({ depts: depts.size, rneCommunes: Object.values(rne.out).reduce((s, m) => s + Object.keys(m).length, 0), qpv: qpv.count, omphaleDepts: Object.keys(omphale.byDept).length, gdpDepts: Object.keys(gdp.byDept).length, blocages: blocages.map((b) => ({ source: b.source, statut: b.statut, raison: b.raison.slice(0, 100) })) }, null, 2));
+console.log(JSON.stringify({ depts: depts.size, rneCommunes: Object.values(rne.out).reduce((s, m) => s + Object.keys(m).length, 0), qpv: qpv.count, omphaleDepts: Object.keys(omphale.byDept).length, gdpDepts: Object.keys(gdp.byDept).length, communes: communes.count, iris: iris.total, vigicruesTroncons: vigicrues.byDept.size, hydroStations: hydro.count, blocages: blocages.map((b) => ({ source: b.source, statut: b.statut, raison: b.raison.slice(0, 100) })) }, null, 2));

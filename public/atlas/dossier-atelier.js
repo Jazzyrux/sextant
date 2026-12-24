@@ -143,9 +143,12 @@
     const communes = vals.flatMap((v) => (Array.isArray(v.contours) ? v.contours : []).filter((r) => Array.isArray(r) && r.length >= 4).slice(0, 6).map((r, i) => ({
       nom: String(v.lieu || 'Périmètre').replace(/^QPV\s+/i, ''), centre: { lat: Number(v.lat), lon: Number(v.lon) }, contour: r, retenue: true, ring: i,
     }))).slice(0, 60);
+    const traces = vals.filter((v) => Array.isArray(v.trace) && v.trace.length >= 2).slice(0, 10).map((v) => ({
+      label: String(v.lieu || 'Tracé'), points: v.trace, color: '#ffb06b',
+    }));
     const minV = vals.find((v) => Number(v.valeur) === min), maxV = vals.find((v) => Number(v.valeur) === max);
     const ok = ex.showDossierOverlay?.({
-      type: 'dossierOverlay', points, communes,
+      type: 'dossierOverlay', points, communes, traces,
       label: `${ind.label} — ${ind.agentNom}`,
       source: `Source : ${ind.source}${ind.date ? ` (${ind.date})` : ''} · agent ${ind.agentNom}`,
       legend: communes.length
@@ -226,6 +229,7 @@
       const specs = cx.specialistes || [];
       parts.push(`<section class="adp-sec" id="adpSecContexte"><h3>Contexte décisif <span class="adp-count">${dims.length} dimensions</span></h3>
         <p class="adp-note">Troisième temps de chaque demande : six spécialistes décident de leurs questions à partir du lieu, du métier et de la date. Chaque fait porte source, date, URL, portée et agent ; ce qui n’est pas trouvé est dit.</p>
+        ${cx.couverture ? `<p class="adp-small"><b>Couverture (officiel / presse / manquant)</b> : ${esc(String(cx.couverture.resume?.officiel ?? 0))} officiel(s), ${esc(String(cx.couverture.resume?.presse ?? 0))} presse/web, ${esc(String(cx.couverture.resume?.manquant ?? 0))} manquant(s) sur ${esc(String(cx.couverture.resume?.dimensions ?? 0))} dimensions — ${esc(Object.entries(cx.couverture.parDimension || {}).map(([id, c]) => `${id} ${c.statut} (${c.officiel}/${c.presse}/${c.manquant})`).join(' ; '))}</p>` : ''}
         <details class="adp-details"><summary><b>Questions et raisonnement des spécialistes (${specs.length})</b></summary>
           <ul class="adp-list">${specs.map((s) => `<li><b>${esc(s.nom)}</b> — « ${esc(s.question)} »<br><small>${esc(s.raisonnement)}</small></li>`).join('')}</ul>
         </details>

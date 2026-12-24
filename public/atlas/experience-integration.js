@@ -123,12 +123,14 @@
     const ptsIn=sim&&Array.isArray(sim.points)?sim.points:input.points;
     const comIn=sim&&Array.isArray(sim.points)?[]:input.communes;
     const linIn=sim&&Array.isArray(sim.flux)?sim.flux:input.lines;
+    const trIn=sim?[]:input.traces;
+    const trInSafe=Array.isArray(trIn)?trIn.filter(t=>Array.isArray(t?.points)&&t.points.length>=2&&t.points.every(p=>Number.isFinite(Number(p?.[0]))&&Number.isFinite(Number(p?.[1])))).slice(0,12):[];
     const legIn=sim&&Array.isArray(sim.legende)?sim.legende:input.legend;
     const points=Array.isArray(ptsIn)?ptsIn.filter(p=>Number.isFinite(Number(p?.lat))&&Number.isFinite(Number(p?.lon))).slice(0,400):[];
     const communes=Array.isArray(comIn)?comIn.filter(c=>c&&(c.centre||Array.isArray(c.contour))).slice(0,60):[];
     const lines=Array.isArray(linIn)?linIn.filter(l=>l?.from&&l?.to).slice(0,80):[];
     if(!points.length&&!communes.length)return false;
-    dossierOverlay={points,communes,lines,bbox:sim?null:(Array.isArray(input.bbox)?input.bbox:null),legend:Array.isArray(legIn)?legIn.slice(0,10):[],source:String(sim?sim.source:input.source||''),label:String(sim?sim.label:input.label||'Dossier métier'),simulation:sim?{label:sim.label,titre:sim.titre,site:sim.site,disclaimer:sim.disclaimer}:null};
+    dossierOverlay={points,communes,lines,traces:trInSafe,bbox:sim?null:(Array.isArray(input.bbox)?input.bbox:null),legend:Array.isArray(legIn)?legIn.slice(0,10):[],source:String(sim?sim.source:input.source||''),label:String(sim?sim.label:input.label||'Dossier métier'),simulation:sim?{label:sim.label,titre:sim.titre,site:sim.site,disclaimer:sim.disclaimer}:null};
     syncDossierClass();dirty=true;return true;
   }
   function ensureSimBanner(sim){
@@ -231,6 +233,14 @@
       }
       const ce=c.centre?projectPoint(c.centre.lon,c.centre.lat):null;
       if(ce&&(c.retenue||c.exaequo)){context2d.beginPath();context2d.arc(ce.x,ce.y,9,0,Math.PI*2);context2d.strokeStyle='rgba(201,255,154,.55)';context2d.lineWidth=2;context2d.stroke();}
+    }
+    // 1 bis) Géométries linéaires réelles (chantiers OSM, voirie) : polylignes sourcées.
+    for(const t of dossierOverlay.traces||[]){
+      const pts=[];let ok=true;for(const p of t.points){const q=projectPoint(p[0],p[1]);if(!q){ok=false;break;}pts.push(q);}
+      if(!ok||pts.length<2)continue;
+      context2d.beginPath();pts.forEach((q,i)=>i===0?context2d.moveTo(q.x,q.y):context2d.lineTo(q.x,q.y));
+      context2d.strokeStyle='rgba(6,18,24,.9)';context2d.lineWidth=4.8;context2d.stroke();
+      context2d.strokeStyle=t.color||'#ffb06b';context2d.lineWidth=2.4;context2d.stroke();
     }
     // 2) Tracé de tournée / flux : segments lisibles + flèches de sens.
     for(const l of dossierOverlay.lines){
