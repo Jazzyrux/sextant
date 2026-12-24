@@ -81,14 +81,18 @@ async function lirePprWfs(net, commune) {
     out.url = wfs;
     const hWfs = { Accept: 'text/xml, application/xml, */*', 'User-Agent': 'Mozilla/5.0 (compatible; ATLAS/1.0; +https://sextant-application-wgbp6l.freebuff.site)' };
     // Les capacités WMS du service découvert portent les noms de couches ; le WFS expose les mêmes préfixées ms:.
-    let xml = null; let derr = null;
-    for (const u of [res.url, `${wfs}?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetCapabilities`]) {
-      try { xml = await (await net(u, 'Géorisques — capacités PPR', { headers: hWfs })).text(); break; } catch (e) { derr = e; }
+    let xml = null; let layers = []; let derr = null;
+    for (const [u, hh] of [[res.url, hWfs], [res.url, {}]]) {
+      try {
+        const txt = await (await net(u, 'Géorisques — capacités PPR', { headers: hh })).text();
+        xml = txt;
+        layers = [...new Set([...String(txt).matchAll(/<Name>([^<]*APPROUV[^<]*)<\/Name>/g)].map((m) => m[1].trim()).filter((n) => /PPR/i.test(n)).map((n) => (/^ms:/i.test(n) ? n : `ms:${n}`)))];
+        if (layers.length) break;
+        derr = new Error(`capacités sans couche PPR (${txt.length} car., début : ${txt.slice(0, 100).replace(/\s+/g, ' ')})`);
+      } catch (e) { derr = e; }
     }
-    if (xml == null) throw derr || new Error('capacités PPR indisponibles');
-    const layers = [...new Set([...String(xml).matchAll(/<Name>([^<]*APPROUV[^<]*)<\/Name>/g)].map((m) => m[1].trim()).filter((n) => /PPR/i.test(n)).map((n) => (/^ms:/i.test(n) ? n : `ms:${n}`)))];
+    if (!layers.length) throw derr || new Error('aucune couche PPR approuvée dans les capacités du service');
     out.couchesDecouvertes = layers.slice(0, 12);
-    if (!layers.length) throw new Error('aucune couche PPR approuvée dans les capacités du service');
     const couche = layers.find((n) => /INOND/i.test(n)) || layers[0];
     out.couche = couche;
     if (commune.lat == null || commune.lon == null) throw new Error('centre commune absent pour la lecture PPR');
@@ -310,7 +314,7 @@ export async function repondreConstructibilite(payload = {}, options = {}) {
       } catch (e) { blocages.push({ source: 'pack officiel', raison: `lecture impossible (${e.message})`, date: today }); }
     }
     // 2. Détail complet à la parcelle : cache R2 d'abord.
-    const cacheKey = `atlas-constructibilite/e80v2/${commune.code}.json`;
+    const cacheKey = `atlas-constructibilite/e80v3/${commune.code}.json`;
     let detail = null, cache = 'absent';
     const cacheR2 = env?.AI_SESSIONS;
     if (cacheR2 && typeof cacheR2.get === 'function') {

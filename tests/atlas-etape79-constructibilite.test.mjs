@@ -93,7 +93,7 @@ test('étape 79 : cache R2 — la deuxième invocation lit le détail sans relir
   const first = makeEnv({ zonesPublie: true, cache });
   const r1 = await repondreConstructibilite({ question: 'tènement ≥ 3 000 m²', dossier, seuil: 3000 }, { env: first.env, fetchImpl: first.fetchImpl, requestUrl: 'https://atlas.test/' });
   assert.match(r1.cache, /R2 \(écriture\)/);
-  assert.ok(store.has(`atlas-constructibilite/e80v2/${CODE}.json`));
+  assert.ok(store.has(`atlas-constructibilite/e80v3/${CODE}.json`));
   const second = makeEnv({ zonesPublie: true, cache });
   const r2 = await repondreConstructibilite({ question: 'tènement ≥ 3 000 m²', dossier, seuil: 3000 }, { env: second.env, fetchImpl: second.fetchImpl, requestUrl: 'https://atlas.test/' });
   assert.match(r2.cache, /R2 \(lecture\)/);
