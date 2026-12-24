@@ -244,7 +244,9 @@ test('étape 66 — « moins de 30 min de l’A10 » n’est pas remplacé par O
   assert.ok(out.dossier.rows.every((r) => r.accessMin === null), 'aucun temps vers Orléans substitué');
   assert.match(out.texte, /Accès à A10\*\* : non mesuré/);
   assert.doesNotMatch(out.texte, /Accessibilité routière → Orléans/);
-  assert.match(out.texte, /Surface de 3\s000 m² demandée\*\* : notée dans les critères, non vérifiée/);
+  assert.match(out.texte, /Surface de 3\s000 m² demandée\*\* : mesurée sur le parcellaire cadastral Etalab/);
+  assert.match(out.texte, /cadastre\.data\.gouv\.fr/);
+  assert.match(out.texte, /apicarto\.ign\.fr\/api\/gpu\/zone-urba/);
   assert.ok(out.dossier.rows.length >= 2, 'les communes autour d’Orléans sont comparées');
   assert.equal(out.action?.action, 'dossier');
 });

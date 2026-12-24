@@ -553,6 +553,101 @@ function resultatDepuisCache(cache, params = {}, limit = 25) {
   return { total: rows.length, results: rows.slice(0, limit), page: 1, perPage: limit, cacheLocal: true, cacheConsultedAt: cache.consultedAt || null };
 }
 
+async function raeTout(reader, params, { perPage = 25, maxPages = 40 } = {}) {
+  const results = [];
+  let total = 0;
+  let pages = 0;
+  let repli = false;
+  let page = 1;
+  while (page <= maxPages) {
+    const res = await rae(reader, { ...params, per_page: perPage, page });
+    pages += 1;
+    if (page === 1) total = res.total;
+    repli = repli || Boolean(res.repli);
+    const batch = Array.isArray(res.results) ? res.results : [];
+    results.push(...batch);
+    if (!batch.length || results.length >= total) break;
+    page += 1;
+  }
+  return { total, results, pages, tronque: results.length < total, repli };
+}
+
+function adresseDeResultat(r, codeCommune = null) {
+  const etabs = Array.isArray(r.matching_etablissements) ? r.matching_etablissements : [];
+  const hit = codeCommune ? etabs.find((e) => String(e.commune || '') === String(codeCommune)) : null;
+  return hit?.adresse || etabs.find((e) => e.adresse)?.adresse || siegeDe(r).adresse || null;
+}
+
+async function chargerGeneralistes(reader) {
+  try {
+    const data = await reader.assetJson('/atlas/referentiels/rpps/generalistes-par-commune.json');
+    if (data && data.communes) return data;
+  } catch (e) { reader.note(`référentiel RPPS généralistes par commune indisponible (${e.message})`); }
+  return null;
+}
+
+function generalistesCommune(rpps, code) {
+  if (!rpps) return { generalistes: null, densite: null };
+  const n = rpps.communes?.[String(code)];
+  const generalistes = Number.isFinite(Number(n)) ? Number(n) : 0;
+  return { generalistes, densite: null };
+}
+
+function densite100k(n, pop) {
+  if (!Number.isFinite(Number(n)) || !Number.isFinite(Number(pop)) || Number(pop) <= 0) return null;
+  return (Number(n) / Number(pop)) * 100000;
+}
+
+async function fetchGzipJson(fetchImpl, url) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 28000);
+  try {
+    const res = await fetchImpl(url, { signal: controller.signal, headers: { 'User-Agent': 'ATLAS/1.0 (cadastre)' } });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (typeof DecompressionStream === 'undefined') throw new Error('décompression gzip indisponible');
+    const stream = res.body.pipeThrough(new DecompressionStream('gzip'));
+    return JSON.parse(await new Response(stream).text());
+  } catch (error) {
+    throw error?.name === 'AbortError' ? new Error('délai dépassé') : error;
+  } finally { clearTimeout(timer); }
+}
+
+function cadastreUrlCommune(code) {
+  const c = String(code || '');
+  const dept = c.startsWith('97') ? c.slice(0, 3) : c.slice(0, 2);
+  return `https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/${dept}/${c}/cadastre-${c}-parcelles.json.gz`;
+}
+
+async function cadastreParcelles(fetchImpl, c, surfaceM2) {
+  const url = cadastreUrlCommune(c.code);
+  try {
+    const geo = await fetchGzipJson(fetchImpl, url);
+    const features = Array.isArray(geo?.features) ? geo.features : [];
+    const surfaces = features.map((f) => Number(f?.properties?.contenance)).filter((n) => Number.isFinite(n));
+    if (!surfaces.length) throw new Error('aucune contenance dans le fichier');
+    const seuil = Number(surfaceM2) || 0;
+    return { total: surfaces.length, conformes: surfaces.filter((n) => n >= seuil).length, maxM2: Math.max(...surfaces), medianeM2: median(surfaces), seuil, url, error: null };
+  } catch (e) {
+    return { total: null, conformes: null, maxM2: null, medianeM2: null, seuil: Number(surfaceM2) || 0, url, error: String(e?.message || e) };
+  }
+}
+
+async function pluAuPoint(reader, c) {
+  const centre = centreOf(c);
+  const endpoint = 'https://apicarto.ign.fr/api/gpu/zone-urba';
+  if (!centre) return { zone: null, libelle: null, typezone: null, statut: null, date: null, url: endpoint, error: 'centre de commune absent' };
+  const url = `${endpoint}?geom=${encodeURIComponent(JSON.stringify({ type: 'Point', coordinates: [centre.lon, centre.lat] }))}`;
+  try {
+    const data = await reader.urlJson(url, { tentatives: 1 });
+    const f = Array.isArray(data?.features) ? data.features[0] : null;
+    if (!f) return { zone: null, libelle: null, typezone: null, statut: null, date: null, url, error: 'aucun zonage PLU/GPU au chef-lieu' };
+    const p = f.properties || {};
+    return { zone: p.libelle || p.libelle_zone || null, libelle: p.libelong || null, typezone: p.typezone || null, statut: p.gpu_status || null, date: p.datvalid || null, partition: p.partition || null, url, error: null };
+  } catch (e) {
+    return { zone: null, libelle: null, typezone: null, statut: null, date: null, url, error: String(e?.message || e) };
+  }
+}
+
 function siegeDe(result) {
   return result?.siege && typeof result.siege === 'object' ? result.siege : {};
 }
@@ -2071,7 +2166,7 @@ function criteresLogiActifs(cr) {
   if (cr.prix) list.push('prix DVF médian le plus bas');
   if (cr.risques) list.push('risques Géorisques les plus faibles');
   if (cr.maxAccessMin != null) list.push(cr.refAutoroute ? `accès ≤ ${fmtInt(cr.maxAccessMin)} min de ${cr.refAutoroute} (non mesuré : hors classement)` : `accessibilité routière ≤ ${fmtInt(cr.maxAccessMin)} min vers ${cr.refNom || 'le pôle principal'}`);
-  if (cr.surfaceM2 != null) list.push(`surface demandée ≥ ${fmtInt(cr.surfaceM2)} m² (non mesurée : hors classement)`);
+  if (cr.surfaceM2 != null) list.push(`surface demandée ≥ ${fmtInt(cr.surfaceM2)} m² (parcelles cadastrales mesurées)`);
   return list;
 }
 
@@ -2081,6 +2176,7 @@ function checksLogi(r, cr, minPrice, minRisk) {
   if (cr.prix) checks.push({ ok: Number.isFinite(minPrice) && r.dvfMedian === minPrice, label: 'prix DVF le plus bas', detail: r.dvfMedian != null ? `${fmtInt(r.dvfMedian)} €/m²` : 'non mesuré' });
   if (cr.risques) checks.push({ ok: Number.isFinite(minRisk) && r.riskEvenements === minRisk, label: 'risques Géorisques les plus faibles', detail: r.riskEvenements != null ? evenementsTxt(r.riskEvenements) : 'non mesuré' });
   if (cr.maxAccessMin != null) checks.push({ ok: cr.refAutoroute ? null : (r.accessMin != null ? r.accessMin <= cr.maxAccessMin : null), label: cr.refAutoroute ? `accès ≤ ${fmtInt(cr.maxAccessMin)} min de ${cr.refAutoroute} (non mesuré)` : `accessibilité ≤ ${fmtInt(cr.maxAccessMin)} min vers ${cr.refNom || 'le pôle'}`, detail: r.accessMin != null && !cr.refAutoroute ? `${fmtDec(r.accessMin, 0)} min / ${fmtDec(r.accessKm, 1)} km` : (cr.refAutoroute ? `aucune géométrie autoroutière dans les sources ; ${cr.refNom && cr.refNom !== cr.refAutoroute ? cr.refNom : 'un pôle communal'} n'est pas substitué` : 'non mesurée') });
+  if (cr.surfaceM2 != null) checks.push({ ok: r.cadastre && r.cadastre.conformes != null ? r.cadastre.conformes > 0 : null, label: `parcelle(s) cadastrale(s) ≥ ${fmtInt(cr.surfaceM2)} m²`, detail: r.cadastre && r.cadastre.conformes != null ? `${fmtInt(r.cadastre.conformes)} / ${fmtInt(r.cadastre.total)} parcelle(s) ≥ ${fmtInt(cr.surfaceM2)} m² (max ${fmtInt(r.cadastre.maxM2)} m²)` : `non mesuré${r.cadastre?.error ? ` : ${r.cadastre.error}` : ''}` });
   return checks;
 }
 
@@ -2128,12 +2224,21 @@ async function casLogistique(reader, fetchImpl, ctx) {
     }
   }
   const criteres = { popMin: ctx.popMin ?? null, maxAccessMin, refNom, refAutoroute: refAuto, surfaceM2: ctx.surfaceM2 ?? null, prix: Boolean(ctx.veutPrix), risques: Boolean(ctx.veutRisques), ...(around ? { rayonKm: around.radiusKm, autourDe: around.anchor.nom } : {}) };
+  const cadastreParCode = new Map();
+  const pluParCode = new Map();
+  if (criteres.surfaceM2 != null) {
+    await Promise.all(cibles.map(async (c) => {
+      const [cad, plu] = await Promise.all([cadastreParcelles(fetchImpl, c, criteres.surfaceM2), pluAuPoint(reader, c)]);
+      cadastreParCode.set(c.code, cad);
+      pluParCode.set(c.code, plu);
+    }));
+  }
   const rows = cibles.map((c) => {
     const pop = Number(c.population);
     const dv = dvf.byCode[c.code] || {};
     const risk = risks?.byCode?.[c.code];
     const acc = access[c.code];
-    return { code: c.code, nom: c.nom, centre: centreOf(c), pop: Number.isFinite(pop) ? pop : null, dvfMedian: dv.median ?? null, dvfVentes: dv.ventes ?? 0, riskEvenements: risk?.evenements ?? null, riskCellules: risk?.cellules ?? null, accessMin: acc?.durationMin ?? null, accessKm: acc?.distanceKm ?? null };
+    return { code: c.code, nom: c.nom, centre: centreOf(c), pop: Number.isFinite(pop) ? pop : null, dvfMedian: dv.median ?? null, dvfVentes: dv.ventes ?? 0, riskEvenements: risk?.evenements ?? null, riskCellules: risk?.cellules ?? null, accessMin: acc?.durationMin ?? null, accessKm: acc?.distanceKm ?? null, cadastre: cadastreParCode.get(c.code) || null, plu: pluParCode.get(c.code) || null };
   });
   const minRisk = Math.min(...rows.map((r) => r.riskEvenements ?? Infinity));
   const minPrice = Math.min(...rows.map((r) => r.dvfMedian ?? Infinity));
@@ -2145,11 +2250,13 @@ async function casLogistique(reader, fetchImpl, ctx) {
   const libCrit = criteresLogiActifs(criteres);
   lines.push(`**Critères** : ${libCrit.length ? libCrit.join(' · ') : "aucun critère chiffré demandé — comparaison sans classement, aucun seuil n'est ajouté"}.`);
   if (around) lines.push(`**Périmètre « autour de ${around.anchor.nom} »** : rayon par défaut de ${around.radiusKm} km autour du chef-lieu (distance à vol d'oiseau) — ${around.communes.length} communes retenues sur ${around.total} dans ce rayon (maximum ${around.max}), triées par distance à ${around.anchor.nom}.`);
-  lines.push(`**Sources** : population INSEE RP via geo.api.gouv.fr (${consult}) ; DVF files.data.gouv.fr ${dvf.years?.join(' et ') || '2024-2025'} (médiane €/m² par vente Maison/Appartement) ; risques Géorisques (${risks?.meta?.source || 'Géorisques WFS ouvert'}, relevé local du ${risks?.meta?.writtenAt || 'date non renseignée'}, maille ${risks?.meta?.grid ?? 0.02}°) ; accessibilité = API Géoplateforme — Calcul d’itinéraire (voiture, optimisation la plus rapide, Licence Ouverte 2.0).`);
-  lines.push(`\n| Commune | Population | DVF médian | Risques Géorisques | Accessibilité routière → ${refNom || 'non demandée'} |`);
-  lines.push(`|---|---|---|---|---|`);
+  lines.push(`**Sources** : population INSEE RP via geo.api.gouv.fr (${consult}) ; DVF files.data.gouv.fr ${dvf.years?.join(' et ') || '2024-2025'} (médiane €/m² par vente Maison/Appartement) ; risques Géorisques (${risks?.meta?.source || 'Géorisques WFS ouvert'}, relevé local du ${risks?.meta?.writtenAt || 'date non renseignée'}, maille ${risks?.meta?.grid ?? 0.02}°) ; accessibilité = API Géoplateforme — Calcul d’itinéraire (voiture, optimisation la plus rapide, Licence Ouverte 2.0)${criteres.surfaceM2 != null ? ` ; surfaces parcellaires = fichiers cadastraux Etalab (cadastre.data.gouv.fr, GeoJSON gzip par commune) ; zonage PLU = API Carto GPU (apicarto.ign.fr/api/gpu/zone-urba, point au chef-lieu)` : ''}.`);
+  lines.push(`\n| Commune | Population | DVF médian | Risques Géorisques | Accessibilité routière → ${refNom || 'non demandée'} |${criteres.surfaceM2 != null ? ' Parcelles cadastrales ≥ ' + fmtInt(criteres.surfaceM2) + ' m² | Zone PLU/GPU (chef-lieu) |' : ''}`);
+  lines.push(`|---|---|---|---|---|${criteres.surfaceM2 != null ? '---|---|' : ''}`);
   for (const r of rows) {
-    lines.push(`| ${r.nom} | ${fmtInt(r.pop) ?? 'non mesuré'} | ${r.dvfMedian != null ? `${fmtInt(r.dvfMedian)} €/m² (${plur(r.dvfVentes, 'vente')})` : 'non mesuré'} | ${r.riskEvenements != null ? `${evenementsTxt(r.riskEvenements)} / ${cellulesTxt(r.riskCellules)}` : 'non mesuré'} | ${refAuto ? 'non mesuré (autoroute)' : (r.accessMin != null ? `${fmtDec(r.accessMin, 0)} min / ${fmtDec(r.accessKm, 1)} km` : 'non mesuré')} |`);
+    const cadTxt = r.cadastre ? (r.cadastre.error ? `non mesuré (${r.cadastre.error})` : `${fmtInt(r.cadastre.conformes)} / ${fmtInt(r.cadastre.total)} parcelles (max ${fmtInt(r.cadastre.maxM2)} m²)`) : 'non mesuré';
+    const pluTxt = r.plu ? (r.plu.error ? `non mesuré (${r.plu.error})` : `${r.plu.zone || 'zone ?'}${r.plu.typezone ? ` (${r.plu.typezone})` : ''}${r.plu.libelle ? ` — ${r.plu.libelle}` : ''}`) : 'non mesuré';
+    lines.push(`| ${r.nom} | ${fmtInt(r.pop) ?? 'non mesuré'} | ${r.dvfMedian != null ? `${fmtInt(r.dvfMedian)} €/m² (${plur(r.dvfVentes, 'vente')})` : 'non mesuré'} | ${r.riskEvenements != null ? `${evenementsTxt(r.riskEvenements)} / ${cellulesTxt(r.riskCellules)}` : 'non mesuré'} | ${refAuto ? 'non mesuré (autoroute)' : (r.accessMin != null ? `${fmtDec(r.accessMin, 0)} min / ${fmtDec(r.accessKm, 1)} km` : 'non mesuré')} |${criteres.surfaceM2 != null ? ` ${cadTxt} | ${pluTxt} |` : ''}`);
   }
   if (hasMeasured) {
     lines.push(`\n**Classement (compromis classés)** : ${ranked.map((r, i) => `${i + 1}. ${r.nom} — ${scoreOf(r)}/${total} critères mesurés${exaequo.includes(String(r.code)) ? ' (ex æquo)' : ''}${r.checks.some((x) => x.ok === false) ? ` ; non rempli : ${r.checks.filter((x) => x.ok === false).map((x) => `${x.label} = ${x.detail}`).join(' ; ')}` : ' ; tous remplis'}${r.checks.some((x) => x.ok === null) ? ` ; non mesuré (hors classement) : ${r.checks.filter((x) => x.ok === null).map((x) => x.label).join(' ; ')}` : ''}`).join(' · ')}.`);
@@ -2161,8 +2268,17 @@ async function casLogistique(reader, fetchImpl, ctx) {
   }
   if (criteres.maxAccessMin != null && !refAuto && hasMeasured) lines.push(`\n**Explication du classement** : le critère d'accessibilité est seuillé à ${criteres.maxAccessMin} min vers ${ref ? ref.nom : 'le pôle principal (défaut : aucune référence nommée)'}. En cas d'égalité de score, la population la plus élevée n'est qu'un ordre d'affichage, pas un critère de la demande ; l'égalité est dite explicitement.`);
   if (refAuto) lines.push(`\n**Accès à ${refAuto}** : non mesuré — aucune géométrie autoroutière n'est disponible dans les sources du dossier ; le temps vers ${ref ? ref.nom : 'un pôle communal'} n'est pas substitué à l'accès autoroute. Ce critère est hors classement.`);
-  if (criteres.surfaceM2 != null) lines.push(`**Surface de ${fmtInt(criteres.surfaceM2)} m² demandée** : notée dans les critères, non vérifiée — aucune source de surfaces foncières disponibles dans ce dossier ; aucune commune n'est écartée sur ce point. Ce critère est hors classement.`);
-  reader.note(`l'accessibilité routière est mesurée depuis le centre de chaque commune vers le centre de ${ref ? ref.nom : (refAuto ? refAuto : 'aucun pôle (non demandée)')} ; elle ne préjuge pas de l'accès à une parcelle précise ni à l'autoroute. Les surfaces foncières disponibles, leur nature agricole et les zonages d'activité ne sont pas dans les sources lues : non mesuré.`);
+  if (criteres.surfaceM2 != null) {
+    const cadLignes = rows.map((r) => `${r.nom} : ${r.cadastre?.error ? `non mesuré — ${r.cadastre.url} a répondu « ${r.cadastre.error} » (vérification de la surface bloquée pour cette commune, aucune substitution)` : `${fmtInt(r.cadastre.conformes)} parcelle(s) ≥ ${fmtInt(criteres.surfaceM2)} m² sur ${fmtInt(r.cadastre.total)} (max ${fmtInt(r.cadastre.maxM2)} m², médiane ${fmtInt(r.cadastre.medianeM2)} m²)`}`);
+    lines.push(`**Surface de ${fmtInt(criteres.surfaceM2)} m² demandée** : mesurée sur le parcellaire cadastral Etalab (contenance des parcelles, pas une parcelle précise ni sa constructibilité) — ${cadLignes.join(' ; ')}. Le critère compte dans le classement quand la mesure existe.`);
+    const pluLignes = rows.map((r) => `${r.nom} : ${r.plu?.error ? `non mesuré — ${r.plu.url} a répondu « ${r.plu.error} » (zonage bloqué pour cette commune, aucune substitution)` : `${r.plu.zone || 'zone ?'}${r.plu.typezone ? ` (${r.plu.typezone})` : ''}${r.plu.libelle ? ` — ${r.plu.libelle}` : ''}${r.plu.date ? ` [${r.plu.date}]` : ''}`}`);
+    lines.push(`**Zonage PLU/GPU au chef-lieu** : ${pluLignes.join(' ; ')}. Point d’interrogation = centre de la commune, pas la parcelle ; aucun zonage n’est inventé.`);
+    for (const r of rows) {
+      if (r.cadastre?.error) reader.note(`surface cadastrale de ${r.nom} non mesurée : endpoint ${r.cadastre.url} → ${r.cadastre.error} ; cela bloque la vérification des parcelles ≥ ${fmtInt(criteres.surfaceM2)} m² pour cette commune.`);
+      if (r.plu?.error) reader.note(`zonage PLU/GPU de ${r.nom} non mesuré : endpoint ${r.plu.url} → ${r.plu.error} ; cela bloque le zonage de cette commune.`);
+    }
+  }
+  reader.note(`l'accessibilité routière est mesurée depuis le centre de chaque commune vers le centre de ${ref ? ref.nom : (refAuto ? refAuto : 'aucun pôle (non demandée)')} ; elle ne préjuge pas de l'accès à une parcelle précise ni à l'autoroute.${criteres.surfaceM2 != null ? ' La surface mesurée est le nombre de parcelles cadastrales de contenance ≥ la surface demandée (fichier Etalab complet par commune), pas la disponibilité réelle d’un terrain ; le zonage PLU est lu au chef-lieu (point). La nature agricole et la constructibilité parcelle par parcelle restent non mesurées.' : ' Les surfaces foncières disponibles, leur nature agricole et les zonages d’activité ne sont pas dans les sources lues : non mesuré.'}`);
   reader.note(`risques Géorisques comptés en somme des événements des cellules (maille 0,02°) dont le point tombe dans le contour communal ; « limités » est apprécié par comparaison relative entre les communes comparées, uniquement si le critère risques est demandé.`);
   lines.push(nonMesures(reader));
   lines.push(sourceLine(consult));
@@ -2235,7 +2351,7 @@ async function relanceLogistique(reader, fetchImpl, ctx, dossier, message) {
   const surfaceMatch = m.match(/(\d{1,3}(?:[\s.]\d{3})?|\d{4,6})\s*(?:m²|m2|metres? carres?)/);
   if (surfaceMatch && !justePop) {
     const val = Number(surfaceMatch[1].replace(/[\s.]/g, ''));
-    if (Number.isFinite(val) && val > 0) { cr.surfaceM2 = val; changes.push(`surface demandée ≥ ${fmtInt(val)} m² (notée, non mesurée : aucune source de surfaces ; hors classement)`); }
+    if (Number.isFinite(val) && val > 0) { cr.surfaceM2 = val; changes.push(`surface demandée ≥ ${fmtInt(val)} m² (parcelles cadastrales mesurées)`); }
   }
   const autoMatch = String(message).match(/\bA\s?(\d{1,2})\b/);
   if (autoMatch && !justePop) { cr.refAutoroute = `A${autoMatch[1]}`; cr.refNom = cr.refAutoroute; changes.push(`accès demandé à ${cr.refAutoroute} : non mesuré, aucun pôle communal n'est substitué ; ce critère est hors classement`); }
@@ -2283,6 +2399,12 @@ async function relanceLogistique(reader, fetchImpl, ctx, dossier, message) {
       }
     }
   }
+  if (cr.surfaceM2 != null) {
+    await Promise.all(rows.map(async (r) => {
+      if (!r.cadastre || r.cadastre.seuil !== cr.surfaceM2) r.cadastre = await cadastreParcelles(fetchImpl, { code: r.code, centre: r.centre }, cr.surfaceM2);
+      if (!r.plu) r.plu = await pluAuPoint(reader, { code: r.code, centre: r.centre });
+    }));
+  }
   const minRisk = Math.min(...rows.map((r) => r.riskEvenements ?? Infinity));
   const minPrice = Math.min(...rows.map((r) => r.dvfMedian ?? Infinity));
   const evalRows = rows.map((r) => ({ ...r, checks: checksLogi(r, cr, minPrice, minRisk) }));
@@ -2324,8 +2446,17 @@ async function relanceLogistique(reader, fetchImpl, ctx, dossier, message) {
     const eg = bestTies.length > 1 ? ` (à égalité avec ${bestTies.filter((r) => r.code !== bestElig.code).map((r) => r.nom).join(', ')} à ${scoreOf(bestElig)}/${total} ; départage explicite par la population ${bestTies.map((r) => `${r.nom} ${fmtInt(r.pop) ?? '?'} hab.`).join(' contre ')}, information non demandée ; aucun autre avantage établi)` : '';
     lignes.push(`\n**Réponse** : ${bestElig.nom} sort 1re${cr.maxAccessMin != null && !cr.refAutoroute ? ` parmi les communes à moins de ${fmtInt(cr.maxAccessMin)} min` : ''}${eg} (${scoreOf(bestElig)}/${total} critères mesurés${cr.maxAccessMin != null && cr.refAutoroute ? ' ; accès autoroute non mesuré hors classement' : ''} ; ${fmtInt(bestElig.pop)} hab., ${fmtInt(bestElig.dvfMedian)} €/m², ${evenementsTxt(bestElig.riskEvenements)}${bestElig.accessMin != null && !cr.refAutoroute ? `, ${fmtDec(bestElig.accessMin, 0)} min` : ''}).`);
   }
-  if (cr.surfaceM2 != null) lignes.push(`**Surface de ${fmtInt(cr.surfaceM2)} m² demandée** : notée dans les critères, non vérifiée — aucune source de surfaces foncières dans ce dossier ; aucune commune n'est écartée sur ce point. Ce critère est hors classement.`);
-  reader.note(`l'accessibilité est mesurée depuis le centre de chaque commune vers le centre de ${cr.refNom || 'aucun pôle (non demandée)'} ; les surfaces foncières et la nature agricole des parcelles ne sont pas dans les sources lues : non mesuré.`);
+  if (cr.surfaceM2 != null && !popSeule) {
+    const cadLignes = evalRows.map((r) => `${r.nom} : ${r.cadastre?.error ? `non mesuré — ${r.cadastre.url} a répondu « ${r.cadastre.error} » (vérification de la surface bloquée pour cette commune, aucune substitution)` : `${fmtInt(r.cadastre.conformes)} parcelle(s) ≥ ${fmtInt(cr.surfaceM2)} m² sur ${fmtInt(r.cadastre.total)} (max ${fmtInt(r.cadastre.maxM2)} m²)`}`);
+    lignes.push(`**Surface de ${fmtInt(cr.surfaceM2)} m² demandée** : mesurée sur le parcellaire cadastral Etalab — ${cadLignes.join(' ; ')}.`);
+    const pluLignes = evalRows.map((r) => `${r.nom} : ${r.plu?.error ? `non mesuré — ${r.plu.url} a répondu « ${r.plu.error} » (zonage bloqué pour cette commune, aucune substitution)` : `${r.plu.zone || 'zone ?'}${r.plu.typezone ? ` (${r.plu.typezone})` : ''}${r.plu.libelle ? ` — ${r.plu.libelle}` : ''}`}`);
+    lignes.push(`**Zonage PLU/GPU au chef-lieu** : ${pluLignes.join(' ; ')}.`);
+    for (const r of evalRows) {
+      if (r.cadastre?.error) reader.note(`surface cadastrale de ${r.nom} non mesurée : endpoint ${r.cadastre.url} → ${r.cadastre.error} ; cela bloque la vérification des parcelles ≥ ${fmtInt(cr.surfaceM2)} m² pour cette commune.`);
+      if (r.plu?.error) reader.note(`zonage PLU/GPU de ${r.nom} non mesuré : endpoint ${r.plu.url} → ${r.plu.error} ; cela bloque le zonage de cette commune.`);
+    }
+  }
+  reader.note(`l'accessibilité est mesurée depuis le centre de chaque commune vers le centre de ${cr.refNom || 'aucun pôle (non demandée)'} ;${cr.surfaceM2 != null && !popSeule ? ' la surface est le nombre de parcelles cadastrales de contenance ≥ la surface demandée (fichier Etalab complet), pas la disponibilité d’un terrain ; le zonage PLU est lu au chef-lieu (point) ; la nature agricole et la constructibilité restent non mesurées.' : ' les surfaces foncières et la nature agricole des parcelles ne sont pas dans les sources lues : non mesuré.'}`);
   reader.note(`risques Géorisques comptés en somme des événements des cellules (maille 0,02°) dont le point tombe dans le contour communal ; « limités » est apprécié par comparaison relative entre les communes comparées, uniquement si le critère risques est demandé.`);
   lignes.push(nonMesures(reader));
   lignes.push(sourceLine(consult));
