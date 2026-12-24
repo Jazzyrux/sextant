@@ -4603,7 +4603,7 @@ async function aiContexteDecisifRoute(request, env) {
   }
   const started = Date.now();
   const result = await repondreContexteDecisif(body, {
-    env, requestUrl: request.url, fetchImpl: (...args) => fetch(...args), maxNet: 8, n: 50000,
+    env, requestUrl: request.url, fetchImpl: (...args) => fetch(...args), maxNet: 10, n: 50000,
   });
   return json(200, { ...result, ms: Date.now() - started });
 }

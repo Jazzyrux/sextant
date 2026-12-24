@@ -88,11 +88,11 @@ function createContexteReader({ env, requestUrl, fetchImpl, maxNet = 8 }) {
       return data;
     } catch (e) { log(`référentiel statique ${path.replace('/atlas/referentiels/', '')}`, 1, { ms: Date.now() - t0, ok: false, echec: String(e.message || e).slice(0, 40) }); throw e; }
   }
-  async function urlFetch(url, { libelle = 'source', timeoutMs = TIMEOUT_MS, headers = {} } = {}) {
+  async function urlFetch(url, { libelle = 'source', timeoutMs = TIMEOUT_MS, headers = {}, method = 'GET', body = undefined } = {}) {
     if (used >= limit) { log(libelle, 0, { ok: false, echec: 'BUDGET' }); const e = new Error('budget de sous-requêtes du contexte atteint'); e.code = 'BUDGET'; throw e; }
     used += 1; const t0 = Date.now(); const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), timeoutMs);
     try {
-      const res = await fetchImpl(url, { signal: ctrl.signal, redirect: 'follow', headers: { Accept: 'application/json', 'User-Agent': 'ATLAS/1.0 (contexte-decisif)', ...headers } });
+      const res = await fetchImpl(url, { method, body, signal: ctrl.signal, redirect: 'follow', headers: { Accept: 'application/json', 'User-Agent': 'ATLAS/1.0 (contexte-decisif)', ...headers } });
       if (!res.ok) { const e = new Error(`HTTP ${res.status}`); e.code = `HTTP_${res.status}`; throw e; }
       log(libelle, 1, { ms: Date.now() - t0 }); return res;
     } catch (e) {
@@ -166,7 +166,7 @@ function documentAgg(qs) {
   return { population: pop || null, revenuMedian: w ? rev / w : null, tauxPauvrete: wp ? pauv / wp : null, iris: qs.length };
 }
 
-async function lireMeteo(reader, lieu, date) {
+async function lireMeteo(reader, lieu, date, officiel = null) {
   const out = { ok: false, source: 'Open-Meteo Forecast API (modèle public mondial)', url: null, date, current: null, daily: null, normales: null, errors: [] };
   if (lieu.lat == null || lieu.lon == null) { out.errors.push('Météo : coordonnées du lieu absentes.'); return out; }
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${lieu.lat}&longitude=${lieu.lon}&current=temperature_2m,precipitation&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=auto&forecast_days=5`;
@@ -180,8 +180,11 @@ async function lireMeteo(reader, lieu, date) {
     out.readAt = new Date().toISOString();
   } catch (e) { out.errors.push(`Open-Meteo : ${e.message}${e.code ? ` [${e.code}]` : ''}`); }
   // Normales mensuelles réelles : referentiel statique Open-Meteo Climate 1991-2020 (maille département, chef-lieu).
+  if (!lieu.dept) { out.errors.push('Normales climatiques : maille départementale absente hors France.'); return out; }
   try {
-    const ref = await reader.assetJson('/atlas/referentiels/open-meteo-normales-1991-2020.json');
+    const ref = officiel?.data?.normales
+      ? { source: officiel.data.meta?.normales?.source, sourceUrl: officiel.data.meta?.normales?.sourceUrl, readAt: officiel.data.meta?.normales?.readAt, records: [officiel.data.normales] }
+      : await reader.assetJson('/atlas/referentiels/open-meteo-normales-1991-2020.json');
     const rec = (ref.records || []).find((x) => String(x.dep) === String(lieu.dept)) || null;
     if (rec) {
       out.normales = { source: ref.source, url: ref.sourceUrl, date: ref.readAt?.slice(0, 10) || '2026-12-15', maille: `département ${rec.dep} — chef-lieu ${rec.nom}`, monthlyTemp: rec.monthlyTemp, annualTemp: rec.annualTemp, note: 'modèle climatique MRI_AGCM3_2_S (CMIP6), pas des normales observées Météo-France' };
@@ -191,7 +194,12 @@ async function lireMeteo(reader, lieu, date) {
 }
 
 async function lireEau(reader, lieu) {
-  const out = { ok: false, source: null, url: null, station: null, hauteurMm: null, hauteurCm: null, minMm: null, maxMm: null, dateObs: null, troncon: null, errors: [], cheminTente: [] };
+  const out = { ok: false, source: null, url: null, station: null, hauteurMm: null, hauteurCm: null, minMm: null, maxMm: null, dateObs: null, troncon: null, seuils: null, errors: [], cheminTente: [] };
+  if (lieu.pays !== 'France') {
+    out.cheminTente.push('Hub\'Eau hydrométrie : hors France, connecteur national non appliqué ; source cherchée : portail open data du pays via web/CKAN');
+    out.errors.push('Hauteur d’eau : hors France, aucun connecteur hydrométrique local découvert pour ce lieu.');
+    return out;
+  }
   // 1) Tronçon Vigicrues le plus proche (référentiel statique, géométrie réelle).
   try {
     const vg = await reader.assetJson('/atlas/referentiels/vigicrues.json');
@@ -202,11 +210,6 @@ async function lireEau(reader, lieu) {
     }
     if (best && best.km <= 25) out.troncon = { label: best.label, distanceKm: r1(best.km), lat: r2(best.lat), lon: r2(best.lon), niveauVigicrues: best.niveau || null, source: vg.provider || 'Vigicrues / SCHAPI', url: vg.sourceUrl, date: vg.writtenAt || '2026-12-15' };
   } catch (e) { out.errors.push(`Vigicrues (géométrie) : ${e.message}`); out.cheminTente.push('référentiel vigicrues.json'); }
-  if (lieu.pays !== 'France') {
-    out.cheminTente.push('Hub\'Eau hydrométrie : hors France, connecteur national non appliqué ; source cherchée : portail open data du pays via web/CKAN');
-    out.errors.push('Hauteur d’eau : hors France, aucun connecteur hydrométrique local découvert pour ce lieu.');
-    return out;
-  }
   if (lieu.lat == null || lieu.lon == null) { out.errors.push('Hauteur d’eau : coordonnées absentes.'); return out; }
   const stationsUrl = `https://hubeau.eaufrance.fr/api/v2/hydrometrie/referentiel/stations?latitude=${lieu.lat}&longitude=${lieu.lon}&distance=20&size=10`;
   out.cheminTente.push(stationsUrl);
@@ -239,10 +242,213 @@ async function lireEau(reader, lieu) {
       out.nObs = vals.length;
       out.dateObs = last.date_obs || last.date_fin_serie || null;
       out.qualification = last.libelle_qualification_obs || null;
+      out.seuils = await lireSeuilsCrue(reader, st.code);
     } else out.errors.push('Hub’Eau : station trouvée mais aucune observation de hauteur H publiée.');
   } catch (e) {
     out.errors.push(`Hub’Eau hydrométrie : ${e.message}${e.code ? ` [${e.code}]` : ''}`);
   }
+  return out;
+}
+
+async function lireSeuilsCrue(reader, codeStation) {
+  const out = { ok: false, source: 'HydroPortail (SC Vigicrues / Eaufrance) — seuils de la station', url: `https://www.hydro.eaufrance.fr/stationhydro/${encodeURIComponent(codeStation)}/seuils`, valeurs: [], errors: [] };
+  try {
+    const res = await reader.urlFetch(out.url, { libelle: 'HydroPortail — seuils de crue (page station)', headers: { Accept: 'text/html,application/xhtml+xml' }, timeoutMs: TIMEOUT_MS });
+    const html = await res.text();
+    const m = html.match(/data-threshold-values="([^"]+)"/);
+    if (!m) { out.errors.push('HydroPortail : bloc valeurs de seuils absent de la page station.'); return out; }
+    const decoded = m[1].replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&amp;/g, '&');
+    const list = JSON.parse(decoded);
+    out.valeurs = (Array.isArray(list) ? list : []).map((x) => ({ valeurMm: Number(x.value), tolerance: Number(x.tolerance) || 0, activationDate: x.activationDate ? String(x.activationDate).slice(0, 10) : null, desactivationDate: x.deactivationDate ? String(x.deactivationDate).slice(0, 10) : null, stationCode: x.stationCode || codeStation })).filter((x) => Number.isFinite(x.valeurMm) && x.valeurMm > 0);
+    out.ok = out.valeurs.length > 0;
+    if (!out.ok) out.errors.push('HydroPortail : aucun seuil de hauteur publié pour cette station.');
+  } catch (e) { out.errors.push(`HydroPortail seuils : ${e.message}${e.code ? ` [${e.code}]` : ''}`); }
+  return out;
+}
+
+/* ---------- Étape 76 : registres officiels France, sans appel réseau par registre ---------- */
+async function lireRegistresOfficiels(reader, lieu) {
+  const out = { ok: false, source: 'Référentiels officiels compacts (RNE, QPV 2024, Omphale 2026, Eurostat)', data: null, errors: [] };
+  if (lieu.pays !== 'France' || !lieu.dept) return out;
+  try {
+    const data = await reader.assetJson(`/atlas/referentiels/officiel/officiel-${String(lieu.dept).toUpperCase()}.json`);
+    out.data = data; out.ok = true; out.readAt = data.readAt || null; out.url = data.meta?.rne?.dataset || data.meta?.qpv?.url || null;
+  } catch (e) { out.errors.push(`registres officiels ${lieu.dept} : ${e.message}`); }
+  return out;
+}
+function matchQpvCommune(q, lieu) {
+  const n = norm(lieu.nom);
+  return q.codeCom === lieu.code || norm(q.commune) === n || norm(q.commune).startsWith(`${n} `);
+}
+
+/* ---------- OpenStreetMap / Overpass : chantiers réels + gares proches ---------- */
+async function lireOsmChantiers(reader, lieu) {
+  const out = { ok: false, source: 'OpenStreetMap (Overpass API)', url: null, date: null, timestamp: null, constructions: [], gares: [], errors: [] };
+  if (lieu.lat == null || lieu.lon == null) { out.errors.push('OSM : coordonnées absentes.'); return out; }
+  const q = `[out:json][timeout:20];(nwr["construction"](around:6000,${lieu.lat},${lieu.lon});nwr["highway"="construction"](around:6000,${lieu.lat},${lieu.lon});nwr["landuse"="construction"](around:6000,${lieu.lat},${lieu.lon});nwr["railway"="construction"](around:6000,${lieu.lat},${lieu.lon});node["railway"="station"](around:15000,${lieu.lat},${lieu.lon}););out center tags 60;`;
+  const endpoints = ['https://overpass-api.de/api/interpreter', 'https://overpass.openstreetmap.fr/api/interpreter'];
+  let json = null;
+  for (let i = 0; i < endpoints.length; i++) {
+    const endpoint = endpoints[i];
+    try {
+      const res = await reader.urlFetch(endpoint, { libelle: `OpenStreetMap Overpass (${i === 0 ? 'principal' : 'repli'})`, method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' }, body: `data=${encodeURIComponent(q)}`, timeoutMs: 12000 });
+      json = await res.json(); out.url = endpoint; break;
+    } catch (e) {
+      out.errors.push(`Overpass ${endpoint} : ${e.message}${e.code ? ` [${e.code}]` : ''}`);
+      const retry = String(e.code || '').startsWith('HTTP_5') || e.code === 'HTTP_429' || e.code === 'TIMEOUT';
+      if (!retry || e.code === 'BUDGET') break;
+    }
+  }
+  if (!json) return out;
+  const stamp = json.osm3s?.timestamp_osm_base || null;
+  out.timestamp = stamp; out.date = stamp ? stamp.slice(0, 10) : null; out.ok = true;
+  const elems = Array.isArray(json.elements) ? json.elements : [];
+  for (const el of elems) {
+    const lat = Number(el.lat ?? el.center?.lat), lon = Number(el.lon ?? el.center?.lon);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+    const tags = el.tags || {};
+    const km = haversine({ lat: lieu.lat, lon: lieu.lon }, { lat, lon });
+    if (tags.railway === 'station') { out.gares.push({ nom: tags.name || 'gare', lat: r2(lat), lon: r2(lon), km: r1(km), id: el.id, type: el.type }); continue; }
+    const isConstruction = tags.construction || tags.highway === 'construction' || tags.landuse === 'construction' || tags.railway === 'construction' || tags['construction:highway'];
+    if (!isConstruction || km > 6.5) continue;
+    out.constructions.push({
+      id: el.id, type: el.type, lat: r2(lat), lon: r2(lon), km: r1(km),
+      nom: tags.name || tags.ref || `${tags.highway || tags.landuse || tags.railway || tags.construction || 'chantier'}`,
+      tags: Object.fromEntries(Object.entries(tags).filter(([k]) => /^(name|construction|highway|landuse|railway|description|start_date|end_date|opening_date|check_date|note)$/.test(k)).slice(0, 8)),
+      url: `https://www.openstreetmap.org/${el.type || 'node'}/${el.id}`,
+    });
+  }
+  out.constructions.sort((a, b) => a.km - b.km);
+  out.gares.sort((a, b) => a.km - b.km);
+  out.constructions = out.constructions.slice(0, 12); out.gares = out.gares.filter((g) => g.km <= 15).slice(0, 5);
+  return out;
+}
+
+/* ---------- SNCF : SIRI Lite / GTFS-RT Service Alerts (transport.data.gouv.fr, sans clé) ---------- */
+async function lireSncfSiri(reader, lieu, osm) {
+  const out = { ok: false, source: 'SNCF Open Data — SIRI Lite / GTFS-RT Service Alerts (proxy transport.data.gouv.fr)', url: 'https://proxy.transport.data.gouv.fr/resource/sncf-siri-lite-situation-exchange', date: todayIso(), total: 0, locales: [], garesProches: [], errors: [] };
+  try {
+    const res = await reader.urlFetch(out.url, { libelle: 'SNCF — SIRI Lite / GTFS-RT Service Alerts', headers: { Accept: 'application/xml,text/xml' }, timeoutMs: 12000 });
+    const xml = await res.text();
+    const elems = [...xml.matchAll(/<PtSituationElement>([\s\S]*?)<\/PtSituationElement>/g)].map((m) => m[1]);
+    out.total = elems.length;
+    const tokens = new Set();
+    if (lieu.nom && norm(lieu.nom).length >= 4) tokens.add(norm(lieu.nom));
+    for (const g of osm?.gares || []) {
+      const n = norm(String(g.nom || '').replace(/^gare (de |d')?/i, ''));
+      if (n.length >= 4) tokens.add(n);
+    }
+    const pick = (el, tag) => {
+      const fr = el.match(new RegExp(`<${tag}[^>]*xml:lang="FR"[^>]*>([\\s\\S]*?)<\\/${tag}>`));
+      const any = el.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`));
+      return decodeXmlEntities((fr?.[1] || any?.[1] || '').replace(/\\n/g, ' ').replace(/\s+/g, ' ').trim());
+    };
+    const tag1 = (el, tag) => (el.match(new RegExp(`<${tag}>([^<]*)<\\/${tag}>`)) || [])[1] || null;
+    const gares = (osm?.gares || []).map((g) => g.nom);
+    out.garesProches = gares;
+    for (const el of elems) {
+      const resumé = pick(el, 'Summary'); const desc = pick(el, 'Description');
+      const stops = [...el.matchAll(/<(?:StopPointName|StopName|Name)[^>]*>([^<]{2,80})<\/(?:StopPointName|StopName|Name)>/g)].map((m) => decodeXmlEntities(m[1]));
+      const hay = norm(`${resumé} ${desc} ${stops.join(' ')}`);
+      const matched = [...tokens].filter((t) => t.length >= 4 && hay.includes(t));
+      if (!matched.length) continue;
+      out.locales.push({
+        titre: resumé || desc.slice(0, 90) || 'Alerte SNCF', description: desc.slice(0, 240),
+        debut: (tag1(el, 'StartTime') || '').slice(0, 16), fin: (tag1(el, 'EndTime') || '').slice(0, 16),
+        gravite: tag1(el, 'Severity') || 'non renseignée', gares: stops.slice(0, 4), correspond: matched.slice(0, 4),
+      });
+      if (out.locales.length >= 4) break;
+    }
+    out.ok = true;
+  } catch (e) { out.errors.push(`SNCF SIRI : ${e.message}${e.code ? ` [${e.code}]` : ''}`); }
+  return out;
+}
+
+function decodeXmlEntities(v) {
+  return String(v || '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1');
+}
+function parseRssItems(xml) {
+  const items = [];
+  for (const m of String(xml || '').matchAll(/<item>([\s\S]*?)<\/item>/g)) {
+    const el = m[1];
+    const get = (tag) => { const r = el.match(new RegExp(`<${tag}>([\\s\\S]*?)<\\/${tag}>`)); return decodeXmlEntities((r?.[1] || '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').trim()); };
+    const title = get('title'); const link = get('link');
+    if (!title || !link) continue;
+    const pd = get('pubDate'); const d = pd ? new Date(pd) : null;
+    const date = d && !Number.isNaN(d.getTime()) ? d.toISOString().slice(0, 10) : null;
+    let source = 'presse locale'; try { source = new URL(link).hostname.replace(/^www\./, ''); } catch {}
+    items.push({ titre: title.slice(0, 180), url: link, date, publishedAt: date, source, description: get('description').slice(0, 240) });
+  }
+  return items;
+}
+
+/* ---------- Découverte hors France : pays et langue déduits du lieu, aucun pays codé ---------- */
+async function lireDecouverteHorsFrance(reader, lieu, date, metier) {
+  const out = { ok: false, pays: null, countryCode: null, city: lieu.nom, state: null, language: null, wiki: null, website: null, socrata: { tested: [], accepted: [] }, presse: [], osm: null, cheminRemplacement: [], errors: [] };
+  if (lieu.lat == null || lieu.lon == null) { out.errors.push('Découverte : coordonnées absentes.'); return out; }
+  let city = lieu.nom, state = '', country = '', cc = '', wikiRaw = '', website = '';
+  try {
+    const url = `https://nominatim.openstreetmap.org/reverse?lat=${lieu.lat}&lon=${lieu.lon}&format=jsonv2&zoom=10&addressdetails=1&extratags=1`;
+    const res = await reader.urlFetch(url, { libelle: 'OpenStreetMap Nominatim — géocodage inverse (pays, langue, site)', headers: { Accept: 'application/json' } });
+    const j = await res.json(); const a = j.address || {};
+    city = a.city || a.town || a.village || a.municipality || j.name || city;
+    state = a.state || a.region || a.county || '';
+    country = a.country || ''; cc = a.country_code || '';
+    wikiRaw = j.extratags?.wikipedia || ''; website = j.extratags?.website || '';
+    out.pays = country || null; out.countryCode = cc || null; out.city = city; out.state = state || null; out.website = website || null; out.wikidata = j.extratags?.wikidata || null;
+    out.nominatim = { url, date, displayName: j.display_name || null };
+  } catch (e) { out.errors.push(`Nominatim : ${e.message}${e.code ? ` [${e.code}]` : ''}`); }
+  let lang = '';
+  if (wikiRaw.includes(':')) {
+    const i = wikiRaw.indexOf(':'); lang = wikiRaw.slice(0, i); const title = wikiRaw.slice(i + 1);
+    out.language = lang;
+    try {
+      const url = `https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g, '_'))}`;
+      const res = await reader.urlFetch(url, { libelle: 'Wikipédia — page locale (langue du lieu)' });
+      const j = await res.json();
+      out.wiki = { titre: j.title || title, resume: String(j.extract || '').slice(0, 300), url: j.content_urls?.desktop?.page || url, date, langue: lang, pageUrl: url };
+    } catch (e) { out.errors.push(`Wikipédia (${lang}) : ${e.message}`); }
+  } else out.errors.push('Langue locale : aucune page Wikipédia rattachée au lieu dans Nominatim.');
+  // Catalogue mondial de jeux de données (Socrata Discovery, US puis EU) : filtre lieu + État/pays, rejet explicite sinon.
+  const cityN = norm(city); const cityCompact = cityN.replace(/ /g, '');
+  const stateN = norm(state); const countryN = norm(country);
+  const endpoints = ['https://api.us.socrata.com/api/catalog/v1', 'https://api.eu.socrata.com/api/catalog/v1'];
+  for (const endpoint of endpoints) {
+    const url = `${endpoint}?q=${encodeURIComponent(city)}&limit=10`;
+    try {
+      const res = await reader.urlFetch(url, { libelle: `Catalogue mondial Socrata (${endpoint.includes('.eu.') ? 'EU' : 'US'})` });
+      const j = await res.json(); const results = j.results || [];
+      const accepted = []; let rejected = 0;
+      for (const r of results) {
+        const name = r.resource?.name || ''; const desc = r.resource?.description || ''; const domain = r.metadata?.domain || '';
+        const hay = norm(`${name} ${desc} ${domain}`); const dom = norm(domain).replace(/ /g, '');
+        const hasCity = hay.includes(cityN) || dom.includes(cityCompact);
+        const locMatch = (stateN && hay.includes(stateN)) || (countryN && hay.includes(countryN)) || dom.includes(cityCompact);
+        if (hasCity && locMatch) accepted.push({ nom: name, domain, url: r.permalink || r.link || `https://${domain}/d/${r.resource?.id || ''}`, date: (r.resource?.updatedAt || '').slice(0, 10) || null, description: String(desc).slice(0, 200), id: r.resource?.id || null });
+        else rejected += 1;
+      }
+      out.socrata.tested.push({ endpoint, url, date, total: results.length, retenus: accepted.length, rejetes: rejected, critere: `nom/domaine contient « ${city} » ET État « ${state || '?'} » ou pays « ${country || '?'} », sinon rejeté` });
+      if (accepted.length && out.socrata.accepted.length < 4) out.socrata.accepted.push(...accepted.slice(0, 4 - out.socrata.accepted.length));
+      if (out.socrata.accepted.length) break;
+    } catch (e) { out.socrata.tested.push({ endpoint, url, date, erreur: `${e.message}${e.code ? ` [${e.code}]` : ''}` }); }
+  }
+  // Presse locale dans la langue du lieu (Bing News RSS, paramètre setlang = langue Wikipédia).
+  try {
+    const q = [city, state].filter(Boolean).join(' ');
+    const url = `https://www.bing.com/news/search?q=${encodeURIComponent(q)}&format=RSS${lang ? `&setlang=${encodeURIComponent(lang)}` : ''}`;
+    const res = await reader.urlFetch(url, { libelle: 'Presse locale — Bing News RSS (langue du lieu)', headers: { Accept: 'application/rss+xml,application/xml' } });
+    const xml = await res.text(); const items = parseRssItems(xml).slice(0, 6);
+    out.presse = items.map((x) => ({ ...x, luePar: 'presse locale', requete: q }));
+    out.presseTestee = { url, date, lus: items.length };
+  } catch (e) { out.errors.push(`Presse locale : ${e.message}${e.code ? ` [${e.code}]` : ''}`); }
+  // Tags OSM travaux + gares : registre local mondial, même fonction que la France.
+  out.osm = await lireOsmChantiers(reader, lieu);
+  if (out.socrata.accepted.length) {
+    out.cheminRemplacement.push(`Catalogue mondial Socrata interrogé (${out.socrata.tested.map((t) => `${t.endpoint.includes('.eu.') ? 'EU' : 'US'}: ${t.total ?? 'ERR'} lus, ${t.retenus ?? 0} retenus`).join(' → ')}) : source locale officielle retenue.`);
+  } else {
+    out.cheminRemplacement.push(`Catalogue mondial Socrata US puis EU : 0 jeu correspondant au lieu (${out.socrata.tested.map((t) => `${t.endpoint.includes('.eu.') ? 'EU' : 'US'}: ${t.total ?? 'ERR'} lus, ${t.rejetes ?? 0} rejetés — ${t.critere || t.erreur || ''}`).join(' → ')}) ; remplacement retenu : Wikipédia (langue ${lang || '?'}), Open-Meteo, OpenStreetMap Overpass, presse locale Bing RSS${out.presse.length ? ` (${out.presse.length} article(s) daté(s))` : ' (0 article)'} — chemin écrit.`);
+  }
+  out.ok = Boolean(out.pays || out.wiki || out.presse.length || out.osm?.ok);
   return out;
 }
 
@@ -294,13 +500,19 @@ export async function collecterContexte({ dossier, equipe = null, question = '',
   const e = equipe || dossier?.equipe || {};
   const date = todayIso();
   const faits = {};
-  // Sources déjà lues par l'équipe : zéro appel réseau, comptées en cache.
-  const presse = extraireActualites({ equipe: e });
-  for (const s of ['actualites', 'recherchesAgent', 'bodacc', 'inseeSeries', 'dvfAnnees', 'iris']) {
-    if (e?.[s]) reader.setAgent('contexte'); // journal ci-dessous uniquement si lecture propre
-  }
+  const horsFrance = lieu.pays !== 'France';
+  const presseEquipe = extraireActualites({ equipe: e });
+
+  reader.setAgent('contexte');
+  const officiel = await lireRegistresOfficiels(reader, lieu);
+  const od = officiel.ok ? officiel.data : null;
+  const blocages = od?.meta?.blocages || [];
+  const blocageDe = (re) => blocages.find((b) => re.test(b.source || '')) || null;
+  const bSitadel = blocageDe(/Sitadel/i); const bVigilance = blocageDe(/Vigilance/i); const bExplore2 = blocageDe(/Explore2|Drias/i);
+  const qpvCommune = (od?.qpv || []).filter((q) => matchQpvCommune(q, lieu));
+  const rneRow = od?.rne?.[lieu.code] || Object.values(od?.rne || {}).find((x) => norm(x.nom) === norm(lieu.nom)) || null;
   reader.setAgent('meteo');
-  const meteo = await lireMeteo(reader, lieu, date);
+  const meteo = await lireMeteo(reader, lieu, date, officiel);
   faits.meteo = meteo;
   reader.setAgent('inegalites');
   const iris = await lireIrisQuartiers(reader, lieu, dossier);
@@ -308,25 +520,64 @@ export async function collecterContexte({ dossier, equipe = null, question = '',
   reader.setAgent('terrain');
   const eau = await lireEau(reader, lieu);
   faits.eau = eau;
+  reader.setAgent('chantiers');
+  const osm = await lireOsmChantiers(reader, lieu);
+  faits.osm = osm;
+  let siri = null;
+  if (!horsFrance) { reader.setAgent('chantiers'); siri = await lireSncfSiri(reader, lieu, osm); faits.siri = siri; }
+  let decouverte = null;
+  if (horsFrance) { reader.setAgent('contexte'); decouverte = await lireDecouverteHorsFrance(reader, lieu, date, lieu.metier); faits.decouverte = decouverte; }
+  const officielSlim = {
+    ok: officiel.ok, readAt: od?.readAt || null, errors: officiel.errors || [], meta: od?.meta || null,
+    qpvCommune, rne: rneRow, omphale: od?.omphale || null, gdpRegion: od?.gdpRegion || null,
+    blocages,
+  };
+  faits.officiel = officielSlim;
+  const presse = [...presseEquipe, ...(decouverte?.presse || [])];
   const presseAnalysee = analyserPresse(presse);
   const l = (dossier.rows || []).find((r) => String(r.code || r.commune?.code || '') === String(dossier.bestCode || '')) || dossier.rows?.[0] || {};
   const plu = l.plu || l.commune?.plu || null;
-  const horsFrance = lieu.pays !== 'France';
 
   // Six dimensions, chacune avec ce qui est trouvé et le manque exact.
   const dimensions = [];
   const ajouter = (id, statut, faitsDim, manque, sourceCherchee) => dimensions.push({ id, nom: ROLES_CONTEXTE.find((r) => r.id === id)?.nom || id, statut, faits: faitsDim, manque: manque || null, sourceCherchee: sourceCherchee || [] });
+  const qpvURL = 'https://www.data.gouv.fr/datasets/quartiers-prioritaires-de-la-politique-de-la-ville-qpv/';
   const urbaFaits = [];
-  if (plu && (plu.zone || plu.typezone)) urbaFaits.push(fait('urbanisme', ROLES_CONTEXTE[0].nom, `Zone PLU/GPU — ${lieu.nom}`, `${plu.zone || '?'}${plu.typezone ? ` (${plu.typezone})` : ''}${plu.libelle ? ` — ${plu.libelle}` : ''}`, 'API Carto GPU (IGN)', plu.date || null, null, 'commune'));
+  if (plu && (plu.zone || plu.typezone)) urbaFaits.push(fait('urbanisme', ROLES_CONTEXTE[0].nom, `Zone PLU/GPU — ${lieu.nom}`, `${plu.zone || '?'}${plu.typezone ? ` (${plu.typezone})` : ''}${plu.libelle ? ` — ${plu.libelle}` : ''}`, 'API Carto GPU (IGN) — zonage PLU', plu.date || null, 'https://apicarto.ign.fr/api/gpu/zone-urba', 'commune'));
+  if (od) {
+    if (qpvCommune.length) urbaFaits.push(fait('urbanisme', ROLES_CONTEXTE[0].nom, `Quartiers prioritaires QPV 2024 — ${lieu.nom}`, `${qpvCommune.length} QPV : ${qpvCommune.map((q) => q.nom).slice(0, 8).join(', ')}${qpvCommune.length > 8 ? '…' : ''}`, 'QPV 2024 — data.gouv.fr (géométrie WGS84 sur la carte)', (od.readAt || date).slice(0, 10), qpvURL, 'commune', { lat: qpvCommune[0].centre.lat, lon: qpvCommune[0].centre.lon, valeur: qpvCommune.length }));
+    else urbaFaits.push(fait('urbanisme', ROLES_CONTEXTE[0].nom, `Quartiers prioritaires QPV 2024 — ${lieu.nom}`, '0 QPV dans la commune (liste officielle 2024)', 'QPV 2024 — data.gouv.fr', (od.readAt || date).slice(0, 10), qpvURL, 'commune'));
+  }
+  if (decouverte?.wiki) urbaFaits.push(fait('urbanisme', ROLES_CONTEXTE[0].nom, `Contexte local — ${decouverte.wiki.titre} (Wikipédia ${decouverte.language || '?'})`, decouverte.wiki.resume, `Wikipédia (${decouverte.language || '?'})`, decouverte.wiki.date, decouverte.wiki.url, 'commune'));
+  for (const d of decouverte?.socrata?.accepted || []) if (/permis|permit|licen|construc|urban|habitat|housing|planejament|territorial|carto|plan\b/i.test(`${d.nom} ${d.description}`)) urbaFaits.push(fait('urbanisme', ROLES_CONTEXTE[0].nom, `Jeu local découvert — ${d.nom}`, `${d.description || d.nom} · mis à jour ${d.date || '?'}`, `Portail open data local (${d.domain}) via catalogue Socrata mondial`, d.date, d.url, 'commune'));
   for (const a of presseAnalysee.urbanisme.slice(0, 4)) urbaFaits.push(fait('urbanisme', ROLES_CONTEXTE[0].nom, `Projet/urbanisme daté — ${a.titre}`, `${a.date || 'date non fournie'} · ${a.source}`, a.url, a.date, a.url, 'commune'));
-  ajouter('urbanisme', urbaFaits.length ? 'trouvé' : 'non trouvé', urbaFaits,
-    urbaFaits.length ? (horsFrance ? 'Registre d’urbanisme local non branché pour ce pays : seule la presse datée est lue.' : 'Permis Sitadel2 et opérations ANRU non interrogés (connecteurs locaux non branchés dans le Worker) : seuls PLU/GPU et presse datée sont lus.') : (horsFrance ? 'Aucun projet, permis ou zone à urbaniser daté trouvé ; source cherchée : registre d’urbanisme local, portail open data du pays, presse datée.' : 'Aucun projet, permis ou zone à urbaniser daté trouvé ; source cherchée : Sitadel2 / ANRU / PLU GPU et presse datée.'),
-    horsFrance ? ['registre d’urbanisme local', 'portail open data du pays', 'presse datée'] : ['Sitadel2 (data.gouv)', 'ANRU / NPNRU', 'API Carto GPU (IGN)', 'presse datée']);
+  const sitadelTxt = bSitadel ? `${bSitadel.source} : ${bSitadel.raison} (test ${bSitadel.dateTest})` : 'Sitadel2 non testé dans ce build';
+  const urbaManque = horsFrance
+    ? (decouverte?.socrata?.accepted?.length ? `Portail local découvert via Socrata mondial (${decouverte.socrata.accepted.length} jeu(x)) ; permis locaux non détaillés dans le jeu retenu.` : `Catalogue mondial Socrata : 0 jeu local correspondant ; remplacement écrit : ${decouverte?.cheminRemplacement?.join(' ') || 'Wikipédia/OSM/presse'}`)
+    : `${sitadelTxt} ; ANRU/NPNRU : pas de registre national courant ouvert (jeux data.gouv anciens ou partiels) ; PLU/GPU lu via API Carto IGN ; QPV 2024 lu.`;
+  ajouter('urbanisme', urbaFaits.length ? 'trouvé' : 'non trouvé', urbaFaits, urbaManque,
+    horsFrance ? ['catalogue mondial Socrata', 'Wikipédia local', 'presse locale', 'OSM'] : ['Sitadel2 (data.gouv / DiDo)', 'ANRU / NPNRU', 'API Carto GPU (IGN)', 'QPV 2024 (data.gouv)', 'presse datée']);
+
   const chaFaits = [];
+  if (osm.ok) {
+    for (const c of osm.constructions.slice(0, 3)) {
+      const tagsTxt = Object.entries(c.tags || {}).filter(([k]) => k !== 'name').map(([k, v]) => `${k}=${v}`).join(', ');
+      chaFaits.push(fait('chantiers', ROLES_CONTEXTE[1].nom, `Chantier OSM — ${c.nom}`, `${tagsTxt || 'construction'} ; à ${c.km} km ; durée/emprise : ${c.tags?.start_date || c.tags?.end_date ? `dates publiées ${c.tags.start_date || '?'} → ${c.tags.end_date || '?'}` : 'non publiées'}`, 'OpenStreetMap — Overpass API (tag construction)', osm.date, c.url, 'chantier', { lat: c.lat, lon: c.lon, valeur: c.km }));
+    }
+    if (!osm.constructions.length) chaFaits.push(fait('chantiers', ROLES_CONTEXTE[1].nom, `Chantiers OSM — ${lieu.nom}`, `0 chantier référencé dans 6 km (tags construction / highway=construction / landuse=construction) au ${osm.timestamp || osm.date || '?'}`, 'OpenStreetMap — Overpass API', osm.date, osm.url || 'https://overpass-api.de/', 'commune', { lat: lieu.lat, lon: lieu.lon }));
+    const g = osm.gares[0];
+    if (g) chaFaits.push(fait('chantiers', ROLES_CONTEXTE[1].nom, `Gare OSM la plus proche — ${g.nom}`, `à ${g.km} km (${g.lat}, ${g.lon}) ; ${osm.gares.length} gare(s) dans 15 km`, 'OpenStreetMap — Overpass API', osm.date, `https://www.openstreetmap.org/${g.type || 'node'}/${g.id}`, 'gare', { lat: g.lat, lon: g.lon, valeur: g.km }));
+  } else if (osm.errors.length) chaFaits.push(fait('chantiers', ROLES_CONTEXTE[1].nom, `Chantiers OSM — ${lieu.nom}`, `non lus : ${osm.errors.join(' ; ')}`, 'OpenStreetMap — Overpass API', date, null, 'commune'));
+  if (siri?.ok) {
+    if (siri.locales.length) {
+      for (const a of siri.locales.slice(0, 3)) chaFaits.push(fait('chantiers', ROLES_CONTEXTE[1].nom, `Alerte SNCF / GTFS-RT — ${a.titre}`, `${a.description || 'description non publiée'} · ${a.debut || '?'} → ${a.fin || '?'} · gravité ${a.gravite} · correspond : ${a.correspond.join(', ')}`, siri.source, siri.date, siri.url, 'commune', { lat: lieu.lat, lon: lieu.lon }));
+    } else chaFaits.push(fait('chantiers', ROLES_CONTEXTE[1].nom, `Alertes SNCF / GTFS-RT — ${lieu.nom}`, `0 alerte mentionnant le lieu ou les gares proches (${siri.total} alertes actives au flux national) au ${siri.date}`, siri.source, siri.date, siri.url, 'commune', { lat: lieu.lat, lon: lieu.lon }));
+  } else if (siri?.errors?.length) chaFaits.push(fait('chantiers', ROLES_CONTEXTE[1].nom, `Alertes SNCF / GTFS-RT — ${lieu.nom}`, `non lues : ${siri.errors.join(' ; ')}`, 'SNCF Open Data — SIRI Lite / GTFS-RT Service Alerts', date, siri.url, 'commune'));
   for (const a of presseAnalysee.chantiers.slice(0, 4)) chaFaits.push(fait('chantiers', ROLES_CONTEXTE[1].nom, `Chantier/circulation daté — ${a.titre}`, `${a.date || 'date non fournie'} · ${a.source}`, a.url, a.date, a.url, 'commune'));
-  ajouter('chantiers', chaFaits.length ? 'trouvé' : 'non trouvé', chaFaits,
-    chaFaits.length ? 'Durée et emprise ne sont pas publiées dans l’article lu quand il ne les cite pas : non extrapolées.' : (horsFrance ? 'Aucun chantier, gare fermée ou voie coupée daté trouvé ; source cherchée : opérateurs de transport / GTFS-RT, tags OSM travaux, presse.' : 'Aucun chantier, gare fermée ou voie coupée daté trouvé ; source cherchée : SNCF / Île-de-France Mobilités / GTFS-RT, tags OSM travaux, presse.'),
-    horsFrance ? ['opérateurs de transport (GTFS-RT)', 'tags OSM travaux', 'presse datée'] : ['SNCF / opérateurs (GTFS-RT)', 'tags OSM travaux', 'presse datée']);
+  const chaManque = `Durée et emprise non publiées dans OSM ou les alertes quand elles manquent : non extrapolées. GTFS horaires statiques non lus ; SIRI Lite / GTFS-RT Service Alerts lu${horsFrance ? ' (flux SNCF non applicable hors France ; tags OSM travaux et presse locale lus)' : ''}.${osm.ok ? '' : ` OSM : ${osm.errors.join(' ; ') || 'non lu'}.`}`;
+  ajouter('chantiers', chaFaits.length ? 'trouvé' : 'non trouvé', chaFaits, chaManque,
+    horsFrance ? ['OpenStreetMap travaux', 'presse locale', 'opérateurs locaux (non trouvés par Socrata)'] : ['OpenStreetMap travaux (Overpass)', 'SNCF Open Data — SIRI Lite / GTFS-RT', 'presse datée']);
+
   const meteoFaits = [];
   if (meteo.ok) {
     const m = meteo.current, d = meteo.daily;
@@ -341,16 +592,29 @@ export async function collecterContexte({ dossier, equipe = null, question = '',
       `mois courant : ${mTemp != null ? `${r1(mTemp)} °C` : '?'} ; moyenne annuelle ${r1(meteo.normales.annualTemp)} °C (${meteo.normales.note})`,
       meteo.normales.source, meteo.normales.date, meteo.normales.url, 'département'));
   }
+  const vigilanceManque = bVigilance ? `${bVigilance.source} : ${bVigilance.raison} (test ${bVigilance.dateTest})` : 'Vigilance officielle non branchée';
   ajouter('meteo', meteoFaits.length ? (meteo.ok ? 'trouvé' : 'partiel') : 'non trouvé', meteoFaits,
-    meteo.ok ? (horsFrance ? 'Vigilance officielle non branchée pour ce pays (source cherchée : portail national de vigilance) ; prévision lue sur API publique mondiale.' : 'Vigilance officielle Météo-France non branchée (source cherchée : portail vigilance) ; prévision lue sur API publique mondiale.') : [meteo.errors.join(' ; '), 'source cherchée : Open-Meteo Forecast (API publique mondiale)'].filter(Boolean).join(' — '),
-    horsFrance ? ['Open-Meteo Forecast (monde)', 'portail national de vigilance'] : ['Open-Meteo Forecast (monde)', 'Open-Meteo Climate 1991-2020', 'vigilance Météo-France']);
+    meteo.ok ? (horsFrance ? `Vigilance officielle non lue pour ce pays (source cherchée : portail national de vigilance) ; prévision lue sur API publique mondiale. ${decouverte?.wiki ? `Contexte Wikipédia (${decouverte.language}) lu.` : ''}` : `Prévision Open-Meteo lue ; vigilance officielle Météo-France bloquée : ${vigilanceManque}.`) : [meteo.errors.join(' ; '), 'source cherchée : Open-Meteo Forecast (API publique mondiale)'].filter(Boolean).join(' — '),
+    horsFrance ? ['Open-Meteo Forecast (monde)', 'portail national de vigilance', 'Wikipédia local'] : ['Open-Meteo Forecast (monde)', 'Open-Meteo Climate 1991-2020', 'Vigilance Météo-France (API DonneesPubliquesVigilance)']);
+
   const polFaits = [];
+  if (rneRow) {
+    const maire = rneRow.maire || {};
+    polFaits.push(fait('politique', ROLES_CONTEXTE[3].nom, `RNE — composition du conseil municipal de ${lieu.nom}`,
+      `${rneRow.conseillers} conseillers municipaux ; ${rneRow.femmesPct != null ? `${rneRow.femmesPct} % de femmes` : 'part de femmes non publiée'} ; âge moyen ${rneRow.ageMoyen != null ? `${rneRow.ageMoyen} ans` : 'non publié'} ; maire ${maire.nom || 'non publié'}${maire.mandatDebut ? ` (mandat depuis ${maire.mandatDebut})` : ''}`,
+      'RNE — Répertoire national des élus (Ministère de l’Intérieur), data.gouv.fr', (od?.meta?.rne?.maj || od?.readAt || date).slice(0, 10), 'https://www.data.gouv.fr/datasets/repertoire-national-des-elus-1/', 'commune', { lat: lieu.lat, lon: lieu.lon }));
+  } else if (od) {
+    polFaits.push(fait('politique', ROLES_CONTEXTE[3].nom, `RNE — ${lieu.nom}`, `aucune ligne publiée pour le code commune ${lieu.code || '?'} (non trouvé, pas zéro inventé)`, 'RNE — Répertoire national des élus (Ministère de l’Intérieur)', date, 'https://www.data.gouv.fr/datasets/repertoire-national-des-elus-1/', 'commune'));
+  }
   for (const a of presseAnalysee.politique.slice(0, 4)) polFaits.push(fait('politique', ROLES_CONTEXTE[3].nom, `Signal politique délibération/scrutin — ${a.titre}`, `${a.date || 'date non fournie'} · ${a.source}`, a.url, a.date, a.url, 'commune'));
   const bodacc = e.bodacc?.ok ? e.bodacc.faits || [] : [];
   for (const f of bodacc.slice(0, 2)) if (/mairie|commune|société d'économie mixte|sem/i.test(`${f.commercant || ''} ${f.type || ''}`)) polFaits.push(fait('politique', ROLES_CONTEXTE[3].nom, `Annonce officielle BODACC — ${f.commercant || f.type}`, `${f.date || '?'} · ${f.type || ''}`, f.url || 'https://www.bodacc.fr', f.date, f.url, 'commune'));
-  ajouter('politique', polFaits.length ? 'trouvé' : 'non trouvé', polFaits,
-    polFaits.length ? (horsFrance ? 'Résultats électoraux locaux non lus : seuls presse datée et annonces officielles sont montrés.' : 'Résultat électoral RNE non lu : seuls presse datée et annonces officielles sont montrés.') : (horsFrance ? 'Aucun résultat électoral, majorité ou délibération datée trouvé ; source cherchée : commission électorale ou portail open data du pays, presse datée.' : 'Aucun résultat électoral, majorité ou délibération datée trouvé ; source cherchée : RNE et jeux électoraux data.gouv, presse datée. RNE non branché dans le Worker (fichier national lourd, pas de connecteur local).'),
-    horsFrance ? ['commission électorale / open data du pays', 'délibérations locales', 'presse datée'] : ['RNE / data.gouv (résultats électoraux)', 'délibérations locales', 'presse datée']);
+  const polManque = horsFrance
+    ? `Aucun résultat électoral local lu (commission électorale / portail local cherchés via Socrata et Wikipédia${decouverte?.socrata?.accepted?.length ? ' ; jeu local trouvé mais pas électoral' : ' ; 0 jeu local correspondant'}) ; presse locale datée lue.`
+    : `Nuance politique non publiée dans le RNE : non inventée ; résultats par bureau de vote non lus (source cherchée : résultats électoraux ministère de l’Intérieur / data.gouv). RNE lu : composition, âge, parité, maire.`;
+  ajouter('politique', polFaits.length ? 'trouvé' : 'non trouvé', polFaits, polManque,
+    horsFrance ? ['catalogue mondial Socrata', 'Wikipédia local', 'presse locale'] : ['RNE — data.gouv.fr', 'résultats par bureau (non lus)', 'presse datée']);
+
   const saisFaits = [];
   if (meteo.normales?.monthlyTemp) {
     const nowMonth = new Date(`${date}T12:00:00Z`).getUTCMonth();
@@ -359,49 +623,81 @@ export async function collecterContexte({ dossier, equipe = null, question = '',
       `courbe 12 mois : ${meteo.normales.monthlyTemp.map((x, i) => `${mois[i].slice(0, 3)} ${r1(x)}`).join(', ')} ; mois de la demande : ${mois[nowMonth]} ${r1(meteo.normales.monthlyTemp[nowMonth])} °C vs annuelle ${r1(meteo.normales.annualTemp)} °C`,
       meteo.normales.source, meteo.normales.date, meteo.normales.url, 'département', { incertitude: 'modèle climatique CMIP6, maille département (chef-lieu), pas une série d’observations' }));
   }
+  const saisManque = saisFaits.length
+    ? (horsFrance ? 'Normale climatique mensuelle lue à la maille départementale française absente hors France ; aucune série mensuelle locale trouvée : aucune saisonnalité inventée.' : `Normale thermique mensuelle lue ; série mensuelle communale Sitadel2 bloquée : ${sitadelTxt} ; aucune série mensuelle de ventes ou fréquentation trouvée : aucune saisonnalité commerciale inventée.`)
+    : `Aucune série mensuelle ni normale climatique mensuelle trouvée pour ce lieu${horsFrance ? '' : ` (Sitadel2 : ${sitadelTxt})`} ; aucune saisonnalité commerciale inventée.`;
   ajouter('saisonnalite', saisFaits.length ? 'partiel' : 'non trouvé', saisFaits,
-    saisFaits.length ? 'Normale thermique mensuelle lue à la maille département (modèle climatique) ; aucune série mensuelle de ventes, fréquentation ou emploi saisonnier n’a été trouvée : aucune saisonnalité commerciale n’est inventée.' : 'Aucune série mensuelle de ventes, fréquentation ou emploi saisonnier ni normale climatique mensuelle n’a été trouvée pour ce lieu ; aucune saisonnalité commerciale n’est inventée.',
-    ['Open-Meteo Climate 1991-2020', 'INSEE / DVF mensuel', 'tourisme INSEE']);
+    saisManque,
+    horsFrance ? ['Wikipédia local', 'catalogue Socrata', 'presse locale'] : ['Open-Meteo Climate 1991-2020', 'Sitadel2 (séries mensuelles communales — bloqué)', 'INSEE / DVF mensuel']);
+
   const inegFaits = [];
   if (iris.ok) {
     const com = iris.commune;
-    if (iris.plusRiche) inegFaits.push(fait('inegalites', ROLES_CONTEXTE[5].nom, `IRIS le plus riche — ${iris.plusRiche.nom} (${iris.plusRiche.commune})`, `${fmtInt(iris.plusRiche.revenuMedian)} €/an médian, pauvreté ${iris.plusRiche.tauxPauvrete != null ? `${iris.plusRiche.tauxPauvrete} %` : 'non publiée'}, ${iris.plusRiche.population != null ? `${fmtInt(iris.plusRiche.population)} hab.` : 'pop. ?'}, à ${iris.plusRiche.distanceKm ?? '?'} km`, iris.source, iris.date, null, `quartier IRIS ${iris.plusRiche.code}`, { lat: iris.plusRiche.lat, lon: iris.plusRiche.lon, valeur: iris.plusRiche.revenuMedian }));
-    if (iris.plusPauvre) inegFaits.push(fait('inegalites', ROLES_CONTEXTE[5].nom, `IRIS le plus pauvre — ${iris.plusPauvre.nom} (${iris.plusPauvre.commune})`, `${fmtInt(iris.plusPauvre.revenuMedian)} €/an médian, pauvreté ${iris.plusPauvre.tauxPauvrete != null ? `${iris.plusPauvre.tauxPauvrete} %` : 'non publiée'}, à ${iris.plusPauvre.distanceKm ?? '?'} km`, iris.source, iris.date, null, `quartier IRIS ${iris.plusPauvre.code}`, { lat: iris.plusPauvre.lat, lon: iris.plusPauvre.lon, valeur: iris.plusPauvre.revenuMedian }));
-    if (com?.revenuMedian != null) inegFaits.push(fait('inegalites', ROLES_CONTEXTE[5].nom, `Revenu médian commune — ${lieu.nom}`, `${fmtInt(com.revenuMedian)} €/an (moyenne pondérée des ${com.iris} IRIS), pauvreté ${com.tauxPauvrete != null ? `${r1(com.tauxPauvrete)} %` : 'non publiée'}`, iris.source, iris.date, null, 'commune'));
+    if (iris.plusRiche) inegFaits.push(fait('inegalites', ROLES_CONTEXTE[5].nom, `IRIS le plus riche — ${iris.plusRiche.nom} (${iris.plusRiche.commune})`, `${fmtInt(iris.plusRiche.revenuMedian)} €/an médian, pauvreté ${iris.plusRiche.tauxPauvrete != null ? `${iris.plusRiche.tauxPauvrete} %` : 'non publiée'}, ${iris.plusRiche.population != null ? `${fmtInt(iris.plusRiche.population)} hab.` : 'pop. ?'}, à ${iris.plusRiche.distanceKm ?? '?'} km`, iris.source, iris.date, 'https://www.insee.fr/fr/statistiques/8229323', `quartier IRIS ${iris.plusRiche.code}`, { lat: iris.plusRiche.lat, lon: iris.plusRiche.lon, valeur: iris.plusRiche.revenuMedian }));
+    if (iris.plusPauvre) inegFaits.push(fait('inegalites', ROLES_CONTEXTE[5].nom, `IRIS le plus pauvre — ${iris.plusPauvre.nom} (${iris.plusPauvre.commune})`, `${fmtInt(iris.plusPauvre.revenuMedian)} €/an médian, pauvreté ${iris.plusPauvre.tauxPauvrete != null ? `${iris.plusPauvre.tauxPauvrete} %` : 'non publiée'}, à ${iris.plusPauvre.distanceKm ?? '?'} km`, iris.source, iris.date, 'https://www.insee.fr/fr/statistiques/8229323', `quartier IRIS ${iris.plusPauvre.code}`, { lat: iris.plusPauvre.lat, lon: iris.plusPauvre.lon, valeur: iris.plusPauvre.revenuMedian }));
+    if (com?.revenuMedian != null) inegFaits.push(fait('inegalites', ROLES_CONTEXTE[5].nom, `Revenu médian commune — ${lieu.nom}`, `${fmtInt(com.revenuMedian)} €/an (moyenne pondérée des ${com.iris} IRIS), pauvreté ${com.tauxPauvrete != null ? `${r1(com.tauxPauvrete)} %` : 'non publiée'}`, iris.source, iris.date, 'https://www.insee.fr/fr/statistiques/8229323', 'commune'));
     if (iris.plusRiche && iris.plusPauvre && iris.plusRiche.revenuMedian && iris.plusPauvre.revenuMedian) {
-      inegFaits.push(fait('inegalites', ROLES_CONTEXTE[5].nom, `Écart quartiers riches / pauvres — ${lieu.nom}`, `${r2(iris.plusRiche.revenuMedian / iris.plusPauvre.revenuMedian)} × (${fmtInt(iris.plusRiche.revenuMedian)} vs ${fmtInt(iris.plusPauvre.revenuMedian)} €/an)`, iris.source, iris.date, null, 'quartiers IRIS'));
+      inegFaits.push(fait('inegalites', ROLES_CONTEXTE[5].nom, `Écart quartiers riches / pauvres — ${lieu.nom}`, `${r2(iris.plusRiche.revenuMedian / iris.plusPauvre.revenuMedian)} × (${fmtInt(iris.plusRiche.revenuMedian)} vs ${fmtInt(iris.plusPauvre.revenuMedian)} €/an)`, iris.source, iris.date, 'https://www.insee.fr/fr/statistiques/8229323', 'quartiers IRIS'));
     }
   }
+  if (od && qpvCommune.length) inegFaits.push(fait('inegalites', ROLES_CONTEXTE[5].nom, `QPV 2024 — ${lieu.nom}`, `${qpvCommune.length} quartier(s) prioritaire(s) : ${qpvCommune.map((q) => q.nom).slice(0, 8).join(', ')}`, 'QPV 2024 — data.gouv.fr', (od.readAt || date).slice(0, 10), qpvURL, 'commune'));
   ajouter('inegalites', inegFaits.length ? 'trouvé' : 'non trouvé', inegFaits,
-    iris.ok ? 'Quartiers prioritaires QPV et activité par IRIS non branchés dans cet agrégat ; revenus et pauvreté IRIS publiés lus.' : iris.errors.join(' ; ') || 'IRIS indisponible.',
-    ['INSEE FiLoSoFi IRIS', 'INSEE RP IRIS', 'QPV (data.gouv)']);
+    iris.ok ? `Revenus et pauvreté IRIS lus ; QPV 2024 lus (${qpvCommune.length} dans la commune, géométrie sur la carte) ; activité par IRIS non lue.` : (iris.errors.join(' ; ') || 'IRIS indisponible.'),
+    ['INSEE FiLoSoFi IRIS', 'INSEE RP IRIS', 'QPV 2024 (data.gouv)']);
 
   // Cours d'eau : une dimension transversale (projetée et liée à l'inondation).
   const eauFaits = [];
   if (eau.troncon) eauFaits.push(fait('eau', 'Cours d’eau et inondation', `Tronçon Vigicrues proche — ${eau.troncon.label}`, `à ${eau.troncon.distanceKm} km ; niveau publié : ${eau.troncon.niveauVigicrues || 'non renseigné'}`, eau.troncon.source, eau.troncon.date, eau.troncon.url, 'tronçon', { lat: eau.troncon.lat, lon: eau.troncon.lon }));
   if (eau.ok) eauFaits.push(fait('eau', 'Cours d’eau et inondation', `Hauteur d’eau réelle — ${eau.station.nom} (${eau.station.cours || 'cours d’eau'})`, `${eau.hauteurCm} cm (${eau.hauteurMm} mm) au ${eau.dateObs || '?'} ; min/max lus sur ${eau.nObs} obs. : ${Math.round(eau.minMm / 10)}–${Math.round(eau.maxMm / 10)} cm ; station à ${eau.station.distanceKm} km ; ${eau.qualification || ''}`, eau.source, eau.dateObs?.slice(0, 10) || date, eau.url, 'station hydrométrique', { lat: eau.station.lat, lon: eau.station.lon, valeur: eau.hauteurCm }));
+  if (eau.seuils?.ok) eauFaits.push(fait('eau', 'Cours d’eau et inondation', `Seuils de crue publiés — ${eau.station?.nom || 'station'}`, eau.seuils.valeurs.map((v) => `${v.valeurMm} mm (${r1(v.valeurMm / 10)} cm)${v.activationDate ? ` activé ${v.activationDate}` : ''}${v.desactivationDate ? ` désactivé ${v.desactivationDate}` : ''}`).join(' ; '), eau.seuils.source, date, eau.seuils.url, 'station hydrométrique', { lat: eau.station?.lat, lon: eau.station?.lon, valeur: eau.seuils.valeurs[0].valeurMm }));
   if (!eau.ok) eauFaits.push(fait('eau', 'Cours d’eau et inondation', `Hauteur d’eau — ${lieu.nom}`, 'non trouvée', horsFrance ? 'source cherchée : portail open data du pays, web' : ((eau.cheminTente || []).join(' → ') || 'Hub’Eau / Vigicrues'), date, null, 'commune'));
   const eauStatut = eau.ok ? 'trouvé' : (eau.troncon ? 'partiel' : 'non trouvé');
-  dimensions.push({ id: 'eau', nom: 'Cours d’eau et inondation', statut: eauStatut, faits: eauFaits, manque: eau.ok ? 'Seuils de crue et scénarios climatiques de débit (Explore2 / Drias) non branchés ; hauteur et min/max observés lus.' : (horsFrance ? 'Hors France, aucun connecteur hydrométrique local découvert pour ce lieu ; source cherchée : portail open data du pays, web.' : ([eau.errors.join(' ; '), (eau.cheminTente || []).length ? `chemin tenté : ${eau.cheminTente.join(' → ')}` : ''].filter(Boolean).join(' — ') || 'non trouvé')), sourceCherchee: horsFrance ? ['portail open data du pays', 'web'] : ['Vigicrues / SCHAPI', 'Hub’Eau hydrométrie (API v2)', 'Explore2 / Drias'] });
+  const eauManque = eau.ok
+    ? `Seuils HydroPortail ${eau.seuils?.ok ? 'lus' : `non lus${eau.seuils?.errors?.length ? ` (${eau.seuils.errors.join(' ; ')})` : ''}`} ; projections hydrologiques Explore2 bloquées : ${bExplore2 ? `${bExplore2.raison} (test ${bExplore2.dateTest})` : 'accès sur commande avec identifiant'} ; hauteur, min/max et seuils lus.`
+    : (horsFrance ? 'Hors France, aucun connecteur hydrométrique local découvert pour ce lieu ; source cherchée : portail open data du pays, web.' : ([eau.errors.join(' ; '), (eau.cheminTente || []).length ? `chemin tenté : ${eau.cheminTente.join(' → ')}` : ''].filter(Boolean).join(' — ') || 'non trouvé'));
+  dimensions.push({ id: 'eau', nom: 'Cours d’eau et inondation', statut: eauStatut, faits: eauFaits, manque: eauManque, sourceCherchee: horsFrance ? ['portail open data du pays', 'web'] : ['Vigicrues / SCHAPI', 'Hub’Eau hydrométrie (API v2)', 'HydroPortail — seuils de crue', 'Explore2 / Drias'] });
+
+  // Projections : dimension transversale officielle (Omphale, PIB régional, blocages écrits).
+  const projFaits = [];
+  if (od?.omphale?.pop) {
+    const pop = od.omphale.pop; const y0 = 2023; const yEnd = 2070; const yMid = 2030;
+    const p0 = Number(pop[y0]), pMid = Number(pop[yMid]), pEnd = Number(pop[yEnd] ?? pop[Math.max(...Object.keys(pop).map(Number))]);
+    if (Number.isFinite(p0) && Number.isFinite(pMid)) {
+      const evo = p0 ? ((pMid - p0) / p0) * 100 : null;
+      projFaits.push(fait('projections', 'Projections et tendances officielles', `Projection de population Omphale 2026 — ${od.omphale.nom} (département ${lieu.dept})`, `${fmtInt(p0)} milliers en ${y0} → ${fmtInt(pMid)} en ${yMid} (${evo != null ? `${evo >= 0 ? '+' : ''}${r1(evo)} %` : '?'})${Number.isFinite(pEnd) ? ` → ${fmtInt(pEnd)} en ${yEnd}` : ''} ; scénario central`, 'Insee — Omphale 2026, projections de population 2023-2070 (scénario central)', (od.readAt || date).slice(0, 10), 'https://www.insee.fr/fr/statistiques/9166468', 'département', { valeur: pMid }));
+    }
+  }
+  if (od?.gdpRegion) {
+    const g = od.gdpRegion;
+    projFaits.push(fait('projections', 'Projections et tendances officielles', `PIB régional 2023 — ${g.region}`, `${fmtInt(g.valeurM)} M€ courants (NUTS 2 ${g.nuts}) ; série Eurostat mise à jour ${g.updated || '?'}`, g.source, '2023', g.url, 'région', { valeur: g.valeurM }));
+  }
+  const projManque = `Trafic et génie civil : aucun flux officiel local sans clé trouvé (source cherchée : Cerema, SNCF Open Data, Sitadel2 locaux non résidentiels — ${sitadelTxt}) ; Explore2 : ${bExplore2 ? `${bExplore2.raison} (test ${bExplore2.dateTest})` : 'accès sur commande'}.${od ? '' : ' Registres officiels indisponibles pour ce lieu.'}`;
+  const projectionsDimension = { id: 'projections', nom: 'Projections et tendances officielles', statut: projFaits.length ? 'trouvé' : 'non trouvé', faits: projFaits, manque: projManque, sourceCherchee: ['Insee Omphale 2026', 'Eurostat PIB NUTS 2', 'Explore2 / Drias', 'Cerema / SNCF trafic'] };
 
   const specialistes = questionsSpecialistes(lieu, date, faits);
   const eauDimension = dimensions.find((d) => d.id === 'eau') || null;
   const sixDimensions = dimensions.filter((d) => d.id !== 'eau');
-  const tousFaits = dimensions.flatMap((d) => d.faits);
-  const manques = dimensions.filter((d) => d.statut !== 'trouvé' || d.manque).map((d) => ({ dimension: d.nom, statut: d.statut, manque: d.manque }));
+  const tousFaits = [...dimensions.flatMap((d) => d.faits), ...projFaits];
+  const manques = [...dimensions, projectionsDimension].filter((d) => d.statut !== 'trouvé' || d.manque).map((d) => ({ dimension: d.nom, statut: d.statut, manque: d.manque }));
   const montant = {
-    lieu, date, pays: lieu.pays, dimensions: sixDimensions, eauDimension, faits: tousFaits, meteo, iris, eau, presse: presseAnalysee,
+    lieu, date, pays: lieu.pays, dimensions: sixDimensions, eauDimension, projectionsDimension, faits: tousFaits, meteo, iris, eau, osm, siri, officiel: officielSlim, decouverte, blocages, presse: presseAnalysee,
     specialistes, manques, plu: plu ? { zone: plu.zone || null, typezone: plu.typezone || null, libelle: plu.libelle || null, date: plu.date || null } : null,
     sourceDiscovery: {
-      principe: 'Les spécialistes reçoivent un rôle (ce qu’ils vérifient, ce qu’ils rendent, ce qu’ils ne font jamais). Leurs questions et leurs sources ne sont pas des listes figées : ils lisent le lieu, le pays, la date, le métier et les faits déjà trouvés, puis découvrent les sources disponibles.',
+      principe: 'Les spécialistes reçoivent un rôle (ce qu’ils vérifient, ce qu’ils rendent, ce qu’ils ne font jamais). Leurs questions et leurs sources ne sont pas des listes figées : ils lisent le lieu, le pays, la date, le métier et les faits déjà trouvés, puis découvrent les sources disponibles. Aucune liste de pays en dur : la découverte part du point géocodé, du pays et de la langue déduits du lieu.',
       connecteurs: [
         { schema: 'prévision météo mondiale', source: 'Open-Meteo Forecast', pays: 'monde' },
         { schema: 'normales climatiques mensuelles', source: 'Open-Meteo Climate 1991-2020 (maille département France)', pays: 'France' },
         { schema: 'hydrométrie temps réel', source: 'Hub’Eau hydrométrie API v2', pays: 'France' },
+        { schema: 'seuils de crue publiés', source: 'HydroPortail — page seuils de la station', pays: 'France' },
         { schema: 'géométrie vigilance crue', source: 'Vigicrues / SCHAPI', pays: 'France' },
-        { schema: 'revenus et pauvreté quartiers', source: 'INSEE RP / FiLoSoFi IRIS', pays: 'France' },
-        { schema: 'projets et délibérations datés', source: 'presse web datée (Google/Bing RSS) déjà lue par l’équipe', pays: 'monde' },
-        { schema: 'source locale hors France', source: 'découverte web/CKAN à la demande ; non branchée pour ce lieu → dit non trouvé', pays: 'monde' },
+        { schema: 'urbanisme et quartiers prioritaires', source: 'API Carto GPU (IGN), QPV 2024 data.gouv.fr', pays: 'France' },
+        { schema: 'élus et composition des conseils', source: 'RNE — Ministère de l’Intérieur (data.gouv.fr)', pays: 'France' },
+        { schema: 'projections de population', source: 'Insee Omphale 2026', pays: 'France' },
+        { schema: 'PIB régional', source: 'Eurostat nama_10r_2gdp (NUTS 2)', pays: 'France' },
+        { schema: 'chantiers et gares', source: 'OpenStreetMap Overpass API', pays: 'monde' },
+        { schema: 'alertes trafic ferroviaire', source: 'SNCF Open Data — SIRI Lite / GTFS-RT Service Alerts (proxy transport.data.gouv.fr)', pays: 'France' },
+        { schema: 'projets et délibérations datés', source: 'presse web datée (Google/Bing RSS)', pays: 'monde' },
+        { schema: 'découverte hors France', source: 'Nominatim (pays, langue, site) → Wikipédia langue locale → catalogue mondial Socrata (US puis EU) → presse locale Bing RSS → OSM Overpass → Open-Meteo ; remplacement de source morte écrit dans decouverte.cheminRemplacement', pays: 'monde' },
       ],
     },
     comptes: null,
@@ -450,6 +746,20 @@ export function simulerMasse({ question = '', dossier, contexte, n = NB_SCENARIO
     popParam = { id: 'population', nom: 'Croissance de la population (5 ans)', source: 'INSEE — séries historiques PMUN', min: null, max: null, tendance: null, unite: '%/an', used: false, unknown: 'non trouvé pour ce lieu : paramètre inconnu, sort du tirage' };
   }
   params.push(popParam);
+  // Projection officielle Omphale 2026 : taux annuels réellement publiés 2023-2030 (scénario central).
+  const omphPop = contexte.officiel?.omphale?.pop || null;
+  let omphaleParam = null;
+  if (omphPop) {
+    const ys = Object.keys(omphPop).map(Number).filter((y) => y >= 2023 && y <= 2030).sort((a, b) => a - b);
+    const rates = [];
+    for (let i = 1; i < ys.length; i++) { const a = Number(omphPop[ys[i - 1]]), b = Number(omphPop[ys[i]]); if (a > 0 && b > 0) rates.push(((b - a) / a) * 100); }
+    if (rates.length) {
+      const min = Math.min(...rates), max = Math.max(...rates), moy = rates.reduce((s, x) => s + x, 0) / rates.length;
+      if (max - min > 0.001) omphaleParam = { id: 'projection_omphale', nom: `Projection de population Omphale (${ys[0]}→${ys[ys.length - 1]})`, source: 'Insee — Omphale 2026, scénario central', date: `${ys[0]}–${ys[ys.length - 1]}`, min: r2(min), max: r2(max), tendance: r2(moy), unite: '%/an', horizon: 5, used: true, hypothesis: 'Trajectoire centrale Omphale déclinée en taux annuels publiés (plage min/max des taux annuels de la série) ; effet sur la clientèle à élasticité 1 [H].' };
+    }
+  }
+  if (!omphaleParam) omphaleParam = { id: 'projection_omphale', nom: 'Projection de population Omphale (2023→2030)', source: 'Insee — Omphale 2026', min: null, max: null, tendance: null, unite: '%/an', used: false, unknown: 'non trouvé (projection Omphale absente pour ce lieu) : paramètre inconnu, sort du tirage' };
+  params.push(omphaleParam);
   // IRIS : plage de revenus médians réellement publiée autour du lieu.
   const irisAvec = (contexte.iris?.quartiers || []).filter((q) => q.revenuMedian != null);
   let irisParam;
@@ -472,9 +782,11 @@ export function simulerMasse({ question = '', dossier, contexte, n = NB_SCENARIO
   params.push(dvfParam);
   // Cours d'eau : hauteur observée min/max récente ; risque au-dessus du P90 observé.
   const eau = contexte.eau || {};
+  const seuilsMm = (eau.seuils?.ok ? eau.seuils.valeurs : []).map((v) => Number(v.valeurMm)).filter((n) => Number.isFinite(n) && n > 0).sort((a, b) => a - b);
+  const seuilCrueMm = seuilsMm.length ? seuilsMm[0] : null;
   let eauParam;
   if (eau.ok && Number.isFinite(eau.minMm) && Number.isFinite(eau.maxMm) && eau.maxMm > eau.minMm) {
-    eauParam = { id: 'hauteur_eau', nom: `Hauteur d’eau — ${eau.station?.nom || 'station'}`, source: eau.source, date: (eau.dateObs || '').slice(0, 10), min: eau.minMm, max: eau.maxMm, tendance: eau.hauteurMm, unite: 'mm', station: eau.station, used: true, hypothesis: 'Si la hauteur tirée dépasse le maximum observé sur la série lue, perte d’activité de 5 % [H] ; aucun seuil de crue inventé.' };
+    eauParam = { id: 'hauteur_eau', nom: `Hauteur d’eau — ${eau.station?.nom || 'station'}`, source: eau.source, date: (eau.dateObs || '').slice(0, 10), min: eau.minMm, max: eau.maxMm, tendance: eau.hauteurMm, unite: 'mm', station: eau.station, seuilCrueMm, used: true, hypothesis: seuilCrueMm ? `Au-dessus du seuil de crue publié ${seuilCrueMm} mm (${r1(seuilCrueMm / 10)} cm, HydroPortail), perte d’activité de 10 % [H] ; sinon au-dessus du maximum observé ${eau.maxMm} mm, perte de 5 % [H].` : 'Si la hauteur tirée dépasse le maximum observé sur la série lue, perte d’activité de 5 % [H] ; aucun seuil de crue inventé.' };
   } else eauParam = { id: 'hauteur_eau', nom: 'Hauteur d’eau', source: 'Hub’Eau hydrométrie API v2 / Vigicrues', min: null, max: null, tendance: null, unite: 'mm', used: false, unknown: 'non trouvé pour ce lieu : paramètre inconnu, sort du tirage' };
   params.push(eauParam);
   // Météo : événements réellement prévus (gel, pluie >= 5 mm, chaleur >= 30 °C) sur la prévision lue.
@@ -508,9 +820,10 @@ export function simulerMasse({ question = '', dossier, contexte, n = NB_SCENARIO
     const tir = {};
     let f = 1;
     if (popParam.used) { const g = popParam.min + rand() * (popParam.max - popParam.min); tir.population = r2(g); f *= (1 + g / 100) ** hzd; }
+    if (omphaleParam.used) { const g = omphaleParam.min + rand() * (omphaleParam.max - omphaleParam.min); tir.projection_omphale = r2(g); f *= (1 + g / 100) ** hzd; }
     if (irisParam.used) { const q = irisParam.min + rand() * (irisParam.max - irisParam.min); tir.revenu_iris = r2(q); f *= q; }
     if (dvfParam.used) { const q = dvfParam.min + rand() * (dvfParam.max - dvfParam.min); tir.prix_dvf = r2(q); f *= q ** 0.5; }
-    if (eauParam.used) { const h = eauParam.min + rand() * (eauParam.max - eauParam.min); tir.hauteur_eau = Math.round(h); if (h > eauParam.max) f *= 0.95; }
+    if (eauParam.used) { const h = eauParam.min + rand() * (eauParam.max - eauParam.min); tir.hauteur_eau = Math.round(h); if (h > (eauParam.seuilCrueMm || eauParam.max)) f *= 0.9; else if (h > eauParam.max) f *= 0.95; }
           if (meteoParam.used && meteoParam.max > 0) { const p = rand() * meteoParam.max; tir.meteo_evenement = r2(p); if (rand() < p) f *= 0.95; }
     if (travauxActif) { const t = 0.85 + rand() * (1 - 0.85); tir.travaux = r2(t); f *= t; }
     const val = base != null ? base * f : null;
@@ -531,9 +844,10 @@ export function simulerMasse({ question = '', dossier, contexte, n = NB_SCENARIO
       let f = 1;
       const g = (id) => (id === p.id ? x : params.find((q) => q.id === id)?.tendance);
       if (popParam.used) f *= (1 + (g('population') ?? 0) / 100) ** hzd;
+      if (omphaleParam.used) f *= (1 + (g('projection_omphale') ?? 0) / 100) ** hzd;
       if (irisParam.used) f *= g('revenu_iris') ?? 1;
       if (dvfParam.used) f *= (g('prix_dvf') ?? 1) ** 0.5;
-      if (eauParam.used) f *= ((g('hauteur_eau') ?? 0) > eauParam.max ? 0.95 : 1);
+      if (eauParam.used) { const hv = g('hauteur_eau') ?? 0; f *= hv > (eauParam.seuilCrueMm || eauParam.max) ? 0.9 : (hv > eauParam.max ? 0.95 : 1); }
       if (meteoParam.used) f *= (1 - 0.05 * (g('meteo_evenement') ?? 0));
       if (meteoParam.used && !(meteoParam.tendance > 0)) f *= 1;
       if (travauxActif) f *= g('travaux') ?? 1;
@@ -550,6 +864,7 @@ export function simulerMasse({ question = '', dossier, contexte, n = NB_SCENARIO
   if (base != null) {
     let avec = base;
     if (popParam.used) avec *= (1 + popParam.tendance / 100) ** hzd;
+    if (omphaleParam.used) avec *= (1 + omphaleParam.tendance / 100) ** hzd;
     if (irisParam.used) avec *= irisParam.tendance;
     if (dvfParam.used) avec *= dvfParam.tendance ** 0.5;
     if (travauxActif) avec *= 0.85;
@@ -584,6 +899,14 @@ export function indicateursContexte(contexte, scenariosMasse) {
   if (contexte.meteo?.ok && xy && contexte.meteo.current) {
     out.push({ id: 'ctx-meteo', label: `Météo prévue — ${l.nom}`, agent: 'contexte', agentNom: 'Contexte décisif — météo', source: contexte.meteo.source, date: (contexte.meteo.current.date || '').slice(0, 10), unite: '°C', valeurs: [{ lieu: l.nom, lat: l.lat, lon: l.lon, valeur: contexte.meteo.current.temperature, affiche: `${contexte.meteo.current.temperature} °C, pluie ${contexte.meteo.current.precipitation} mm` }] });
   }
+  const qpv = contexte.officiel?.qpvCommune || [];
+  if (qpv.length) {
+    out.push({ id: 'ctx-qpv', label: `Quartiers prioritaires QPV 2024 — ${l.nom}`, agent: 'urbanisme', agentNom: 'Contexte décisif — urbanisme et quartiers', source: 'QPV 2024 — data.gouv.fr (géométrie WGS84)', date: (contexte.officiel?.readAt || '').slice(0, 10), unite: 'QPV', valeurs: qpv.slice(0, 16).flatMap((q) => (q.contours || []).filter((r) => Array.isArray(r) && r.length >= 4).slice(0, 3).map((r, i) => ({ lieu: i === 0 ? `QPV ${q.nom}` : `${q.nom} (${i + 1})`, lat: q.centre.lat, lon: q.centre.lon, valeur: 1, affiche: `QPV 2024 · ${q.commune}`, contours: [r] }))) });
+  }
+  const chantiersOsm = (contexte.osm?.constructions || []).filter((c) => c.lat != null && c.lon != null);
+  if (chantiersOsm.length) {
+    out.push({ id: 'ctx-chantiers-osm', label: `Chantiers OSM — ${l.nom}`, agent: 'chantiers', agentNom: 'Contexte décisif — chantiers', source: 'OpenStreetMap — Overpass API', date: contexte.osm?.date || null, unite: 'km', valeurs: chantiersOsm.slice(0, 10).map((c) => ({ lieu: c.nom, lat: c.lat, lon: c.lon, valeur: c.km, affiche: `${c.km} km · ${Object.entries(c.tags || {}).filter(([k]) => k !== 'name').slice(0, 2).map(([k, v]) => `${k}=${v}`).join(', ') || 'construction'}` })) });
+  }
   return out;
 }
 
@@ -594,11 +917,11 @@ export function filmContexte(contexte, scenariosMasse) {
     texte: contexte.specialistes.map((s) => `${s.nom} : « ${s.question} »\nRaisonnement : ${s.raisonnement}`).join('\n\n'),
     indicateurId: null,
   });
-  for (const d of [...(contexte.dimensions || []), ...(contexte.eauDimension ? [contexte.eauDimension] : [])]) {
+  for (const d of [...(contexte.dimensions || []), ...(contexte.eauDimension ? [contexte.eauDimension] : []), ...(contexte.projectionsDimension ? [contexte.projectionsDimension] : [])]) {
     etapes.push({
       kind: 'contexte-dimension', titre: `Contexte — ${d.nom} : ${d.statut}`, agent: 'Contexte décisif', tour: 1,
       texte: `${d.faits.map((f) => `${f.libelle} : ${f.valeur} [${f.source}${f.date ? `, ${f.date}` : ''}]${f.url ? ` — ${f.url}` : ''}`).join('\n') || 'Non trouvé.'}${d.manque ? `\nManque : ${d.manque}` : ''}`,
-      indicateurId: d.id === 'inegalites' && (contexte.iris?.quartiers || []).length ? 'ctx-iris-revenu' : d.id === 'eau' ? 'ctx-eau-hauteur' : d.id === 'meteo' ? 'ctx-meteo' : null,
+      indicateurId: d.id === 'inegalites' && (contexte.iris?.quartiers || []).length ? 'ctx-iris-revenu' : d.id === 'eau' ? 'ctx-eau-hauteur' : d.id === 'meteo' ? 'ctx-meteo' : d.id === 'urbanisme' && (contexte.officiel?.qpvCommune || []).length ? 'ctx-qpv' : d.id === 'chantiers' && (contexte.osm?.constructions || []).length ? 'ctx-chantiers-osm' : null,
     });
   }
   if (scenariosMasse) {
@@ -623,7 +946,7 @@ export function syntheseContexte(contexte, scenariosMasse, msTotal) {
   for (const s of contexte.specialistes) L.push(`- **${s.nom}** — « ${s.question} »\n  - Raisonnement : ${s.raisonnement}`);
   L.push('');
   L.push('### Ce qui est trouvé, source et date, ce qui manque');
-  for (const d of [...(contexte.dimensions || []), ...(contexte.eauDimension ? [contexte.eauDimension] : [])]) {
+  for (const d of [...(contexte.dimensions || []), ...(contexte.eauDimension ? [contexte.eauDimension] : []), ...(contexte.projectionsDimension ? [contexte.projectionsDimension] : [])]) {
     L.push(`**${d.nom} — ${d.statut}**`);
     if (d.faits.length) for (const f of d.faits) L.push(`- ${f.libelle} : **${f.valeur}** — source : ${f.source}${f.date ? ` (${f.date})` : ''}${f.url ? ` — ${f.url}` : ''} — portée : ${f.portee} — agent : ${f.agent}`);
     else L.push('- Non trouvé.');
@@ -643,6 +966,21 @@ export function syntheseContexte(contexte, scenariosMasse, msTotal) {
     L.push(`- **Paramètres** : ${s.parametres.map((p) => p.used ? `${p.nom} — plage ${p.min} → ${p.max} ${p.unite} [${p.source}${p.date ? `, ${p.date}` : ''}]` : `${p.nom} — inconnu (${p.unknown})`).join(' ; ')}.`);
     L.push(`- **Avant / après contexte** : ${s.avantApres.map((a) => `${a.libelle} = ${fmtInt(a.valeur)}${a.variationPct != null ? ` (${a.variationPct >= 0 ? '+' : ''}${a.variationPct} %)` : ''}`).join(' ; ')}.`);
     L.push(`- ${s.note}`);
+    L.push('');
+  }
+  if (contexte.decouverte) {
+    const dc = contexte.decouverte;
+    L.push('### Découverte hors France (sans liste de pays en dur)');
+    L.push(`- Lieu déduit : ${dc.city || contexte.lieu.nom}${dc.state ? `, ${dc.state}` : ''}${dc.pays ? `, ${dc.pays}` : ''} (code ${dc.countryCode || '?'}) — langue Wikipédia : ${dc.language || '?'}.`);
+    for (const t of dc.socrata?.tested || []) L.push(`- Catalogue mondial Socrata ${t.endpoint.includes('.eu.') ? 'EU' : 'US'} : ${t.total ?? 'erreur'} lus, ${t.retenus ?? 0} retenus, ${t.rejetes ?? 0} rejetés — ${t.url || ''} — ${t.critere || t.erreur || ''}`);
+    for (const s of dc.socrata?.accepted || []) L.push(`- Jeu local retenu : ${s.nom} — ${s.url} (${s.date || 'date ?'})`);
+    if (dc.presseTestee) L.push(`- Presse locale (Bing RSS, langue ${dc.language || '?'}) : ${dc.presseTestee.lus} article(s) — ${dc.presseTestee.url}`);
+    for (const r of dc.cheminRemplacement || []) L.push(`- Remplacement / chemin : ${r}`);
+    L.push('');
+  }
+  if (contexte.blocages?.length) {
+    L.push('### Sources fermées ou bloquées (test daté)');
+    for (const b of contexte.blocages) L.push(`- **${b.source}** : ${b.raison}${b.dateTest ? ` — test du ${b.dateTest}` : ''}${b.url ? ` — ${b.url}` : ''}`);
     L.push('');
   }
   return L.join('\n');
