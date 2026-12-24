@@ -41,8 +41,28 @@ function parseJsonModele(text) {
   const cleaned = raw.replace(/^```(?:json)?/i, '').replace(/```$/i, '').trim();
   const start = cleaned.indexOf('{');
   const end = cleaned.lastIndexOf('}');
-  if (start < 0 || end <= start) return null;
-  try { return JSON.parse(cleaned.slice(start, end + 1)); } catch { return null; }
+  if (start >= 0 && end > start) {
+    try { return JSON.parse(cleaned.slice(start, end + 1)); } catch { /* on tente la récupération partielle ci-dessous */ }
+  }
+  // Sortie coupée en plein JSON : on récupère les questions/outils déjà écrits par le modèle, agent par agent.
+  const ids = /"(concurrence|economie|sociologie|passeFutur|actualites|terrain|simulation|sante)"\s*:\s*\{\s*"questions"\s*:\s*\[([^\]]*)/g;
+  const agents = {};
+  let m;
+  while ((m = ids.exec(cleaned))) {
+    const questions = [...m[2].matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((x) => { try { return JSON.parse(`"${x[1]}"`); } catch { return x[1]; } }).filter(Boolean);
+    if (!questions.length) continue;
+    const after = cleaned.slice(ids.lastIndex, ids.lastIndex + 220);
+    const om = after.match(/"outils"\s*:\s*\[([^\]]*)/);
+    const outils = om ? [...om[1].matchAll(/"([a-zA-Z0-9_-]+)"/g)].map((x) => x[1]) : [];
+    agents[m[1]] = { questions, outils };
+  }
+  if (Object.keys(agents).length) return { agents, partiel: true };
+  return null;
+}
+
+function extraitBrut(text) {
+  const s = String(text || '').replace(/\s+/g, ' ');
+  return `${s.length} caractères, début : « ${s.slice(0, 70)} »${s.length > 140 ? ` … fin : « ${s.slice(-70)} »` : ''}`;
 }
 
 /* ---------- Lecteur réseau propre à l'équipe (budget borné) ---------- */
@@ -772,9 +792,9 @@ async function appelModele(callModel, { system, user, maxTokens = 650, timeoutMs
 
 const SYSTEM_TOUR1 = [
   'Tu coordonnes une équipe d’agents d’étude de terrain pour ATLAS.',
-  'Chaque agent reçoit les résultats du premier tour (chiffres réels fournis en JSON). Pour CHAQUE agent actif, écris 1 à 2 questions COURTES (120 caractères maximum chacune) qui naissent UNIQUEMENT de ces chiffres — jamais une liste générique — et choisis 1 ou 2 outils utiles parmi ceux listés pour l’agent.',
+  'Chaque agent reçoit les résultats du premier tour (chiffres réels fournis en JSON). Pour CHAQUE agent actif, écris UNE seule question COURTE (100 caractères maximum) qui naît UNIQUEMENT des chiffres fournis — jamais une liste générique — et choisis 1 outil utile parmi ceux listés pour l’agent.',
   'N’invente aucun chiffre, aucune source, aucune URL. Tu ne calcules rien : les mesures sont faites par les outils.',
-  'Réponds uniquement par un JSON COMPACT valide, sans texte avant ni après : {"agents":{"<id>":{"questions":["..."],"outils":["..."]}}}.',
+  'Réponds uniquement par un JSON COMPACT sur une seule ligne, sans texte avant ni après : {"agents":{"<id>":{"questions":["..."],"outils":["..."]}}}.',
 ].join('\n');
 
 const SYSTEM_TOUR2 = [
@@ -824,11 +844,12 @@ export async function executerEquipeAgents(options = {}) {
   }
 
   // 2) Tour 1 : le modèle génère les questions de chaque agent à partir des chiffres.
-  const tour1 = await appelModele(callModel, { system: SYSTEM_TOUR1, user: JSON.stringify(etatCompact(ctx)), maxTokens: 2200 });
+  const tour1 = await appelModele(callModel, { system: SYSTEM_TOUR1, user: JSON.stringify(etatCompact(ctx)), maxTokens: 1800 });
   modelLog.calls += 1;
   if (tour1.ok) {
     modelLog.ok += 1; modelLog.provider = tour1.provider; modelLog.model = tour1.model; modelLog.disponibles = true;
-    if (!tour1.json) modelLog.errors.push(`réponse du modèle illisible en JSON (repli sur les questions dérivées des chiffres) — début reçu : « ${String(tour1.text || '').replace(/\s+/g, ' ').slice(0, 90)} »`);
+    if (!tour1.json) modelLog.errors.push(`réponse du modèle illisible en JSON (repli sur les questions dérivées des chiffres) — reçu : ${extraitBrut(tour1.text)}`);
+    else if (tour1.json.partiel) modelLog.errors.push(`sortie du modèle coupée en plein JSON au tour 1 : questions déjà écrites récupérées (${extraitBrut(tour1.text)})`);
   } else {
     modelLog.errors.push(tour1.error);
   }
@@ -1026,14 +1047,14 @@ export async function executerEquipeAgents(options = {}) {
     scenarios: ctx.scenarios.map((s) => ({ id: s.id, titre: s.titre, hypotheses: s.hypotheses, calculs: s.calculs })),
     actualites: ctx.actualites ? { ok: ctx.actualites.ok, query: ctx.actualites.query, source: ctx.actualites.source, readAt: ctx.actualites.readAt, articles: (ctx.actualites.articles || []).slice(0, 5).map((a) => ({ titre: a.title, date: a.publishedAt, url: a.url })), tried: ctx.actualites.tried } : null,
   };
-  const tour2 = await appelModele(callModel, { system: SYSTEM_TOUR2, user: JSON.stringify(digest).slice(0, 6500), maxTokens: 1500 });
+  const tour2 = await appelModele(callModel, { system: SYSTEM_TOUR2, user: JSON.stringify(digest).slice(0, 3800), maxTokens: 1200 });
   let tour2Json = null;
   if (modelLog.calls < MODEL_MAX_CALLS) {
     modelLog.calls += 1;
     if (tour2.ok) {
       modelLog.ok += 1; modelLog.provider = tour2.provider || modelLog.provider; modelLog.model = tour2.model || modelLog.model; modelLog.disponibles = true;
       tour2Json = tour2.json;
-      if (!tour2Json) modelLog.errors.push(`réponse du modèle (tour 2) illisible en JSON — début reçu : « ${String(tour2.text || '').replace(/\s+/g, ' ').slice(0, 90)} »`);
+      if (!tour2Json) modelLog.errors.push(`réponse du modèle (tour 2) illisible en JSON — reçu : ${extraitBrut(tour2.text)}`);
     } else modelLog.errors.push(`tour 2 : ${tour2.error}`);
   } else {
     modelLog.errors.push('budget d’appels modèle atteint avant le tour 2');
