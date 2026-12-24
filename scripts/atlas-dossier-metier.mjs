@@ -1291,23 +1291,37 @@ async function relanceMna(reader, fetchImpl, ctx, dossier, message) {
     const deuxMeilleures = /deux meilleures|deux premiers|top 2|2 meilleures/.test(m);
     const base = [...cibles].sort((a, b) => (a.rang || 99) - (b.rang || 99));
     const listees = deuxMeilleures ? base.slice(0, 2) : base;
+    const avecCentre = listees.map((c) => ({ c, ce: centres.get(c.siren) || centreDossier(c.commune) })).filter((x) => x.ce);
+    let matrix = null;
+    let osrmError = null;
+    if (avecCentre.length) {
+      try {
+        matrix = await routeMatrix(reader, fetchImpl, [ref, ...avecCentre.map((x) => x.ce)]);
+      } catch (e) { osrmError = e.message; }
+    }
     const rows = listees.map((c) => {
       const ce = centres.get(c.siren) || centreDossier(c.commune);
-      return { c, km: ce ? haversineKm(ce, ref) : null, dvf: c.dvfMedian ?? null };
+      let km = null, min = null;
+      if (matrix && ce) {
+        const pos = avecCentre.findIndex((x) => x.c === c);
+        if (pos >= 0) { km = matrix.distKm[0][pos + 1]; min = matrix.durMin[0][pos + 1]; }
+      } else if (ce) km = haversineKm(ce, ref);
+      return { c, km, min, dvf: c.dvfMedian ?? null };
     });
     const lignes = [`## Relance M&A — ${deuxMeilleures ? 'deux meilleures cibles comparées' : 'ciblage des cibles'} : prix au m² et distance à ${refLabel}`];
-    lignes.push(`**Calcul** : distance à vol d'oiseau entre le centre de la commune du siège de chaque cible (dossier) et le centre de ${refLabel} (INSEE / geo.api.gouv.fr, calculée depuis ${refLabel}, pas depuis une autre commune). Les critères du dossier sont inchangés.`);
-    lignes.push(`\n| Rang | Cible | SIREN | Commune du siège | Prix DVF médian | Ventes | Distance depuis ${refLabel} |`);
-    lignes.push(`|---|---|---|---|---|---|---|`);
-    for (const r of rows) lignes.push(`| ${r.c.rang || '?'} | ${r.c.nom} | ${r.c.siren} | ${r.c.commune?.nom || '?'} | ${r.dvf != null ? `${fmtInt(r.dvf)} €/m²` : 'non mesuré'} | ${plur(r.c.dvfVentes || 0, 'vente')} | ${r.km != null ? `${fmtDec(r.km, 1)} km` : 'non mesuré'} |`);
+    lignes.push(`**Calcul** : ${matrix ? `distance et temps routiers réels par matrice OSRM publique (voiture, optimisation la plus rapide) depuis le centre de ${refLabel} vers le centre de la commune du siège de chaque cible (INSEE / geo.api.gouv.fr ; calculé depuis ${refLabel}, pas depuis une autre commune)` : `distance à vol d'oiseau entre le centre de la commune du siège de chaque cible et le centre de ${refLabel} — OSRM indisponible (${osrmError || 'erreur inconnue'}) : repli explicitement signalé, aucun temps routier inventé`}. Les critères du dossier sont inchangés.`);
+    lignes.push(`\n| Rang | Cible | SIREN | Commune du siège | Prix DVF médian | Ventes | Distance depuis ${refLabel} |${matrix ? ' Temps routier OSRM |' : ''}`);
+    lignes.push(`|---|---|---|---|---|---|---|${matrix ? '---|' : ''}`);
+    for (const r of rows) lignes.push(`| ${r.c.rang || '?'} | ${r.c.nom} | ${r.c.siren} | ${r.c.commune?.nom || '?'} | ${r.dvf != null ? `${fmtInt(r.dvf)} €/m²` : 'non mesuré'} | ${plur(r.c.dvfVentes || 0, 'vente')} | ${r.km != null ? `${fmtDec(r.km, 1)} km${matrix ? ' (route)' : ' (vol d’oiseau)'}` : 'non mesuré'} |${matrix ? ` ${r.min != null ? `${fmtDec(r.min, 0)} min` : 'non mesuré'} |` : ''}`);
     const avecPrix = rows.filter((r) => r.dvf != null);
     if (avecPrix.length) {
       const moinsChere = [...avecPrix].sort((a, b) => a.dvf - b.dvf)[0];
-      const plusProche = rows.filter((r) => r.km != null).sort((a, b) => a.km - b.km)[0];
-      lignes.push(`\n**Comparaison** : ${moinsChere.c.nom} est la moins chère au m² (${fmtInt(moinsChere.dvf)} €/m²)${plusProche ? ` ; ${plusProche.c.nom} est la plus proche de ${refLabel} (${fmtDec(plusProche.km, 1)} km)` : ''}.`);
+      const plusProche = rows.filter((r) => r.km != null).sort((a, b) => (matrix && a.min != null && b.min != null ? a.min - b.min : a.km - b.km))[0];
+      lignes.push(`\n**Comparaison** : ${moinsChere.c.nom} est la moins chère au m² (${fmtInt(moinsChere.dvf)} €/m²)${plusProche ? ` ; ${plusProche.c.nom} est la plus proche de ${refLabel} (${fmtDec(plusProche.km, 1)} km${matrix && plusProche.min != null ? `, ${fmtDec(plusProche.min, 0)} min par la route OSRM` : ', à vol d’oiseau'})` : ''}.`);
       if (avecPrix.length === 1) lignes.push(`L'autre cible n'a pas de prix DVF mesuré dans le dossier : pas de comparaison de prix inventée.`);
     }
-    lignes.push(`Nuance : la distance routière réelle n'est pas recalculée dans cette relance ; c'est la distance géométrique entre chefs-lieux qui est comparée.`);
+    if (osrmError && !matrix) lignes.push(`**OSRM indisponible** : ${osrmError}. La distance affichée reste une distance à vol d'oiseau entre chefs-lieux ; le temps routier n'est pas mesuré.`);
+    else lignes.push(`Nuance : la distance et le temps sont mesurés entre chefs-lieux par OSRM ; ils ne préjugent pas d'un trajet porte-à-porte.`);
     lignes.push(`\n${sourceLine(consult)}`);
     return { texte: lignes.join('\n'), dossier };
   }
@@ -1828,7 +1842,19 @@ async function casTournee(reader, fetchImpl, ctx) {
     return true;
   }).map((c) => ({ code: c.code, nom: c.nom, population: Number(c.population) || null, pharmacies: pharma?.byCode?.[c.code] ?? null, centre: centreOf(c) }));
   const start = depart && centreOf(depart) ? centreOf(depart) : null;
-  const scored = candidats.map((c) => ({ c, dist: start ? haversineKm(start, c.centre) : 0 })).sort((a, b) => a.dist - b.dist);
+  let scored = [];
+  let selectionMode = 'vol d’oiseau';
+  let selectionError = null;
+  if (start && candidats.length) {
+    try {
+      const sel = await routeMatrix(reader, fetchImpl, [start, ...candidats.map((c) => c.centre)]);
+      scored = candidats.map((c, i) => ({ c, min: sel.durMin[0][i + 1], km: sel.distKm[0][i + 1] })).filter((x) => Number.isFinite(x.min)).sort((a, b) => a.min - b.min);
+      selectionMode = 'OSRM';
+    } catch (e) { selectionError = e.message; }
+  }
+  if (selectionMode !== 'OSRM') {
+    scored = candidats.map((c) => ({ c, dist: start ? haversineKm(start, c.centre) : 0 })).sort((a, b) => a.dist - b.dist);
+  }
   const picks = scored.slice(0, criteres.nStops).map((x) => x.c);
   const lines = [];
   lines.push(`## Tournée pharmaciens — NAF 47.73Z, ${ctx.deptLabel}, départ ${depart ? depart.nom : 'Chaville'}`);
@@ -1838,6 +1864,7 @@ async function casTournee(reader, fetchImpl, ctx) {
   if (criteres.maxDurationMin != null) critTournee.push(`tournée bouclée en moins de ${fmtDec(criteres.maxDurationMin / 60, 1)} h depuis ${depart ? depart.nom : 'Chaville'}`);
   lines.push(`**Critères** : ${critTournee.join(' · ')}.${criteres.popMin == null && criteres.maxPharma == null ? ' Aucun seuil de population ou d\'officines n\'est ajouté sans demande.' : ''}`);
   lines.push(`**Sources** : population INSEE RP via geo.api.gouv.fr (${consult}) ; officines = référentiel local pharmacies.json (${pharma?.millesime || 'millésime non renseigné'}, ${pharma ? fmtInt(pharma.total) : '?'} officines, ${pharma?.source || 'OpenStreetMap'}) lues par affectation au contour/centre des communes ; itinéraire = OSRM public — matrice table (OpenStreetMap / OSRM, ODbL) ou API Géoplateforme — Calcul d’itinéraire en repli (profil voiture, optimisation la plus rapide).`);
+  lines.push(`**Choix des communes** : ${selectionMode === 'OSRM' ? `tri par temps routier réel OSRM depuis ${depart ? depart.nom : 'Chaville'} (pas par vol d’oiseau)` : `OSRM indisponible (${selectionError || 'erreur inconnue'}) : tri de repli par distance à vol d’oiseau depuis ${depart ? depart.nom : 'Chaville'}, explicitement signalé ; aucun temps routier de sélection n’est inventé`}.`);
   if (!pharma) lines.push(`\n- Officines non mesurées : référentiel illisible.`);
   let legsDossier = [];
   if (!picks.length) {
@@ -1939,11 +1966,22 @@ async function relanceTournee(reader, fetchImpl, ctx, dossier, message) {
     if (cr.maxPharma != null && c.pharmacies != null && Number(c.pharmacies) > cr.maxPharma) return false;
     return true;
   });
-  const sorted = eligible.map((c) => ({ c, dist: haversineKm(depart.centre, c.centre) })).sort((a, b) => a.dist - b.dist);
-  const picks = sorted.slice(0, cr.nStops).map((x) => x.c);
-  if (!picks.length) return { texte: `**Relance non mesurée** : aucune commune candidate autour de ${depart.nom} ne remplit les critères du dossier.`, dossier, dossierOut: dossier };
+  if (!eligible.length) return { texte: `**Relance non mesurée** : aucune commune candidate autour de ${depart.nom} ne remplit les critères du dossier.`, dossier, dossierOut: dossier };
+  let sorted = [];
   let matrix = null;
-  try { matrix = await routeMatrix(reader, fetchImpl, [depart.centre, ...picks.map((c) => c.centre)]); } catch (e) { return { texte: `**Relance non mesurée** : itinéraire OSRM indisponible (${e.message}).`, dossier }; }
+  let picks = [];
+  try {
+    const full = await routeMatrix(reader, fetchImpl, [depart.centre, ...eligible.map((c) => c.centre)]);
+    sorted = eligible.map((c, i) => ({ c, min: full.durMin[0][i + 1], km: full.distKm[0][i + 1] })).filter((x) => Number.isFinite(x.min)).sort((a, b) => a.min - b.min);
+    picks = sorted.slice(0, cr.nStops).map((x) => x.c);
+    const idx = [0, ...picks.map((c) => eligible.findIndex((x) => x.code === c.code) + 1)];
+    matrix = {
+      distKm: idx.map((i) => idx.map((j) => full.distKm[i][j])),
+      durMin: idx.map((i) => idx.map((j) => full.durMin[i][j])),
+      source: full.source, license: full.license,
+    };
+  } catch (e) { return { texte: `**Relance non mesurée** : itinéraire OSRM indisponible (${e.message}).`, dossier }; }
+  if (!picks.length) return { texte: `**Relance non mesurée** : aucune commune candidate autour de ${depart.nom} ne remplit les critères du dossier.`, dossier, dossierOut: dossier };
   const labels = [depart.nom, ...picks.map((c) => c.nom)];
   const best = optimiserBoucle(matrix, picks.length);
   const legs = legsDepuisOrdre(matrix, labels, best.ordre);
