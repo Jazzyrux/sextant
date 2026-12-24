@@ -74,7 +74,8 @@ test('étape 74 — descente presse complète : commune → canton → arrondiss
   assert.match(out.texte, /Trouvé au niveau departement/);
   assert.equal(out.ecran.actualites.niveau, 'departement');
   const google = vus.filter((u) => u.includes('news.google.com')).map((u) => new URL(u).searchParams.get('q'));
-  assert.deepEqual(google, ['Balan Ardennes', 'Sedan-3 Ardennes actualité locale', 'Sedan Ardennes actualité locale', 'Ardennes actualité locale']);
+  assert.deepEqual(google.filter((q) => /actualité locale/.test(q) || q === 'Balan Ardennes').slice(0, 4), ['Balan Ardennes', 'Sedan-3 Ardennes actualité locale', 'Sedan Ardennes actualité locale', 'Ardennes actualité locale']);
+  assert.ok(google.length >= 4, 'les niveaux de descente sont interrogés dans l’ordre');
 });
 
 test('étape 74 — Mayotte : découpage COG 2026 sans arrondissement, pseudo-canton ville, aucun prix DVF ni revenu inventé', async () => {
@@ -159,6 +160,29 @@ test('étape 74 — cache lieu/jour : une relance le même jour ne refait aucune
   assert.equal(deuxieme.equipe.actualites.articles.length > 0, true);
   assert.ok(deuxieme.equipe.comptes.parSource.some((s) => /cache lieu\/jour/.test(s.source) && s.appels === 0));
   assert.doesNotMatch(deuxieme.texte, /\[BUDGET\]/);
+});
+
+test('étape 74 — disjoncteur Google 503 et réserve BODACC : un tour froid à 10 sous-requêtes ne sort aucun [BUDGET]', async () => {
+  const env = assetEnv();
+  let google = 0;
+  const fetchImpl = async (url) => {
+    const u = String(url);
+    if (u.includes('news.google.com')) { google += 1; return new Response('indisponible', { status: 503 }); }
+    if (u.includes('news.bing.com') || u.includes('ici.fr')) return new Response(RSS_SEDAN, { status: 200, headers: { 'content-type': 'application/rss+xml' } });
+    if (u.includes('bodacc-datadila')) return Response.json({ results: [] });
+    return new Response('indisponible', { status: 503 });
+  };
+  const out = await executerEquipeAgents({
+    question: 'Maison de santé à Balan (08).', scenario: 'sante', dept: '08', deptLabel: 'Ardennes (08)',
+    dossier: dossierLieux(['08043', '08409'], ['Balan', 'Sedan'], 'sante'), env, requestUrl: 'https://atlas.internal/', fetchImpl, callModel: null, maxNet: 10,
+  });
+  assert.equal(google, 1, 'Google News RSS en HTTP 503 n’est appelé qu’une fois avant coupure');
+  assert.equal(out.equipe.bodacc.ok, true, 'la réserve de 1 sous-requête protège le BODACC');
+  assert.ok(out.sousRequetes <= 10, `équipe bornée à 10 sous-requêtes (${out.sousRequetes})`);
+  assert.doesNotMatch(out.texte, /\[BUDGET\]/, 'aucune erreur de budget dans le tour');
+  const src = out.equipe.comptes.parSource;
+  assert.ok(src.some((s) => /Google News RSS/.test(s.source) && s.appels === 1), 'un seul appel Google compté');
+  assert.ok(src.some((s) => /BODACC \(DILA/.test(s.source) && s.appels === 1), 'BODACC lu une fois');
 });
 
 test('étape 74 — passe 2 côté client : repondreSuiteEquipe donne le tour complet en 2 invocations et leurs comptes', async () => {

@@ -108,6 +108,19 @@ async function newsCacheSet(reader, key, value) {
     try { await bucket.put(`atlas-news/${key}.json`, JSON.stringify(value)); } catch { /* écriture R2 refusée : cache mémoire seulement */ }
   }
 }
+// Disjoncteur par source et par jour : après un HTTP 429/503 (ou délai réseau) de Google News RSS,
+// on ne rappelle plus cette source pendant 15 minutes dans ce Worker. Bing et ICI prennent le relais
+// sans brûler le budget de sous-requêtes en échecs répétés.
+const NEWS_DOWN_MS = 15 * 60 * 1000;
+function sourceDownGet(reader, source) {
+  const memo = newsMemoFor(reader?.env);
+  const val = memo?.get(`source-down/${todayIso()}/${newsSlug(source)}`);
+  return val && val.until > Date.now() ? val : null;
+}
+function sourceDownSet(reader, source, code) {
+  const memo = newsMemoFor(reader?.env);
+  memo?.set(`source-down/${todayIso()}/${newsSlug(source)}`, { code: code || 'ECHEC', until: Date.now() + NEWS_DOWN_MS });
+}
 async function paceGoogleNews(reader, intervalMs = GOOGLE_MIN_INTERVAL_MS) {
   if (!reader?.env) return;
   const gap = Math.max(0, Number(intervalMs) || 0);
@@ -155,7 +168,7 @@ function libelleReferentiel(path) {
 function createAgentReader({ env, requestUrl, fetchImpl, maxNet = MAX_NET, sharedCache = null }) {
   let used = 0;
   let reserve = 0;
-  const limite = Math.max(1, Math.min(MAX_NET, Number(maxNet) || MAX_NET));
+  const limite = Math.max(1, Math.min(50, Number(maxNet) || MAX_NET));
   const notes = [];
   const cache = sharedCache || new Map();
   const memo = assetMemoFor(env);
@@ -356,6 +369,13 @@ async function chercherFlux(reader, q, { light = false, dept = null, commune = n
   const ici = iciKey ? `https://www.ici.fr/rss/${iciKey}/a-la-une.xml` : null;
   const budget = (source, target) => ({ source, ok: false, code: 'BUDGET', reason: 'budget de sous-requêtes atteint', articles: [], url: target || null });
   const runRss = async (source, target, timeoutMs = 9000, filtre = null, { pace = false } = {}) => {
+    if (source === 'Google News RSS') {
+      const down = sourceDownGet(reader, source);
+      if (down) {
+        reader?.journaliser?.({ source, agent: agent || 'actualites', appels: 0, cache: `source en échec récent (${down.code}) — non rappelée`, ms: 0, ok: false, echec: String(down.code).slice(0, 40) });
+        return { source, ok: false, code: down.code, reason: `source en échec récent (${down.code}) — non rappelée (cache lieu/jour source)`, articles: [], url: target };
+      }
+    }
     if (!reader.canUse(1)) return budget(source, target);
     try {
       if (pace) await paceGoogleNews(reader, intervalMs);
@@ -412,6 +432,9 @@ async function chercherFlux(reader, q, { light = false, dept = null, commune = n
   for (let i = 0; i < max; i++) {
     const r = await essais[i]();
     sources.push(r);
+    if (r.source === 'Google News RSS' && !r.ok && /^(HTTP_(429|500|502|503|504)|TIMEOUT|RESEAU)$/.test(String(r.code || ''))) {
+      sourceDownSet(reader, r.source, r.code);
+    }
     if (r.ok) break;
   }
   const tried = sources.map((s) => {
@@ -529,7 +552,9 @@ async function rechercherBodacc(reader, { commune, dept = null }) {
     return value;
   } catch (error) {
     const code = codeErreurSource(error);
-    return { ...base, url, code, echec: `${String(error?.message || error).slice(0, 100)} [${code}]`, tried: [{ source: base.source, ok: false, code, reason: String(error?.message || error).slice(0, 80) }] };
+    const failed = { ...base, url, code, echec: `${String(error?.message || error).slice(0, 100)} [${code}]`, tried: [{ source: base.source, ok: false, code, reason: String(error?.message || error).slice(0, 80) }] };
+    if (cacheKey) await newsCacheSet(reader, cacheKey, failed);
+    return failed;
   }
 }
 
@@ -1374,7 +1399,9 @@ export async function executerEquipeAgents(options = {}) {
     const dests = avecCentre.filter((l) => String(l.code) !== String(retenue.code)).length;
     return Math.ceil(dests / 8);
   })();
-  if (lotsOsrmReserves) reader.setReserve(lotsOsrmReserves);
+  // Réserve aussi 1 sous-requête pour le BODACC officiel : les recherches web ne peuvent pas
+  // consommer ce dernier appel ; il est libéré juste avant le BODACC.
+  reader.setReserve(lotsOsrmReserves + 1);
   // Cache par lieu et par jour : une relance le même jour reprend l'actualité, les recherches par
   // métier, le BODACC et la descente du tour précédent sans aucun appel réseau (même si la question change).
   const repriseJour = Boolean(relance && precedent?.actualites && String(precedent.actualites.readAt || '').slice(0, 10) === todayIso());
@@ -1472,6 +1499,7 @@ export async function executerEquipeAgents(options = {}) {
       }
     }
     // BODACC : annonces commerciales officielles datées (créations, ventes, radiations) sur la commune retenue.
+    reader.setReserve(lotsOsrmReserves);
     ctx.bodacc = await rechercherBodacc(reader, { commune: retenue.nom, dept });
     if (agentParId.actualites) {
       const a = ctx.actualites;
@@ -1551,7 +1579,7 @@ export async function executerEquipeAgents(options = {}) {
   }
 
   // Le budget réservé à la matrice OSRM est libéré maintenant que les recherches web sont terminées.
-  if (lotsOsrmReserves) reader.setReserve(0);
+  reader.setReserve(0);
   // Terrain : OSRM centre à centre, risques, cadastre, PLU.
   if (agentParId.terrain) {
     const codesAcces = lieux.map((l) => String(l.code)).filter(Boolean);

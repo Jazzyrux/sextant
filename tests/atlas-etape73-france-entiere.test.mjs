@@ -193,8 +193,9 @@ test('étape 73 — actualité : 429 montré, repli Bing, puis cache R2 lieu/jou
   assert.match(second.articles[0].publishedAt, /^2026-12-23T09:00:00/);
 });
 
-test('étape 73 — appels Google News espacés de 1 200 ms quand le cache est froid', async () => {
+test('étape 73/74 — disjoncteur Google News : après HTTP 429, la source n’est plus rappelée et Bing prend le relais', async () => {
   const stamps = [];
+  let bing = 0;
   const reader = {
     env: {}, canUse: () => true,
     async urlFetch(url) {
@@ -202,13 +203,17 @@ test('étape 73 — appels Google News espacés de 1 200 ms quand le cache est f
         stamps.push(Date.now());
         throw new Error('GET news.google.com : HTTP 429');
       }
+      bing += 1;
       return new Response(RSS_SEDAN, { status: 200, headers: { 'content-type': 'application/rss+xml' } });
     },
   };
-  await rechercherActualites(reader, 'Sedan requête une', null, { dept: '08', commune: 'Sedan' });
-  await rechercherActualites(reader, 'Sedan requête deux', null, { dept: '08', commune: 'Sedan' });
-  assert.equal(stamps.length, 2);
-  assert.ok(stamps[1] - stamps[0] >= 1050, `délai mesuré entre appels Google : ${stamps[1] - stamps[0]} ms`);
+  const un = await rechercherActualites(reader, 'Sedan requête une', null, { dept: '08', commune: 'Sedan' });
+  const deux = await rechercherActualites(reader, 'Sedan requête deux', null, { dept: '08', commune: 'Sedan' });
+  assert.equal(stamps.length, 1, 'Google News appelé une seule fois avant coupure du disjoncteur');
+  assert.equal(bing, 2, 'Bing sert de repli pour les deux requêtes');
+  assert.equal(un.source, 'Bing News RSS');
+  assert.equal(deux.source, 'Bing News RSS');
+  assert.match(deux.tried.find((t) => t.source === 'Google News RSS').reason, /non rappelée/);
 });
 
 test('étape 73/74 — commune sans presse propre : la recherche descend au canton (COG 2026) et le dit', async () => {
