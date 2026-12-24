@@ -781,13 +781,18 @@ function etatCompact(ctx) {
 
 async function appelModele(callModel, { system, user, maxTokens = 650, timeoutMs = 12000 }) {
   if (typeof callModel !== 'function') return { ok: false, error: 'aucun modèle branché pour cette invocation' };
-  try {
-    const res = await callModel({ system, user, maxTokens, timeoutMs });
-    if (!res?.ok) return { ok: false, error: String(res?.error || 'échec du modèle').slice(0, 160) };
-    return { ok: true, text: String(res.text || ''), model: res.model || null, provider: res.provider || null, json: parseJsonModele(res.text) };
-  } catch (error) {
-    return { ok: false, error: String(error?.message || error).slice(0, 160) };
+  let lastError = null;
+  for (let essai = 0; essai < 2; essai++) {
+    try {
+      const res = await callModel({ system, user, maxTokens: essai === 0 ? maxTokens : Math.min(maxTokens, 700), timeoutMs: essai === 0 ? timeoutMs : Math.min(timeoutMs, 14000) });
+      if (res?.ok) return { ok: true, text: String(res.text || ''), model: res.model || null, provider: res.provider || null, json: parseJsonModele(res.text), essais: essai + 1 };
+      lastError = String(res?.error || 'échec du modèle').slice(0, 160);
+    } catch (error) {
+      lastError = String(error?.message || error).slice(0, 160);
+    }
+    if (!/timeout|aborted|délai|temporar|429|502|503|504/i.test(lastError || '')) break;
   }
+  return { ok: false, error: `${lastError || 'échec du modèle'} (2 essais)` };
 }
 
 const SYSTEM_TOUR1 = [
@@ -844,7 +849,7 @@ export async function executerEquipeAgents(options = {}) {
   }
 
   // 2) Tour 1 : le modèle génère les questions de chaque agent à partir des chiffres.
-  const tour1 = await appelModele(callModel, { system: SYSTEM_TOUR1, user: JSON.stringify(etatCompact(ctx)), maxTokens: 1800 });
+  const tour1 = await appelModele(callModel, { system: SYSTEM_TOUR1, user: JSON.stringify(etatCompact(ctx)), maxTokens: 900, timeoutMs: 16000 });
   modelLog.calls += 1;
   if (tour1.ok) {
     modelLog.ok += 1; modelLog.provider = tour1.provider; modelLog.model = tour1.model; modelLog.disponibles = true;
@@ -1047,7 +1052,7 @@ export async function executerEquipeAgents(options = {}) {
     scenarios: ctx.scenarios.map((s) => ({ id: s.id, titre: s.titre, hypotheses: s.hypotheses, calculs: s.calculs })),
     actualites: ctx.actualites ? { ok: ctx.actualites.ok, query: ctx.actualites.query, source: ctx.actualites.source, readAt: ctx.actualites.readAt, articles: (ctx.actualites.articles || []).slice(0, 5).map((a) => ({ titre: a.title, date: a.publishedAt, url: a.url })), tried: ctx.actualites.tried } : null,
   };
-  const tour2 = await appelModele(callModel, { system: SYSTEM_TOUR2, user: JSON.stringify(digest).slice(0, 3800), maxTokens: 1200 });
+  const tour2 = await appelModele(callModel, { system: SYSTEM_TOUR2, user: JSON.stringify(digest).slice(0, 2600), maxTokens: 700, timeoutMs: 16000 });
   let tour2Json = null;
   if (modelLog.calls < MODEL_MAX_CALLS) {
     modelLog.calls += 1;
