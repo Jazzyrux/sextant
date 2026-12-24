@@ -311,6 +311,7 @@ export async function collecterContexte({ dossier, equipe = null, question = '',
   const presseAnalysee = analyserPresse(presse);
   const l = (dossier.rows || []).find((r) => String(r.code || r.commune?.code || '') === String(dossier.bestCode || '')) || dossier.rows?.[0] || {};
   const plu = l.plu || l.commune?.plu || null;
+  const horsFrance = lieu.pays !== 'France';
 
   // Six dimensions, chacune avec ce qui est trouvé et le manque exact.
   const dimensions = [];
@@ -319,13 +320,13 @@ export async function collecterContexte({ dossier, equipe = null, question = '',
   if (plu && (plu.zone || plu.typezone)) urbaFaits.push(fait('urbanisme', ROLES_CONTEXTE[0].nom, `Zone PLU/GPU — ${lieu.nom}`, `${plu.zone || '?'}${plu.typezone ? ` (${plu.typezone})` : ''}${plu.libelle ? ` — ${plu.libelle}` : ''}`, 'API Carto GPU (IGN)', plu.date || null, null, 'commune'));
   for (const a of presseAnalysee.urbanisme.slice(0, 4)) urbaFaits.push(fait('urbanisme', ROLES_CONTEXTE[0].nom, `Projet/urbanisme daté — ${a.titre}`, `${a.date || 'date non fournie'} · ${a.source}`, a.url, a.date, a.url, 'commune'));
   ajouter('urbanisme', urbaFaits.length ? 'trouvé' : 'non trouvé', urbaFaits,
-    urbaFaits.length ? 'Permis Sitadel2 et opérations ANRU non interrogés (connecteurs locaux non branchés dans le Worker) : seuls PLU/GPU et presse datée sont lus.' : 'Aucun projet, permis ou zone à urbaniser daté trouvé ; source cherchée : Sitadel2 / ANRU / PLU GPU et presse datée.',
-    ['Sitadel2 (data.gouv)', 'ANRU / NPNRU', 'API Carto GPU (IGN)', 'presse datée']);
+    urbaFaits.length ? (horsFrance ? 'Registre d’urbanisme local non branché pour ce pays : seule la presse datée est lue.' : 'Permis Sitadel2 et opérations ANRU non interrogés (connecteurs locaux non branchés dans le Worker) : seuls PLU/GPU et presse datée sont lus.') : (horsFrance ? 'Aucun projet, permis ou zone à urbaniser daté trouvé ; source cherchée : registre d’urbanisme local, portail open data du pays, presse datée.' : 'Aucun projet, permis ou zone à urbaniser daté trouvé ; source cherchée : Sitadel2 / ANRU / PLU GPU et presse datée.'),
+    horsFrance ? ['registre d’urbanisme local', 'portail open data du pays', 'presse datée'] : ['Sitadel2 (data.gouv)', 'ANRU / NPNRU', 'API Carto GPU (IGN)', 'presse datée']);
   const chaFaits = [];
   for (const a of presseAnalysee.chantiers.slice(0, 4)) chaFaits.push(fait('chantiers', ROLES_CONTEXTE[1].nom, `Chantier/circulation daté — ${a.titre}`, `${a.date || 'date non fournie'} · ${a.source}`, a.url, a.date, a.url, 'commune'));
   ajouter('chantiers', chaFaits.length ? 'trouvé' : 'non trouvé', chaFaits,
-    chaFaits.length ? 'Durée et emprise ne sont pas publiées dans l’article lu quand il ne les cite pas : non extrapolées.' : 'Aucun chantier, gare fermée ou voie coupée daté trouvé ; source cherchée : SNCF / Île-de-France Mobilités / GTFS-RT, tags OSM travaux, presse.',
-    ['SNCF / opérateurs (GTFS-RT)', 'tags OSM travaux', 'presse datée']);
+    chaFaits.length ? 'Durée et emprise ne sont pas publiées dans l’article lu quand il ne les cite pas : non extrapolées.' : (horsFrance ? 'Aucun chantier, gare fermée ou voie coupée daté trouvé ; source cherchée : opérateurs de transport / GTFS-RT, tags OSM travaux, presse.' : 'Aucun chantier, gare fermée ou voie coupée daté trouvé ; source cherchée : SNCF / Île-de-France Mobilités / GTFS-RT, tags OSM travaux, presse.'),
+    horsFrance ? ['opérateurs de transport (GTFS-RT)', 'tags OSM travaux', 'presse datée'] : ['SNCF / opérateurs (GTFS-RT)', 'tags OSM travaux', 'presse datée']);
   const meteoFaits = [];
   if (meteo.ok) {
     const m = meteo.current, d = meteo.daily;
@@ -341,15 +342,15 @@ export async function collecterContexte({ dossier, equipe = null, question = '',
       meteo.normales.source, meteo.normales.date, meteo.normales.url, 'département'));
   }
   ajouter('meteo', meteoFaits.length ? (meteo.ok ? 'trouvé' : 'partiel') : 'non trouvé', meteoFaits,
-    meteo.ok ? 'Vigilance officielle Météo-France non branchée (source cherchée : portail vigilance) ; prévision lue sur API publique mondiale.' : [meteo.errors.join(' ; '), 'source cherchée : Open-Meteo Forecast (API publique mondiale)'].filter(Boolean).join(' — '),
-    ['Open-Meteo Forecast (monde)', 'Open-Meteo Climate 1991-2020', 'vigilance Météo-France']);
+    meteo.ok ? (horsFrance ? 'Vigilance officielle non branchée pour ce pays (source cherchée : portail national de vigilance) ; prévision lue sur API publique mondiale.' : 'Vigilance officielle Météo-France non branchée (source cherchée : portail vigilance) ; prévision lue sur API publique mondiale.') : [meteo.errors.join(' ; '), 'source cherchée : Open-Meteo Forecast (API publique mondiale)'].filter(Boolean).join(' — '),
+    horsFrance ? ['Open-Meteo Forecast (monde)', 'portail national de vigilance'] : ['Open-Meteo Forecast (monde)', 'Open-Meteo Climate 1991-2020', 'vigilance Météo-France']);
   const polFaits = [];
   for (const a of presseAnalysee.politique.slice(0, 4)) polFaits.push(fait('politique', ROLES_CONTEXTE[3].nom, `Signal politique délibération/scrutin — ${a.titre}`, `${a.date || 'date non fournie'} · ${a.source}`, a.url, a.date, a.url, 'commune'));
   const bodacc = e.bodacc?.ok ? e.bodacc.faits || [] : [];
   for (const f of bodacc.slice(0, 2)) if (/mairie|commune|société d'économie mixte|sem/i.test(`${f.commercant || ''} ${f.type || ''}`)) polFaits.push(fait('politique', ROLES_CONTEXTE[3].nom, `Annonce officielle BODACC — ${f.commercant || f.type}`, `${f.date || '?'} · ${f.type || ''}`, f.url || 'https://www.bodacc.fr', f.date, f.url, 'commune'));
   ajouter('politique', polFaits.length ? 'trouvé' : 'non trouvé', polFaits,
-    polFaits.length ? 'Résultat électoral RNE non lu : seuls presse datée et annonces officielles sont montrés.' : 'Aucun résultat électoral, majorité ou délibération datée trouvé ; source cherchée : RNE et jeux électoraux data.gouv, presse datée. RNE non branché dans le Worker (fichier national lourd, pas de connecteur local).',
-    ['RNE / data.gouv (résultats électoraux)', 'délibérations locales', 'presse datée']);
+    polFaits.length ? (horsFrance ? 'Résultats électoraux locaux non lus : seuls presse datée et annonces officielles sont montrés.' : 'Résultat électoral RNE non lu : seuls presse datée et annonces officielles sont montrés.') : (horsFrance ? 'Aucun résultat électoral, majorité ou délibération datée trouvé ; source cherchée : commission électorale ou portail open data du pays, presse datée.' : 'Aucun résultat électoral, majorité ou délibération datée trouvé ; source cherchée : RNE et jeux électoraux data.gouv, presse datée. RNE non branché dans le Worker (fichier national lourd, pas de connecteur local).'),
+    horsFrance ? ['commission électorale / open data du pays', 'délibérations locales', 'presse datée'] : ['RNE / data.gouv (résultats électoraux)', 'délibérations locales', 'presse datée']);
   const saisFaits = [];
   if (meteo.normales?.monthlyTemp) {
     const nowMonth = new Date(`${date}T12:00:00Z`).getUTCMonth();
@@ -359,7 +360,7 @@ export async function collecterContexte({ dossier, equipe = null, question = '',
       meteo.normales.source, meteo.normales.date, meteo.normales.url, 'département', { incertitude: 'modèle climatique CMIP6, maille département (chef-lieu), pas une série d’observations' }));
   }
   ajouter('saisonnalite', saisFaits.length ? 'partiel' : 'non trouvé', saisFaits,
-    'Aucune série mensuelle de ventes, fréquentation ou emploi saisonnier n’a été trouvée pour ce lieu ; la courbe lue est la normale thermique mensuelle à la maille département. Aucune saisonnalité commerciale n’est inventée.',
+    saisFaits.length ? 'Normale thermique mensuelle lue à la maille département (modèle climatique) ; aucune série mensuelle de ventes, fréquentation ou emploi saisonnier n’a été trouvée : aucune saisonnalité commerciale n’est inventée.' : 'Aucune série mensuelle de ventes, fréquentation ou emploi saisonnier ni normale climatique mensuelle n’a été trouvée pour ce lieu ; aucune saisonnalité commerciale n’est inventée.',
     ['Open-Meteo Climate 1991-2020', 'INSEE / DVF mensuel', 'tourisme INSEE']);
   const inegFaits = [];
   if (iris.ok) {
@@ -379,9 +380,9 @@ export async function collecterContexte({ dossier, equipe = null, question = '',
   const eauFaits = [];
   if (eau.troncon) eauFaits.push(fait('eau', 'Cours d’eau et inondation', `Tronçon Vigicrues proche — ${eau.troncon.label}`, `à ${eau.troncon.distanceKm} km ; niveau publié : ${eau.troncon.niveauVigicrues || 'non renseigné'}`, eau.troncon.source, eau.troncon.date, eau.troncon.url, 'tronçon', { lat: eau.troncon.lat, lon: eau.troncon.lon }));
   if (eau.ok) eauFaits.push(fait('eau', 'Cours d’eau et inondation', `Hauteur d’eau réelle — ${eau.station.nom} (${eau.station.cours || 'cours d’eau'})`, `${eau.hauteurCm} cm (${eau.hauteurMm} mm) au ${eau.dateObs || '?'} ; min/max lus sur ${eau.nObs} obs. : ${Math.round(eau.minMm / 10)}–${Math.round(eau.maxMm / 10)} cm ; station à ${eau.station.distanceKm} km ; ${eau.qualification || ''}`, eau.source, eau.dateObs?.slice(0, 10) || date, eau.url, 'station hydrométrique', { lat: eau.station.lat, lon: eau.station.lon, valeur: eau.hauteurCm }));
-  if (!eau.ok) eauFaits.push(fait('eau', 'Cours d’eau et inondation', `Hauteur d’eau — ${lieu.nom}`, 'non trouvée', (eau.cheminTente || []).join(' → ') || 'Hub’Eau / Vigicrues', date, null, 'commune'));
+  if (!eau.ok) eauFaits.push(fait('eau', 'Cours d’eau et inondation', `Hauteur d’eau — ${lieu.nom}`, 'non trouvée', horsFrance ? 'source cherchée : portail open data du pays, web' : ((eau.cheminTente || []).join(' → ') || 'Hub’Eau / Vigicrues'), date, null, 'commune'));
   const eauStatut = eau.ok ? 'trouvé' : (eau.troncon ? 'partiel' : 'non trouvé');
-  dimensions.push({ id: 'eau', nom: 'Cours d’eau et inondation', statut: eauStatut, faits: eauFaits, manque: eau.ok ? 'Seuils de crue et scénarios climatiques de débit (Explore2 / Drias) non branchés ; hauteur et min/max observés lus.' : [eau.errors.join(' ; '), (eau.cheminTente || []).length ? `chemin tenté : ${eau.cheminTente.join(' → ')}` : ''].filter(Boolean).join(' — ') || 'non trouvé', sourceCherchee: ['Vigicrues / SCHAPI', 'Hub’Eau hydrométrie (API v2)', 'Explore2 / Drias'] });
+  dimensions.push({ id: 'eau', nom: 'Cours d’eau et inondation', statut: eauStatut, faits: eauFaits, manque: eau.ok ? 'Seuils de crue et scénarios climatiques de débit (Explore2 / Drias) non branchés ; hauteur et min/max observés lus.' : (horsFrance ? 'Hors France, aucun connecteur hydrométrique local découvert pour ce lieu ; source cherchée : portail open data du pays, web.' : ([eau.errors.join(' ; '), (eau.cheminTente || []).length ? `chemin tenté : ${eau.cheminTente.join(' → ')}` : ''].filter(Boolean).join(' — ') || 'non trouvé')), sourceCherchee: horsFrance ? ['portail open data du pays', 'web'] : ['Vigicrues / SCHAPI', 'Hub’Eau hydrométrie (API v2)', 'Explore2 / Drias'] });
 
   const specialistes = questionsSpecialistes(lieu, date, faits);
   const eauDimension = dimensions.find((d) => d.id === 'eau') || null;
