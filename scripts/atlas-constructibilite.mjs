@@ -79,7 +79,12 @@ async function lirePprWfs(net, commune) {
     if (!res?.url) throw new Error('service WFS PPR introuvable dans la découverte data.gouv');
     const wfs = new URL(res.url).origin + '/services';
     out.url = wfs;
-    const xml = await (await net(`${wfs}?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetCapabilities`, 'Géorisques WFS — capacités PPR')).text();
+    const hWfs = { Accept: 'text/xml, application/xml, */*', 'User-Agent': 'Mozilla/5.0 (compatible; ATLAS/1.0; +https://sextant-application-wgbp6l.freebuff.site)' };
+    let xml = null; let derr = null;
+    for (const u of [`${wfs}?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetCapabilities`, `${wfs.replace('://www.', '://')}?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetCapabilities`]) {
+      try { xml = await (await net(u, 'Géorisques WFS — capacités PPR', { headers: hWfs })).text(); out.url = u.split('?')[0]; break; } catch (e) { derr = e; }
+    }
+    if (xml == null) throw derr || new Error('capacités WFS PPR indisponibles');
     const layers = [...new Set([...String(xml).matchAll(/<Name>([^<]*APPROUV)<\/Name>/g)].map((m) => m[1]).filter((n) => /PPR/i.test(n)))];
     out.couchesDecouvertes = layers.slice(0, 12);
     if (!layers.length) throw new Error('aucune couche PPR approuvée dans les capacités WFS');
@@ -88,7 +93,7 @@ async function lirePprWfs(net, commune) {
     if (commune.lat == null || commune.lon == null) throw new Error('centre commune absent pour la lecture PPR');
     const bbox = `${commune.lat - 0.1},${commune.lon - 0.1},${commune.lat + 0.1},${commune.lon + 0.1},EPSG:4326`;
     const fUrl = `${wfs}?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=${encodeURIComponent(couche)}&SRSNAME=EPSG:4326&outputFormat=geojson&COUNT=200&bbox=${bbox}`;
-    const resF = await net(fUrl, `Géorisques WFS — ${couche}`);
+    const resF = await net(fUrl.replace(wfs, out.url), `Géorisques WFS — ${couche}`, { headers: hWfs });
     const jf = await resF.json();
     const feats = Array.isArray(jf.features) ? jf.features : [];
     const vus = new Set();
