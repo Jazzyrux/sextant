@@ -1993,13 +1993,14 @@ async function relanceTournee(reader, fetchImpl, ctx, dossier, message) {
   if (cr.popMin != null) critRel.push(`population > ${fmtInt(cr.popMin)} hab.`);
   if (cr.maxPharma != null) critRel.push(`≤ ${cr.maxPharma} pharmacies par commune`);
   if (cr.maxDurationMin != null) critRel.push(`bouclé en moins de ${fmtDec(cr.maxDurationMin / 60, 1)} h`);
-  lignes.push(`**Dossier conservé** : ${critRel.join(' · ').replace(/\.\./g, '.')}. **Modifié** : ${changes.length ? changes.join(' ; ') : questionOrdre ? 'aucun seuil modifié (question sur l’ordre de passage et les temps de trajet)' : 'aucun seuil modifié, tournée réoptimisée sur les mêmes critères'}.${cr.popMin != null ? ` ${picksExclues} autre(s) commune(s) écartée(s) par les critères (dont population ≤ ${fmtInt(cr.popMin)} hab.).` : ''}`);
+  lignes.push(`**Dossier conservé** : ${critRel.join(' · ').replace(/\.\s*$/, '')}. **Modifié** : ${changes.length ? changes.join(' ; ') : questionOrdre ? 'aucun seuil modifié (question sur l’ordre de passage et les temps de trajet)' : 'aucun seuil modifié, tournée réoptimisée sur les mêmes critères'}.${cr.popMin != null ? ` ${picksExclues} autre(s) commune(s) écartée(s) par les critères (dont population ≤ ${fmtInt(cr.popMin)} hab.).` : ''}`);
   lignes.push(`\n**Communes retenues** (${picks.length} sur ${sorted.length} éligibles, les plus proches de ${depart.nom}${cr.popMin != null ? `, population > ${fmtInt(cr.popMin)} hab.` : ''}${cr.maxPharma != null ? ` et ≤ ${fmtInt(cr.maxPharma)} pharmacies` : ''}) :`);
   lignes.push(`\n| Commune | Population | Pharmacies |`);
   lignes.push(`|---|---|---|`);
   for (const c of picks) lignes.push(`| ${c.nom} | ${fmtInt(c.population)} hab. | ${c.pharmacies ?? 'non mesuré'} |`);
   lignes.push('');
   lignes.push(`**Ordre de passage optimisé et temps de trajet réel par tronçon** (départ ${depart.nom}) :`);
+  lignes.push(`**Choix des communes** : tri par temps routier réel OSRM depuis ${depart.nom} (pas par vol d’oiseau) sur ${sorted.length} commune(s) éligible(s), puis ${cr.nStops} retenue(s).`);
   lignes.push(`**Sources** : officines et population du dossier (consultées le ${dossier.consult || consult}) ; itinéraire = OSRM public — matrice table (OpenStreetMap / OSRM, ODbL), profil voiture, optimisation la plus rapide, ordre optimal calculé sur toutes les permutations des ${picks.length} arrêts.`);
   lignes.push(`\n**Itinéraire réoptimisé depuis ${depart.nom}**`);
   lignes.push(`\n${tab.lignes.join('\n')}`);
@@ -2201,7 +2202,7 @@ async function relanceSante(reader, fetchImpl, ctx, dossier, message) {
   lignes.push(`## Relance maison de santé — ${dossier.deptLabel || 'Ardennes (08)'}`);
   const critLabels = criteresSanteActifs(cr);
   if (popSeule) critLabels.unshift(cr.popMin != null ? `population > ${fmtInt(cr.popMin)} hab. (seul critère demandé)` : 'population (seul critère demandé, sans seuil chiffré)');
-  lignes.push(`**Dossier conservé** : ${rows.map((r) => r.nom).join(', ')} ; ${critLabels.length ? critLabels.join(' · ').replace(/\.\./g, '.') : 'aucun critère chiffré'}. **Modifié** : ${changes.length ? changes.join(' ; ') : 'aucun seuil modifié (question sur le dossier)'}.`);
+  lignes.push(`**Dossier conservé** : ${rows.map((r) => r.nom).join(', ')} ; ${critLabels.length ? critLabels.join(' · ').replace(/\.\s*$/, '') : 'aucun critère chiffré'}. **Modifié** : ${changes.length ? changes.join(' ; ') : 'aucun seuil modifié (question sur le dossier)'}.`);
   if (cr.rayonKm) lignes.push(`**Périmètre** : rayon par défaut de ${cr.rayonKm} km autour de ${cr.autourDe || rows[0]?.nom} (distance à vol d'oiseau entre chefs-lieux), communes triées par distance.`);
   if (/centre de sante|lesquels ont un centre/.test(m)) {
     lignes.push(`\n**Communes du dossier avec un centre de santé (CNAM, ${dossier.consult || consult})**`);
@@ -2513,11 +2514,15 @@ async function relanceLogistique(reader, fetchImpl, ctx, dossier, message) {
   const lignes = [];
   lignes.push(`## Relance entrepôt logistique — ${dossier.deptLabel || 'Loiret (45)'}`);
   const critRel = criteresLogiActifs(cr);
-  lignes.push(`**Dossier conservé** : ${critRel.length ? critRel.join(' · ').replace(/\.\./g, '.') : 'aucun critère chiffré'}. **Modifié** : ${changes.length ? changes.join(' ; ') : 'aucun seuil modifié (question sur le dossier)'}.`);
+  lignes.push(`**Dossier conservé** : ${critRel.length ? critRel.join(' · ').replace(/\.\s*$/, '') : 'aucun critère chiffré'}. **Modifié** : ${changes.length ? changes.join(' ; ') : 'aucun seuil modifié (question sur le dossier)'}.`);
   lignes.push(`**Sources** : population INSEE RP et DVF du dossier (consulté le ${dossier.consult || consult}) ; risques Géorisques relevé local ${dossier.risquesMeta?.writtenAt || '2026-12-16'} ; accessibilité routière du dossier (Géoplateforme / OSRM${cr.refNom && !cr.refAutoroute ? `, mesurée vers ${cr.refNom}` : ''}).`);
-  lignes.push(`\n| Commune | Population | DVF médian | Risques Géorisques | Accès → ${cr.refNom || 'non demandé'} | Critères |`);
-  lignes.push(`|---|---|---|---|---|---|`);
-  for (const r of evalRows) lignes.push(`| ${r.nom} | ${fmtInt(r.pop) ?? 'non mesuré'} | ${r.dvfMedian != null ? `${fmtInt(r.dvfMedian)} €/m² (${plur(r.dvfVentes, 'vente')})` : 'non mesuré'} | ${r.riskEvenements != null ? `${evenementsTxt(r.riskEvenements)} / ${cellulesTxt(r.riskCellules)}` : 'non mesuré'} | ${cr.refAutoroute ? 'non mesuré (autoroute)' : (r.accessMin != null && cr.maxAccessMin != null ? `${fmtDec(r.accessMin, 0)} min / ${fmtDec(r.accessKm, 1)} km` : 'non mesuré')} | ${hasMeasured ? `${scoreOf(r)}/${total} critères mesurés${exaequo.includes(String(r.code)) ? ' ex æquo' : ''}${cr.maxAccessMin != null && !cr.refAutoroute && r.accessMin != null && r.accessMin > cr.maxAccessMin ? ' (hors délai)' : ''}` : popSeule ? `${fmtInt(r.pop) ?? 'non mesuré'} hab.` : '—'} |`);
+  lignes.push(`\n| Commune | Population | DVF médian | Risques Géorisques | Accès → ${cr.refNom || 'non demandé'} |${cr.surfaceM2 != null ? ' Parcelles cadastrales ≥ ' + fmtInt(cr.surfaceM2) + ' m² | Zone PLU/GPU (chef-lieu) |' : ''} Critères |`);
+  lignes.push(`|---|---|---|---|---|${cr.surfaceM2 != null ? '---|---|' : ''}---|`);
+  for (const r of evalRows) {
+    const cadTxt = r.cadastre ? (r.cadastre.error ? `non mesuré (${r.cadastre.error})` : `${fmtInt(r.cadastre.conformes)} / ${fmtInt(r.cadastre.total)} parcelles (max ${fmtInt(r.cadastre.maxM2)} m²)`) : 'non mesuré';
+    const pluTxt = r.plu ? (r.plu.error ? `non mesuré (${r.plu.error})` : `${r.plu.zone || 'zone ?'}${r.plu.typezone ? ` (${r.plu.typezone})` : ''}${r.plu.libelle ? ` — ${r.plu.libelle}` : ''}`) : 'non mesuré';
+    lignes.push(`| ${r.nom} | ${fmtInt(r.pop) ?? 'non mesuré'} | ${r.dvfMedian != null ? `${fmtInt(r.dvfMedian)} €/m² (${plur(r.dvfVentes, 'vente')})` : 'non mesuré'} | ${r.riskEvenements != null ? `${evenementsTxt(r.riskEvenements)} / ${cellulesTxt(r.riskCellules)}` : 'non mesuré'} | ${cr.refAutoroute ? 'non mesuré (autoroute)' : (r.accessMin != null && cr.maxAccessMin != null ? `${fmtDec(r.accessMin, 0)} min / ${fmtDec(r.accessKm, 1)} km` : 'non mesuré')} |${cr.surfaceM2 != null ? ` ${cadTxt} | ${pluTxt} |` : ''} ${hasMeasured ? `${scoreOf(r)}/${total} critères mesurés${exaequo.includes(String(r.code)) ? ' ex æquo' : ''}${cr.maxAccessMin != null && !cr.refAutoroute && r.accessMin != null && r.accessMin > cr.maxAccessMin ? ' (hors délai)' : ''}` : popSeule ? `${fmtInt(r.pop) ?? 'non mesuré'} hab.` : '—'} |`);
+  }
   if (cr.maxAccessMin != null) {
     if (cr.refAutoroute) lignes.push(`\n**Accès à ${cr.refAutoroute}** : non mesuré — aucune géométrie autoroutière dans les sources ; le pôle ${cr.refNom !== cr.refAutoroute ? cr.refNom : 'communal'} n'est pas substitué. Ce critère est hors classement et ne compte pas dans le dénominateur.`);
     else lignes.push(`\n**Avec une accessibilité ≤ ${fmtInt(cr.maxAccessMin)} min vers ${cr.refNom || 'le pôle'}** : ${eligibles.length ? `${eligibles.map((r) => `${r.nom} (${r.accessMin != null ? `${fmtDec(r.accessMin, 0)} min` : 'accès non mesuré'}, ${fmtInt(r.pop)} hab.)`).join(' et ')} ${eligibles.length > 1 ? 'restent éligibles' : 'reste éligible'}` : 'aucune commune du dossier'}.`);

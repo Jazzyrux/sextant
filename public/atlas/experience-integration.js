@@ -129,10 +129,15 @@
   function clearDossierOverlay(){dossierOverlay=null;syncDossierClass();dirty=true;}
   function wrapCanvasText(context2d,text,maxWidth,maxLines=99){
     const words=String(text||'').split(/\s+/).filter(Boolean);const out=[];let line='';
-    for(const word of words){
+    const pushWord=(word)=>{
       const next=line?line+' '+word:word;
-      if(context2d.measureText(next).width<=maxWidth||!line){line=next;}
-      else{out.push(line);line=word;if(out.length>=maxLines-1&&maxLines<99)break;}
+      if(context2d.measureText(next).width<=maxWidth||!line){line=next;return;}
+      out.push(line);line=word;
+      if(context2d.measureText(line).width>maxWidth){let rest=line;line='';while(rest){let n=0;while(n<rest.length&&context2d.measureText(rest.slice(0,n+1)).width<=maxWidth)n++;if(n===0)n=1;out.push(rest.slice(0,n));rest=rest.slice(n);}}
+    };
+    for(const word of words){
+      if(maxLines<99&&out.length>=maxLines-1){const next=line?line+' '+word:word;if(context2d.measureText(next).width<=maxWidth){line=next;continue;}break;}
+      pushWord(word);
     }
     if(line){out.push(line);}
     if(out.length>maxLines){out.length=maxLines;out[maxLines-1]=out[maxLines-1].replace(/\s*$/,'')+'…';}
@@ -268,7 +273,10 @@
       if(drawnLabels>=24)break;
       const q=projectPoint(label.pt.lon,label.pt.lat);if(!q)continue;
       context2d.font='600 11px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif';
-      const textW=Math.ceil(context2d.measureText(label.text).width),textH=14;
+      const labelMaxW=Math.min(compact?150:190,W-24);
+      const lines=wrapCanvasText(context2d,label.text,labelMaxW,compact?2:3);
+      const lineH=13;
+      const textW=Math.ceil(Math.max(...lines.map((line)=>context2d.measureText(line).width))),textH=lines.length*lineH;
       const offsets=[[11,-8],[11,8],[-11,-8],[-11,8],[0,-20],[0,20],[0,-34],[0,34],[22,-22],[-22,-22],[22,22],[-22,22]];
       let chosen=null;
       for(const [ox,oy] of offsets){
@@ -283,8 +291,9 @@
       placed.push(chosen);drawnLabels+=1;
       context2d.textBaseline='top';
       context2d.lineWidth=3;context2d.strokeStyle='rgba(6,18,24,.94)';
-      context2d.strokeText(label.text,chosen.x+2,chosen.y+2);
-      context2d.fillStyle=label.color;context2d.fillText(label.text,chosen.x+2,chosen.y+2);
+      lines.forEach((line,i)=>context2d.strokeText(line,chosen.x+2,chosen.y+2+i*lineH));
+      context2d.fillStyle=label.color;
+      lines.forEach((line,i)=>context2d.fillText(line,chosen.x+2,chosen.y+2+i*lineH));
     }
     context2d.restore();
   }

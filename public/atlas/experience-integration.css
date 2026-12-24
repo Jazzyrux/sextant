@@ -56,3 +56,11 @@ body.atlas-dossier-overlay .legend,
 body.atlas-dossier-overlay .carto-map-scale,
 body.atlas-dossier-overlay #cartography-scale{opacity:0!important;visibility:hidden!important;pointer-events:none!important}
 body.atlas-dossier-overlay #tooltip{display:none!important}
+
+/* Étape 68 — le titre du dossier ne recouvre plus la ligne de compteurs du HUD, et les étiquettes longues reviennent à la ligne. */
+body.atlas-dossier-overlay .hud{display:flex;flex-direction:column;align-items:center}
+body.atlas-dossier-overlay .hud .sub,body.atlas-dossier-overlay .hud .place,body.atlas-dossier-overlay .hud .counts{flex:0 0 auto;position:static}
+body.atlas-dossier-overlay .hud .place{margin:2px 0 4px;line-height:1.2;overflow-wrap:anywhere;word-break:break-word;max-width:100%}
+body.atlas-dossier-overlay .hud .counts{display:block;margin-top:2px;max-width:100%}
+@media(max-width:750px){body.atlas-dossier-overlay .hud{align-items:flex-start}}
+
