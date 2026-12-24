@@ -1429,7 +1429,7 @@ function construireEcran({ ctx, question, scenario, consult, simulation, modelLo
   film.push({
     kind: 'intro', titre: 'Demande et zone', agent: 'Équipe ATLAS', tour: 0,
     texte: `${question}\n${SCENARIO_LABELS[scenario] || scenario || 'Dossier'} · ${ctx.lieux.map((l) => l.nom).join(', ')} · consulté le ${consult}`,
-    indicateurId: null, focus: retenue ? { ...xy(retenue), zoom: 40000 } : null,
+    indicateurId: null, focus: retenue ? { ...xy(retenue), zoom: 12.5 } : null,
   });
   for (const a of ctx.agents) {
     const ind = indicateurs.find((i) => i.agent === a.id);
@@ -1439,7 +1439,7 @@ function construireEcran({ ctx, question, scenario, consult, simulation, modelLo
       kind: 'question', titre: `${a.nom} — question et mesure`, agent: a.nom, tour: 1,
       texte: `${q ? `Question : « ${q} »\n` : ''}Mesuré : ${mes || a.echecs?.[0] || 'aucune mesure'}`,
       echec: (a.echecs || [])[0] || null, indicateurId: ind?.id || null,
-      focus: retenue ? { ...xy(retenue), zoom: 45000 } : null,
+      focus: retenue ? { ...xy(retenue), zoom: 12.9 } : null,
     });
   }
   const des = ctx.rapprochement.filter((r) => r.verdict === 'desaccord');
@@ -1448,11 +1448,11 @@ function construireEcran({ ctx, question, scenario, consult, simulation, modelLo
   if (des.length) texteRap = des.map((r) => `Désaccord — ${r.lieu} / ${r.indicateur} : ${fmtDec(r.ecartPct, 1)} % d’écart. ${r.note || ''}`).join('\n');
   else if (ctx.rapprochement.length) texteRap = `Aucun désaccord chiffré sur ${ctx.rapprochement.length} recoupement(s).${nonComp.length ? ` ${nonComp.length} recoupement(s) non comparables (périmètre ou source).` : ''}`;
   else texteRap = 'Aucun recoupement chiffré disponible sur ce dossier (limite dite).';
-  film.push({ kind: 'contradiction', titre: 'Rapprochement — ce qui se contredit', agent: 'Rapprochement des sources', tour: 1, texte: texteRap, indicateurId: 'ind-population', focus: retenue ? { ...xy(retenue), zoom: 40000 } : null });
+  film.push({ kind: 'contradiction', titre: 'Rapprochement — ce qui se contredit', agent: 'Rapprochement des sources', tour: 1, texte: texteRap, indicateurId: 'ind-population', focus: retenue ? { ...xy(retenue), zoom: 12.5 } : null });
   film.push({
     kind: 'confrontation', titre: 'Tour 2 — confrontation', agent: 'Tous les agents', tour: 2,
     texte: ctx.agents.map((a) => `${a.nom} : ${a.tour2 || '—'}${(a.questionsTour2 || []).length ? ` Nouvelles questions : ${a.questionsTour2.map((q) => `« ${q} »`).join(' · ')}` : ''}`).join('\n'),
-    indicateurId: null, focus: retenue ? { ...xy(retenue), zoom: 40000 } : null,
+    indicateurId: null, focus: retenue ? { ...xy(retenue), zoom: 12.5 } : null,
   });
   for (const s of ctx.scenarios.slice(0, 3)) {
     const c = (s.calculs || []).slice(0, 2).map((x) => `${x.libelle} = ${typeof x.valeur === 'number' ? fmtInt(x.valeur) : x.valeur}${x.unite ? ` ${x.unite}` : ''}`).join(' ; ');

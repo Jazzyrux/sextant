@@ -156,7 +156,7 @@
       const lat = vals.reduce((n, v) => n + Number(v.lat), 0) / vals.length;
       const lon = vals.reduce((n, v) => n + Number(v.lon), 0) / vals.length;
       const span = Math.max(Math.max(...vals.map((v) => v.lat)) - Math.min(...vals.map((v) => v.lat)), Math.max(...vals.map((v) => v.lon)) - Math.min(...vals.map((v) => v.lon)));
-      const zoom = span > 0.5 ? 8 : span > 0.15 ? 9.2 : 10.5;
+      const zoom = span > 0.5 ? 12.5 : span > 0.15 ? 13.2 : 13.8;
       ex.focusZone?.({ lat, lon, zoom, label: `Indicateur — ${ind.label}` });
     }
     updatePanelSelection();
@@ -332,7 +332,7 @@
     }
     if (!shown) ex.clearDossierOverlay?.();
     if (step.focus && Number.isFinite(Number(step.focus.lat)) && Number.isFinite(Number(step.focus.lon))) {
-      ex.focusZone?.({ lat: step.focus.lat, lon: step.focus.lon, zoom: step.focus.zoom || 40000, label: `Film — ${step.titre}`.slice(0, 120) });
+      ex.focusZone?.({ lat: step.focus.lat, lon: step.focus.lon, zoom: step.focus.zoom || 12.5, label: `Film — ${step.titre}`.slice(0, 120) });
     }
   }
 

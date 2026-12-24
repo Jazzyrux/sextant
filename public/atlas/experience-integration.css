@@ -163,6 +163,7 @@ body.adp-has-dossier.adp-panel-open .adp-panel{transform:none;visibility:visible
 .adp-tabs{display:none}
 @media(max-width:900px){
   .adp-panel{top:auto;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom));width:auto;max-width:none;height:66vh;max-height:66vh;border-radius:18px 18px 0 0;border-left:0;border-right:0;border-bottom:0;z-index:312;transform:translateY(105%);padding-bottom:0}
+  body.adp-has-dossier.adp-panel-open .adp-panel{transform:translateY(105%);visibility:hidden;transition-delay:0s}
   body.adp-has-dossier.adp-sheet-open .adp-panel{transform:none;visibility:visible;transition-delay:0s}
   body.adp-has-dossier .adp-tabs{display:flex;position:fixed;left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:316;gap:6px;padding:5px;border-radius:14px;border:1px solid #81e6bf55;background:#07181fe8;box-shadow:0 10px 28px #000b;backdrop-filter:blur(8px);box-sizing:border-box}
   body.adp-has-dossier.ai-mode-chat .adp-tabs{display:none}

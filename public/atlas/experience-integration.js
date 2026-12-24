@@ -280,9 +280,11 @@
     }
     if(indLabels.length){
       context2d.font=`${compact?10:11}px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif`;context2d.textBaseline='middle';context2d.textAlign='left';
-      for(const lb of indLabels){
+      for(let li=0;li<indLabels.length;li++){
+        const lb=indLabels[li];
         const txt=`${lb.label} : ${lb.affiche}`.slice(0,52);
-        const tx=Math.min(W-6-context2d.measureText(txt).width,lb.x+lb.r+9),ty=Math.max(12,Math.min(H-12,lb.y-lb.r-7));
+        const off=(li-(indLabels.length-1)/2)*14;
+        const tx=Math.min(W-6-context2d.measureText(txt).width,lb.x+lb.r+11),ty=Math.max(12,Math.min(H-12,lb.y-lb.r-7+off));
         context2d.lineWidth=3.5;context2d.strokeStyle='rgba(4,14,19,.94)';context2d.strokeText(txt,tx,ty);
         context2d.fillStyle='#f2fbf7';context2d.fillText(txt,tx,ty);
       }
@@ -291,7 +293,9 @@
     // 4) Légende, titre entier et source : boîte placée hors du HUD, de la recherche et de la navigation.
     let legendBox=null;
     if(dossierOverlay.legend.length){
-      const boxW=Math.min(compact?296:336,W-20);
+      const dockChat=document.body.classList.contains('ai-mode-chat')&&W>900;
+      const leftPad=dockChat?Math.min(430,Math.round(W*0.36))+10:10;
+      const boxW=Math.min(compact?296:336,W-leftPad-10);
       const pad=10;const contentW=boxW-pad*2;
       const titleFont=`700 ${compact?11:12}px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif`;
       context2d.font=titleFont;
@@ -307,7 +311,7 @@
       const boxH=pad+titleLines.length*14+6+legendBlockH+(sourceLines.length?6+sourceLines.length*sourceLineH:0)+pad-2;
       const safeTop=dossierSafeTop();
       const safeBottom=dossierSafeBottom();
-      const bx=10;
+      const bx=leftPad;
       let by=H-safeBottom-boxH;
       if(by<safeTop)by=safeTop;
       by=Math.max(8,Math.min(H-boxH-8,by));
