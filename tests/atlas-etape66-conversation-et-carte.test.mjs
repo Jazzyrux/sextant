@@ -270,6 +270,29 @@ test('étape 66 — relance logistique : seuils population et accès lus (déjà
   assert.match(out.texte, /non mesurée/);
 });
 
+test('étape 66 — API Recherche d’Entreprises en 429 : nouvel essai espacé avant tout repli', async () => {
+  let raeCalls = 0;
+  let proxyCalls = 0;
+  const fetchImpl = async (url) => {
+    const u = String(url);
+    if (u.includes('geo.api.gouv.fr/departements')) return Response.json([{ nom: 'Isère', code: '38' }]);
+    if (u.includes('geo.api.gouv.fr/communes')) return Response.json([{ nom: 'Grenoble', code: '38185', population: 158000, centre: { type: 'Point', coordinates: [5.72, 45.18] } }]);
+    if (u.includes('recherche-entreprises.api.gouv.fr')) {
+      raeCalls += 1;
+      if (raeCalls === 1) return new Response('{"erreur":"trop de requêtes"}', { status: 429 });
+      return Response.json({ total_results: 1, results: [{ siren: '900000002', nom_complet: 'Transports du Vercors', tranche_effectif_salarie: '12', siege: { commune: '38185', libelle_commune: 'Grenoble', departement: '38', date_creation: '2002-01-01' }, nombre_etablissements_ouverts: 2 }] });
+    }
+    if (/translate\.goog|jina\.ai|microlink/.test(u)) { proxyCalls += 1; throw new Error('repli interdit après un nouvel essai réussi'); }
+    throw new Error(`réseau inattendu : ${u}`);
+  };
+  const out = await repondreDossierMetier('Prospection de transporteurs en Isère (38).', { env: {}, requestUrl: 'https://atlas.internal/', fetchImpl });
+  assert.equal(out.ok, true);
+  assert.equal(raeCalls, 2, 'un nouvel essai espacé après le 429');
+  assert.equal(proxyCalls, 0, 'aucun repli miroir quand le nouvel essai direct réussit');
+  assert.match(out.texte, /Transports du Vercors/);
+  assert.doesNotMatch(out.texte, /HTTP 429/);
+});
+
 test('étape 66 — relance prospection : les 20 plus gros avec leur adresse', async () => {
   const resultats = Array.from({ length: 30 }, (_, i) => ({
     siren: String(100000000 + i), nom: `Transport ${i + 1}`, code: '38185', commune: 'Grenoble', centre: { lon: 5.72, lat: 45.18 },

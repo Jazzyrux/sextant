@@ -504,7 +504,7 @@ async function rae(reader, params) {
   let data;
   let repli = false;
   try {
-    data = await reader.urlJson(url.toString(), { tentatives: 1 });
+    data = await reader.urlJson(url.toString(), { tentatives: 3 });
   } catch (error) {
     if (!/HTTP 429|HTTP 5|délai|abort|budget/i.test(String(error?.message || error))) throw error;
     // Repli quota : même requête publique via un miroir de lecture public (aucune donnée sensible).
