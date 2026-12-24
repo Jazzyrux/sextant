@@ -129,7 +129,7 @@ function extraireActualites(dossier) {
 
 /* ---------- Six dimensions : lecture des faits réels ---------- */
 async function lireIrisQuartiers(reader, lieu, dossier, officiel = null) {
-  const out = { ok: false, source: 'INSEE RP 2022 + FiLoSoFi 2021 à l’IRIS', date: '2022 / 2021', maille: 'IRIS', quartiers: [], commune: null, errors: [] };
+  const out = { ok: false, source: 'INSEE RP 2022 + FiLoSoFi 2021 à l’IRIS', date: '2022 / 2021', maille: 'IRIS', quartiers: [], commune: null, fallback: null, reference: null, errors: [] };
   if (lieu.pays !== 'France' || !lieu.dept || !/^\d{5}$/.test(lieu.code)) { out.errors.push('IRIS : hors France ou code commune absent — source cherchée : recensement national / portail open data local.'); return out; }
   const pack = officiel?.data?.iris;
   let sourceNom = out.source, sourceDate = out.date;
@@ -176,7 +176,31 @@ async function lireIrisQuartiers(reader, lieu, dossier, officiel = null) {
       const tries = [...avecRev].sort((a, b) => b.revenuMedian - a.revenuMedian);
       out.plusRiche = tries[0]; out.plusPauvre = tries[tries.length - 1];
       out.ok = true;
-    } else out.errors.push(`IRIS : aucun revenu médian publié pour cette commune (${feats.length} IRIS lus dans l’agrégat officiel — source cherchée : FiLoSoFi IRIS).`);
+    } else {
+      // Repli à l’échelle réellement publiée : commune (FiLoSoFi base communale), puis département (base départementale Q221).
+      const key = String(lieu.code).slice(0, 5);
+      const rc = pack?.revenuCommune?.[key] || null;
+      const rd = pack?.revenuDept || null;
+      const rm = officiel?.data?.revenuMetro || null;
+      if (rc?.r > 0) {
+        out.commune = { population: qs.reduce((s, q) => s + (Number(q.population) || 0), 0) || null, revenuMedian: Number(rc.r), tauxPauvrete: null, iris: qs.length };
+        out.fallback = { echelle: 'commune', annee: rc.an || 2021, libelle: `revenu commune ${rc.an || 2021}, INSEE FiLoSoFi, IRIS non publié` };
+        out.source = 'INSEE FiLoSoFi 2021 — base communale (IRIS non publié)'; out.date = String(rc.an || 2021);
+        out.reference = rd?.r > 0 ? { echelle: 'département', libelle: `médiane départementale ${rd.an || 2021}`, revenuMedian: Number(rd.r), annee: rd.an || 2021 } : null;
+        out.ok = true;
+      } else if (rd?.r > 0) {
+        out.commune = { population: qs.reduce((s, q) => s + (Number(q.population) || 0), 0) || null, revenuMedian: Number(rd.r), tauxPauvrete: null, iris: qs.length };
+        out.fallback = { echelle: 'departement', annee: rd.an || 2021, libelle: `revenu département ${rd.an || 2021}, INSEE FiLoSoFi, IRIS et commune non publiés` };
+        out.source = 'INSEE FiLoSoFi 2021 — base départementale (Q221)'; out.date = String(rd.an || 2021);
+        out.reference = rm?.r > 0 ? { echelle: 'France métropolitaine', libelle: 'médiane France métropolitaine 2021', revenuMedian: Number(rm.r), annee: 2021 } : null;
+        out.ok = true;
+      } else {
+        const motif = /^97[1-6]|^98[4-8]/.test(String(lieu.dept)) && !/^97[24]$/.test(String(lieu.dept))
+          ? 'FiLoSoFi n’est pas diffusé par l’INSEE pour ce territoire (Guadeloupe/Guyane/Mayotte/COM hors Martinique et La Réunion)'
+          : 'aucune valeur publiée pour cette commune dans FiLoSoFi base communale ou départementale';
+        out.errors.push(`IRIS : aucun revenu médian publié pour cette commune (${feats.length} IRIS lus ; sources essayées : FiLoSoFi IRIS, base communale, base départementale Q221) — ${motif}.`);
+      }
+    }
   } catch (e) { out.errors.push(`IRIS indisponible : ${e.message}`); }
   return out;
 }
@@ -471,43 +495,75 @@ async function lireVigilanceMeteo(reader, lieu, token) {
 }
 
 function decodeXmlSimple(v) { return String(v || '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1'); }
-async function lireBisonFute(reader, lieu) {
-  const out = { ok: false, source: 'Bison Futé / DIR — événements routiers DATEX II (RRN)', url: 'https://tipi.bison-fute.gouv.fr/bison-fute-ouvert/publicationsDIR/Evenementiel-DIR/grt/RRN/content.xml', date: null, evenements: [], total: 0, travaux: 0, trafic: 0, errors: [] };
-  if (lieu.pays !== 'France') return out;
-  try {
-    const res = await reader.urlFetch(out.url, { libelle: 'Bison Futé / DIR — événements routiers DATEX II', headers: { Accept: 'application/xml,text/xml' }, timeoutMs: 12000 });
-    const xml = await res.text(); const now = Date.now();
-    const chunks = xml.split(/<ns2:situationRecord\b/).slice(1);
-    const evs = [];
-    for (const ch of chunks) {
-      const body = ch.split('</ns2:situationRecord>')[0];
-      const type = (body.match(/xsi:type="ns2:([^"]+)/) || [])[1] || 'situation';
-      const lats = [...body.matchAll(/<ns2:latitude>([^<]+)<\/ns2:latitude>/g)].map((m) => Number(m[1]));
-      const lons = [...body.matchAll(/<ns2:longitude>([^<]+)<\/ns2:longitude>/g)].map((m) => Number(m[1]));
-      let best = null;
-      for (let i = 0; i < Math.min(lats.length, lons.length); i++) {
-        if (!Number.isFinite(lats[i]) || !Number.isFinite(lons[i])) continue;
-        const km = haversine({ lat: lieu.lat, lon: lieu.lon }, { lat: lats[i], lon: lons[i] });
-        if (!best || km < best.km) best = { km, lat: lats[i], lon: lons[i] };
-      }
-      if (!best || best.km > 30) continue;
-      const start = (body.match(/<ns2:overallStartTime>([^<]+)/) || [])[1] || null;
-      const end = (body.match(/<ns2:overallEndTime>([^<]+)/) || [])[1] || null;
-      const tStart = start ? Date.parse(start) : NaN, tEnd = end ? Date.parse(end) : NaN;
-      if (Number.isFinite(tEnd) && tEnd < now - 86400000) continue;
-      if (Number.isFinite(tStart) && tStart > now + 86400000 * 30) continue;
-      const vals = [...body.matchAll(/<ns2:value[^>]*>([^<]+)<\/ns2:value>/g)].map((m) => decodeXmlSimple(m[1]).trim()).filter(Boolean);
-      const uniq = [...new Set(vals)].slice(0, 6);
-      const categorie = /ConstructionWorks|MaintenanceWorks/i.test(type) ? 'genie_civil' : /Accident|AbnormalTraffic|VehicleObstruction|GeneralObstruction|WeatherRelatedRoadConditions|EnvironmentalObstruction|InfrastructureDamage/i.test(type) ? 'trafic' : 'gestion';
-      const route = uniq.find((v) => /^(?:[ANDR]\d+|A\d+|N\d+|D\d+)\b/i.test(v)) || null;
-      evs.push({ type, categorie, lat: r2(best.lat), lon: r2(best.lon), km: r1(best.km), debut: start ? start.slice(0, 16) : null, fin: end ? end.slice(0, 16) : null, route, titre: route ? `${route} — ${type}` : (uniq[0] || type).slice(0, 90), detail: uniq.slice(0, 4).join(' · ') });
+function parserBisonFute(xml, lieu) {
+  const now = Date.now(); const chunks = String(xml || '').split(/<ns2:situationRecord\b/).slice(1); const evs = [];
+  for (const ch of chunks) {
+    const body = ch.split('</ns2:situationRecord>')[0];
+    const type = (body.match(/xsi:type="ns2:([^"]+)/) || [])[1] || 'situation';
+    const lats = [...body.matchAll(/<ns2:latitude>([^<]+)<\/ns2:latitude>/g)].map((m) => Number(m[1]));
+    const lons = [...body.matchAll(/<ns2:longitude>([^<]+)<\/ns2:longitude>/g)].map((m) => Number(m[1]));
+    let best = null;
+    for (let i = 0; i < Math.min(lats.length, lons.length); i++) {
+      if (!Number.isFinite(lats[i]) || !Number.isFinite(lons[i])) continue;
+      const km = haversine({ lat: lieu.lat, lon: lieu.lon }, { lat: lats[i], lon: lons[i] });
+      if (!best || km < best.km) best = { km, lat: lats[i], lon: lons[i] };
     }
-    evs.sort((a, b) => a.km - b.km);
+    if (!best || best.km > 30) continue;
+    const start = (body.match(/<ns2:overallStartTime>([^<]+)/) || [])[1] || null;
+    const end = (body.match(/<ns2:overallEndTime>([^<]+)/) || [])[1] || null;
+    const tStart = start ? Date.parse(start) : NaN, tEnd = end ? Date.parse(end) : NaN;
+    if (Number.isFinite(tEnd) && tEnd < now - 86400000) continue;
+    if (Number.isFinite(tStart) && tStart > now + 86400000 * 30) continue;
+    const vals = [...body.matchAll(/<ns2:value[^>]*>([^<]+)<\/ns2:value>/g)].map((m) => decodeXmlSimple(m[1]).trim()).filter(Boolean);
+    const uniq = [...new Set(vals)].slice(0, 6);
+    const categorie = /ConstructionWorks|MaintenanceWorks/i.test(type) ? 'genie_civil' : /Accident|AbnormalTraffic|VehicleObstruction|GeneralObstruction|WeatherRelatedRoadConditions|EnvironmentalObstruction|InfrastructureDamage/i.test(type) ? 'trafic' : 'gestion';
+    const route = uniq.find((v) => /^(?:[ANDR]\d+|A\d+|N\d+|D\d+)\b/i.test(v)) || null;
+    evs.push({ type, categorie, lat: r2(best.lat), lon: r2(best.lon), km: r1(best.km), debut: start ? start.slice(0, 16) : null, fin: end ? end.slice(0, 16) : null, route, titre: route ? `${route} — ${type}` : (uniq[0] || type).slice(0, 90), detail: uniq.slice(0, 4).join(' · ') });
+  }
+  evs.sort((a, b) => a.km - b.km); return evs;
+}
+async function lireBisonFute(reader, lieu, regions = []) {
+  const rrn = 'https://tipi.bison-fute.gouv.fr/bison-fute-ouvert/publicationsDIR/Evenementiel-DIR/grt/RRN/content.xml';
+  const out = { ok: false, source: 'Bison Futé / DIR — événements routiers DATEX II (RRN)', url: rrn, date: null, evenements: [], total: 0, travaux: 0, trafic: 0, errors: [], chemin: [], reprise: 0, repli: null };
+  if (lieu.pays !== 'France') return out;
+  const poser = (xml, source, url) => {
+    const evs = parserBisonFute(xml, lieu);
+    out.source = source; out.url = url; out.date = new Date().toISOString().slice(0, 10); out.ok = true;
     out.evenements = evs.slice(0, 8); out.total = evs.length;
     out.travaux = evs.filter((e) => e.categorie === 'genie_civil').length;
     out.trafic = evs.filter((e) => e.categorie === 'trafic' || e.categorie === 'gestion').length;
-    out.date = new Date().toISOString().slice(0, 10); out.ok = true;
-  } catch (e) { out.errors.push(`Bison Futé / DIR : ${e.message}${e.code ? ` [${e.code}]` : ''}`); }
+  };
+  // Reprise bornée : deux essais sur le flux national, court délai, jamais plus ; le budget est respecté avant chaque essai.
+  for (let essai = 1; essai <= 2; essai++) {
+    if (essai === 2 && reader.used >= reader.limit) { out.errors.push('Bison Futé : reprise bornée non tentée (budget atteint)'); break; }
+    try {
+      const res = await reader.urlFetch(rrn, { libelle: essai === 1 ? 'Bison Futé / DIR — événements routiers DATEX II' : 'Bison Futé / DIR — RRN (reprise bornée)', headers: { Accept: 'application/xml,text/xml' }, timeoutMs: 12000 });
+      const xml = await res.text();
+      poser(xml, essai === 1 ? 'Bison Futé / DIR — événements routiers DATEX II (RRN)' : 'Bison Futé / DIR — événements routiers DATEX II (RRN, reprise)', rrn);
+      out.reprise = essai - 1; out.chemin.push({ etape: essai === 1 ? 'flux national' : 'reprise bornée', source: out.source, url: rrn, ok: true });
+      return out;
+    } catch (e) {
+      out.chemin.push({ etape: essai === 1 ? 'flux national' : 'reprise bornée', url: rrn, ok: false, code: e.code || 'RESEAU', message: String(e.message || e) });
+      out.errors.push(`Bison Futé / DIR : ${e.message}${e.code ? ` [${e.code}]` : ''}${essai === 1 ? ' (reprise bornée)' : ''}`);
+      if (essai === 1) await new Promise((r) => setTimeout(r, 350));
+    }
+  }
+  // Remplacement par le flux DATEX II du réseau routier concerné (flux régionaux DIR publiés dans l’index).
+  const regs = (regions || []).filter((f) => f?.bbox && lieu.lat != null && lieu.lon != null && lieu.lat >= f.bbox.minLat && lieu.lat <= f.bbox.maxLat && lieu.lon >= f.bbox.minLon && lieu.lon <= f.bbox.maxLon);
+  if (!regs.length) { out.errors.push('Bison Futé : aucun flux DATEX II régional DIR publié pour ce secteur dans l’index (remplacement indisponible).'); return out; }
+  if (reader.used >= reader.limit) { out.errors.push('Bison Futé : remplacement régional non tenté (budget atteint).'); return out; }
+  for (const reg of regs.slice(0, 1)) {
+    try {
+      const res = await reader.urlFetch(reg.url, { libelle: `Bison Futé / DIR — flux régional ${reg.nom} (remplacement)`, headers: { Accept: 'application/xml,text/xml' }, timeoutMs: 12000 });
+      const xml = await res.text();
+      poser(xml, `Bison Futé / DIR — flux régional ${reg.nom} (DATEX II)`, reg.url);
+      out.repli = reg.nom; out.chemin.push({ etape: 'remplacement régional', zone: reg.nom, source: out.source, url: reg.url, ok: true });
+      return out;
+    } catch (e) {
+      out.chemin.push({ etape: 'remplacement régional', zone: reg.nom, url: reg.url, ok: false, code: e.code || 'RESEAU', message: String(e.message || e) });
+      out.errors.push(`Bison Futé remplacement régional ${reg.nom} : ${e.message}${e.code ? ` [${e.code}]` : ''}`);
+    }
+  }
   return out;
 }
 
@@ -731,14 +787,15 @@ export async function collecterContexte({ dossier, equipe = null, question = '',
   if (!horsFrance) {
     const rowPlu = (dossier.rows || []).find((r) => String(r.code || r.commune?.code || '') === String(dossier.bestCode || '')) || dossier.rows?.[0] || {};
     const pluDossier0 = rowPlu.plu || rowPlu.commune?.plu || null;
-    if (!pluDossier0) { reader.setAgent('urbanisme'); pluGpu = await lirePluGpu(reader, lieu); }
-    reader.setAgent('chantiers'); bison = await lireBisonFute(reader, lieu);
+    // Bison Futé d’abord : une panne réseau peut consommer jusqu’à 2 essais + 1 repli ; TER et ponts restent prioritaires, PLU passe en dernier si le budget le permet.
+    reader.setAgent('chantiers'); bison = await lireBisonFute(reader, lieu, od?.bisonRegions || []);
     reader.setAgent('terrain'); sncfTrafic = await lireSncfRegularite(reader, lieu, od?.gdpRegion?.region || null);
     if (tokenMeteo) { reader.setAgent('meteo'); vigilance = await lireVigilanceMeteo(reader, lieu, tokenMeteo); }
     else {
       vigilance = { ok: false, tokenPresent: false, source: 'Vigilance Météo-France (API DonneesPubliquesVigilance)', url: 'https://public-api.meteofrance.fr/public/DPVigilance/v1/cartevigilance/encours', departement: lieu.dept || null, errors: ['Vigilance : jeton absent du Worker (secret METEO_FRANCE_TOKEN non configuré) ; compte créé, validation e-mail en attente.'] };
       reader.setAgent('meteo'); reader.note(vigilance.source, { ok: false, echec: 'TOKEN_ABSENT' });
     }
+    if (!pluDossier0 && reader.used < reader.limit) { reader.setAgent('urbanisme'); pluGpu = await lirePluGpu(reader, lieu); }
     if (reader.used < reader.limit) { reader.setAgent('terrain'); sncfOuvrages = await lireSncfOuvrages(reader, lieu); }
     reader.setAgent('urbanisme'); sitadel = await lireSitadel2(reader);
     faits.vigilance = vigilance; faits.bison = bison; faits.sncfTrafic = sncfTrafic; faits.sncfOuvrages = sncfOuvrages; faits.pluGpu = pluGpu; faits.sitadel = sitadel;
@@ -800,8 +857,16 @@ export async function collecterContexte({ dossier, equipe = null, question = '',
     } else chaFaits.push(fait('chantiers', ROLES_CONTEXTE[1].nom, `Bison Futé / DIR — ${lieu.nom}`, `0 événement routier actif dans 30 km au flux national DATEX II (RRN) lu le ${bison.date}`, bison.source, bison.date, bison.url, 'commune', { lat: lieu.lat, lon: lieu.lon }));
   } else if (bison?.errors?.length) chaFaits.push(fait('chantiers', ROLES_CONTEXTE[1].nom, `Bison Futé / DIR — ${lieu.nom}`, `non lu : ${bison.errors.join(' ; ')}`, bison.source, date, bison.url, 'commune'));
   if (sncfOuvrages?.ok) chaFaits.push(fait('chantiers', ROLES_CONTEXTE[1].nom, `Génie civil SNCF — ouvrages d’art à moins de 25 km de ${lieu.nom}`, `${sncfOuvrages.total} pont(s)-route SNCF publié(s) dans 25 km${sncfOuvrages.ouvrages[0] ? ` ; plus proche : ${sncfOuvrages.ouvrages[0].obstacle || sncfOuvrages.ouvrages[0].libelle || 'ouvrage'} (${sncfOuvrages.ouvrages[0].codeLigne || 'ligne ?'}, PK ${sncfOuvrages.ouvrages[0].pk || '?'}) à ${sncfOuvrages.ouvrages[0].km} km` : ''}`, sncfOuvrages.source, sncfOuvrages.date, sncfOuvrages.url, 'ouvrage d’art', sncfOuvrages.ouvrages[0]?.lat != null ? { lat: sncfOuvrages.ouvrages[0].lat, lon: sncfOuvrages.ouvrages[0].lon, valeur: sncfOuvrages.ouvrages[0].km } : { lat: lieu.lat, lon: lieu.lon }));
+  // GTFS statique : index officiel précalculé au build (zéro sous-requête), statistiques officielles des flux.
+  let gtfsLus = 0;
+  if (od?.gtfs && lieu.code) {
+    const ids = od.gtfs.parCommune?.[lieu.code] || [];
+    const feeds = ids.map((id) => od.gtfs.feeds?.[id]).filter(Boolean).slice(0, 5);
+    gtfsLus = feeds.length;
+    for (const f of feeds) chaFaits.push(fait('chantiers', ROLES_CONTEXTE[1].nom, `GTFS statique — ${f.titre}`, `Horaires théoriques : ${f.routes ?? '?'} ligne(s), ${f.arrets ?? '?'} arrêt(s), ${f.trajets ?? '?'} trajet(s) ; période ${f.debut || '?'} → ${f.fin || '?'} ; flux mis à jour ${f.maj || '?'}`, 'transport.data.gouv.fr — GTFS statique (statistiques officielles du flux)', f.maj || date, f.page || f.url, 'réseau', { lat: lieu.lat, lon: lieu.lon }));
+  }
   for (const a of presseAnalysee.chantiers.slice(0, 4)) chaFaits.push(fait('chantiers', ROLES_CONTEXTE[1].nom, `Chantier/circulation daté — ${a.titre}`, `${a.date || 'date non fournie'} · ${a.source}`, a.url, a.date, a.url, 'commune'));
-  const chaManque = `Durée et emprise non publiées dans OSM, Bison Futé ou les alertes quand elles manquent : non extrapolées. GTFS horaires statiques non lus ; SIRI Lite / GTFS-RT Service Alerts lu${horsFrance ? ' (flux SNCF non applicable hors France ; tags OSM travaux et presse locale lus)' : ''}. Trafic/génie civil : Bison Futé/DIR ${bison?.ok ? 'lu' : (bison?.errors?.length ? `non lu (${bison.errors.join(' ; ')})` : 'non lu')} ; SNCF ponts-route ${sncfOuvrages?.ok ? 'lu' : (sncfOuvrages?.errors?.length ? `non lu (${sncfOuvrages.errors.join(' ; ')})` : 'non lu (budget ou hors France)')}.${osm.ok ? '' : ` OSM : ${osm.errors.join(' ; ') || 'non lu'}.`}`;
+  const chaManque = `Durée et emprise non publiées dans OSM, Bison Futé ou les alertes quand elles manquent : non extrapolées. GTFS statique : ${gtfsLus ? `${gtfsLus} flux lu(s) via les statistiques officielles transport.data.gouv.fr (routes, arrêts, trajets, période ; les horaires arrêt par arrêt ne sont pas chargés)` : (horsFrance ? 'aucun flux indexé' : 'aucun flux GTFS indexé pour cette commune')} ; SIRI Lite / GTFS-RT Service Alerts lu${horsFrance ? ' (flux SNCF non applicable hors France ; tags OSM travaux et presse locale lus)' : ''}. Trafic/génie civil : Bison Futé/DIR ${bison?.ok ? `lu${bison.repli ? ` (repli régional ${bison.repli})` : (bison.reprise ? ` (reprise bornée ${bison.reprise})` : '')}` : (bison?.errors?.length ? `non lu (${bison.errors.join(' ; ')})` : 'non lu')} ; SNCF ponts-route ${sncfOuvrages?.ok ? 'lu' : (sncfOuvrages?.errors?.length ? `non lu (${sncfOuvrages.errors.join(' ; ')})` : 'non lu (budget ou hors France)')}.${osm.ok ? '' : ` OSM : ${osm.errors.join(' ; ') || 'non lu'}.`}`;
   ajouter('chantiers', chaFaits.length ? 'trouvé' : 'non trouvé', chaFaits, chaManque,
     horsFrance ? ['OpenStreetMap travaux', 'presse locale', 'opérateurs locaux (non trouvés par Socrata)'] : ['OpenStreetMap travaux (Overpass, géométrie linéaire)', 'Bison Futé / DIR — DATEX II (trafic et génie civil routier)', 'SNCF Open Data — ponts-route, SIRI Lite / GTFS-RT', 'presse datée']);
 
@@ -861,27 +926,44 @@ export async function collecterContexte({ dossier, equipe = null, question = '',
       `courbe ${sncfTrafic.serie.length} mois : ${sncfTrafic.serie.map((r) => `${r.date} ${r1(r.taux)} %`).join(', ')} ; dernier mois ${sncfTrafic.date} à ${sncfTrafic.taux} %`,
       sncfTrafic.source, sncfTrafic.date, sncfTrafic.url, 'région', { incertitude: 'taux mensuel régional publié par SNCF Open Data ; pas une série communale de ventes' }));
   }
+  // DROM-COM Pacifique : séries réelles des instituts locaux (ISPF, ISEE, STSEE/INSEE).
+  const pac = od?.pacifique || null;
+  if (pac?.monthly?.serie?.length) {
+    const s = pac.monthly.serie; const last = s[s.length - 1];
+    saisFaits.push(fait('saisonnalite', ROLES_CONTEXTE[4].nom, `Emploi salarié mensuel — ${pac.territoire} (${pac.institut})`, `${s.length} mois lus : ${s.slice(-12).map((x) => `${x.date} ${fmtInt(x.salaries)}`).join(', ')} ; dernier ${last.date} : ${fmtInt(last.salaries)} salariés (${fmtInt(last.etp)} ETP)`, pac.monthly.source, last.date, pac.monthly.url, 'territoire', { incertitude: 'série mensuelle salariés CPS publiée par l’ISPF ; pas une série de ventes locales' }));
+  }
+  const pacPop = pac?.population?.serie?.length ? pac.population.serie[pac.population.serie.length - 1] : null;
+  if (pacPop) saisFaits.push(fait('saisonnalite', ROLES_CONTEXTE[4].nom, `Population — ${pac.territoire}`, `${pacPop.annee} : ${fmtInt(pacPop.population)} habitants (${pac.population.titre})`, pac.population.source, String(pacPop.annee), pac.population.url, 'territoire'));
+  const pacEmp = pac?.emploi?.serie?.length ? pac.emploi.serie[pac.emploi.serie.length - 1] : null;
+  if (pacEmp) saisFaits.push(fait('saisonnalite', ROLES_CONTEXTE[4].nom, `Emploi — ${pac.territoire}`, `${pacEmp.annee} : taux d’emploi ${pacEmp.tauxEmploi != null ? `${r1(pacEmp.tauxEmploi * 100)} %` : 'non publié'}, taux de chômage ${pacEmp.tauxChomage != null ? `${r1(pacEmp.tauxChomage * 100)} %` : 'non publié'} (${pac.emploi.titre})`, pac.emploi.source, String(pacEmp.annee), pac.emploi.url, 'territoire'));
+  const pacCom = pac?.parCommune?.[lieu.code] || null;
+  if (pacCom?.population != null) saisFaits.push(fait('saisonnalite', ROLES_CONTEXTE[4].nom, `Population — ${lieu.nom} (${pac.territoire})`, `${fmtInt(pacCom.population)} habitants en ${pacCom.annee || pac.population?.date || '?'} (${pac.population?.titre || 'recensement'})`, pac.population?.source, String(pacCom.annee || pac.population?.date || date), pac.population?.url, pacCom.echelle || 'commune'));
+  if (pacCom?.emploi2019 != null) saisFaits.push(fait('saisonnalite', ROLES_CONTEXTE[4].nom, `Emploi — ${lieu.nom} (${pac.territoire})`, `${fmtInt(pacCom.emploi2019)} personnes de 15 ans et + ayant un emploi (lieu de travail) en ${pacCom.emploiAnnee || 2019}`, pac.emploi?.source, String(pacCom.emploiAnnee || 2019), pac.emploi?.url, 'commune'));
+  const pacManque = pac ? (pac.monthly?.serie?.length ? `Série mensuelle locale lue (${pac.institut} : ${pac.monthly.titre}) ; population/emploi locaux lus quand publiés ; aucune série mensuelle de ventes trouvée.` : `Aucune série mensuelle publiée par l’institut local testé (${pac.institut}) au ${pac.readAt?.slice(0, 10) || date} : ${pac.note || (pac.erreur ? `erreur de lecture : ${pac.erreur}` : 'série mensuelle absente')} ; sources testées : ${(pac.sourceTestee || []).join(' → ')}.`) : '';
   const saisManque = saisFaits.length
-    ? (horsFrance ? 'Normale climatique mensuelle lue à la maille départementale française absente hors France ; aucune série mensuelle locale trouvée : aucune saisonnalité inventée.' : `Normale thermique mensuelle lue${sncfTrafic?.ok ? ` ; série mensuelle de régularité TER lue (${sncfTrafic.date})` : ''} ; série mensuelle communale Sitadel2 : ${sitadelTxt} ; aucune série mensuelle de ventes ou fréquentation trouvée : aucune saisonnalité commerciale inventée.`)
-    : `Aucune série mensuelle ni normale climatique mensuelle trouvée pour ce lieu${horsFrance ? '' : ` (Sitadel2 : ${sitadelTxt})`} ; aucune saisonnalité commerciale inventée.`;
+    ? (pacManque || (horsFrance ? 'Normale climatique mensuelle lue à la maille départementale française absente hors France ; aucune série mensuelle locale trouvée : aucune saisonnalité inventée.' : `Normale thermique mensuelle lue${sncfTrafic?.ok ? ` ; série mensuelle de régularité TER lue (${sncfTrafic.date})` : ''} ; série mensuelle communale Sitadel2 : ${sitadelTxt} ; aucune série mensuelle de ventes ou fréquentation trouvée : aucune saisonnalité commerciale inventée.`))
+    : `${pacManque || ''} Aucune série mensuelle ni normale climatique mensuelle trouvée pour ce lieu${horsFrance ? '' : ` (Sitadel2 : ${sitadelTxt})`} ; aucune saisonnalité commerciale inventée.`;
   ajouter('saisonnalite', saisFaits.length ? 'partiel' : 'non trouvé', saisFaits,
     saisManque,
-    horsFrance ? ['Wikipédia local', 'catalogue Socrata', 'presse locale'] : ['Open-Meteo Climate 1991-2020', 'SNCF Open Data — régularité mensuelle TER', 'Sitadel2 (séries mensuelles communales — reprise 2026-12-30)', 'INSEE / DVF mensuel']);
+    [...(horsFrance ? ['Wikipédia local', 'catalogue Socrata', 'presse locale'] : ['Open-Meteo Climate 1991-2020', 'SNCF Open Data — régularité mensuelle TER', 'Sitadel2 (séries mensuelles communales — reprise 2026-12-30)', 'INSEE / DVF mensuel']), 'ISPF (Polynésie française) — 10102, 10001, 10105', 'ISEE (Nouvelle-Calédonie) — RP 2025, emploi RP 2019', 'STSEE / INSEE (Wallis-et-Futuna) — RP 2023']);
 
   const inegFaits = [];
   if (iris.ok) {
     const com = iris.commune;
     if (iris.plusRiche) inegFaits.push(fait('inegalites', ROLES_CONTEXTE[5].nom, `IRIS le plus riche — ${iris.plusRiche.nom} (${iris.plusRiche.commune})`, `${fmtInt(iris.plusRiche.revenuMedian)} €/an médian, pauvreté ${iris.plusRiche.tauxPauvrete != null ? `${iris.plusRiche.tauxPauvrete} %` : 'non publiée'}, ${iris.plusRiche.population != null ? `${fmtInt(iris.plusRiche.population)} hab.` : 'pop. ?'}, à ${iris.plusRiche.distanceKm ?? '?'} km`, iris.source, iris.date, 'https://www.insee.fr/fr/statistiques/8229323', `quartier IRIS ${iris.plusRiche.code}`, { lat: iris.plusRiche.lat, lon: iris.plusRiche.lon, valeur: iris.plusRiche.revenuMedian }));
     if (iris.plusPauvre) inegFaits.push(fait('inegalites', ROLES_CONTEXTE[5].nom, `IRIS le plus pauvre — ${iris.plusPauvre.nom} (${iris.plusPauvre.commune})`, `${fmtInt(iris.plusPauvre.revenuMedian)} €/an médian, pauvreté ${iris.plusPauvre.tauxPauvrete != null ? `${iris.plusPauvre.tauxPauvrete} %` : 'non publiée'}, à ${iris.plusPauvre.distanceKm ?? '?'} km`, iris.source, iris.date, 'https://www.insee.fr/fr/statistiques/8229323', `quartier IRIS ${iris.plusPauvre.code}`, { lat: iris.plusPauvre.lat, lon: iris.plusPauvre.lon, valeur: iris.plusPauvre.revenuMedian }));
-    if (com?.revenuMedian != null) inegFaits.push(fait('inegalites', ROLES_CONTEXTE[5].nom, `Revenu médian commune — ${lieu.nom}`, `${fmtInt(com.revenuMedian)} €/an (moyenne pondérée des ${com.iris} IRIS), pauvreté ${com.tauxPauvrete != null ? `${r1(com.tauxPauvrete)} %` : 'non publiée'}`, iris.source, iris.date, 'https://www.insee.fr/fr/statistiques/8229323', 'commune'));
+    if (iris.fallback && com?.revenuMedian != null) {
+      const ech = iris.fallback.echelle;
+      inegFaits.push(fait('inegalites', ROLES_CONTEXTE[5].nom, `Revenu médian ${ech === 'commune' ? 'commune' : 'départemental'} — ${ech === 'commune' ? lieu.nom : `département ${lieu.dept}`}`, `${fmtInt(com.revenuMedian)} €/an — ${iris.fallback.libelle}${iris.reference ? ` ; référence ${iris.reference.libelle} : ${fmtInt(iris.reference.revenuMedian)} €/an` : ''}`, iris.source, iris.date, 'https://www.insee.fr/fr/statistiques/8229323', ech === 'commune' ? 'commune' : 'département', { lat: lieu.lat, lon: lieu.lon, valeur: com.revenuMedian }));
+    } else if (com?.revenuMedian != null) inegFaits.push(fait('inegalites', ROLES_CONTEXTE[5].nom, `Revenu médian commune — ${lieu.nom}`, `${fmtInt(com.revenuMedian)} €/an (moyenne pondérée des ${com.iris} IRIS), pauvreté ${com.tauxPauvrete != null ? `${r1(com.tauxPauvrete)} %` : 'non publiée'}`, iris.source, iris.date, 'https://www.insee.fr/fr/statistiques/8229323', 'commune'));
     if (iris.plusRiche && iris.plusPauvre && iris.plusRiche.revenuMedian && iris.plusPauvre.revenuMedian) {
       inegFaits.push(fait('inegalites', ROLES_CONTEXTE[5].nom, `Écart quartiers riches / pauvres — ${lieu.nom}`, `${r2(iris.plusRiche.revenuMedian / iris.plusPauvre.revenuMedian)} × (${fmtInt(iris.plusRiche.revenuMedian)} vs ${fmtInt(iris.plusPauvre.revenuMedian)} €/an)`, iris.source, iris.date, 'https://www.insee.fr/fr/statistiques/8229323', 'quartiers IRIS'));
     }
   }
   if (od && qpvCommune.length) inegFaits.push(fait('inegalites', ROLES_CONTEXTE[5].nom, `QPV 2024 — ${lieu.nom}`, `${qpvCommune.length} quartier(s) prioritaire(s) : ${qpvCommune.map((q) => q.nom).slice(0, 8).join(', ')}`, 'QPV 2024 — data.gouv.fr', (od.readAt || date).slice(0, 10), qpvURL, 'commune'));
   ajouter('inegalites', inegFaits.length ? 'trouvé' : 'non trouvé', inegFaits,
-    iris.ok ? `Revenus et pauvreté IRIS lus ; QPV 2024 lus (${qpvCommune.length} dans la commune, géométrie sur la carte) ; activité par IRIS non lue.` : (iris.errors.join(' ; ') || 'IRIS indisponible.'),
-    ['INSEE FiLoSoFi IRIS', 'INSEE RP IRIS', 'QPV 2024 (data.gouv)']);
+    iris.ok ? (iris.fallback ? `Revenu lu à l’échelle ${iris.fallback.echelle} : ${iris.fallback.libelle}${iris.reference ? ` ; référence ${iris.reference.libelle} (${fmtInt(iris.reference.revenuMedian)} €/an)` : ''} ; IRIS non publié pour cette commune (${iris.quartiers.length} IRIS lus dans l’agrégat) ; écart quartiers non calculable ; QPV 2024 lus (${qpvCommune.length}, géométrie sur la carte) ; activité par IRIS non lue.` : `Revenus et pauvreté IRIS lus ; QPV 2024 lus (${qpvCommune.length} dans la commune, géométrie sur la carte) ; activité par IRIS non lue.`) : (iris.errors.join(' ; ') || 'IRIS indisponible.'),
+    ['INSEE FiLoSoFi IRIS', 'INSEE FiLoSoFi base communale', 'INSEE FiLoSoFi base départementale (Q221)', 'INSEE RP IRIS', 'QPV 2024 (data.gouv)']);
 
   // Cours d'eau : une dimension transversale (projetée et liée à l'inondation).
   const eauFaits = [];
@@ -1084,7 +1166,11 @@ export function simulerMasse({ question = '', dossier, contexte, n = NB_SCENARIO
     const lo = Math.min(...irisAvec.map((q) => q.revenuMedian)) / med;
     const hi = Math.max(...irisAvec.map((q) => q.revenuMedian)) / med;
     irisParam = { id: 'revenu_iris', nom: 'Revenu du quartier / commune', source: contexte.iris.source, date: contexte.iris.date, min: r2(lo), max: r2(hi), tendance: r2((lo + hi) / 2), unite: '×', used: true, hypothesis: 'Effet du panier local proportionnel au rapport de revenu médian du quartier à la commune (élasticité 1) [H].' };
-  } else irisParam = { id: 'revenu_iris', nom: 'Revenu du quartier / commune', source: 'INSEE FiLoSoFi IRIS', min: null, max: null, tendance: null, unite: '×', used: false, unknown: 'non trouvé (IRIS absents ou sans revenu publié) : paramètre inconnu, sort du tirage' };
+  } else if (contexte.iris?.fallback && contexte.iris.commune?.revenuMedian != null) {
+    const fb = contexte.iris.fallback; const med = Number(contexte.iris.commune.revenuMedian); const ref = contexte.iris.reference;
+    const q = ref?.revenuMedian > 0 ? med / ref.revenuMedian : 1;
+    irisParam = { id: 'revenu_iris', nom: `Revenu ${fb.echelle === 'commune' ? 'commune' : 'départemental'} / référence`, source: contexte.iris.source, date: contexte.iris.date, min: r2(q), max: r2(q), tendance: r2(q), unite: '×', used: true, echelle: fb.echelle, valeurSource: med, reference: ref ? { libelle: ref.libelle, revenuMedian: ref.revenuMedian } : null, hypothesis: `Revenu médian ${fb.echelle === 'commune' ? 'communal' : 'départemental'} FiLoSoFi ${fb.annee} (${fmtInt(med)} €/an) rapporté à la ${ref ? ref.libelle : 'référence'} (${ref ? `${fmtInt(ref.revenuMedian)} €/an` : 'absente'}) = ${r2(q)} ×, élasticité 1 [H] ; échelle publiée « ${fb.libelle} », valeur unique, aucune plage IRIS inventée.` };
+  } else irisParam = { id: 'revenu_iris', nom: 'Revenu du quartier / commune', source: 'INSEE FiLoSoFi IRIS', min: null, max: null, tendance: null, unite: '×', used: false, unknown: 'non trouvé (IRIS absents ou sans revenu publié, aucune valeur communale ou départementale FiLoSoFi publiée) : paramètre inconnu, sort du tirage' };
   params.push(irisParam);
   // DVF : deux médianes réelles, plage min/max.
   const parAn = e.dvfAnnees?.byCode?.[lieu.code] || null;

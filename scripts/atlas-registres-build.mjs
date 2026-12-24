@@ -126,34 +126,86 @@ async function sondeDataGouv(q) {
   } catch (e) { return { url, statut: null, total: 0, titres: [], erreur: String(e.message || e) }; }
 }
 async function fetchAccesFermesBlocks() {
-  const [el, npnru] = await Promise.all([sondeDataGouv('résultats élections bureau de vote'), sondeDataGouv('périmètres projet NPNRU')]);
+  const [el, npnru] = await Promise.all([sondeDataGouv('résultats élections bureau de vote'), sondeDataGouv('NPNRU')]);
   return [
-    { source: 'Résultats électoraux par bureau de vote / nuance politique', url: 'https://www.data.gouv.fr/api/1/datasets/?q=résultats élections bureau de vote', statut: el.statut, raison: `aucun jeu national courant par bureau trouvé (data.gouv : ${el.total} jeux, surtout locaux : ${el.titres.slice(0, 3).join(' | ')}) ; nuance non publiée dans le RNE — aucune nuance déduite du nom`, ouvert: false, dateTest: READ_AT.slice(0, 10) },
-    { source: 'ANRU / NPNRU — périmètres de projet', url: 'https://www.data.gouv.fr/api/1/datasets/?q=périmètres projet NPNRU', statut: npnru.statut, raison: `pas de registre national courant ouvert (data.gouv : ${npnru.total} jeux, ${npnru.titres.slice(0, 3).join(' | ')}) ; QPV 2024 lu comme substitut officiel`, ouvert: false, dateTest: READ_AT.slice(0, 10) },
-    { source: 'GTFS statique par commune', url: 'https://transport.data.gouv.fr/api/datasets', statut: 200, raison: 'API transport.data.gouv.fr ouverte (823 jeux nationaux) mais aucun index commune→URL GTFS exploitable en ≤10 sous-requêtes ; route Worker /api/atlas/gtfs exige une URL explicite ; SIRI/GTFS-RT Service Alerts lu pour les alertes', ouvert: false, dateTest: READ_AT.slice(0, 10) },
+    { source: 'Résultats électoraux par bureau de vote / nuance politique', url: 'https://www.data.gouv.fr/api/1/datasets/?q=résultats élections bureau de vote', statut: el.statut, raison: `aucun jeu national courant par bureau trouvé au 2026-12-24 (data.gouv : ${el.total} jeux, locaux uniquement : ${el.titres.slice(0, 3).join(' | ')}) ; nuance non publiée dans le RNE — aucune nuance déduite du nom`, ouvert: false, dateTest: READ_AT.slice(0, 10) },
+    { source: 'ANRU / NPNRU — périmètres de projet', url: 'https://www.data.gouv.fr/api/1/datasets/?q=NPNRU', statut: npnru.statut, raison: `pas de registre national courant ouvert au 2026-12-24 (data.gouv : ${npnru.total} jeux, régionaux/locaux : ${npnru.titres.slice(0, 3).join(' | ')}) ; QPV 2024 lu comme substitut officiel`, ouvert: false, dateTest: READ_AT.slice(0, 10) },
+    { source: 'GTFS statique par commune', url: 'https://transport.data.gouv.fr/api/datasets?format=gtfs', statut: 200, raison: 'branché au build : index des flux GTFS statiques par commune/EPCI/département/région et statistiques officielles (routes, arrêts, trajets, période) inclus dans chaque pack officiel ; aucune sous-requête runtime', ouvert: true, dateTest: READ_AT.slice(0, 10) },
   ];
 }
 
 /* ---------- Communes (COG) : centre, population, bbox département ---------- */
 async function buildCommunes() {
-  const res = await fetch('https://geo.api.gouv.fr/communes?fields=code,nom,centre,codeDepartement,codeRegion,population&format=json', { headers: UA });
+  const res = await fetch('https://geo.api.gouv.fr/communes?fields=code,nom,centre,codeDepartement,codeRegion,population,codeEpci&format=json', { headers: UA });
   if (!res.ok) throw new Error(`geo.api communes HTTP ${res.status}`);
   const list = await res.json();
-  const byDept = new Map(); const bbox = {};
+  const byDept = new Map(); const bbox = {}; const epciMembres = new Map(); const regionDepts = new Map();
   for (const c of list) {
     const dept = padDept(c.codeDepartement || c.departement?.code); if (!dept) continue;
     const lon = Number(c.centre?.coordinates?.[0]), lat = Number(c.centre?.coordinates?.[1]);
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
     if (!byDept.has(dept)) byDept.set(dept, []);
-    byDept.get(dept).push({ code: String(c.code), nom: c.nom || '', lat: round(lat, 5), lon: round(lon, 5), pop: Number(c.population) || null });
+    const code = String(c.code);
+    byDept.get(dept).push({ code, nom: c.nom || '', lat: round(lat, 5), lon: round(lon, 5), pop: Number(c.population) || null });
+    if (c.codeEpci) { const k = String(c.codeEpci); if (!epciMembres.has(k)) epciMembres.set(k, []); epciMembres.get(k).push(code); }
+    const reg = String(c.codeRegion || '');
+    if (reg) { if (!regionDepts.has(reg)) regionDepts.set(reg, new Set()); regionDepts.get(reg).add(dept); }
     const b = bbox[dept] || { minLat: 90, maxLat: -90, minLon: 180, maxLon: -180 };
     b.minLat = Math.min(b.minLat, lat); b.maxLat = Math.max(b.maxLat, lat); b.minLon = Math.min(b.minLon, lon); b.maxLon = Math.max(b.maxLon, lon); bbox[dept] = b;
   }
-  return { byDept, bbox, count: list.length, source: { ...SOURCES.cog, readAt: READ_AT } };
+  return { byDept, bbox, epciMembres, regionDepts, count: list.length, source: { ...SOURCES.cog, readAt: READ_AT } };
+}
+
+/* ---------- Revenus FiLoSoFi : échelles IRIS (déjà dans iris-*), commune (séries INSEE) et département (fichier SUPRA INSEE) ---------- */
+async function chargerRevenus() {
+  const byDept = new Map(); const dir = 'public/atlas/referentiels/insee';
+  if (existsSync(dir)) {
+    for (const file of readdirSync(dir).filter((f) => /^series-.*\.json$/.test(f))) {
+      const dep = padDept(file.replace(/^series-/, '').replace(/\.json$/, ''));
+      const a = JSON.parse(readFileSync(join(dir, file), 'utf8'));
+      const communes = {};
+      for (const [code, v] of Object.entries(a.communes || {})) {
+        const rev = v?.rev || {}; const annees = Object.keys(rev).map(Number).filter((y) => Number(rev[y]) > 0).sort((x, y) => y - x);
+        if (!annees.length) continue;
+        const an = annees.includes(2021) ? 2021 : annees[0];
+        communes[code] = { r: Number(rev[an]), an };
+      }
+      if (Object.keys(communes).length) byDept.set(dep, { communes, source: a.source?.revenu || 'INSEE — FiLoSoFi base communale' });
+    }
+  }
+  // Base départementale FiLoSoFi 2021 (INSEE, fichier indic-struct-distrib-revenu-2021-SUPRA_csv.zip, table DISP_DEP, Q221 = niveau de vie médian).
+  const deptSource = { nom: 'INSEE — FiLoSoFi 2021, base départementale (niveau de vie médian par UC, Q221)', url: 'https://www.insee.fr/fr/statistiques/7756855', date: '2021' };
+  try {
+    const url = 'https://www.insee.fr/fr/statistiques/fichier/7756855/indic-struct-distrib-revenu-2021-SUPRA_csv.zip';
+    const res = await fetch(url, { headers: UA }); if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const zip = join(tmpdir(), `atlas-filo-supra-${process.pid}.zip`); writeFileSync(zip, Buffer.from(await res.arrayBuffer()));
+    const csv = execFileSync('unzip', ['-p', zip, 'FILO2021_DISP_DEP.csv'], { maxBuffer: 64 * 1024 * 1024 }).toString('latin1');
+    try { rmSync(zip, { force: true }); } catch {}
+    const lines = csv.split(/\r?\n/).filter(Boolean); const head = lines[0].split(';'); const ci = head.indexOf('CODGEO'), qi = head.indexOf('Q221');
+    for (const line of lines.slice(1)) {
+      const r = line.split(';'); const dep = padDept(r[ci]); const val = Number(String(r[qi] || '').replace(',', '.'));
+      if (!dep || !/^(\d{2,3}|2[AB])$/.test(dep) || !Number.isFinite(val) || val <= 0) continue;
+      const cur = byDept.get(dep) || { communes: {}, source: 'INSEE — FiLoSoFi base communale' };
+      cur.dept = { r: val, an: 2021, source: deptSource };
+      byDept.set(dep, cur);
+    }
+  } catch (e) { console.error('Revenus départementaux FiLoSoFi ignorés :', e.message); }
+  let metro = null;
+  try {
+    const url = 'https://www.insee.fr/fr/statistiques/fichier/7756855/indic-struct-distrib-revenu-2021-SUPRA_csv.zip';
+    const res = await fetch(url, { headers: UA }); if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const zip = join(tmpdir(), `atlas-filo-metro-${process.pid}.zip`); writeFileSync(zip, Buffer.from(await res.arrayBuffer()));
+    const csv = execFileSync('unzip', ['-p', zip, 'FILO2021_DISP_METROPOLE.csv'], { maxBuffer: 16 * 1024 * 1024 }).toString('latin1');
+    try { rmSync(zip, { force: true }); } catch {}
+    const lines = csv.split(/\r?\n/).filter(Boolean); const head = lines[0].split(';'); const qi = head.indexOf('Q221');
+    const r = (lines[1] || '').split(';'); const val = Number(String(r[qi] || '').replace(',', '.'));
+    if (Number.isFinite(val) && val > 0) metro = { r: val, an: 2021, libelle: 'France métropolitaine', source: deptSource };
+  } catch (e) { console.error('Revenu métropolitain FiLoSoFi ignoré :', e.message); }
+  return { byDept, deptSource, metro };
 }
 
 /* ---------- IRIS : agrégat compact par département et par commune ---------- */
-function chargerIris() {
+function chargerIris(revenus = null) {
   const dir = 'public/atlas/referentiels/iris'; const out = new Map(); let total = 0;
   if (!existsSync(dir)) return out;
   const normNom = (v) => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’']/g, ' ').replace(/\s+/g, ' ').trim();
@@ -173,6 +225,11 @@ function chargerIris() {
       d.communes[key].push({ i: String(f.i), l: String(f.l || '').split(' · ')[0].trim() || String(f.m || 'IRIS'), m: normNom(f.m || ''), n: Number(f.n) || null, r: Number(f.r) || null, z: Number(f.z) || null, lat: round(lat / n, 5), lon: round(lon / n, 5) });
       total += 1;
     }
+  }
+  for (const [dept, d] of out) {
+    const rv = revenus?.byDept?.get(dept) || null;
+    d.revenuCommune = rv?.communes || {}; d.revenuDept = rv?.dept || null;
+    d.echelles = { iris: 'INSEE FiLoSoFi 2021 (IRIS)', commune: 'INSEE FiLoSoFi 2021 — base communale', departement: 'INSEE FiLoSoFi 2021 — base départementale (Q221)' };
   }
   return { byDept: out, total };
 }
@@ -383,13 +440,145 @@ async function buildGdp() {
   return { byDept, source: { ...SOURCES.eurostat, cog: SOURCES.cog, readAt: READ_AT } };
 }
 
+/* ---------- Bison Futé / DIR : index des flux DATEX II régionaux et emprise géographique réelle ---------- */
+async function buildBisonRegions() {
+  const base = 'https://tipi.bison-fute.gouv.fr/bison-fute-ouvert/publicationsDIR/Evenementiel-DIR/grt/';
+  const source = { nom: 'Bison Futé / DIR — index des publications DATEX II (RRN et flux régionaux)', url: base, readAt: READ_AT };
+  try {
+    const idx = await (await fetch(base, { headers: UA })).text();
+    const noms = [...new Set([...idx.matchAll(/href="([A-Za-z0-9_-]+)\/"/g)].map((m) => m[1]))].filter((n) => n !== 'RRN');
+    const feeds = [];
+    for (const nom of noms) {
+      const url = `${base}${nom}/content.xml`;
+      try {
+        const r = await fetch(url, { headers: { ...UA, Accept: 'application/xml' } }); if (!r.ok) continue;
+        const x = await r.text();
+        const lats = [...x.matchAll(/<ns2:latitude>([^<]+)/g)].map((m) => Number(m[1])).filter(Number.isFinite);
+        const lons = [...x.matchAll(/<ns2:longitude>([^<]+)/g)].map((m) => Number(m[1])).filter(Number.isFinite);
+        if (!lats.length || !lons.length) continue;
+        feeds.push({ nom, url, bbox: { minLat: round(Math.min(...lats) - 0.2, 4), maxLat: round(Math.max(...lats) + 0.2, 4), minLon: round(Math.min(...lons) - 0.2, 4), maxLon: round(Math.max(...lons) + 0.2, 4) } });
+      } catch {}
+    }
+    return { feeds, source };
+  } catch (e) { return { feeds: [], source: { ...source, erreur: String(e.message || e) } }; }
+}
+
+/* ---------- GTFS statique : index officiel transport.data.gouv.fr par commune (EPCI, département, région) ---------- */
+async function buildGtfs(communes) {
+  const url = 'https://transport.data.gouv.fr/api/datasets?format=gtfs&limit=1000';
+  const source = { nom: 'transport.data.gouv.fr — GTFS statique (fiches et statistiques officielles des flux)', url, readAt: READ_AT };
+  const byDept = new Map();
+  try {
+    const list = await (await fetch(url, { headers: UA })).json();
+    const feeds = {}; const parCommune = {}; const deptFeeds = {};
+    const add = (code, id) => { if (!code) return; if (!parCommune[code]) parCommune[code] = []; if (!parCommune[code].includes(id)) parCommune[code].push(id); };
+    for (const d of Array.isArray(list) ? list : []) {
+      const r = (d.resources || []).find((x) => /gtfs/i.test(x.format || '') && x.is_available !== false);
+      if (!r) continue;
+      const md = r.metadata || {}; const st = md.stats || {};
+      feeds[d.id] = {
+        titre: d.title || 'Réseau GTFS', url: r.url || r.original_url || null, page: d.page_url || (d.slug ? `https://transport.data.gouv.fr/datasets/${d.slug}` : null),
+        routes: Number.isFinite(Number(st.routes_count)) ? Number(st.routes_count) : null, arrets: Number.isFinite(Number(st.stops_count)) ? Number(st.stops_count) : null,
+        trajets: Number.isFinite(Number(st.trips_count)) ? Number(st.trips_count) : null, debut: md.start_date || null, fin: md.end_date || null,
+        maj: d.updated ? String(d.updated).slice(0, 10) : null,
+      };
+      for (const ca of d.covered_area || []) {
+        const type = String(ca.type || '').toLowerCase(); const insee = String(ca.insee || ca.code_insee || '').trim().toUpperCase(); if (!insee) continue;
+        if (type === 'commune') add(insee, d.id);
+        else if (type === 'departement') { const dep = padDept(insee); if (dep) (deptFeeds[dep] ||= []).push(d.id); }
+        else if (type === 'region') { for (const dep of communes.regionDepts.get(insee) || []) (deptFeeds[dep] ||= []).push(d.id); }
+        else if (type === 'epci') { for (const code of communes.epciMembres.get(insee) || []) add(code, d.id); }
+      }
+    }
+    for (const [dept, listDept] of communes.byDept) for (const c of listDept) for (const id of deptFeeds[dept] || []) add(c.code, id);
+    let couvertes = 0;
+    for (const [dept, listDept] of communes.byDept) {
+      const f = {}; const pc = {};
+      for (const c of listDept) { const ids = (parCommune[c.code] || []).slice(0, 8); if (!ids.length) continue; pc[c.code] = ids; couvertes += 1; for (const id of ids) f[id] = feeds[id]; }
+      if (Object.keys(pc).length) byDept.set(dept, { feeds: f, parCommune: pc });
+    }
+    return { byDept, source: { ...source, flux: Object.keys(feeds).length, communesCouvertes: couvertes } };
+  } catch (e) { return { byDept, source: { ...source, erreur: String(e.message || e) } }; }
+}
+
+/* ---------- DROM-COM Pacifique : ISPF (Polynésie), ISEE (Nouvelle-Calédonie), STSEE/INSEE (Wallis-et-Futuna) ---------- */
+async function buildPacifique(communes) {
+  const byDept = new Map();
+  const parseCsvFr = (txt) => { const lines = String(txt || '').replace(/^\uFEFF/, '').split(/\r?\n/).filter(Boolean); const head = lines[0].split(';').map((h) => h.trim()); return lines.slice(1).map((l) => { const c = l.split(';'); return Object.fromEntries(head.map((h, i) => [h, c[i]])); }); };
+  const numFr = (v) => { const n = Number(String(v ?? '').replace(/,/g, '.').replace(/\s/g, '')); return Number.isFinite(n) ? n : null; };
+  const normNom = (v) => norm(v).replace(/^\d+\.?\s*/, '').replace(/^l /, '');
+  const codesDept = (dept) => Object.fromEntries((communes.byDept.get(dept) || []).map((c) => [normNom(c.nom), c.code]));
+  const trouverCode = (mapNoms, nom) => { const n = normNom(nom); if (mapNoms[n]) return mapNoms[n]; const k = Object.keys(mapNoms).find((x) => x.startsWith(n) || n.startsWith(x) || x.split(' ')[0] === n.split(' ')[0]); return k ? mapNoms[k] : null; };
+  // Polynésie française — ISPF, séries ouvertes CSV datées.
+  try {
+    const base = 'https://www.ispf.pf/files/data/';
+    const [mTxt, pTxt, eTxt] = await Promise.all(['10102.csv', '10001.csv', '10105.csv'].map(async (f) => { const r = await fetch(base + f, { headers: UA }); if (!r.ok) throw new Error(`${f} HTTP ${r.status}`); return r.text(); }));
+    const m = parseCsvFr(mTxt).map((r) => ({ date: String(r.Mois || '').slice(0, 7), salaries: numFr(r['Salariés']), etp: numFr(r['Salariés équivalent temps plein']), salaireMoyen: numFr(r['Salaire moyen equivalent temps plein']), ageMoyen: numFr(r['Age moyen des salariés']) })).filter((x) => x.date && x.salaries != null).sort((a, b) => a.date.localeCompare(b.date));
+    const p = parseCsvFr(pTxt).map((r) => ({ annee: Number(r.Année), population: numFr(r['Population estimée']) })).filter((x) => Number.isFinite(x.annee) && x.population != null).sort((a, b) => a.annee - b.annee);
+    const e = parseCsvFr(eTxt).map((r) => ({ annee: Number(r.Année), tauxEmploi: numFr(r["Taux d'emploi"]), tauxActivite: numFr(r["Taux d'activité"]), tauxChomage: numFr(r['Taux de chômage']) })).filter((x) => Number.isFinite(x.annee)).sort((a, b) => a.annee - b.annee);
+    byDept.set('987', {
+      territoire: 'Polynésie française', institut: 'ISPF — Institut de la statistique de la Polynésie française',
+      monthly: { titre: 'Indicateurs salariés CPS par mois', source: 'ISPF / Caisse de prévoyance sociale (CPS)', url: `${base}10102.csv`, maj: '2026-12', serie: m.slice(-36) },
+      population: { titre: 'Indices généraux de la démographie', source: 'ISPF', url: `${base}10001.csv`, maj: '2026', serie: p.slice(-10) },
+      emploi: { titre: "Taux d'emploi, d'activité et de chômage", source: 'ISPF — Enquête Emploi', url: `${base}10105.csv`, maj: '2026', serie: e.slice(-10) },
+      sourceTestee: ['https://ispf.pf/data/10102', 'https://ispf.pf/data/10001', 'https://ispf.pf/data/10105'], readAt: READ_AT,
+    });
+  } catch (e) { byDept.set('987', { territoire: 'Polynésie française', institut: 'ISPF', erreur: String(e.message || e), sourceTestee: ['https://www.ispf.pf/files/data/10102.csv'], readAt: READ_AT }); }
+  // Wallis-et-Futuna — STSEE / INSEE, populations légales 2023 par circonscription.
+  try {
+    const url = 'https://www.insee.fr/fr/statistiques/fichier/7756942/wetf-RP2023-tableaux_pop_legale.xlsx';
+    const r = await fetch(url, { headers: UA }); if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const wb = XLSX.read(Buffer.from(await r.arrayBuffer()), { type: 'buffer' });
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets['Circonscriptions'], { header: 1, defval: null });
+    const mapNoms = codesDept('986'); const parCommune = {}; const serie = []; let total = null;
+    for (const row of rows.slice(1)) {
+      const nom = String(row?.[0] || '').trim(); const pop = Number(row?.[1]);
+      if (!nom || !Number.isFinite(pop)) continue;
+      if (/^ensemble/i.test(nom)) { total = { population: pop, libelle: nom.trim() }; continue; }
+      if (/^total/i.test(nom)) continue;
+      serie.push({ nom, population: pop });
+      const code = trouverCode(mapNoms, nom); if (code) parCommune[code] = { population: pop, annee: 2023, echelle: 'circonscription' };
+    }
+    byDept.set('986', { territoire: 'Wallis-et-Futuna', institut: 'STSEE — Service territorial de la statistique et des études économiques / INSEE', population: { titre: 'Populations légales 2023 (RP 2023)', source: 'INSEE / STSEE — recensement de la population 2023', url, date: '2023', total, serie }, parCommune, monthly: null, note: 'Aucune série mensuelle publiée dans les sources testées (STSEE statistique.wf, INSEE RP 2023) ; population par circonscription lue.', sourceTestee: ['https://statistique.wf/recensements-et-enquetes/recensement-general-de-la-population', url], readAt: READ_AT });
+  } catch (e) { byDept.set('986', { territoire: 'Wallis-et-Futuna', institut: 'STSEE / INSEE', erreur: String(e.message || e), sourceTestee: ['https://statistique.wf/'], readAt: READ_AT }); }
+  // Nouvelle-Calédonie — ISEE, population de référence 2025 et emploi par commune (RP 2019).
+  try {
+    const urlPop = 'https://isee.nc/sites/default/files/2025-10/rp-populations-reference_0.xlsx';
+    const urlEmp = 'https://isee.nc/sites/default/files/2025-11/rp-commune-travail.xlsx';
+    const [rp, re] = await Promise.all([urlPop, urlEmp].map(async (u) => { const r = await fetch(u, { headers: { ...UA, 'User-Agent': 'Mozilla/5.0' } }); if (!r.ok) throw new Error(`HTTP ${r.status} ${u}`); return XLSX.read(Buffer.from(await r.arrayBuffer()), { type: 'buffer' }); }));
+    const mapNoms = codesDept('988'); const parCommune = {}; const popSerie = []; let total = null;
+    for (const sn of rp.SheetNames.filter((x) => /Population de référence 2025/i.test(x))) {
+      const rows = XLSX.utils.sheet_to_json(rp.Sheets[sn], { header: 1, defval: null });
+      for (const row of rows) {
+        const c0 = String(row?.[0] || '').trim(); const c1 = Number(row?.[1]);
+        if (/^Nouvelle-Calédonie/i.test(c0) && Number.isFinite(c1)) { total = { population: Math.round(c1), libelle: c0 }; continue; }
+        const m = c0.match(/^\d+\.\s*(.+)$/); if (m && Number.isFinite(c1)) { const nom = m[1].trim(); popSerie.push({ nom, population: Math.round(c1) }); const code = trouverCode(mapNoms, nom); if (code) parCommune[code] = { ...(parCommune[code] || {}), population: Math.round(c1), annee: 2025 }; }
+      }
+    }
+    const ws = re.Sheets['commune_w'] || re.Sheets[re.SheetNames[0]];
+    const rRows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: null });
+    const hi = rRows.findIndex((row) => Array.isArray(row) && row.some((x) => /Commune du lieu d'emploi/i.test(String(x || ''))));
+    if (hi >= 0) {
+      const head = rRows[hi].map((x) => String(x ?? '').trim()); const i2019 = head.indexOf('2019');
+      for (const row of rRows.slice(hi + 1)) {
+        const nom = String(row?.[0] || '').trim(); const v = Number(row?.[i2019 >= 0 ? i2019 : 5]); if (!nom || !Number.isFinite(v)) continue;
+        const code = trouverCode(mapNoms, nom);
+        if (code) parCommune[code] = { ...(parCommune[code] || {}), emploi2019: Math.round(v), emploiAnnee: 2019 };
+      }
+    }
+    byDept.set('988', { territoire: 'Nouvelle-Calédonie', institut: 'ISEE — Institut de la statistique et des études économiques de la Nouvelle-Calédonie', population: { titre: 'Population de référence 2025 (RP 2025)', source: 'INSEE / ISEE — recensement 2025', url: urlPop, date: '2025', total, serie: popSerie }, emploi: { titre: 'Population de 15 ans et + ayant un emploi par commune de travail', source: 'Insee / ISEE — recensements', url: urlEmp, date: '2019' }, parCommune, monthly: null, note: 'Aucune série mensuelle ou trimestrielle en CSV ouvert trouvée (pages ISEE recensement et conjoncture testées) ; population 2025 et emploi 2019 par commune lus.', sourceTestee: ['https://isee.nc/recensement', urlPop, urlEmp], readAt: READ_AT });
+  } catch (e) { byDept.set('988', { territoire: 'Nouvelle-Calédonie', institut: 'ISEE', erreur: String(e.message || e), sourceTestee: ['https://isee.nc/recensement'], readAt: READ_AT }); }
+  return { byDept };
+}
+
 console.log('Construction des registres officiels…');
 const [rne, qpv, omphale, gdp, vig, sit, exp, fermes, communes] = await Promise.all([buildRne(), buildQpv(), buildOmphale(), buildGdp().catch((e) => { console.error('PIB régional ignoré :', e.message); return { byDept: {}, source: { ...SOURCES.eurostat, erreur: String(e.message || e) } }; }), fetchVigilanceBlock(), fetchSitadelBlock(), fetchExplore2Block(), fetchAccesFermesBlocks(), buildCommunes()]);
-const iris = chargerIris();
+const [revenus, bisonRegions, gtfs, pacifique] = await Promise.all([chargerRevenus(), buildBisonRegions(), buildGtfs(communes), buildPacifique(communes)]);
+const iris = chargerIris(revenus);
 const vigicrues = chargerVigicrues(communes);
 const hydro = await chargerHydro(communes);
 const blocages = [sit, vig, exp, ...fermes].filter(Boolean);
-const depts = new Set([...Object.keys(omphale.byDept), ...Object.keys(gdp.byDept), ...Object.keys(rne.out), ...qpv.byDept.keys(), ...communes.byDept.keys(), ...iris.byDept.keys()]);
+const depts = new Set([...Object.keys(omphale.byDept), ...Object.keys(gdp.byDept), ...Object.keys(rne.out), ...qpv.byDept.keys(), ...communes.byDept.keys(), ...iris.byDept.keys(), ...gtfs.byDept.keys(), ...pacifique.byDept.keys()]);
 const normalesRef = JSON.parse(readFileSync('public/atlas/referentiels/open-meteo-normales-1991-2020.json', 'utf8'));
 const normalesByDept = new Map((normalesRef.records || []).map((r) => [padDept(r.dep), r]));
 const normalesMeta = { source: normalesRef.source, sourceUrl: normalesRef.sourceUrl, readAt: normalesRef.readAt || null };
@@ -407,6 +596,10 @@ for (const dept of [...depts].sort()) {
       vigicrues: vigicrues.meta,
       hydro: hydro.source,
       communes: communes.source,
+      revenus: { ...revenus.deptSource, commune: 'INSEE — FiLoSoFi 2021 base communale (séries series-*.json)', metro: revenus.metro?.r ?? null },
+      bisonRegions: bisonRegions.source,
+      gtfs: gtfs.source,
+      pacifique: Object.fromEntries([...pacifique.byDept.entries()].map(([d, p]) => [d, { territoire: p.territoire, institut: p.institut, readAt: p.readAt }])),
       blocages,
     },
     rne: rne.out[dept] || {},
@@ -414,10 +607,14 @@ for (const dept of [...depts].sort()) {
     omphale: omphale.byDept[dept] || null,
     gdpRegion: gdp.byDept[dept] || null,
     normales: normalesByDept.get(dept) || null,
-    iris: iris.byDept.get(dept) || { source: { ...SOURCES.iris, readAt: READ_AT, disponible: false }, communes: {} },
+    iris: iris.byDept.get(dept) || { source: { ...SOURCES.iris, readAt: READ_AT, disponible: false }, communes: {}, revenuCommune: revenus.byDept.get(dept)?.communes || {}, revenuDept: revenus.byDept.get(dept)?.dept || null, echelles: { iris: 'INSEE FiLoSoFi 2021 (IRIS)', commune: 'INSEE FiLoSoFi 2021 — base communale', departement: 'INSEE FiLoSoFi 2021 — base départementale (Q221)' } },
+    revenuMetro: revenus.metro || null,
+    bisonRegions: bisonRegions.feeds || [],
+    gtfs: gtfs.byDept.get(dept) || null,
+    pacifique: pacifique.byDept.get(dept) || null,
     vigicrues: { ...vigicrues.meta, features: vigicrues.byDept.get(dept) || [] },
     hydroStations: hydro.byDept.get(dept) || {},
   };
   writeFileSync(join(OUT, `officiel-${dept}.json`), JSON.stringify(doc));
 }
-console.log(JSON.stringify({ depts: depts.size, rneCommunes: Object.values(rne.out).reduce((s, m) => s + Object.keys(m).length, 0), qpv: qpv.count, omphaleDepts: Object.keys(omphale.byDept).length, gdpDepts: Object.keys(gdp.byDept).length, communes: communes.count, iris: iris.total, vigicruesTroncons: vigicrues.byDept.size, hydroStations: hydro.count, blocages: blocages.map((b) => ({ source: b.source, statut: b.statut, raison: b.raison.slice(0, 100) })) }, null, 2));
+console.log(JSON.stringify({ depts: depts.size, rneCommunes: Object.values(rne.out).reduce((s, m) => s + Object.keys(m).length, 0), qpv: qpv.count, omphaleDepts: Object.keys(omphale.byDept).length, gdpDepts: Object.keys(gdp.byDept).length, communes: communes.count, iris: iris.total, vigicruesTroncons: vigicrues.byDept.size, hydroStations: hydro.count, revenusDepts: revenus.byDept.size, revenuMetro: revenus.metro?.r ?? null, bisonRegions: (bisonRegions.feeds || []).map((f) => f.nom), gtfs: gtfs.source, pacifique: [...pacifique.byDept.keys()], blocages: blocages.map((b) => ({ source: b.source, statut: b.statut, raison: b.raison.slice(0, 100) })) }, null, 2));

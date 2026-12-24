@@ -130,7 +130,7 @@ test('étape 77 : couverture France entière — script 100 communes, agrégats 
   assert.ok(/SITADEL_REPRISE = '2026-12-30T07:45:00\.000Z'/.test(src));
   assert.ok(src.includes('out geom 60') && src.includes('trace'));
   const build = readFileSync('scripts/atlas-registres-build.mjs', 'utf8');
-  for (const attendu of ['chargerIris', 'chargerVigicrues', 'chargerHydro', 'METEO_FRANCE_TOKEN', 'périmètres projet NPNRU', 'GTFS statique par commune', 'reprise']) assert.ok(build.includes(attendu), `build : ${attendu}`);
+  for (const attendu of ['chargerIris', 'chargerVigicrues', 'chargerHydro', 'METEO_FRANCE_TOKEN', 'NPNRU', 'GTFS statique par commune', 'reprise']) assert.ok(build.includes(attendu), `build : ${attendu}`);
   const ui = readFileSync('public/atlas/dossier-atelier.js', 'utf8');
   assert.ok(ui.includes('traces') && ui.includes('Couverture (officiel / presse / manquant)'));
   const exp = readFileSync('public/atlas/experience-integration.js', 'utf8');

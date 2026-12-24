@@ -1,15 +1,18 @@
 // Étape 77 — test de couverture France entière : 100 communes tirées au hasard (métropole + Outre-mer),
 // appel réel POSÉ sur la route prod /api/ai/contexte-decisif, nbval par dimension, échecs par source avec code HTTP.
 // Tirage reproductible (graine), aucune commune ni aucun résultat codé en dur.
-import { writeFileSync, mkdirSync } from 'node:fs';
+import { writeFileSync, mkdirSync, readFileSync, existsSync } from 'node:fs';
 
 const args = process.argv.slice(2);
 const arg = (nom, def) => { const i = args.indexOf(`--${nom}`); return i >= 0 && args[i + 1] ? args[i + 1] : def; };
 const BASE = String(arg('base', process.env.ATLAS_BASE || 'https://sextant-application-wgbp6l.freebuff.site')).replace(/\/+$/, '');
 const COUNT = Math.max(1, Number(arg('count', 100)));
+const EXTRA_OM = Math.max(0, Number(arg('outre-mer-extra', 0)));
+const ETAPE = Number(arg('etape', 78));
 const SEED = Number(arg('seed', 20261224)) >>> 0;
 const CONCURRENCY = Math.max(1, Math.min(8, Number(arg('concurrency', 4))));
-const OUT_JSON = arg('out', 'captures/e77-100-communes.json');
+const COMPARE = arg('compare', 'captures/e77-100-communes.json');
+const OUT_JSON = arg('out', 'captures/e78-100-communes.json');
 const OUT_MD = arg('md', OUT_JSON.replace(/\.json$/, '.md'));
 const QUESTIONS = ['Ouvrir un commerce ?', 'Implanter un service de santé ?', 'Ouvrir un tiers-lieu ?'];
 
@@ -65,11 +68,13 @@ async function appelCommune(c, idx) {
   const nbval = {}, statuts = {};
   for (const d of dims) { nbval[d.id] = Array.isArray(d.faits) ? d.faits.length : 0; statuts[d.id] = d.statut; }
   const sources = (ctx?.comptes?.parSource || []).map((s) => ({ source: s.source, appels: s.appels, echecs: s.echecs || [], ms: s.ms, agents: s.agents || [] }));
+  const manques = Object.fromEntries(dims.map((d) => [d.id, { manque: d.manque || null, sourceCherchee: d.sourceCherchee || [] }]));
+  const fallbackRevenu = ctx?.iris?.fallback ? { echelle: ctx.iris.fallback.echelle, libelle: ctx.iris.fallback.libelle, revenuMedian: ctx.iris.commune?.revenuMedian ?? null } : null;
   return {
     code: c.code, nom: c.nom, dept: c.dept, outreMer: isOutreMer(c.dept), question, lat: c.lat, lon: c.lon, pop: c.pop,
     ok: Boolean(json?.ok), httpStatus: status, tentatives, ms, erreur: err || (json && !json.ok ? (json.echecs || [json.texte?.slice(0, 160)]) : null),
     sousRequetes: ctx?.sousRequetes ?? json?.sousRequetes ?? null, plafond: ctx?.comptes?.plafond ?? 10,
-    nbval, statuts, couverture: ctx?.couverture || null, sources,
+    nbval, statuts, manques, fallbackRevenu, couverture: ctx?.couverture || null, sources,
     simulation: json?.scenariosMasse ? { n: json.scenariosMasse.n, mediane: json.scenariosMasse.mediane, tempsMs: json.scenariosMasse.tempsMs, graine: json.scenariosMasse.graine } : null,
     blocages: ctx?.blocages || [],
   };
@@ -92,8 +97,10 @@ const wantMetro = Math.min(metro.length, COUNT - Math.min(wantOm, Math.max(0, CO
 const tirage = [...metro.slice(0, wantMetro), ...om.slice(0, Math.min(wantOm, COUNT - wantMetro))];
 if (tirage.length < COUNT) { const rest = shuffle(communes.list).filter((c) => !tirage.some((x) => x.code === c.code)); tirage.push(...rest.slice(0, COUNT - tirage.length)); }
 const echantillon = tirage.slice(0, COUNT);
+const extraOm = EXTRA_OM > 0 ? shuffle(om.filter((c) => !echantillon.some((x) => x.code === c.code))).slice(0, EXTRA_OM) : [];
+const listeAppels = [...echantillon.map((c) => ({ ...c, _extraOm: false })), ...extraOm.map((c) => ({ ...c, _extraOm: true }))];
 const debutAppels = Date.now();
-const resultats = await pool(echantillon, CONCURRENCY, (c, i) => appelCommune(c, i));
+const resultats = await pool(listeAppels, CONCURRENCY, (c, i) => ({ ...(await appelCommune(c, i)), extraOm: c._extraOm }));
 const dureeRequetesMs = Date.now() - debutAppels;
 
 const echecsParSource = new Map();
@@ -112,19 +119,40 @@ for (const id of dimIds) {
   const avec = vals.filter((v) => v > 0).length;
   parDimension[id] = { nbvalTotal: vals.reduce((s, v) => s + v, 0), nbvalMedian: vals.sort((a, b) => a - b)[Math.floor(vals.length / 2)] ?? 0, communesAvecValeur: avec, communesSansValeur: resultats.length - avec };
 }
+const baseCent = resultats.filter((r) => !r.extraOm);
+const parDimensionBase = {};
+for (const id of dimIds) {
+  const vals = baseCent.map((r) => r.nbval[id] ?? 0);
+  const avec = vals.filter((v) => v > 0).length;
+  parDimensionBase[id] = { nbvalTotal: vals.reduce((s, v) => s + v, 0), nbvalMedian: vals.sort((a, b) => a - b)[Math.floor(vals.length / 2)] ?? 0, communesAvecValeur: avec, communesSansValeur: baseCent.length - avec };
+}
+let comparaison = null;
+if (COMPARE && existsSync(COMPARE)) {
+  try {
+    const prev = JSON.parse(readFileSync(COMPARE, 'utf8'));
+    comparaison = { source: COMPARE, date: prev.date || null, graine: prev.graine ?? null, parDimension: {} };
+    for (const id of dimIds) {
+      const a = prev.resume?.parDimension?.[id] || null; const b = parDimensionBase[id];
+      comparaison.parDimension[id] = { avant: a, apres: b, ecartNbval: a ? b.nbvalTotal - a.nbvalTotal : null, ecartCommunesAvecValeur: a ? b.communesAvecValeur - a.communesAvecValeur : null };
+    }
+  } catch { comparaison = null; }
+}
+const fallbackRevenus = resultats.filter((r) => r.fallbackRevenu);
+const fallbackParEchelle = {};
+for (const r of fallbackRevenus) { const e = r.fallbackRevenu.echelle; fallbackParEchelle[e] = (fallbackParEchelle[e] || 0) + 1; }
 const plafondRespecte = resultats.every((r) => r.sousRequetes == null || r.sousRequetes <= 10);
 const resume = {
-  etape: 77, date: nowIso(), base: BASE, graine: SEED, communesDemandees: COUNT, communesTirees: echantillon.length,
-  methodeTirage: `geo.api.gouv.fr (${communes.total} communes) ; ${echantillon.filter((c) => !isOutreMer(c.dept)).length} métropole + ${echantillon.filter((c) => isOutreMer(c.dept)).length} Outre-mer ; graine ${SEED} (mulberry32, mélange Fisher-Yates)`,
+  etape: ETAPE, date: nowIso(), base: BASE, graine: SEED, communesDemandees: COUNT, communesExtraOm: EXTRA_OM, communesTirees: resultats.length,
+  methodeTirage: `geo.api.gouv.fr (${communes.total} communes) ; ${echantillon.filter((c) => !isOutreMer(c.dept)).length} métropole + ${echantillon.filter((c) => isOutreMer(c.dept)).length} Outre-mer (graine ${SEED}, mulberry32, Fisher-Yates) + ${extraOm.length} communes DROM-COM supplémentaires`,
   dureeRequetesMs, dureeSecondes: Math.round(((Date.now() - t0) / 1000) * 10) / 10, requetesReussies: resultats.filter((r) => r.ok).length, requetesEchouees: resultats.filter((r) => !r.ok).length,
-  sousRequetesMax: Math.max(0, ...resultats.map((r) => Number(r.sousRequetes) || 0)), plafondRespecte, parDimension, echecsParSource: [...echecsParSource.values()].sort((a, b) => b.communes - a.communes), echecsRequete,
+  sousRequetesMax: Math.max(0, ...resultats.map((r) => Number(r.sousRequetes) || 0)), plafondRespecte, parDimension, parDimensionBase, comparaison, fallbackRevenus: { total: fallbackRevenus.length, parEchelle: fallbackParEchelle, exemples: fallbackRevenus.slice(0, 8).map((r) => `${r.nom} (${r.dept}) : ${r.fallbackRevenu.libelle}`) }, echecsParSource: [...echecsParSource.values()].sort((a, b) => b.communes - a.communes), echecsRequete,
 };
 const sortie = { resume, resultats };
 mkdirSync(OUT_JSON.replace(/\/[^/]+$/, '') || '.', { recursive: true });
 writeFileSync(OUT_JSON, JSON.stringify(sortie, null, 2));
 
 const L = [];
-L.push(`# Étape 77 — test ${resultats.length} communes (métropole + Outre-mer)`);
+L.push(`# Étape ${ETAPE} — test ${resultats.length} communes (métropole + Outre-mer${EXTRA_OM ? ` + ${extraOm.length} DROM-COM` : ''})`);
 L.push('');
 L.push(`- **Date** : ${resume.date} — **base** : ${BASE} — **graine** : ${SEED}`);
 L.push(`- **Tirage** : ${resume.methodeTirage}`);
@@ -138,6 +166,29 @@ L.push('| Dimension | nbval total | nbval médian / commune | communes avec vale
 L.push('|---|---:|---:|---:|---:|');
 for (const [id, d] of Object.entries(parDimension)) L.push(`| ${id} | ${d.nbvalTotal} | ${d.nbvalMedian} | ${d.communesAvecValeur} | ${d.communesSansValeur} |`);
 L.push('');
+L.push('## Repli de revenu (échelle publiée écrite à l’écran)');
+L.push('');
+L.push(`- **${fallbackRevenus.length} communes** sur ${resultats.length} utilisent une échelle de repli FiLoSoFi : ${Object.entries(fallbackParEchelle).map(([k, v]) => `${k} ${v}`).join(', ') || 'aucune'}.`);
+for (const ex of resume.fallbackRevenus.exemples) L.push(`- ${ex}`);
+L.push('');
+if (comparaison) {
+  L.push(`## Comparaison avec l’étape précédente (${comparaison.source}, graine ${comparaison.graine}, ${comparaison.date})`);
+  L.push('');
+  L.push('| Dimension | nbval avant | nbval après (100 communes) | écart | communes avec valeur avant | après | écart |');
+  L.push('|---|---:|---:|---:|---:|---:|---:|');
+  for (const [id, c] of Object.entries(comparaison.parDimension)) L.push(`| ${id} | ${c.avant?.nbvalTotal ?? '?'} | ${c.apres.nbvalTotal} | ${c.ecartNbval != null && c.ecartNbval >= 0 ? '+' : ''}${c.ecartNbval ?? '?'} | ${c.avant?.communesAvecValeur ?? '?'} | ${c.apres.communesAvecValeur} | ${c.ecartCommunesAvecValeur != null && c.ecartCommunesAvecValeur >= 0 ? '+' : ''}${c.ecartCommunesAvecValeur ?? '?'} |`);
+  L.push('');
+}
+L.push('## Ce qui reste « non trouvé » (source essayée et raison)');
+L.push('');
+for (const id of dimIds) {
+  const sans = resultats.filter((r) => !(r.nbval[id] > 0));
+  if (!sans.length) continue;
+  L.push(`### ${id} — ${sans.length} commune(s) sans valeur`);
+  for (const r of sans.slice(0, 12)) { const m = r.manques?.[id]; L.push(`- ${r.nom} (${r.dept}${r.extraOm ? ', DROM-COM' : ''}) : ${String(m?.manque || 'raison non fournie').replace(/\s+/g, ' ').slice(0, 260)} — sources : ${(m?.sourceCherchee || []).join(', ')}`); }
+  if (sans.length > 12) L.push(`- … et ${sans.length - 12} autre(s) dans le JSON.`);
+  L.push('');
+}
 L.push('## Échecs par source et code HTTP (comptes du Worker)');
 L.push('');
 if (!resume.echecsParSource.length) L.push('Aucun échec de source dans les comptes.');
