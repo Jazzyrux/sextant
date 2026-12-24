@@ -2,6 +2,7 @@
 // Une seule lecture par source, budget de sous-requêtes borné, aucune erreur technique
 // renvoyée à l'utilisateur : chaque source manquante est dite « non mesuré » avec sa raison.
 import { queryZoneTravel } from '../src/layers/franceIgn/zoneBusiness.js';
+import { executerEquipeAgents } from './atlas-equipe-agents.mjs';
 
 const BUDGET_MAX = 20;
 const TIMEOUT_MS = 22000;
@@ -3100,6 +3101,27 @@ function estNouvelleDemande(message, precedent, analyse) {
   return false;
 }
 
+async function enrichirAvecEquipe({ question, out, carte, options, precedent = null, relance = false }) {
+  const { env, requestUrl } = options;
+  const fetchImpl = options.fetchImpl || ((...args) => fetch(...args));
+  let equipe = null;
+  try {
+    equipe = await executerEquipeAgents({
+      question, scenario: out.dossier?.scenario || null, dept: out.dossier?.dept || null, deptLabel: out.dossier?.deptLabel || null,
+      naf: out.dossier?.naf || null, dossier: out.dossier, carte, env, requestUrl, fetchImpl,
+      callModel: options.callModel || null, precedent, relance,
+    });
+  } catch (error) {
+    equipe = {
+      ok: false, simulation: null, equipe: null, echecs: [String(error?.message || error).slice(0, 180)],
+      texte: `## Équipe d’agents — indisponible\nL’équipe n’a pas pu s’exécuter (${String(error?.message || error).slice(0, 160)}) : aucun chiffre n’est inventé.`,
+    };
+  }
+  if (equipe?.equipe) out.dossier = { ...out.dossier, equipe: equipe.equipe };
+  if (equipe?.simulation && carte?.action) carte.action.simulation = equipe.simulation;
+  return equipe;
+}
+
 async function repondreRelance(message, dossier, options = {}) {
   const { env, requestUrl } = options;
   const fetchImpl = options.fetchImpl || ((...args) => fetch(...args));
@@ -3113,7 +3135,8 @@ async function repondreRelance(message, dossier, options = {}) {
   else out = await relanceLogistique(reader, fetchImpl, {}, dossier, message);
   out.dossier = { ...out.dossier, relances: (dossier.relances || 0) + 1 };
   const carte = construireCarte(out.dossier);
-  const texte = `${encoderDossier(out.dossier)}\n\n${out.texte}\n\n${ligneCarte(carte)}`;
+  const equipe = await enrichirAvecEquipe({ question: message, out, carte, options, precedent: dossier.equipe || null, relance: true });
+  const texte = `${encoderDossier(out.dossier)}\n\n${out.texte}\n\n${equipe?.texte || ''}\n\n${ligneCarte(carte)}`;
   return { ok: true, scenario: out.dossier.scenario, dept: out.dossier.dept || null, texte, sousRequetes: reader.used, notes: reader.notes, relance: true, dossier: out.dossier, action: carte.action, carteResume: carte.resume || carte.raison };
 }
 
@@ -3184,7 +3207,8 @@ export async function repondreDossierMetier(message, options = {}) {
     const contours = new Map(communes.filter((c) => c?.contour).map((c) => [String(c.code), c.contour]));
     out.dossier = { ...out.dossier, relances: 0 };
     const carte = construireCarte(out.dossier, { contours });
-    const texte = `${encoderDossier(out.dossier)}\n\n${out.texte}\n\n${ligneCarte(carte)}`;
+    const equipe = await enrichirAvecEquipe({ question: message, out, carte, options });
+    const texte = `${encoderDossier(out.dossier)}\n\n${out.texte}\n\n${equipe?.texte || ''}\n\n${ligneCarte(carte)}`;
     return { ok: true, scenario, dept, texte, sousRequetes: reader.used, notes: reader.notes, dossier: out.dossier, action: carte.action, carteResume: carte.resume || carte.raison };
   } catch (error) {
     return { ok: false, scenario: null, texte: `**Dossier métier non abouti** : les sources nécessaires n'ont pas pu être lues (${String(error?.message || error).slice(0, 160)}). Aucun chiffre n'est inventé ; réessayez dans un instant.`, sousRequetes: 0, notes: [] };

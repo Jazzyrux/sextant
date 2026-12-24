@@ -1,0 +1,1272 @@
+// Étape 70 — l'équipe d'agents métier d'ATLAS.
+//
+// Chaque agent a un rôle, des outils de mesure réels, et pose ses questions à
+// partir des résultats déjà lus (jamais d'une liste figée). Le modèle branché
+// (Token Harbor gratuit) est appelé par petits appels JSON (tour 1 puis tour 2)
+// pour piloter les questions ; si le modèle est indisponible, des questions de
+// repli dérivées des chiffres prennent le relais et l'échec est écrit.
+//
+// Règle absolue : aucun chiffre inventé. Un chiffre mesuré porte sa source et
+// sa date ; une hypothèse est écrite comme hypothèse ([H]) ; un calcul ([C])
+// montre les chiffres réels qu'il utilise. Un désaccord entre sources est dit.
+import { queryZoneTravel } from '../src/layers/franceIgn/zoneBusiness.js';
+
+const TIMEOUT_MS = 12000;
+const MAX_NET = 12;
+const AGENT_BUDGET = 12;
+const MODEL_MAX_CALLS = 3;
+
+export const AGENTS_METIER = Object.freeze([
+  { id: 'concurrence', nom: 'Concurrence', metier: 'Concurrence et marché local', mission: 'Concurrents directs et indirects, densité, ouvertures et fermetures récentes, zones saturées, angles morts.', outils: ['dossier', 'dvf_annees', 'actualites'] },
+  { id: 'economie', nom: 'Économie et démographie', metier: 'Économie et démographie', mission: 'Population et évolution, âge, revenus et pouvoir d’achat, emploi, loyers et prix, dynamique économique, bassin de vie.', outils: ['iris', 'dvf_annees'] },
+  { id: 'sociologie', nom: 'Sociologie et usages', metier: 'Sociologie et usages', mission: 'Catégories socio-professionnelles, ménages, équipements et vie de quartier, comportements et attentes de la clientèle, saisonnalité.', outils: ['iris', 'equipements'] },
+  { id: 'passeFutur', nom: 'Passé et futur', metier: 'Passé et futur', mission: 'Ouvertures, fermetures, ventes, permis, chantiers passés et projets urbains, ZAC, permis délivrés, annonces, subventions, tendances.', outils: ['dvf_annees', 'actualites', 'actualites_projets'] },
+  { id: 'actualites', nom: 'Actualités et Internet', metier: 'Actualités et Internet', mission: 'Recherche web et presse en direct, datée, sourcée par URL, pour tout ce qui est actuel.', outils: ['actualites', 'actualites_projets'] },
+  { id: 'terrain', nom: 'Terrain', metier: 'Terrain', mission: 'Accès réel, transport, stationnement, risques et zonages, nuisances, surfaces et parcelles, état du bâti, contraintes physiques.', outils: ['osrm', 'georisques', 'cadastre', 'plu'] },
+  { id: 'simulation', nom: 'Simulation et scénarios', metier: 'Simulation et scénarios', mission: 'Transforme les mesures en scénarios chiffrés, écrit les hypothèses et les incertitudes, calcule l’effet avec les chiffres réels déjà lus.', outils: ['scenarios'] },
+  { id: 'sante', nom: 'Santé et offre de soins', metier: 'Santé et offre de soins', mission: 'Densité de généralistes, part des 65 ans et plus, équipements de santé ; s’allume quand les résultats montrent un enjeu de santé.', outils: ['iris', 'rpps', 'equipements'] },
+]);
+
+const AGENTS_PAR_ID = Object.fromEntries(AGENTS_METIER.map((a) => [a.id, a]));
+const fmtInt = (n) => Number.isFinite(Number(n)) && n !== null ? Math.round(Number(n)).toLocaleString('fr-FR') : null;
+const fmtDec = (n, d = 1) => Number.isFinite(Number(n)) && n !== null ? Number(n).toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d }) : null;
+const fmtPct = (n, d = 1) => Number.isFinite(Number(n)) && n !== null ? `${fmtDec(Number(n) * 100, d)} %` : null;
+const norm = (value) => String(value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’']/g, ' ').replace(/\s+/g, ' ').trim();
+const todayIso = () => new Date().toISOString().slice(0, 10);
+const arrondi = (n, d = 1) => (Number.isFinite(Number(n)) ? Math.round(Number(n) * 10 ** d) / 10 ** d : null);
+
+function parseJsonModele(text) {
+  const raw = String(text || '').trim();
+  if (!raw) return null;
+  const cleaned = raw.replace(/^```(?:json)?/i, '').replace(/```$/i, '').trim();
+  const start = cleaned.indexOf('{');
+  const end = cleaned.lastIndexOf('}');
+  if (start < 0 || end <= start) return null;
+  try { return JSON.parse(cleaned.slice(start, end + 1)); } catch { return null; }
+}
+
+/* ---------- Lecteur réseau propre à l'équipe (budget borné) ---------- */
+
+function createAgentReader({ env, requestUrl, fetchImpl }) {
+  let used = 0;
+  const notes = [];
+  const cache = new Map();
+  const base = requestUrl || 'https://atlas.internal/';
+  async function assetJson(path) {
+    if (cache.has(path)) return cache.get(path);
+    if (!env?.ASSETS?.fetch) throw new Error('référentiel local non relié');
+    if (used >= MAX_NET) throw new Error('budget de sous-requêtes de l’équipe atteint avant cette lecture');
+    used += 1;
+    const res = await env.ASSETS.fetch(new Request(new URL(path, base), { method: 'GET' }));
+    if (!res.ok) throw new Error(`référentiel absent (${res.status})`);
+    const data = await res.json();
+    cache.set(path, data);
+    return data;
+  }
+  async function urlFetch(url, { headers = {}, timeoutMs = TIMEOUT_MS, libelle = 'lecture' } = {}) {
+    if (used >= MAX_NET) throw new Error('budget de sous-requêtes de l’équipe atteint avant cet appel');
+    used += 1;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const res = await fetchImpl(url, { signal: controller.signal, redirect: 'follow', headers: { Accept: '*/*', 'User-Agent': 'ATLAS/1.0 (equipe-agents)', ...headers } });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res;
+    } catch (error) {
+      throw error?.name === 'AbortError' ? new Error('délai dépassé') : error;
+    } finally { clearTimeout(timer); }
+  }
+  return {
+    assetJson, urlFetch,
+    canUse: (n = 1) => used + n <= MAX_NET,
+    note: (t) => { if (t && !notes.includes(t)) notes.push(t); },
+    get used() { return used; },
+    get remaining() { return MAX_NET - used; },
+    get notes() { return notes; },
+  };
+}
+
+/* ---------- Actualités et Internet : web + presse en direct, datées, URL citées ---------- */
+
+function newsDecode(value) {
+  return String(value || '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+    .replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+    .replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+export function parseNewsRss(xml) {
+  const items = [];
+  for (const match of String(xml || '').matchAll(/<item>([\s\S]*?)<\/item>/gi)) {
+    const block = match[1];
+    const tag = (name) => newsDecode(new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${name}>`, 'i').exec(block)?.[1] || '');
+    const title = tag('title').slice(0, 220);
+    const url = tag('link');
+    if (!title || !/^https?:\/\//i.test(url)) continue;
+    const parsed = Date.parse(tag('pubDate'));
+    let domain = tag('source');
+    if (!domain) { try { domain = new URL(url).hostname.replace(/^www\./, ''); } catch { domain = ''; } }
+    items.push({ title, url, domain: domain.slice(0, 80), publishedAt: Number.isFinite(parsed) ? new Date(parsed).toISOString() : null });
+    if (items.length >= 8) break;
+  }
+  return items;
+}
+
+export function parseGdelt(payload) {
+  const list = Array.isArray(payload?.articles) ? payload.articles : [];
+  const items = [];
+  for (const article of list) {
+    const title = String(article?.title || '').replace(/\s+/g, ' ').trim().slice(0, 220);
+    const url = String(article?.url || '').trim();
+    if (!title || !/^https?:\/\//i.test(url)) continue;
+    const m = /^(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)(\d\d)Z?$/.exec(String(article?.seendate || ''));
+    items.push({
+      title, url, domain: String(article?.domain || '').slice(0, 80),
+      publishedAt: m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6])).toISOString() : null,
+    });
+    if (items.length >= 8) break;
+  }
+  return items;
+}
+
+export async function rechercherActualites(reader, query) {
+  const q = String(query || '').trim().slice(0, 200);
+  const readAt = new Date().toISOString();
+  if (!q) return { ok: false, query: q, readAt, articles: [], tried: [], reason: 'requête vide' };
+  const google = `https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=fr&gl=FR&ceid=FR:fr`;
+  const bing = `https://www.bing.com/news/search?q=${encodeURIComponent(q)}&format=rss&setlang=fr`;
+  const gdelt = `https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(q)}&mode=artlist&format=json&maxrecords=8&timespan=14d&sort=hybridrel`;
+  const runRss = async (source, target) => {
+    if (!reader.canUse(1)) return { source, ok: false, reason: 'budget de sous-requêtes atteint', articles: [], url: target };
+    try {
+      const res = await reader.urlFetch(target, { headers: { Accept: 'application/rss+xml, application/xml, text/xml' }, timeoutMs: 6000, libelle: source });
+      const articles = parseNewsRss(await res.text());
+      return { source, ok: true, count: articles.length, articles, url: target };
+    } catch (error) { return { source, ok: false, reason: String(error?.message || error).slice(0, 80), articles: [], url: target }; }
+  };
+  const runGdelt = async () => {
+    if (!reader.canUse(1)) return { source: 'GDELT DOC 2.0', ok: false, reason: 'budget de sous-requêtes atteint', articles: [], url: gdelt };
+    try {
+      const res = await reader.urlFetch(gdelt, { headers: { Accept: 'application/json' }, timeoutMs: 6000, libelle: 'GDELT' });
+      const type = res.headers?.get?.('content-type') || '';
+      const text = await res.text();
+      if (!type.includes('json')) return { source: 'GDELT DOC 2.0', ok: false, reason: `réponse non JSON (HTTP ${res.status})`, articles: [], url: gdelt };
+      const payload = JSON.parse(text);
+      const articles = parseGdelt(payload);
+      return { source: 'GDELT DOC 2.0', ok: true, count: articles.length, articles, url: gdelt };
+    } catch (error) { return { source: 'GDELT DOC 2.0', ok: false, reason: String(error?.message || error).slice(0, 80), articles: [], url: gdelt }; }
+  };
+  const sources = await Promise.all([runRss('Google News RSS', google), runRss('Bing News RSS', bing), runGdelt()]);
+  const tried = sources.map((s) => s.ok ? { source: s.source, ok: true, count: s.count } : { source: s.source, ok: false, reason: s.reason });
+  const all = [];
+  const seen = new Set();
+  for (const s of sources) for (const a of s.articles) if (!seen.has(a.url)) { seen.add(a.url); all.push({ ...a, luePar: s.source }); }
+  all.sort((a, b) => String(b.publishedAt || '').localeCompare(String(a.publishedAt || '')));
+  const reussies = sources.filter((s) => s.ok).map((s) => s.source);
+  if (reussies.length) {
+    const withArticles = sources.find((s) => s.articles.length);
+    return {
+      ok: true, query: q, readAt, source: withArticles ? withArticles.source : reussies.join(' / '),
+      url: withArticles?.url || google, articles: all.slice(0, 10), tried, sourceReussies: reussies,
+    };
+  }
+  return { ok: false, query: q, readAt, articles: [], tried, reason: 'Google News RSS, Bing News RSS et GDELT DOC 2.0 n’ont pas répondu' };
+}
+
+const MOTS_ACTUS = {
+  implantation: 'boulangerie commerce ouverture concurrence',
+  sante: 'santé maison de santé médecin',
+  logistique: 'entrepôt logistique foncier activité',
+  mna: 'entreprise reprise emploi investissement',
+  prospection: 'transport logistique activité',
+  tournee: 'pharmacie officine',
+};
+
+/* ---------- Profils IRIS (INSEE RP 2022 + FiLoSoFi 2021) ---------- */
+
+export async function chargerIris(reader, dept, communes) {
+  const out = { byCode: {}, meta: null, errors: [] };
+  try {
+    const ranges = await reader.assetJson('/atlas/referentiels/iris/ranges.json');
+    const man = await reader.assetJson('/atlas/referentiels/iris/index.json');
+    out.meta = {
+      source: 'INSEE RP 2022 (population, âge, CSP, familles, ménages) et FiLoSoFi 2021 (revenu médian, quartiles, taux de pauvreté), maillage IRIS ; référentiel ATLAS du ' + (man?.writtenAt || 'date non renseignée'),
+      millesimePop: 'RP 2022', millesimeRevenu: 'FiLoSoFi 2021', referentiel: man?.writtenAt || null,
+    };
+    const parts = new Map();
+    for (const c of communes) {
+      const code = String(c.code || '');
+      if (code.length < 5) continue;
+      const key = `${code}00000`;
+      const part = Array.isArray(ranges) ? ranges.find((r) => key >= r.first && key <= r.last) : null;
+      if (part) parts.set(part.file, part);
+    }
+    const features = [];
+    for (const file of [...parts.keys()].slice(0, 2)) {
+      try {
+        const data = await reader.assetJson('/atlas/referentiels/' + file);
+        if (Array.isArray(data?.features)) features.push(...data.features);
+      } catch (e) { out.errors.push(`${file} : ${e.message}`); }
+    }
+    for (const c of communes) {
+      const code = String(c.code || '');
+      const nom = norm(c.nom || '');
+      const rows = features.filter((f) => String(f.d) === String(dept) && (String(f.i || '').startsWith(code) || (nom && norm(f.m) === nom && String(f.d) === String(dept))));
+      if (!rows.length) continue;
+      let pop = 0, age65n = 0, age75n = 0, menages = 0, familles = 0, revN = 0, revW = 0, pauvreteN = 0, pauvreteW = 0;
+      const cspN = new Array(8).fill(0);
+      for (const f of rows) {
+        const n = Number(f.n) || 0;
+        pop += n;
+        age65n += n * (Number(f.a) || 0);
+        age75n += n * (Number(f.b) || 0);
+        menages += Number(f.h) || 0;
+        familles += Number(f.f) || 0;
+        const s = Array.isArray(f.s) ? f.s : [];
+        for (let i = 0; i < 8; i++) cspN[i] += n * (Number(s[i]) || 0);
+        if (f.r != null && Number.isFinite(Number(f.r))) { revN += Number(f.r) * n; revW += n; }
+        if (f.z != null && Number.isFinite(Number(f.z))) { pauvreteN += Number(f.z) * n; pauvreteW += n; }
+      }
+      out.byCode[code] = {
+        iris: rows.length, population: pop,
+        age65: pop ? age65n / pop : null, age75: pop ? age75n / pop : null,
+        menages, familles,
+        csp: pop ? cspN.map((x) => x / pop) : null,
+        revenuMedian: revW ? revN / revW : null, tauxPauvrete: pauvreteW ? pauvreteN / pauvreteW : null,
+      };
+    }
+  } catch (e) { out.errors.push(`IRIS indisponible : ${e.message}`); }
+  return out;
+}
+
+/* ---------- DVF par année (tendance passé/futur) ---------- */
+
+export async function chargerDvfAnnees(reader, dept, codes) {
+  const wanted = new Set(codes.map(String));
+  const out = { byCode: {}, years: [], errors: [] };
+  const sales = new Map();
+  for (const year of [2024, 2025]) {
+    try {
+      const data = await reader.assetJson(`/data/layers/france-dvf/${dept}-${year}.part-01.json`);
+      out.years.push(year);
+      for (const f of Array.isArray(data?.features) ? data.features : []) {
+        const code = String(f[5] ?? '');
+        if (!wanted.has(code)) continue;
+        const type = String(f[6] ?? '');
+        const valeur = Number(f[4]), surface = Number(f[7]);
+        if (type !== 'Maison' && type !== 'Appartement') continue;
+        if (!Number.isFinite(valeur) || valeur <= 0 || !Number.isFinite(surface) || surface <= 0) continue;
+        const key = `${year}|${code}|${f[2]}|${f[0]}|${f[1]}|${valeur}`;
+        const entry = sales.get(key) || { year, code, valeur, surface: 0 };
+        entry.surface += surface;
+        sales.set(key, entry);
+      }
+    } catch (e) { out.errors.push(`DVF ${year} : ${e.message}`); }
+  }
+  const grouped = new Map();
+  for (const e of sales.values()) {
+    if (!grouped.has(e.year)) grouped.set(e.year, new Map());
+    const m = grouped.get(e.year);
+    if (!m.has(e.code)) m.set(e.code, []);
+    m.get(e.code).push(e.valeur / e.surface);
+  }
+  for (const year of out.years) {
+    for (const [code, arr] of (grouped.get(year) || new Map())) {
+      arr.sort((a, b) => a - b);
+      const mid = Math.floor(arr.length / 2);
+      const mediane = arr.length % 2 ? arr[mid] : (arr[mid - 1] + arr[mid]) / 2;
+      if (!out.byCode[code]) out.byCode[code] = {};
+      out.byCode[code][year] = { median: mediane, ventes: arr.length };
+    }
+  }
+  return out;
+}
+
+/* ---------- État des lieux (à partir du dossier métier déjà mesuré) ---------- */
+
+function centreDe(obj) {
+  const c = obj?.centre;
+  if (!c) return null;
+  if (Number.isFinite(Number(c.lat)) && Number.isFinite(Number(c.lon))) return { lat: Number(c.lat), lon: Number(c.lon) };
+  const co = c.coordinates;
+  if (Array.isArray(co) && Number.isFinite(Number(co[0])) && Number.isFinite(Number(co[1]))) return { lat: Number(co[1]), lon: Number(co[0]) };
+  return null;
+}
+
+function construireLieux(dossier) {
+  const lieux = [];
+  const push = (item) => {
+    if (!item) return;
+    const key = String(item.code || norm(item.nom || ''));
+    if (!key) return;
+    const existing = lieux.find((l) => String(l.code || norm(l.nom || '')) === key);
+    if (existing) { Object.assign(existing, { ...item, retenue: existing.retenue || item.retenue }); return; }
+    lieux.push(item);
+  };
+  const scenario = dossier?.scenario;
+  if (scenario === 'implantation') {
+    for (const r of dossier.rows || []) {
+      const c = r.commune || {};
+      push({
+        code: String(c.code || ''), nom: c.nom || r.nom || '?', centre: centreDe(c),
+        pop: r.pop ?? c.population ?? null, concurrents: r.total ?? null, noms: r.noms || [],
+        dvfMedian: r.dvfMedian ?? null, dvfVentes: r.dvfVentes ?? null,
+        riskEvenements: r.riskEvenements ?? null, riskCellules: r.riskCellules ?? null,
+        accessMin: r.accessMin ?? null, accessKm: r.accessKm ?? null,
+        generalistes: r.generalistes ?? null, densite: r.densite ?? null,
+        finessEtablissements: r.finessEtablissements ?? null, centres: r.centres ?? null, centresGeneralistes: r.centresGeneralistes ?? null,
+        cadastre: r.cadastre || null, plu: r.plu || null,
+        retenue: String(c.code || '') === String(dossier.bestCode || ''),
+      });
+    }
+  } else if (scenario === 'sante' || scenario === 'logistique') {
+    for (const r of dossier.rows || []) {
+      push({
+        code: String(r.code || ''), nom: r.nom || '?', centre: centreDe(r),
+        pop: r.pop ?? null, concurrents: r.total ?? null, noms: r.noms || [],
+        dvfMedian: r.dvfMedian ?? null, dvfVentes: r.dvfVentes ?? null,
+        riskEvenements: r.riskEvenements ?? null, riskCellules: r.riskCellules ?? null,
+        accessMin: r.accessMin ?? null, accessKm: r.accessKm ?? null,
+        generalistes: r.generalistes ?? null, densite: r.densite ?? null,
+        finessEtablissements: r.finessEtablissements ?? null, centres: r.centres ?? null, centresGeneralistes: r.centresGeneralistes ?? null,
+        cadastre: r.cadastre || null, plu: r.plu || null,
+        retenue: String(r.code || '') === String(dossier.bestCode || '') || (Array.isArray(dossier.exaequo) && dossier.exaequo.map(String).includes(String(r.code))),
+      });
+    }
+  } else if (scenario === 'mna') {
+    for (const c of dossier.cibles || []) {
+      const com = c.commune || {};
+      push({
+        code: String(com.code || c.code || ''), nom: com.nom || c.commune || '?', centre: centreDe(com),
+        pop: com.population ?? null, dvfMedian: c.dvfMedian ?? null, dvfVentes: c.dvfVentes ?? null,
+        concurrents: null, noms: [{ nom: c.nom, siren: c.siren }],
+        retenue: String(com.code || c.code || '') === String(dossier.bestCode || ''),
+      });
+    }
+  } else if (scenario === 'prospection') {
+    const groups = new Map();
+    for (const r of dossier.resultats || []) {
+      const key = String(r.code || r.commune || '?');
+      if (!groups.has(key)) groups.set(key, { code: r.code || '', nom: r.commune || '?', centre: centreDe(r), concurrents: 0, noms: [] });
+      const g = groups.get(key);
+      g.concurrents += 1;
+      if (g.noms.length < 25) g.noms.push({ nom: r.nom, siren: r.siren });
+    }
+    const top = [...groups.values()].sort((a, b) => b.concurrents - a.concurrents).slice(0, 8);
+    top.forEach((g, i) => push({ ...g, pop: null, dvfMedian: null, dvfVentes: null, retenue: i === 0 }));
+  } else if (scenario === 'tournee') {
+    const dep = dossier.depart;
+    if (dep) push({ code: String(dep.code || ''), nom: dep.nom || 'Départ', centre: centreDe(dep), pop: null, retenue: String(dep.code) === String(dossier.bestCode || '') });
+    const picks = Array.isArray(dossier.picks) && dossier.picks.length ? dossier.picks.map(String) : null;
+    for (const c of dossier.candidats || []) {
+      if (picks && !picks.includes(String(c.code))) continue;
+      const pick = (dossier.picks || []).map(String).includes(String(c.code));
+      push({ code: String(c.code || ''), nom: c.nom || '?', centre: centreDe(c), pop: c.pop ?? c.population ?? null, concurrents: c.concurrents ?? c.total ?? null, noms: c.noms || [], dvfMedian: c.dvfMedian ?? null, dvfVentes: c.dvfVentes ?? null, retenue: pick || String(c.code) === String(dossier.bestCode || '') });
+    }
+  }
+  if (lieux.length && !lieux.some((l) => l.retenue)) lieux[0].retenue = true;
+  return lieux;
+}
+
+/* ---------- Rapprochement des sources ---------- */
+
+function verdictEcart(a, b, { tolerancePct = 2 } = {}) {
+  if (a == null || b == null) return null;
+  const na = Number(a), nb = Number(b);
+  if (!Number.isFinite(na) || !Number.isFinite(nb)) return null;
+  const base = Math.max(Math.abs(na), Math.abs(nb), 1e-9);
+  const ecartPct = ((na - nb) / base) * 100;
+  return { ecartPct: arrondi(ecartPct, 1), verdict: Math.abs(ecartPct) <= tolerancePct ? 'accord' : 'desaccord' };
+}
+
+export function construireRapprochement(lieux, iris, dvfAnnees, actualites) {
+  const rows = [];
+  for (const l of lieux) {
+    const agg = iris?.byCode?.[String(l.code)] || null;
+    if (l.pop != null && agg?.population != null) {
+      const v = verdictEcart(l.pop, agg.population, { tolerancePct: 2 });
+      rows.push({
+        lieu: l.nom, indicateur: 'Population',
+        sourceA: { nom: 'geo.api.gouv.fr (INSEE RP)', valeur: l.pop, unite: 'hab.', date: todayIso() },
+        sourceB: { nom: 'IRIS INSEE RP 2022 (somme des mailles)', valeur: agg.population, unite: 'hab.', date: iris?.meta?.referentiel || '2026-12-15' },
+        verdict: v?.verdict || 'non_comparable', ecartPct: v?.ecartPct ?? null,
+        note: v?.verdict === 'accord' ? 'Les deux sources concordent (écart ≤ 2 %).' : `Écart de ${fmtDec(v?.ecartPct, 1)} % entre les deux sources : montré tel quel, sans moyenne ni invention.`,
+      });
+    }
+    if (l.dvfMedian != null && l.pop != null && iris?.byCode?.[String(l.code)]) {
+      // Revenu médian et prix DVF : unités et définitions différentes, jamais comparés comme une contradiction.
+    }
+    if (l.generalistes != null && l.centresGeneralistes != null) {
+      const mm = l.generalistes !== l.centresGeneralistes;
+      rows.push({
+        lieu: l.nom, indicateur: 'Généralistes (dénombrement)',
+        sourceA: { nom: 'Annuaire Santé RPPS', valeur: l.generalistes, unite: 'médecins', date: 'millésime 2026-12-23' },
+        sourceB: { nom: 'CNAM centres de santé', valeur: l.centresGeneralistes, unite: 'centres avec généraliste', date: 'millésime source' },
+        verdict: 'perimetres_differents', ecartPct: null,
+        note: mm ? `Désaccord apparent de périmètre : ${l.generalistes} médecin(s) RPPS contre ${l.centresGeneralistes} centre(s) CNAM avec généraliste — ce ne sont pas les mêmes objets, les deux chiffres sont montrés.` : 'Même valeur affichée mais périmètres différents (médecins RPPS vs centres CNAM) : non comparables.',
+      });
+    }
+    const parAn = dvfAnnees?.byCode?.[String(l.code)];
+    if (parAn?.[2024]?.median != null && parAn?.[2025]?.median != null) {
+      const v = verdictEcart(parAn[2025].median, parAn[2024].median, { tolerancePct: 2 });
+      rows.push({
+        lieu: l.nom, indicateur: 'Prix DVF médian (€/m²)',
+        sourceA: { nom: 'DVF 2024 (Maison/Appartement)', valeur: Math.round(parAn[2024].median), unite: '€/m²', date: 'ventes 2024', ventes: parAn[2024].ventes },
+        sourceB: { nom: 'DVF 2025 (Maison/Appartement)', valeur: Math.round(parAn[2025].median), unite: '€/m²', date: 'ventes 2025', ventes: parAn[2025].ventes },
+        verdict: v?.verdict || 'non_comparable', ecartPct: v?.ecartPct ?? null,
+        note: v?.verdict === 'accord' ? 'Prix stables entre 2024 et 2025 (écart ≤ 2 %).' : `Écart de ${fmtDec(v?.ecartPct, 1)} % entre 2024 et 2025 : les deux médianes sont montrées.`,
+      });
+    }
+    if (l.concurrents != null && Array.isArray(l.noms) && l.noms.length) {
+      rows.push({
+        lieu: l.nom, indicateur: 'Concurrents NAF (total vs noms listés)',
+        sourceA: { nom: 'Total lu à la source', valeur: l.concurrents, unite: 'établissements', date: todayIso() },
+        sourceB: { nom: 'Noms réellement listés', valeur: l.noms.length, unite: 'noms', date: todayIso() },
+        verdict: l.noms.length < l.concurrents ? 'perimetres_differents' : 'accord', ecartPct: null,
+        note: l.noms.length < l.concurrents ? `Échantillon partiel : ${l.noms.length} nom(s) sur ${l.concurrents} (aucun nom inventé pour compléter).` : 'Le total et les noms listés concordent.',
+      });
+    }
+  }
+  if (actualites?.ok && Array.isArray(actualites.tried)) {
+    for (const t of actualites.tried) {
+      if (t.ok) continue;
+      rows.push({
+        lieu: 'Actualités', indicateur: `Source web indisponible (${t.source})`,
+        sourceA: { nom: 'Source web', valeur: 'échec', unite: '', date: actualites.readAt?.slice(0, 10) || todayIso() },
+        sourceB: { nom: 'Motif', valeur: t.reason, unite: '', date: actualites.readAt?.slice(0, 10) || todayIso() },
+        verdict: 'source_indisponible', ecartPct: null,
+        note: `La source ${t.source} n’a pas répondu (${t.reason}) : l’échec est montré, aucun article n’est inventé pour la remplacer.`,
+      });
+    }
+  }
+  return rows;
+}
+
+/* ---------- Scénarios chiffrés sur les chiffres réels lus ---------- */
+
+function scenariosDepuisMesures(lieux, iris, dvfAnnees, acces, scenarioType, consult) {
+  const out = [];
+  const ret = lieux.find((l) => l.retenue) || lieux[0];
+  if (!ret) return out;
+  const profil = iris?.byCode?.[String(ret.code)] || null;
+  const parAn = dvfAnnees?.byCode?.[String(ret.code)] || null;
+  const date = consult || todayIso();
+  const sourcePop = 'geo.api.gouv.fr (INSEE RP), consulté le ' + date;
+
+  if (scenarioType === 'implantation') {
+    if (ret.pop != null) {
+      const part = 0.1, baisse = 0.15;
+      const n1 = ret.pop * part, n2 = n1 * (1 - baisse);
+      out.push({
+        id: 'S1', titre: `Un concurrent ouvre à 300 m : fréquentation −15 % à ${ret.nom}`,
+        declencheur: `population ${fmtInt(ret.pop)} hab. et ${ret.concurrents ?? '?'} concurrent(s) NAF déjà comptés dans ${ret.nom}`,
+        hypotheses: [
+          { code: 'H1', texte: 'clientèle potentielle captable = 10 % de la population communale', valeur: '10 %' },
+          { code: 'H2', texte: 'un concurrent qui ouvre à 300 m fait baisser la fréquentation de 15 %', valeur: '−15 %' },
+        ],
+        base: [
+          { libelle: 'Population de ' + ret.nom, valeur: ret.pop, unite: 'hab.', source: sourcePop, date },
+          { libelle: 'Concurrents NAF dans la commune', valeur: ret.concurrents, unite: 'établissements', source: 'API Recherche d’Entreprises / cache local', date },
+        ],
+        calculs: [
+          { libelle: 'Clientèle potentielle annuelle (H1)', formule: `${fmtInt(ret.pop)} × 10 %`, valeur: arrondi(n1, 0), unite: 'personnes' },
+          { libelle: 'Après baisse de fréquentation (H2)', formule: `${fmtInt(n1)} × (1 − 15 %)`, valeur: arrondi(n2, 0), unite: 'personnes' },
+          { libelle: 'Perte de clientèle', formule: `${fmtInt(n1)} − ${fmtInt(n2)}`, valeur: arrondi(n1 - n2, 0), unite: 'personnes' },
+        ],
+        incertitudes: ['Le panier moyen et le chiffre d’affaires ne sont pas mesurés (aucune source de ventes commerciales) : le scénario s’arrête aux personnes.', 'La position exacte d’un futur concurrent n’est pas connue ; 300 m est une hypothèse.'],
+      });
+    }
+    const autres = lieux.filter((l) => l && l.code !== ret.code && l.pop != null);
+    if (autres.length) {
+      const cmp = [ret, ...autres].filter((l) => l.pop != null).map((l) => ({
+        nom: l.nom, pop: l.pop, concurrents: l.concurrents, dvfMedian: l.dvfMedian,
+        pour1000: l.concurrents != null && l.pop ? arrondi((l.concurrents / l.pop) * 1000, 2) : null,
+      }));
+      const meilleure = [...cmp].filter((c) => c.pour1000 != null).sort((a, b) => a.pour1000 - b.pour1000)[0];
+      out.push({
+        id: 'S2', titre: `Implantation ${ret.nom} ou ${autres[0].nom} sur 3 ans`,
+        declencheur: `comparaison ${cmp.map((c) => `${c.nom} : ${fmtInt(c.pop)} hab., ${c.concurrents ?? '?'} concurrent(s)`).join(' / ')}`,
+        hypotheses: [
+          { code: 'H1', texte: 'population et nombre de concurrents constants sur 3 ans (aucune projection INSEE lue, hypothèse neutre)', valeur: '0 %/an' },
+          { code: 'H2', texte: 'les loyers augmentent de 10 % sur 3 ans', valeur: '+10 %' },
+        ],
+        base: cmp.map((c) => ({ libelle: `${c.nom} — population / concurrents / DVF médian`, valeur: `${fmtInt(c.pop)} hab. / ${c.concurrents ?? 'non mesuré'} / ${c.dvfMedian != null ? fmtInt(c.dvfMedian) + ' €/m²' : 'non mesuré'}`, source: 'INSEE RP, API Recherche d’Entreprises, DVF', date })),
+        calculs: [
+          ...cmp.filter((c) => c.pour1000 != null).map((c) => ({ libelle: `Concurrents pour 1 000 hab. — ${c.nom}`, formule: `${c.concurrents} / ${fmtInt(c.pop)} × 1 000`, valeur: c.pour1000, unite: '/1 000 hab.' })),
+          ...(ret.dvfMedian != null ? [{ libelle: 'Loyer théorique d’un local de 60 m² [H] après +10 % [H]', formule: `${fmtInt(ret.dvfMedian)} €/m² × 60 m² × 1,10`, valeur: arrondi(ret.dvfMedian * 60 * 1.1, 0), unite: '€ (repère DVF logement)' }] : []),
+          ...(meilleure ? [{ libelle: 'Commune la moins concurrentielle pour 1 000 hab.', formule: 'min des ratios calculés', valeur: `${meilleure.nom} (${fmtDec(meilleure.pour1000, 2)} /1 000 hab.)`, unite: '' }] : []),
+        ],
+        incertitudes: ['Le prix DVF porte sur les logements (Maison/Appartement), pas sur un bail commercial : c’est un repère, pas un loyer.', 'La surface de 60 m² est une hypothèse.', 'Aucune projection de population ni d’emploi n’est lue : les hypothèses neutres sont écrites.'],
+      });
+    }
+    if (parAn?.[2024]?.median != null && parAn?.[2025]?.median != null) {
+      const varPct = ((parAn[2025].median - parAn[2024].median) / parAn[2024].median) * 100;
+      const proj = parAn[2025].median * (1 + varPct / 100) ** 2;
+      out.push({
+        id: 'S3', titre: `Prix au m² à 3 ans au rythme observé 2024→2025 (${ret.nom})`,
+        declencheur: `DVF 2024 : ${fmtInt(parAn[2024].median)} €/m² (${parAn[2024].ventes} ventes) ; DVF 2025 : ${fmtInt(parAn[2025].median)} €/m² (${parAn[2025].ventes} ventes)`,
+        hypotheses: [{ code: 'H1', texte: 'le rythme observé entre 2024 et 2025 se prolonge 2 années de plus', valeur: `${fmtDec(varPct, 1)} %/an` }],
+        base: [
+          { libelle: 'DVF médian 2024', valeur: Math.round(parAn[2024].median), unite: '€/m²', source: 'DVF files.data.gouv.fr', date: 'ventes 2024' },
+          { libelle: 'DVF médian 2025', valeur: Math.round(parAn[2025].median), unite: '€/m²', source: 'DVF files.data.gouv.fr', date: 'ventes 2025' },
+        ],
+        calculs: [
+          { libelle: 'Variation observée 2024→2025', formule: '(2025 − 2024) / 2024', valeur: arrondi(varPct, 1), unite: '%' },
+          { libelle: 'Prix projeté après 2 ans (H1)', formule: `${fmtInt(parAn[2025].median)} × (1 + ${fmtDec(varPct, 1)} %)²`, valeur: Math.round(proj), unite: '€/m²' },
+        ],
+        incertitudes: ['Prolongement linéaire d’une seule variation annuelle : forte incertitude, ce n’est pas une prévision.', 'DVF mesure les logements, pas les locaux commerciaux.'],
+      });
+    }
+  } else if (scenarioType === 'sante') {
+    if (ret.generalistes != null && ret.pop) {
+      const dens = (ret.generalistes / ret.pop) * 100000;
+      const rc = 2;
+      const dens2 = ((ret.generalistes + rc) / ret.pop) * 100000;
+      out.push({
+        id: 'S1', titre: `Ouverture d’un cabinet de 2 généralistes [H] à ${ret.nom}`,
+        declencheur: `généralistes RPPS mesurés : ${fmtInt(ret.generalistes)} pour ${fmtInt(ret.pop)} hab. (${fmtDec(dens, 1)} /100 000 hab.)`,
+        hypotheses: [{ code: 'H1', texte: 'ouverture d’un cabinet avec 2 médecins généralistes supplémentaires', valeur: '+2' }, { code: 'H2', texte: 'population communale constante', valeur: '0 %' }],
+        base: [
+          { libelle: 'Généralistes RPPS', valeur: ret.generalistes, unite: 'médecins', source: 'Annuaire Santé RPPS, millésime 2026-12-23', date: '2026-12-23' },
+          { libelle: 'Population', valeur: ret.pop, unite: 'hab.', source: sourcePop, date },
+        ],
+        calculs: [
+          { libelle: 'Densité mesurée', formule: `${fmtInt(ret.generalistes)} / ${fmtInt(ret.pop)} × 100 000`, valeur: arrondi(dens, 1), unite: '/100 000 hab.' },
+          { libelle: 'Densité après ouverture (H1)', formule: `(${fmtInt(ret.generalistes)} + 2) / ${fmtInt(ret.pop)} × 100 000`, valeur: arrondi(dens2, 1), unite: '/100 000 hab.' },
+          { libelle: 'Gain de densité', formule: `${fmtDec(dens2, 1)} − ${fmtDec(dens, 1)}`, valeur: arrondi(dens2 - dens, 1), unite: '/100 000 hab.' },
+        ],
+        incertitudes: ['Le seuil de sous-dotation n’est pas fourni par la source : aucun statut « sous-doté » n’est déclaré.', 'Un médecin peut être rattaché à plusieurs communes (comptage RPPS par commune de structure).'],
+      });
+      out.push({
+        id: 'S2', titre: `Départ non remplacé de 10 % des généralistes [H] à ${ret.nom}`,
+        declencheur: `densité mesurée de ${fmtDec(dens, 1)} généralistes /100 000 hab.`,
+        hypotheses: [{ code: 'H1', texte: '10 % des généralistes cessent leur activité sans remplacement', valeur: '−10 %' }],
+        base: [{ libelle: 'Généralistes RPPS', valeur: ret.generalistes, unite: 'médecins', source: 'Annuaire Santé RPPS, millésime 2026-12-23', date: '2026-12-23' }],
+        calculs: [
+          { libelle: 'Généralistes restants (H1)', formule: `${fmtInt(ret.generalistes)} × 0,90`, valeur: arrondi(ret.generalistes * 0.9, 1), unite: 'médecins' },
+          { libelle: 'Densité résultante', formule: `${fmtDec(ret.generalistes * 0.9, 1)} / ${fmtInt(ret.pop)} × 100 000`, valeur: arrondi((ret.generalistes * 0.9 / ret.pop) * 100000, 1), unite: '/100 000 hab.' },
+        ],
+        incertitudes: ['Aucune donnée de départ ou d’âge des médecins n’est lue : 10 % est une hypothèse de stress.'],
+      });
+    }
+    if (profil?.age65 != null && ret.pop != null) {
+      out.push({
+        id: 'S3', titre: `Vieillissement : part des 65 ans et plus +2 points [H] à ${ret.nom}`,
+        declencheur: `part des 65+ mesurée par IRIS : ${fmtPct(profil.age65)} (INSEE RP 2022)`,
+        hypotheses: [{ code: 'H1', texte: 'la part des 65 ans et plus augmente de 2 points', valeur: '+2 pts' }],
+        base: [
+          { libelle: 'Population', valeur: ret.pop, unite: 'hab.', source: sourcePop, date },
+          { libelle: 'Part des 65+ (IRIS)', valeur: arrondi(profil.age65 * 100, 1), unite: '%', source: 'INSEE RP 2022 (IRIS)', date: iris?.meta?.referentiel || '2026-12-15' },
+        ],
+        calculs: [
+          { libelle: 'Seniors 65+ aujourd’hui', formule: `${fmtInt(ret.pop)} × ${fmtDec(profil.age65 * 100, 1)} %`, valeur: arrondi(ret.pop * profil.age65, 0), unite: 'personnes' },
+          { libelle: 'Seniors 65+ après +2 points (H1)', formule: `${fmtInt(ret.pop)} × ${fmtDec(profil.age65 * 100 + 2, 1)} %`, valeur: arrondi(ret.pop * (profil.age65 + 0.02), 0), unite: 'personnes' },
+          { libelle: 'Hausse du nombre de seniors', formule: 'différence', valeur: arrondi(ret.pop * 0.02, 0), unite: 'personnes' },
+        ],
+        incertitudes: ['Projection à population constante ; aucune prévision de vieillissement n’est lue.', 'IRIS est une maille infracommunale INSEE RP 2022, pas une projection.'],
+      });
+    }
+  } else if (scenarioType === 'logistique') {
+    const cad = ret.cadastre && !ret.cadastre.error ? ret.cadastre : null;
+    if (cad?.maxM2 != null) {
+      const surf = 5000;
+      out.push({
+        id: 'S1', titre: `Location de 5 000 m² [H] sur le parcellaire mesuré de ${ret.nom}`,
+        declencheur: `parcellaire cadastral mesuré : ${fmtInt(cad.total)} parcelle(s), max ${fmtInt(cad.maxM2)} m², ${fmtInt(cad.conformes)} ≥ ${fmtInt(cad.seuil)} m² (seuil demandé)`,
+        hypotheses: [{ code: 'H1', texte: 'besoin de 5 000 m² de terrain ou de bâti', valeur: '5 000 m²' }],
+        base: [
+          { libelle: 'Plus grande parcelle cadastrale', valeur: cad.maxM2, unite: 'm²', source: 'Cadastre Etalab (GeoJSON gzip par commune)', date },
+          { libelle: 'Parcelles ≥ ' + fmtInt(cad.seuil) + ' m²', valeur: cad.conformes, unite: 'parcelles', source: 'Cadastre Etalab', date },
+          { libelle: 'Population', valeur: ret.pop, unite: 'hab.', source: sourcePop, date },
+        ],
+        calculs: [
+          { libelle: 'Part occupée par 5 000 m² sur la plus grande parcelle', formule: `5 000 / ${fmtInt(cad.maxM2)}`, valeur: arrondi((surf / cad.maxM2) * 100, 1), unite: '%' },
+          { libelle: 'Nombre de parcelles mesurées ≥ 5 000 m²', formule: 'si 5 000 m² ≠ seuil demandé, non recalculable sans relire le cadastre', valeur: cad.seuil === surf ? cad.conformes : 'non recalculé (seuil ' + fmtInt(cad.seuil) + ' m²)', unite: '' },
+        ],
+        incertitudes: ['Une parcelle cadastrale n’est pas un terrain disponible : disponibilité, constructibilité et nature agricole ne sont pas mesurées.', 'La plus grande parcelle n’est pas nécessairement à vendre ni viabilisée.'],
+      });
+    }
+    if (ret.dvfMedian != null) {
+      out.push({
+        id: 'S2', titre: `Repère de prix pour 5 000 m² [H] à ${ret.nom}`,
+        declencheur: `DVF médian logements mesuré : ${fmtInt(ret.dvfMedian)} €/m² (${pluriel(ret.dvfVentes, 'vente')})`,
+        hypotheses: [{ code: 'H1', texte: 'surface de 5 000 m²', valeur: '5 000 m²' }, { code: 'H2', texte: 'application du prix DVF logement comme repère, pas comme loyer entrepôt', valeur: 'repère' }],
+        base: [{ libelle: 'DVF médian', valeur: ret.dvfMedian, unite: '€/m²', source: 'DVF files.data.gouv.fr (Maison/Appartement)', date }],
+        calculs: [{ libelle: 'Valeur repère (H1 × DVF)', formule: `${fmtInt(ret.dvfMedian)} €/m² × 5 000 m²`, valeur: arrondi(ret.dvfMedian * 5000, 0), unite: '€' }],
+        incertitudes: ['Le prix DVF porte sur les logements, pas sur le foncier d’activité ni les entrepôts : ce montant n’est pas un prix d’entrepôt.', 'Aucun loyer logistique n’est lu.'],
+      });
+    }
+    if (acces?.ok && ret.centre) {
+      const lignes = lieux.filter((l) => l.centre && l.code !== ret.code).map((l) => ({ nom: l.nom, km: l.accessKm, min: l.accessMin }));
+      const mes = lignes.filter((l) => Number.isFinite(Number(l.min)));
+      if (mes.length) {
+        const minMax = Math.max(...mes.map((l) => l.min));
+        out.push({
+          id: 'S3', titre: `Délai routier +20 % [H] vers le pôle depuis ${ret.nom}`,
+          declencheur: `matrice OSRM réelle : ${mes.map((l) => `${l.nom} ${fmtDec(l.min, 0)} min`).join(', ')}`,
+          hypotheses: [{ code: 'H1', texte: 'congestion ou détour : +20 % de temps de trajet', valeur: '+20 %' }, { code: 'H2', texte: 'même pôle de destination', valeur: 'inchangé' }],
+          base: mes.map((l) => ({ libelle: `Trajet ${ret.nom} → ${l.nom}`, valeur: `${fmtDec(l.min, 0)} min${l.km != null ? ` / ${fmtDec(l.km, 1)} km` : ''}`, source: 'OSRM public — matrice table (OpenStreetMap / OSRM, ODbL)', date })),
+          calculs: mes.map((l) => ({ libelle: `Trajet ${l.nom} avec +20 % [H]`, formule: `${fmtDec(l.min, 0)} × 1,20`, valeur: fmtDec(l.min * 1.2, 0), unite: 'min' })),
+          incertitudes: ['La matrice OSRM mesure centre à centre, sans stationnement ni manutention.', `Le pôle de destination (${ret.nom}) est un centre de commune, pas une parcelle ; pire trajet mesuré : ${fmtDec(minMax, 0)} min.`],
+        });
+      }
+    }
+  } else if (scenarioType === 'mna') {
+    if (ret.dvfMedian != null) {
+      out.push({
+        id: 'S1', titre: `Décote de 10 % [H] sur la valeur DVF de ${ret.nom}`,
+        declencheur: `DVF médian mesuré : ${fmtInt(ret.dvfMedian)} €/m²`,
+        hypotheses: [{ code: 'H1', texte: 'décote de négociation de 10 %', valeur: '−10 %' }, { code: 'H2', texte: 'surface de référence 100 m²', valeur: '100 m²' }],
+        base: [{ libelle: 'DVF médian', valeur: ret.dvfMedian, unite: '€/m²', source: 'DVF files.data.gouv.fr', date }],
+        calculs: [
+          { libelle: 'Prix décoté (H1)', formule: `${fmtInt(ret.dvfMedian)} × 0,90`, valeur: arrondi(ret.dvfMedian * 0.9, 0), unite: '€/m²' },
+          { libelle: 'Valeur repère 100 m² [H]', formule: `${fmtInt(ret.dvfMedian * 0.9)} × 100`, valeur: arrondi(ret.dvfMedian * 0.9 * 100, 0), unite: '€' },
+        ],
+        incertitudes: ['DVF logement ≠ valeur de cession d’une PME ; aucun chiffre d’affaires ni EBITDA n’est lu.'],
+      });
+    }
+    if (ret.pop != null && ret.dvfMedian != null) {
+      out.push({
+        id: 'S2', titre: `Prix DVF à 3 ans avec une hausse de 5 %/an [H] à ${ret.nom}`,
+        declencheur: `DVF médian ${fmtInt(ret.dvfMedian)} €/m² et population ${fmtInt(ret.pop)} hab.`,
+        hypotheses: [{ code: 'H1', texte: 'hausse annuelle des prix de 5 %', valeur: '+5 %/an' }],
+        base: [{ libelle: 'DVF médian', valeur: ret.dvfMedian, unite: '€/m²', source: 'DVF files.data.gouv.fr', date }],
+        calculs: [{ libelle: 'Prix projeté à 3 ans (H1)', formule: `${fmtInt(ret.dvfMedian)} × 1,05³`, valeur: arrondi(ret.dvfMedian * 1.05 ** 3, 0), unite: '€/m²' }],
+        incertitudes: ['+5 %/an est une hypothèse de scénario, pas une prévision.'],
+      });
+    }
+  } else {
+    if (ret.dvfMedian != null) {
+      out.push({
+        id: 'S1', titre: `Prix DVF +5 %/an [H] à ${ret.nom}`,
+        declencheur: `DVF médian mesuré ${fmtInt(ret.dvfMedian)} €/m²`,
+        hypotheses: [{ code: 'H1', texte: 'hausse de 5 %/an', valeur: '+5 %/an' }],
+        base: [{ libelle: 'DVF médian', valeur: ret.dvfMedian, unite: '€/m²', source: 'DVF files.data.gouv.fr', date }],
+        calculs: [{ libelle: 'Prix projeté à 3 ans', formule: `${fmtInt(ret.dvfMedian)} × 1,05³`, valeur: arrondi(ret.dvfMedian * 1.05 ** 3, 0), unite: '€/m²' }],
+        incertitudes: ['Hypothèse de travail, pas une prévision.'],
+      });
+    }
+    if (ret.pop != null) {
+      out.push({
+        id: 'S2', titre: `Population +1 %/an [H] à ${ret.nom}`,
+        declencheur: `population mesurée ${fmtInt(ret.pop)} hab.`,
+        hypotheses: [{ code: 'H1', texte: 'croissance de 1 %/an', valeur: '+1 %/an' }],
+        base: [{ libelle: 'Population', valeur: ret.pop, unite: 'hab.', source: sourcePop, date }],
+        calculs: [{ libelle: 'Population projetée à 3 ans', formule: `${fmtInt(ret.pop)} × 1,01³`, valeur: arrondi(ret.pop * 1.01 ** 3, 0), unite: 'hab.' }],
+        incertitudes: ['Hypothèse neutre de travail ; aucune projection INSEE n’est lue.'],
+      });
+    }
+  }
+  return out;
+}
+
+function pluriel(n, mot) {
+  return Number.isFinite(Number(n)) ? `${fmtInt(n)} ${mot}${Number(n) > 1 ? 's' : ''}` : `${n ?? '?'} ${mot}${Number(n) > 1 ? 's' : ''}`;
+}
+
+/* ---------- Questions de repli, nées des chiffres mesurés ---------- */
+
+function questionsRepli(agentId, ctx) {
+  const ret = ctx.lieux.find((l) => l.retenue) || ctx.lieux[0] || null;
+  const profil = ret ? ctx.iris?.byCode?.[String(ret.code)] : null;
+  const q = [];
+  const ajouter = (texte) => { if (texte && !q.includes(texte)) q.push(texte); };
+  if (agentId === 'concurrence' && ret) {
+    if (ret.concurrents != null) ajouter(`${ret.nom} : ${ret.concurrents} concurrent(s) NAF ${ctx.naf || '?'} pour ${ret.pop != null ? fmtInt(ret.pop) + ' hab.' : 'une population non mesurée'} — densité relative et zone saturée ?`);
+    if (Array.isArray(ret.noms) && ret.noms.length) ajouter(`Quels concurrents nommés de ${ret.nom} sont des ouvertures récentes ?`);
+    if (ret.concurrents === 0) ajouter(`Aucun concurrent NAF ${ctx.naf || '?'} compté dans ${ret.nom} : angle mort ou commune sans offre ?`);
+  }
+  if (agentId === 'economie' && ret) {
+    if (ret.pop != null) ajouter(`Population ${fmtInt(ret.pop)} hab. à ${ret.nom} : que dit le profil IRIS (âge, revenus) ?`);
+    if (profil?.revenuMedian != null) ajouter(`Revenu médian FiLoSoFi ${fmtInt(profil.revenuMedian)} € et taux de pauvreté ${fmtPct(profil.tauxPauvrete)} : quel pouvoir d’achat local ?`);
+    else if (ctx.iris?.meta) ajouter(`Revenu médian non attaché à ${ret.nom} dans FiLoSoFi : quelle part de la population est couverte ?`);
+  }
+  if (agentId === 'sociologie' && ret) {
+    if (profil?.age65 != null) ajouter(`Part des 65 ans et plus mesurée à ${fmtPct(profil.age65)} (IRIS) : quels usages et équipements pour cette population ?`);
+    if (profil?.csp) ajouter(`CSP IRIS : retraités ${fmtPct(profil.csp[6])}, employés ${fmtPct(profil.csp[4])}, cadres ${fmtPct(profil.csp[2])} — quel profil de clientèle ?`);
+    if (profil?.menages) ajouter(`Ménages ${fmtInt(profil.menages)} pour ${fmtInt(profil.population)} personnes : taille moyenne et vie de quartier ?`);
+  }
+  if (agentId === 'passeFutur' && ret) {
+    const parAn = ctx.dvfAnnees?.byCode?.[String(ret.code)];
+    if (parAn?.[2024]?.median != null && parAn?.[2025]?.median != null) ajouter(`DVF ${ret.nom} : ${fmtInt(parAn[2024].median)} €/m² en 2024 → ${fmtInt(parAn[2025].median)} €/m² en 2025 — quelle tendance ?`);
+    ajouter(`Des permis, chantiers, ouvertures ou fermetures datés à ${ret.nom} figurent-ils dans les actualités lues ?`);
+  }
+  if (agentId === 'actualites' && ret) {
+    ajouter(`Actualités datées sur ${ret.nom} le ${ctx.consult} : ${ctx.actualites?.ok ? `${ctx.actualites.articles?.length || 0} article(s) lus via ${ctx.actualites.source}` : `aucune source n’a répondu (${ctx.actualites?.reason || 'échec'})`} — quels faits actuels ?`);
+  }
+  if (agentId === 'terrain' && ret) {
+    if (ctx.acces?.ok) {
+      const m = ctx.lieux.filter((l) => l.code !== ret.code && l.accessMin != null).map((l) => `${l.nom} ${fmtDec(l.accessMin, 0)} min`);
+      if (m.length) ajouter(`Temps routier OSRM depuis ${ret.nom} : ${m.join(', ')} — quel éloignement réel ?`);
+    }
+    if (ret.riskEvenements != null) ajouter(`Géorisques à ${ret.nom} : ${ret.riskEvenements} événement(s) sur ${ret.riskCellules} cellule(s) — contrainte physique ?`);
+    if (ret.cadastre?.maxM2 != null) ajouter(`Parcellaire de ${ret.nom} : maximum ${fmtInt(ret.cadastre.maxM2)} m² — surface suffisante ?`);
+    if (ret.plu?.zone) ajouter(`Zone PLU/GPU au chef-lieu de ${ret.nom} : ${ret.plu.zone} — quel usage autorisé ?`);
+  }
+  if (agentId === 'simulation' && ret) {
+    if (ret.pop != null) ajouter(`Avec ${fmtInt(ret.pop)} hab. et ${ret.concurrents ?? '?'} concurrent(s) mesurés, quel scénario « concurrent à 300 m » et quel scénario « loyers +10 % » chiffrer ?`);
+    const sc = ctx.scenarios || [];
+    if (sc.length) ajouter(`${sc.length} scénario(s) calculés sur les chiffres réels : quelles hypothèses et incertitudes écrire ?`);
+  }
+  if (agentId === 'sante' && ret) {
+    if (ret.generalistes != null) ajouter(`Généralistes RPPS à ${ret.nom} : ${fmtInt(ret.generalistes)} (${fmtDec(ret.densite, 1)} /100 000 hab.) — l’offre est-elle sous tension ?`);
+    if (profil?.age65 != null) ajouter(`Part des 65+ ${fmtPct(profil.age65)} : la demande de soins suit-elle ?`);
+  }
+  if (!q.length) q.push(`Aucun chiffre mesuré pour ${AGENTS_PAR_ID[agentId]?.nom || agentId} sur ce dossier : mesurer avant de conclure.`);
+  return q.slice(0, 3);
+}
+
+function confrontationsRegles(agentId, ctx) {
+  const rows = ctx.rapprochement || [];
+  const ret = ctx.lieux.find((l) => l.retenue) || ctx.lieux[0] || null;
+  const des = rows.filter((r) => r.verdict === 'desaccord');
+  const peri = rows.filter((r) => r.verdict === 'perimetres_differents');
+  const indispo = rows.filter((r) => r.verdict === 'source_indisponible');
+  if (agentId === 'simulation') {
+    const n = (ctx.scenarios || []).length;
+    return n ? `Scénarios calculés sur les chiffres réels : ${ctx.scenarios.map((s) => `${s.id} « ${s.titre} »`).join(' ; ')} — hypothèses et incertitudes écrites.` : 'Aucun scénario chiffrable : chiffres de base insuffisants, rien n’est inventé.';
+  }
+  if (agentId === 'actualites') {
+    if (!ctx.actualites?.ok) return `Échec des sources web : ${ctx.actualites?.reason || 'aucune source'} — aucune actualité n’est affirmée.`;
+    return `${ctx.actualites.articles?.length || 0} article(s) daté(s) lus le ${ctx.actualites.readAt?.slice(0, 10)} via ${ctx.actualites.source}${ctx.actualites.tried?.some((t) => !t.ok) ? ` ; échec partiel : ${ctx.actualites.tried.filter((t) => !t.ok).map((t) => `${t.source} (${t.reason})`).join(', ')}` : ''}.`;
+  }
+  if (agentId === 'passeFutur') {
+    const n = (ctx.projets || []).length;
+    return n ? `${n} fait(s) daté(s) de projet/permis/ouverture/fermeture trouvé(s) dans les actualités lues ; DVF par année confronté.` : `Aucun fait daté de projet ou permis dans les actualités lues le ${ctx.actualites?.readAt?.slice(0, 10) || ctx.consult} : non mesuré, pas d’invention.`;
+  }
+  if (des.length) return `Désaccord(s) entre sources relevé(s) : ${des.map((r) => `${r.lieu} — ${r.indicateur} (${fmtDec(r.ecartPct, 1)} %)`).join(' ; ')}.`;
+  if (peri.length) return `Chiffres lus avec des périmètres différents : ${peri.map((r) => `${r.lieu} — ${r.indicateur}`).join(' ; ')} (les deux valeurs restent montrées).`;
+  if (indispo.length) return `Source(s) en échec montrée(s) : ${indispo.map((r) => r.indicateur).join(' ; ')}.`;
+  if (ret) return `Mesures de ${ret.nom} cohérentes avec les autres sources ; les limites restent écrites.`;
+  return 'Confrontation sans chiffre mesuré : limite dite.';
+}
+
+/* ---------- Prompt modèle (petits appels JSON) ---------- */
+
+function etatCompact(ctx) {
+  return {
+    question: String(ctx.question || '').slice(0, 300),
+    scenario: ctx.scenario, naf: ctx.naf || null, dept: ctx.dept, deptLabel: ctx.deptLabel,
+    communes: ctx.lieux.map((l) => ({
+      nom: l.nom, retenue: Boolean(l.retenue), pop: l.pop, concurrents: l.concurrents, noms: (l.noms || []).length,
+      dvfMedian: l.dvfMedian, dvfVentes: l.dvfVentes,
+      age65: ctx.iris?.byCode?.[String(l.code)]?.age65 ?? null,
+      age75: ctx.iris?.byCode?.[String(l.code)]?.age75 ?? null,
+      revenuMedian: ctx.iris?.byCode?.[String(l.code)]?.revenuMedian ?? null,
+      generalistes: l.generalistes ?? null, densite: l.densite ?? null,
+      risque: l.riskEvenements ?? null, cadastreMax: l.cadastre?.maxM2 ?? null,
+    })),
+    agentsActifs: ctx.agents.map((a) => ({ id: a.id, nom: a.nom, mission: a.mission, outils: a.outils })),
+  };
+}
+
+async function appelModele(callModel, { system, user, maxTokens = 650, timeoutMs = 12000 }) {
+  if (typeof callModel !== 'function') return { ok: false, error: 'aucun modèle branché pour cette invocation' };
+  try {
+    const res = await callModel({ system, user, maxTokens, timeoutMs });
+    if (!res?.ok) return { ok: false, error: String(res?.error || 'échec du modèle').slice(0, 160) };
+    return { ok: true, text: String(res.text || ''), model: res.model || null, provider: res.provider || null, json: parseJsonModele(res.text) };
+  } catch (error) {
+    return { ok: false, error: String(error?.message || error).slice(0, 160) };
+  }
+}
+
+const SYSTEM_TOUR1 = [
+  'Tu coordonnes une équipe d’agents d’étude de terrain pour ATLAS.',
+  'Chaque agent reçoit les résultats du premier tour (chiffres réels fournis en JSON). Pour CHAQUE agent actif, écris 2 à 3 questions précises qui naissent UNIQUEMENT de ces chiffres — jamais une liste générique — et choisis les outils utiles parmi ceux listés pour l’agent.',
+  'N’invente aucun chiffre, aucune source, aucune URL. Tu ne calcules rien : les mesures sont faites par les outils.',
+  'Réponds uniquement par un objet JSON valide : {"agents":{"<id>":{"questions":["..."],"outils":["..."]}}}.',
+].join('\n');
+
+const SYSTEM_TOUR2 = [
+  'Tu confrontes les résultats du tour 1 de l’équipe d’agents ATLAS.',
+  'À partir des seuls résultats fournis, écris pour chaque agent actif une phrase de confrontation (accords, désaccords entre sources, manques), puis 0 à 2 nouvelles questions nées de ces résultats et les agents à activer (parmi "sante" seulement, ou vide).',
+  'N’invente aucun chiffre, aucune source, aucune URL. Réponds uniquement par un JSON valide : {"confrontations":{"<id>":"..."},"questions":{"<id>":["..."]},"activer":["..."]}.',
+].join('\n');
+
+/* ---------- Exécution de l'équipe ---------- */
+
+export async function executerEquipeAgents(options = {}) {
+  const { question, scenario, dept, deptLabel = null, naf = null, dossier, carte, env, requestUrl, fetchImpl = (...a) => fetch(...a), callModel = null, precedent = null, relance = false } = options;
+  const consult = dossier?.consult || todayIso();
+  const reader = createAgentReader({ env, requestUrl, fetchImpl });
+  const lieux = construireLieux(dossier);
+  const retenue = lieux.find((l) => l.retenue) || lieux[0] || null;
+  const modelLog = { calls: 0, ok: 0, provider: null, model: null, errors: [], disponibles: false };
+  const echecsEquipe = [];
+
+  const ctx = {
+    question, scenario, dept, deptLabel, naf, consult, lieux, retenue,
+    iris: { byCode: {}, meta: null, errors: [] },
+    dvfAnnees: { byCode: {}, years: [], errors: [] },
+    actualites: null, projets: [], acces: null, scenarios: [], rapprochement: [],
+    agents: [], modelLog,
+  };
+
+  const actifs = ['concurrence', 'economie', 'sociologie', 'passeFutur', 'actualites', 'terrain', 'simulation'];
+  if (scenario === 'sante') actifs.push('sante');
+  ctx.agents = actifs.map((id) => ({ ...AGENTS_PAR_ID[id], questions: [], outilsChoisis: [], mesures: [], echecs: [], tour2: null }));
+
+  // 1) Profils IRIS et DVF par année : lus avant le tour 1 pour que les questions naissent des chiffres.
+  const codes = lieux.map((l) => String(l.code)).filter(Boolean);
+  if (codes.length) {
+    if (precedent?.iris?.byCode && codes.some((c) => precedent.iris.byCode[c])) {
+      ctx.iris = { ...precedent.iris, dont: 'repris du dossier précédent' };
+    } else {
+      ctx.iris = await chargerIris(reader, dept, lieux.map((l) => ({ code: l.code, nom: l.nom })));
+      if (ctx.iris.errors.length) echecsEquipe.push(...ctx.iris.errors.map((e) => `IRIS : ${e}`));
+    }
+    if (precedent?.dvfAnnees?.byCode && codes.some((c) => precedent.dvfAnnees.byCode[c])) {
+      ctx.dvfAnnees = { ...precedent.dvfAnnees, dont: 'repris du dossier précédent' };
+    } else if (['implantation', 'sante', 'logistique', 'mna', 'prospection'].includes(scenario)) {
+      ctx.dvfAnnees = await chargerDvfAnnees(reader, dept, codes);
+      if (ctx.dvfAnnees.errors.length) echecsEquipe.push(...ctx.dvfAnnees.errors.map((e) => `DVF : ${e}`));
+    }
+  }
+
+  // 2) Tour 1 : le modèle génère les questions de chaque agent à partir des chiffres.
+  const tour1 = await appelModele(callModel, { system: SYSTEM_TOUR1, user: JSON.stringify(etatCompact(ctx)), maxTokens: 700 });
+  modelLog.calls += 1;
+  if (tour1.ok) {
+    modelLog.ok += 1; modelLog.provider = tour1.provider; modelLog.model = tour1.model; modelLog.disponibles = true;
+    if (!tour1.json) modelLog.errors.push('réponse du modèle illisible en JSON (repli sur les questions dérivées des chiffres)');
+  } else {
+    modelLog.errors.push(tour1.error);
+  }
+  for (const agent of ctx.agents) {
+    const fromModel = tour1.json?.agents?.[agent.id];
+    const qModel = Array.isArray(fromModel?.questions) ? fromModel.questions.filter((x) => typeof x === 'string' && x.trim()).slice(0, 3).map((x) => x.trim().slice(0, 240)) : [];
+    agent.questions = qModel.length ? qModel : questionsRepli(agent.id, ctx);
+    agent.questionsSource = qModel.length ? 'modèle (tour 1)' : 'règle dérivée des chiffres (modèle indisponible ou muet)';
+    const oModel = Array.isArray(fromModel?.outils) ? fromModel.outils.filter((x) => agent.outils.includes(x)) : [];
+    agent.outilsChoisis = oModel;
+  }
+
+  // 3) Mesures du tour 1, les agents se transmettent leurs résultats.
+  const agentParId = Object.fromEntries(ctx.agents.map((a) => [a.id, a]));
+  const mesure = (id, libelle, valeur, source, date, extra = {}) => {
+    const a = agentParId[id];
+    if (a && valeur !== null && valeur !== undefined) a.mesures.push({ libelle, valeur, source, date, ...extra });
+  };
+  const echecAgent = (id, texte) => {
+    const a = agentParId[id];
+    if (a && texte) a.echecs.push(texte);
+  };
+  const ajouterFiltre = (id) => {
+    const a = agentParId[id];
+    if (a && a.mesures.length === 0) a.mesures.push({ libelle: 'Aucune mesure propre', valeur: 'dossier métier lu', source: 'dossier métier ATLAS', date: consult });
+  };
+
+  // Concurrence : chiffres du dossier (déjà mesurés) + ouverture récente via DVF/actualités.
+  if (agentParId.concurrence) {
+    for (const l of lieux) {
+      if (l.concurrents != null) mesure('concurrence', `Concurrents NAF ${naf || '?'} — ${l.nom}`, `${l.concurrents} établissement(s)${l.noms?.length ? ` (${l.noms.length} nom(s) listé(s))` : ''}`, dossier?.sourceConcurrents || 'API Recherche d’Entreprises / cache local', consult);
+    }
+    ajouterFiltre('concurrence');
+  }
+
+  // Économie et démographie : population + IRIS (âge, revenus, ménages).
+  if (agentParId.economie) {
+    for (const l of lieux) {
+      const p = ctx.iris.byCode[String(l.code)];
+      if (l.pop != null) mesure('economie', `Population — ${l.nom}`, `${fmtInt(l.pop)} hab.`, 'INSEE RP via geo.api.gouv.fr', consult);
+      if (p) {
+        if (p.age65 != null) mesure('economie', `Part des 65 ans et plus — ${l.nom}`, fmtPct(p.age65), 'INSEE RP 2022 (IRIS)', ctx.iris.meta?.referentiel || '2026-12-15');
+        if (p.age75 != null) mesure('economie', `Part des 75 ans et plus — ${l.nom}`, fmtPct(p.age75), 'INSEE RP 2022 (IRIS)', ctx.iris.meta?.referentiel || '2026-12-15');
+        if (p.revenuMedian != null) mesure('economie', `Revenu médian (moyenne pondérée des IRIS) — ${l.nom}`, `${fmtInt(p.revenuMedian)} €/an`, 'INSEE FiLoSoFi 2021 (IRIS)', '2021');
+        if (p.tauxPauvrete != null) mesure('economie', `Taux de pauvreté — ${l.nom}`, fmtPct(p.tauxPauvrete), 'INSEE FiLoSoFi 2021 (IRIS)', '2021');
+      }
+      const parAn = ctx.dvfAnnees.byCode[String(l.code)];
+      if (parAn?.[2024]?.median != null) mesure('economie', `Prix DVF médian 2024 — ${l.nom}`, `${fmtInt(parAn[2024].median)} €/m² (${parAn[2024].ventes} ventes)`, 'DVF files.data.gouv.fr', '2024');
+      if (parAn?.[2025]?.median != null) mesure('economie', `Prix DVF médian 2025 — ${l.nom}`, `${fmtInt(parAn[2025].median)} €/m² (${parAn[2025].ventes} ventes)`, 'DVF files.data.gouv.fr', '2025');
+      if (l.dvfMedian != null && !parAn) mesure('economie', `Prix DVF médian — ${l.nom}`, `${fmtInt(l.dvfMedian)} €/m² (${pluriel(l.dvfVentes, 'vente')})`, 'DVF files.data.gouv.fr 2024-2025', consult);
+    }
+    if (ctx.iris.errors.length) echecAgent('economie', `IRIS : ${ctx.iris.errors.join(' ; ')}`);
+    if (!ctx.iris.meta) echecAgent('economie', 'Profils IRIS (âge, revenus) non lus : référentiel indisponible pour ce département.');
+    ajouterFiltre('economie');
+  }
+
+  // Sociologie et usages : CSP, ménages, familles, équipements de santé lus dans le dossier.
+  if (agentParId.sociologie) {
+    const libelles = ['agriculteurs', 'artisans/comm. entrep.', 'cadres', 'prof. intermédiaires', 'employés', 'ouvriers', 'retraités', 'autres'];
+    for (const l of lieux) {
+      const p = ctx.iris.byCode[String(l.code)];
+      if (p?.csp) {
+        const top = p.csp.map((v, i) => ({ v: v || 0, i })).sort((a, b) => b.v - a.v).slice(0, 3).map((x) => `${libelles[x.i]} ${fmtPct(x.v)}`).join(', ');
+        mesure('sociologie', `CSP dominantes — ${l.nom}`, top, 'INSEE RP 2022 (IRIS)', ctx.iris.meta?.referentiel || '2026-12-15');
+      }
+      if (p?.menages) mesure('sociologie', `Ménages / taille moyenne — ${l.nom}`, `${fmtInt(p.menages)} ménages · ${fmtDec(p.population / p.menages, 2)} pers./ménage`, 'INSEE RP 2022 (IRIS)', ctx.iris.meta?.referentiel || '2026-12-15');
+      if (l.finessEtablissements != null) mesure('sociologie', `Établissements FINESS — ${l.nom}`, fmtInt(l.finessEtablissements), 'FINESS / data.gouv.fr (open-finess)', dossier?.finessMillesime || consult);
+      if (l.centres != null) mesure('sociologie', `Centres de santé (dont généralistes) — ${l.nom}`, `${l.centres} (${l.centresGeneralistes})`, 'CNAM / data.gouv.fr', consult);
+    }
+    if (!lieux.some((l) => ctx.iris.byCode[String(l.code)]?.csp)) echecAgent('sociologie', 'Profils IRIS (CSP, ménages) absents pour ces communes : usages non mesurés.');
+    ajouterFiltre('sociologie');
+  }
+
+  // Actualités et Internet : recherche web et presse en direct, datée, URL citée.
+  if (retenue && (agentParId.actualites || agentParId.passeFutur)) {
+    if (precedent?.actualites?.readAt && precedent.actualites.memeRequete) {
+      ctx.actualites = { ...precedent.actualites, articles: precedent.actualites.articles || [], tried: precedent.actualites.tried || [], dont: 'repris du dossier précédent (même commune, aucune nouvelle requête réseau)' };
+    } else {
+      const mots = MOTS_ACTUS[scenario] || 'actualité';
+      ctx.actualites = await rechercherActualites(reader, `${retenue.nom} ${mots}`);
+      ctx.actualites.memeRequete = true;
+    }
+    if (agentParId.actualites) {
+      const a = ctx.actualites;
+      if (a.ok) {
+        mesure('actualites', `Recherche web « ${a.query} »`, `${a.articles.length} article(s) daté(s) lu(s)`, `${a.source} (web en direct)`, a.readAt?.slice(0, 10));
+        for (const art of a.articles.slice(0, 3)) mesure('actualites', `Article — ${art.title.slice(0, 90)}`, `${art.publishedAt ? art.publishedAt.slice(0, 10) : 'date non fournie'} · ${art.domain || 'domaine ?'}`, art.url, art.publishedAt?.slice(0, 10) || a.readAt?.slice(0, 10), { url: art.url });
+        const failed = (a.tried || []).filter((t) => !t.ok);
+        if (failed.length) echecAgent('actualites', `Source(s) en échec : ${failed.map((t) => `${t.source} (${t.reason})`).join(' ; ')}`);
+      } else {
+        echecAgent('actualites', `Aucune source web n’a répondu : ${a.reason || 'échec'} (${(a.tried || []).map((t) => `${t.source}: ${t.reason}`).join(' ; ')})`);
+        mesure('actualites', 'Recherche web', 'échec des sources', 'Google News RSS, Bing News RSS, GDELT DOC 2.0', a.readAt?.slice(0, 10));
+      }
+    }
+    // Passe-futur : projets, permis, chantiers, ouvertures, fermetures dans les actualités.
+    const motsProjets = /permis|projet|chantier|ouverture|fermeture|travaux|zac|renovation|rénovation|subvention|construction|implantation|recrutement|licenciement|extension|demolition|démolition/i;
+    ctx.projets = (ctx.actualites?.articles || []).filter((a) => motsProjets.test(`${a.title} ${a.domain || ''}`));
+    if (agentParId.passeFutur) {
+      const ret = retenue;
+      if (ret) {
+        const parAn = ctx.dvfAnnees.byCode[String(ret.code)];
+        if (parAn?.[2024]?.median != null && parAn?.[2025]?.median != null) {
+          const v = ((parAn[2025].median - parAn[2024].median) / parAn[2024].median) * 100;
+          mesure('passeFutur', `Évolution DVF 2024→2025 — ${ret.nom}`, `${fmtDec(v, 1)} %`, 'DVF files.data.gouv.fr', '2024-2025');
+        }
+        const ouverts = (ret.noms || []).filter((n) => /20(2[3-6])/.test(String(n.date_creation || n.date || '')));
+        if (ouverts.length) mesure('passeFutur', `Ouvertures récentes nommées — ${ret.nom}`, `${ouverts.length}`, 'API Recherche d’Entreprises', consult);
+      }
+      if (ctx.projets.length) {
+        for (const p of ctx.projets.slice(0, 4)) {
+          mesure('passeFutur', `Projet / fait daté — ${p.title.slice(0, 90)}`, `${p.publishedAt ? p.publishedAt.slice(0, 10) : 'date non fournie'} · ${p.domain || '?'}`, p.url, p.publishedAt?.slice(0, 10) || consult, { url: p.url });
+        }
+      } else if (ctx.actualites?.ok) {
+        mesure('passeFutur', 'Projets / permis datés dans les actualités', `aucun sur ${ctx.actualites.articles?.length || 0} article(s) lu(s) le ${ctx.actualites.readAt?.slice(0, 10)}`, ctx.actualites.source, ctx.actualites.readAt?.slice(0, 10));
+      }
+      ajouterFiltre('passeFutur');
+    }
+  } else if (agentParId.actualites) {
+    echecAgent('actualites', 'Aucune commune cible résolue : recherche web non lancée.');
+    ajouterFiltre('actualites');
+    if (agentParId.passeFutur) ajouterFiltre('passeFutur');
+  }
+
+  // Terrain : OSRM centre à centre, risques, cadastre, PLU.
+  if (agentParId.terrain) {
+    const codesAcces = lieux.map((l) => String(l.code)).filter(Boolean);
+    const accesPrec = precedent?.acces?.ok && Array.isArray(precedent.acces.codes) && codesAcces.every((c) => precedent.acces.codes.includes(c)) ? precedent.acces : null;
+    if (accesPrec && retenue) {
+      const idxRet = accesPrec.codes.indexOf(String(retenue.code));
+      ctx.acces = { ok: true, source: accesPrec.source, license: accesPrec.license, matrix: accesPrec.matrix, idxRet, repris: 'matrice OSRM du dossier précédent, aucune nouvelle requête réseau' };
+      for (const l of lieux) {
+        const i = accesPrec.codes.indexOf(String(l.code));
+        if (i < 0 || i === idxRet) continue;
+        const dur = Number(accesPrec.matrix?.durations?.[idxRet]?.[i]) / 60, dist = Number(accesPrec.matrix?.distances?.[idxRet]?.[i]) / 1000;
+        if (Number.isFinite(dur) && Number.isFinite(dist)) {
+          l.accessMin = dur; l.accessKm = dist;
+          mesure('terrain', `Temps routier OSRM ${retenue.nom} → ${l.nom}`, `${fmtDec(dur, 0)} min / ${fmtDec(dist, 1)} km`, ctx.acces.source, consult);
+        }
+      }
+    } else if (relance && precedent) {
+      echecAgent('terrain', 'Matrice OSRM non relancée : relance sans nouvelle requête réseau, les temps du dossier précédent ne s’appliquent pas aux communes ajoutées.');
+    } else if (retenue && lieux.length > 1 && lieux.filter((l) => l.centre).length <= 8 && reader.canUse(1)) {
+      try {
+        const points = lieux.filter((l) => l.centre).map((l) => ({ ...l.centre }));
+        if (points.length >= 2) {
+          const res = await queryZoneTravel({ points: points.map((p) => `${p.lon},${p.lat}`).join(';'), profile: 'car', optimization: 'fastest', fetchImpl, clock: () => Date.now() });
+          if (res?.ok && res.mode === 'matrix' && res.matrix && res.matrixMethod === 'osrm-table') {
+            const avecCentre = lieux.filter((l) => l.centre);
+            const idxRet = avecCentre.findIndex((l) => l.code === retenue.code);
+            ctx.acces = { ok: true, source: res.source?.name || 'OSRM public — matrice table', license: res.source?.license || 'OpenStreetMap / OSRM (ODbL)', matrix: res.matrix, idxRet };
+            for (let i = 0; i < avecCentre.length; i++) {
+              if (i === idxRet) continue;
+              const dur = Number(res.matrix.durations?.[idxRet]?.[i]) / 60, dist = Number(res.matrix.distances?.[idxRet]?.[i]) / 1000;
+              if (Number.isFinite(dur) && Number.isFinite(dist)) {
+                avecCentre[i].accessMin = dur; avecCentre[i].accessKm = dist;
+                mesure('terrain', `Temps routier OSRM ${retenue.nom} → ${avecCentre[i].nom}`, `${fmtDec(dur, 0)} min / ${fmtDec(dist, 1)} km`, ctx.acces.source, consult);
+              }
+            }
+          } else {
+            echecAgent('terrain', `Matrice OSRM non tabulaire : ${res?.error || 'réponse inattendue'} — aucun temps routier inventé.`);
+          }
+        }
+      } catch (e) { echecAgent('terrain', `OSRM indisponible : ${e.message} — aucun temps routier inventé.`); }
+    }
+    for (const l of lieux) {
+      if (l.riskEvenements != null) mesure('terrain', `Risques Géorisques — ${l.nom}`, `${l.riskEvenements} événement(s) / ${l.riskCellules} cellule(s)`, 'Géorisques WFS (relevé local)', dossier?.risquesMeta?.writtenAt || 'date non renseignée');
+      if (l.cadastre?.error) echecAgent('terrain', `Cadastre ${l.nom} : ${l.cadastre.error}`);
+      else if (l.cadastre?.maxM2 != null) mesure('terrain', `Parcellaire cadastral — ${l.nom}`, `${fmtInt(l.cadastre.conformes)}/${fmtInt(l.cadastre.total)} ≥ ${fmtInt(l.cadastre.seuil)} m², max ${fmtInt(l.cadastre.maxM2)} m²`, 'Cadastre Etalab (GeoJSON gzip)', consult);
+      if (l.plu?.error) echecAgent('terrain', `PLU/GPU ${l.nom} : ${l.plu.error}`);
+      else if (l.plu?.zone) mesure('terrain', `Zone PLU/GPU (chef-lieu) — ${l.nom}`, `${l.plu.zone}${l.plu.typezone ? ` (${l.plu.typezone})` : ''}${l.plu.libelle ? ` — ${l.plu.libelle}` : ''}`, 'API Carto GPU (IGN)', l.plu.date || consult);
+      else if (l.accessMin != null) mesure('terrain', `Accessibilité — ${l.nom}`, `${fmtDec(l.accessMin, 0)} min / ${fmtDec(l.accessKm, 1)} km`, 'API Géoplateforme / OSRM', consult);
+    }
+    ajouterFiltre('terrain');
+  }
+
+  // Simulation : scénarios chiffrés, construits à partir des mesures réelles déjà lues.
+  ctx.scenarios = scenario ? construireScenarios(ctx, scenario, consult) : [];
+  if (agentParId.simulation) {
+    if (ctx.scenarios.length) {
+      for (const s of ctx.scenarios.slice(0, 3)) {
+        const c0 = s.calculs?.[0];
+        mesure('simulation', `Scénario ${s.id} — ${s.titre}`, c0 ? `${c0.libelle} : ${c0.valeur} ${c0.unite || ''}`.trim() : 'hypothèses écrites', `calcul sur chiffres réels lus (${(s.base || []).map((b) => b.source).filter(Boolean).slice(0, 2).join(' ; ') || 'dossier'})`, consult);
+      }
+    } else echecAgent('simulation', 'Chiffres de base insuffisants pour un scénario : aucun scénario inventé.');
+    ajouterFiltre('simulation');
+  }
+
+  // 4) Rapprochement des sources (avant la synthèse, sur les mesures réelles).
+  ctx.rapprochement = construireRapprochement(lieux, ctx.iris, ctx.dvfAnnees, ctx.actualites);
+
+  // 5) Tour 2 : confrontation. Le modèle reçoit les résultats de tous les agents.
+  const digest = {
+    agents: ctx.agents.map((a) => ({ id: a.id, nom: a.nom, questions: a.questions, mesures: a.mesures.slice(0, 8), echecs: a.echecs })),
+    rapprochement: ctx.rapprochement.map((r) => ({ lieu: r.lieu, indicateur: r.indicateur, A: r.sourceA?.valeur, B: r.sourceB?.valeur, verdict: r.verdict, ecartPct: r.ecartPct })),
+    scenarios: ctx.scenarios.map((s) => ({ id: s.id, titre: s.titre, hypotheses: s.hypotheses, calculs: s.calculs })),
+    actualites: ctx.actualites ? { ok: ctx.actualites.ok, query: ctx.actualites.query, source: ctx.actualites.source, readAt: ctx.actualites.readAt, articles: (ctx.actualites.articles || []).slice(0, 5).map((a) => ({ titre: a.title, date: a.publishedAt, url: a.url })), tried: ctx.actualites.tried } : null,
+  };
+  const tour2 = await appelModele(callModel, { system: SYSTEM_TOUR2, user: JSON.stringify(digest).slice(0, 9000), maxTokens: 700 });
+  let tour2Json = null;
+  if (modelLog.calls < MODEL_MAX_CALLS) {
+    modelLog.calls += 1;
+    if (tour2.ok) {
+      modelLog.ok += 1; modelLog.provider = tour2.provider || modelLog.provider; modelLog.model = tour2.model || modelLog.model; modelLog.disponibles = true;
+      tour2Json = tour2.json;
+      if (!tour2Json) modelLog.errors.push('réponse du modèle (tour 2) illisible en JSON');
+    } else modelLog.errors.push(`tour 2 : ${tour2.error}`);
+  } else {
+    modelLog.errors.push('budget d’appels modèle atteint avant le tour 2');
+  }
+  const activer = Array.isArray(tour2Json?.activer) ? tour2Json.activer.filter((x) => x === 'sante') : [];
+  const ageMax = Math.max(0, ...lieux.map((l) => ctx.iris.byCode[String(l.code)]?.age65 ?? 0));
+  const santeExistante = agentParId.sante || null;
+  const santeDemandee = !santeExistante && (activer.includes('sante') || ageMax >= 0.25);
+  if (santeExistante || santeDemandee) {
+    const agent = santeExistante || { ...AGENTS_PAR_ID.sante, questions: [], outilsChoisis: ['rpps'], mesures: [], echecs: [], tour2: null, activePar: ageMax >= 0.25 ? `part des 65+ mesurée jusqu’à ${fmtPct(ageMax)} (IRIS)` : 'tour 2 du modèle' };
+    if (santeDemandee) {
+      const qModel = Array.isArray(tour2Json?.questions?.sante) ? tour2Json.questions.sante.filter((x) => typeof x === 'string' && x.trim()).slice(0, 2) : [];
+      agent.questions = qModel.length ? qModel : [`Part des 65 ans et plus mesurée jusqu’à ${fmtPct(ageMax)} : l’offre de soins de ${retenue?.nom || 'la zone'} suit-elle ?`];
+      agent.questionsSource = qModel.length ? 'modèle (tour 2)' : 'règle dérivée des chiffres (âge IRIS)';
+      ctx.agents.push(agent);
+      agentParId.sante = agent;
+    }
+    let rpps = null;
+    if (precedent?.rpps) rpps = precedent.rpps;
+    else if (reader.canUse(1)) {
+      try { rpps = await reader.assetJson('/atlas/referentiels/rpps/generalistes-par-commune.json'); } catch (e) { agent.echecs.push(`RPPS indisponible : ${e.message}`); }
+    }
+    for (const l of lieux) {
+      let g = l.generalistes;
+      if (g == null && rpps?.communes) g = Number(rpps.communes?.[String(l.code)] ?? 0);
+      if (g != null) {
+        const pop = l.pop ?? ctx.iris.byCode[String(l.code)]?.population ?? null;
+        l.generalistes = g;
+        if (pop) l.densite = (g / pop) * 100000;
+        agent.mesures.push({ libelle: `Généralistes RPPS — ${l.nom}`, valeur: `${fmtInt(g)}${l.densite != null ? ` (${fmtDec(l.densite, 1)} /100 000 hab.)` : ''}`, source: rpps?.source || 'Annuaire Santé RPPS', date: rpps?.millesime || '2026-12-23' });
+      }
+    }
+    if (!agent.mesures.length) agent.echecs.push('Généralistes RPPS non lus pour ces communes.');
+    ctx.rpps = rpps ? { source: rpps.source || 'Annuaire Santé RPPS', millesime: rpps.millesime || null } : null;
+    // Recalcul des scénarios avec le nouvel agent santé pour le cas santé ou âge élevé.
+    if (scenario === 'sante' || santeDemandee) ctx.scenarios = construireScenarios(ctx, scenario, consult);
+    ctx.rapprochement = construireRapprochement(lieux, ctx.iris, ctx.dvfAnnees, ctx.actualites);
+  }
+  for (const agent of ctx.agents) {
+    const phrase = tour2Json?.confrontations?.[agent.id];
+    agent.tour2 = typeof phrase === 'string' && phrase.trim() ? phrase.trim().slice(0, 320) : confrontationsRegles(agent.id, ctx);
+    const q2 = Array.isArray(tour2Json?.questions?.[agent.id]) ? tour2Json.questions[agent.id].filter((x) => typeof x === 'string' && x.trim()).slice(0, 2).map((x) => x.trim().slice(0, 220)) : [];
+    if (q2.length) agent.questionsTour2 = q2;
+  }
+  // Nouvelles mesures déclenchées par le tour 2 : une question « permis/chantier » relance une recherche ciblée si le budget le permet.
+  const questionProjets = ctx.agents.some((a) => (a.questionsTour2 || []).some((q) => /permis|chantier|projet|ouverture|fermeture/i.test(q)));
+  if (precedent?.actualitesProjets) {
+    ctx.actualitesProjets = { ...precedent.actualitesProjets, dont: 'repris du dossier précédent' };
+  } else if (ctx.actualites?.dont) {
+    // Relance sans nouvelle requête réseau : pas de recherche ciblée si les actualités sont reprises.
+  } else if (questionProjets && retenue && reader.canUse(3)) {
+    const seconde = await rechercherActualites(reader, `${retenue.nom} (permis de construire OR chantier OR ouverture OR fermeture OR projet)`);
+    ctx.actualitesProjets = seconde;
+    if (seconde.ok && seconde.articles.length) {
+      const agent = agentParId.passeFutur;
+      for (const art of seconde.articles.slice(0, 4)) {
+        if (ctx.projets.some((p) => p.url === art.url)) continue;
+        ctx.projets.push(art);
+        agent?.mesures.push({ libelle: `Projet daté (recherche ciblée) — ${art.title.slice(0, 90)}`, valeur: `${art.publishedAt ? art.publishedAt.slice(0, 10) : 'date non fournie'} · ${art.domain || '?'}`, source: art.url, date: art.publishedAt?.slice(0, 10) || seconde.readAt?.slice(0, 10), url: art.url });
+      }
+      if (ctx.scenarios.length) ctx.scenarios = construireScenarios(ctx, scenario, consult);
+    } else if (!seconde.ok) {
+      agentParId.passeFutur?.echecs.push(`Recherche ciblée projets en échec : ${seconde.reason || 'sources indisponibles'}`);
+    }
+  }
+
+  // 6) Simulation sur le terrain : site réel (centre de commune), concurrents réels, flux vers les communes comparées.
+  const simulation = construireSimulation({ lieux, retenue, carte, scenarios: ctx.scenarios, consult, actualites: ctx.actualites, acces: ctx.acces });
+
+  // 7) Synthèse écrite, chiffrée et sourcée.
+  const texte = syntheseEquipe(ctx, { simulation, modelLog });
+
+  // 8) Dossier compact pour les relances et la preuve.
+  const equipeDossier = {
+    v: 1, consult, scenario, actifs: ctx.agents.map((a) => a.id),
+    agents: ctx.agents.map((a) => ({ id: a.id, nom: a.nom, questions: a.questions, questionsSource: a.questionsSource, questionsTour2: a.questionsTour2 || [], mesures: a.mesures.slice(0, 12), echecs: a.echecs, tour2: a.tour2, activePar: a.activePar || null })),
+    rapprochement: ctx.rapprochement, scenarios: ctx.scenarios,
+    actualites: ctx.actualites ? { ok: ctx.actualites.ok, query: ctx.actualites.query, readAt: ctx.actualites.readAt, source: ctx.actualites.source, articles: (ctx.actualites.articles || []).slice(0, 8), tried: ctx.actualites.tried, reason: ctx.actualites.reason || null, memeRequete: true } : null,
+    iris: { byCode: ctx.iris.byCode, meta: ctx.iris.meta, errors: ctx.iris.errors },
+    dvfAnnees: ctx.dvfAnnees, rpps: ctx.rpps || null,
+    acces: ctx.acces?.ok ? { ok: true, source: ctx.acces.source, license: ctx.acces.license, matrix: ctx.acces.matrix, idxRet: ctx.acces.idxRet, codes: lieux.map((l) => String(l.code)) } : null,
+    actualitesProjets: ctx.actualitesProjets ? { ok: ctx.actualitesProjets.ok, query: ctx.actualitesProjets.query, readAt: ctx.actualitesProjets.readAt, source: ctx.actualitesProjets.source, articles: ctx.actualitesProjets.articles || [], tried: ctx.actualitesProjets.tried || [], reason: ctx.actualitesProjets.reason || null } : null,
+    modele: { ...modelLog }, echecs: echecsEquipe, simulation: simulation ? { active: true, label: simulation.label, site: simulation.site } : null,
+  };
+  return { ok: true, texte, equipe: equipeDossier, simulation, sousRequetes: reader.used, echecs: echecsEquipe, modelLog };
+}
+
+function construireScenarios(ctx, scenario, consult) {
+  return scenario ? scenariosDepuisMesures(ctx.lieux, ctx.iris, ctx.dvfAnnees, ctx.acces, scenario, consult) : [];
+}
+
+/* ---------- Simulation terrain (métadonnées pour la carte) ---------- */
+
+function construireSimulation({ lieux, retenue, carte, scenarios, consult, actualites, acces }) {
+  if (!retenue?.centre) return null;
+  const action = carte?.action || null;
+  const site = {
+    lat: Number(retenue.centre.lat), lon: Number(retenue.centre.lon),
+    nom: retenue.nom, code: retenue.code || null,
+    label: `Site simulé — centre de ${retenue.nom}`,
+    precision: 'centre de commune (coordonnées geo.api.gouv.fr) ; la parcelle exacte n’est pas géocodée',
+  };
+  const dist = (p) => Math.hypot((Number(p.lon) - site.lon) * Math.cos((site.lat * Math.PI) / 180), Number(p.lat) - site.lat);
+  const nomsRet = norm(retenue.nom);
+  const concurrents = [];
+  for (const p of action?.points || []) {
+    if (!['concurrent', 'cible', 'entreprise'].includes(p.kind)) continue;
+    if (!Number.isFinite(Number(p.lat)) || !Number.isFinite(Number(p.lon))) continue;
+    if (p.commune && norm(p.commune) !== nomsRet) continue;
+    concurrents.push({ lat: Number(p.lat), lon: Number(p.lon), label: p.label || 'concurrent', kind: 'concurrent' });
+  }
+  const dansCommune = concurrents.slice(0, 20);
+  let proches = [];
+  if (!dansCommune.length) {
+    proches = (action?.points || [])
+      .filter((p) => ['concurrent', 'cible', 'entreprise'].includes(p.kind) && Number.isFinite(Number(p.lat)) && Number.isFinite(Number(p.lon)))
+      .map((p) => ({ ...p, d: dist(p) })).filter((p) => p.d <= 0.15).sort((a, b) => a.d - b.d).slice(0, 12)
+      .map((p) => ({ lat: Number(p.lat), lon: Number(p.lon), label: p.label || 'concurrent', kind: 'concurrent' }));
+  }
+  const points = [{ lat: site.lat, lon: site.lon, label: `Site — ${retenue.nom}`, kind: 'site' }, ...dansCommune, ...proches];
+  const flux = [];
+  for (const l of lieux) {
+    if (!l.centre || l.code === retenue.code) continue;
+    if (dist(l.centre) < 1e-6) continue;
+    flux.push({
+      from: { lat: site.lat, lon: site.lon }, to: { lat: Number(l.centre.lat), lon: Number(l.centre.lon) },
+      de: retenue.nom, a: l.nom, flux: true,
+      ...(l.accessMin != null ? { durationMin: l.accessMin, distanceKm: l.accessKm ?? null } : {}),
+    });
+  }
+  for (const p of proches) if (p.label) flux.push({ from: { lat: site.lat, lon: site.lon }, to: { lat: p.lat, lon: p.lon }, de: retenue.nom, a: p.label, flux: true });
+  const legende = [
+    { couleur: '#ff6b6b', label: `site simulé (centre de ${retenue.nom})` },
+    ...(points.some((p) => p.kind === 'concurrent') ? [{ couleur: '#f6b26b', label: 'concurrents / cibles (position réelle ou approchée au centre de commune)' }] : []),
+    ...(flux.length ? [{ couleur: '#7ec8ff', label: `flux / accès réels vers ${flux.length} repère(s)${acces?.ok ? ' (temps OSRM)' : ''}` }] : []),
+  ];
+  return {
+    active: true,
+    label: `Simulation — ${scenarios?.[0]?.titre || `dossier ${retenue.nom}`}`,
+    titre: scenarios?.[0]?.titre || `Simulation sur ${retenue.nom}`,
+    site, points, flux, legende,
+    zoom: 16000,
+    scenarios: (scenarios || []).map((s) => ({ id: s.id, titre: s.titre })),
+    source: `Site, concurrents et flux : sources lues le ${consult} (INSEE RP, API Recherche d’Entreprises / cache local, geo.api.gouv.fr${acces?.ok ? ', OSRM' : ''}). Relief ATLAS_TERRAIN et volumes de bâtiments réels BD TOPO IGN (tuiles TNO z15-19).`,
+    disclaimer: 'Mode simulation : autres couches éteintes ; le site est le centre de la commune, pas une parcelle géocodée ; les scénarios sont des hypothèses écrites ([H]) calculées sur les chiffres réels lus — aucun chiffre inventé.',
+    actualites: actualites?.ok ? actualites.readAt?.slice(0, 10) : null,
+  };
+}
+
+/* ---------- Synthèse lisible ---------- */
+
+function syntheseEquipe(ctx, { simulation, modelLog }) {
+  const L = [];
+  const nomsAgents = ctx.agents.map((a) => a.nom);
+  L.push(`## Équipe d’agents — ${ctx.agents.length} agent(s), 2 tours`);
+  const modeleTxt = modelLog.disponibles
+    ? `**Modèle** : ${[modelLog.provider, modelLog.model].filter(Boolean).join(' · ') || 'modèle branché'} — ${modelLog.calls} appel(s) court(s) JSON (tour 1 questions, tour 2 confrontation), ${modelLog.ok} réussi(s).`
+    : `**Modèle** : indisponible pour cette invocation (${modelLog.errors.slice(0, 2).join(' ; ') || 'aucun appel abouti'}) — les questions sont dérivées directement des chiffres mesurés, sans invention.`;
+  L.push(modeleTxt);
+  L.push(`**Agents actifs** : ${nomsAgents.join(' · ')}.`);
+  L.push('');
+  L.push('| Agent | Ce qu’il a mesuré (chiffres réels) | Source et date | Échec / limite |');
+  L.push('|---|---|---|---|');
+  for (const a of ctx.agents) {
+    const premieres = a.mesures.slice(0, 4).map((m) => `${m.libelle} : ${m.valeur}`).join(' ; ') || 'aucune mesure';
+    const sources = [...new Set(a.mesures.map((m) => `${m.source}${m.date ? ` (${m.date})` : ''}`))].slice(0, 2).join(' ; ') || 'non mesuré';
+    const echecs = a.echecs.length ? a.echecs.join(' ; ') : (a.mesures.length > 4 ? `+ ${a.mesures.length - 4} mesure(s) en détail ci-dessous` : 'aucun');
+    L.push(`| **${a.nom}**${a.activePar ? ` _(allumé par : ${a.activePar})_` : ''} | ${premieres.replace(/\|/g, '/')} | ${sources.replace(/\|/g, '/')} | ${echecs.replace(/\|/g, '/').slice(0, 220)} |`);
+  }
+  L.push('');
+  L.push('### Tour 1 — questions nées des résultats mesurés');
+  for (const a of ctx.agents) {
+    L.push(`- **${a.nom}** (${a.questionsSource}) : ${a.questions.map((q) => `« ${q} »`).join(' · ')}`);
+  }
+  L.push('');
+  L.push('### Tour 2 — confrontation');
+  for (const a of ctx.agents) {
+    L.push(`- **${a.nom}** : ${a.tour2}${(a.questionsTour2 || []).length ? ` Nouvelles questions : ${a.questionsTour2.map((q) => `« ${q} »`).join(' · ')}` : ''}`);
+  }
+  L.push('');
+  L.push('#### Rapprochement des sources');
+  if (ctx.rapprochement.length) {
+    L.push('| Lieu | Indicateur | Source A | Source B | Verdict |');
+    L.push('|---|---|---|---|---|');
+    for (const r of ctx.rapprochement) {
+      const fmtS = (s) => `${s.valeur ?? '?'}${s.unite ? ` ${s.unite}` : ''} — ${s.nom}${s.date ? ` (${s.date})` : ''}`;
+      const verdict = r.verdict === 'accord' ? 'accord' : r.verdict === 'desaccord' ? `**désaccord (${fmtDec(r.ecartPct, 1)} %)**` : r.verdict === 'perimetres_differents' ? 'périmètres différents' : r.verdict === 'source_indisponible' ? 'source indisponible' : 'non comparable';
+      L.push(`| ${r.lieu} | ${r.indicateur} | ${fmtS(r.sourceA)} | ${fmtS(r.sourceB)} | ${verdict} |`);
+    }
+    const des = ctx.rapprochement.filter((r) => r.verdict === 'desaccord');
+    if (des.length) L.push(`\n**Désaccords montrés tels quels** : ${des.map((r) => `${r.lieu} — ${r.indicateur} : ${fmtDec(r.ecartPct, 1)} % d’écart. ${r.note}`).join(' ')}`);
+  } else L.push('- Aucun recoupement chiffré disponible sur ce dossier (limite dite).');
+  L.push('');
+  if (ctx.actualites) {
+    L.push('### Actualités et Internet (web daté, URL citée)');
+    if (ctx.actualites.ok) {
+      L.push(`Recherche « ${ctx.actualites.query} » lue le ${ctx.actualites.readAt?.slice(0, 10)} via ${ctx.actualites.source} — ${ctx.actualites.articles?.length || 0} article(s) retenu(s).`);
+      if (ctx.actualites.articles?.length) {
+        for (const art of ctx.actualites.articles.slice(0, 8)) L.push(`- ${art.publishedAt ? art.publishedAt.slice(0, 10) : 'date non fournie'} — **${art.title}** — ${art.domain || ''} — ${art.url}`);
+      } else L.push('- Aucun article trouvé pour cette requête : aucun fait n’est affirmé.');
+      const failed = (ctx.actualites.tried || []).filter((t) => !t.ok);
+      if (failed.length) L.push(`- Échecs des sources : ${failed.map((t) => `${t.source} (${t.reason})`).join(' ; ')}.`);
+    } else {
+      L.push(`- Recherche « ${ctx.actualites.query} » en échec le ${ctx.actualites.readAt?.slice(0, 10)} : ${ctx.actualites.reason || 'sources indisponibles'} (${(ctx.actualites.tried || []).map((t) => `${t.source}: ${t.reason}`).join(' ; ')}). Aucune actualité n’est inventée.`);
+    }
+    if (ctx.actualitesProjets) {
+      const s = ctx.actualitesProjets;
+      L.push(`**Recherche ciblée projets/permis/chantiers** (« ${s.query} ») : ${s.ok ? `${s.articles.length} article(s) via ${s.source}` : `échec — ${s.reason}`}.`);
+    }
+    L.push('');
+  }
+  L.push('### Scénarios proposés par l’équipe (chiffrés sur les données réelles lues)');
+  if (!ctx.scenarios.length) {
+    L.push('- Aucun scénario chiffrable : les chiffres de base manquent (non mesuré). Aucune hypothèse n’est inventée pour combler.');
+  } else {
+    for (const s of ctx.scenarios) {
+      L.push(`#### Scénario ${s.id} — ${s.titre}`);
+      L.push(`- **Déclenché par (mesuré)** : ${s.declencheur}`);
+      L.push(`- **Hypothèses [H]** : ${s.hypotheses.map((h) => `${h.code} — ${h.texte} (${h.valeur})`).join(' ; ')}`);
+      L.push(`- **Base mesurée [R]** : ${s.base.map((b) => `${b.libelle} = ${typeof b.valeur === 'number' ? fmtInt(b.valeur) : b.valeur}${b.unite ? ` ${b.unite}` : ''} [${b.source}${b.date ? `, ${b.date}` : ''}]`).join(' ; ')}`);
+      L.push(`- **Résultats calculés [C]** : ${s.calculs.map((c) => `${c.libelle} = ${typeof c.valeur === 'number' ? fmtInt(c.valeur) : c.valeur}${c.unite ? ` ${c.unite}` : ''} (${c.formule})`).join(' ; ')}`);
+      L.push(`- **Incertitudes** : ${s.incertitudes.join(' ')}`);
+    }
+  }
+  if (simulation) {
+    L.push('');
+    L.push(`**Vue simulation terrain** : ${simulation.label} — site au centre de ${simulation.site.nom} (${fmtDec(simulation.site.lat, 4)}, ${fmtDec(simulation.site.lon, 4)}), ${simulation.points.filter((p) => p.kind === 'concurrent').length} concurrent(s) repéré(s), ${simulation.flux.length} flux. Autres couches éteintes, bâtiments réels BD TOPO et relief ; bouton « Quitter la simulation » pour revenir à la carte normale.`);
+  }
+  const echecsTous = [...new Set([...ctx.agents.flatMap((a) => a.echecs), ...ctx.modelLog.errors])];
+  if (echecsTous.length) {
+    L.push('');
+    L.push('**Échecs et limites montrés tels quels**');
+    for (const e of echecsTous) L.push(`- ${e}`);
+  }
+  return L.join('\n');
+}

@@ -4303,6 +4303,21 @@ function aiChatStreamAgent({ provider, firstResult, system, cleanMessages, toolD
   });
 }
 
+async function aiEquipeModele(env) {
+  try {
+    const { keyed } = await aiKeyedState(env);
+    if (!keyed?.baseUrl || !keyed?.model) return null;
+    return async ({ system, user, maxTokens = 650, timeoutMs = 12000 }) => {
+      const provider = { ...keyed, maxTokens };
+      const res = await aiChatCompletion(provider, [{ role: 'system', content: system }, { role: 'user', content: user }], [], timeoutMs, 'auto');
+      if (!res?.ok) return { ok: false, error: String(res?.error || res?.code || 'échec fournisseur').slice(0, 160) };
+      return { ok: true, text: String(res.message?.content || ''), model: res.model || provider.model, provider: provider.label || provider.id };
+    };
+  } catch {
+    return null;
+  }
+}
+
 function aiChatStreamDossier(result, started = Date.now()) {
   const encoder = new TextEncoder();
   const sse = (event, data) => encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
@@ -4369,8 +4384,9 @@ async function aiChatRoute(request, env, ctx = null) {
   const dernierMessageUtilisateur = [...clean].reverse().find((entry) => entry.role === 'user');
   const dossierConversation = extraireDossier(clean);
   if (dernierMessageUtilisateur && (estDossierMetier(dernierMessageUtilisateur.content) || dossierConversation)) {
+    const callModel = await aiEquipeModele(env);
     const dossier = await repondreDossierMetier(dernierMessageUtilisateur.content, {
-      env, requestUrl: request.url, fetchImpl: (...args) => fetch(...args), historique: clean,
+      env, requestUrl: request.url, fetchImpl: (...args) => fetch(...args), historique: clean, callModel,
     });
     if (dossier?.texte) return aiChatStreamDossier(dossier, Date.now());
   }

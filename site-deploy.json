@@ -176,6 +176,11 @@
       "name": "scripts/atlas-dossier-metier.mjs",
       "type": "esm",
       "path": "scripts/atlas-dossier-metier.mjs"
+    },
+    {
+      "name": "scripts/atlas-equipe-agents.mjs",
+      "type": "esm",
+      "path": "scripts/atlas-equipe-agents.mjs"
     }
   ],
   "assetsDirectory": "dist",
