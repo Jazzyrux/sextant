@@ -125,7 +125,7 @@ test('étape 37 — le JSON WFS est lu par tranches sans perdre d’objet', asyn
 });
 
 test('étape 37 — les versions des scripts sont incrémentées pour forcer le rechargement', () => {
-  assert.ok(html.includes('/atlas/live-layers.js?v=20261224c'));
-  assert.ok(html.includes('/atlas/wfs-flux.js?v=20261224c'));
+  assert.ok(html.includes('/atlas/live-layers.js?v=20261224d'));
+  assert.ok(html.includes('/atlas/wfs-flux.js?v=20261224d'));
   assert.ok(html.includes('/atlas/app.js?v=20261217c'));
 });
