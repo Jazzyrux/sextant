@@ -74,8 +74,10 @@ async function lirePprWfs(net, commune) {
   const out = { lu: false, source: 'Géorisques WFS — PPR approuvés (DGPR / BRGM)', url: null, couche: null, couchesDecouvertes: [], features: [], communes: 0, risques: [], date: todayIso(), raison: null };
   try {
     const j = await (await net(`https://www.data.gouv.fr/api/1/datasets/?q=${encodeURIComponent('PPRN PPRT France métropolitaine DROM-COM')}&page_size=5`, 'data.gouv — découverte du service PPR')).json();
-    const ds = (j.data || []).find((d) => /PPR/i.test(d.title || '')) || (j.data || [])[0];
-    const res = (ds?.resources || []).find((r) => /wms/i.test(String(r.format || '')) && /georisques\.gouv\.fr/i.test(String(r.url || ''))) || (ds?.resources || []).find((r) => /wms/i.test(String(r.format || '')) && r.url) || (ds?.resources || []).find((r) => r.url);
+    const datasets = j.data || [];
+    let ds = null; let res = null;
+    for (const d of datasets) { const r = (d.resources || []).find((x) => /wms/i.test(String(x.format || '')) && /georisques\.gouv\.fr/i.test(String(x.url || ''))); if (r) { ds = d; res = r; break; } }
+    if (!res) { ds = datasets.find((d) => /PPR/i.test(d.title || '')) || datasets[0]; res = (ds?.resources || []).find((r) => /wms/i.test(String(r.format || '')) && r.url) || (ds?.resources || []).find((r) => r.url); }
     if (!res?.url) throw new Error('service WFS PPR introuvable dans la découverte data.gouv');
     const wfs = new URL(res.url).origin + '/services';
     out.url = wfs;
@@ -314,7 +316,7 @@ export async function repondreConstructibilite(payload = {}, options = {}) {
       } catch (e) { blocages.push({ source: 'pack officiel', raison: `lecture impossible (${e.message})`, date: today }); }
     }
     // 2. Détail complet à la parcelle : cache R2 d'abord.
-    const cacheKey = `atlas-constructibilite/e80v3/${commune.code}.json`;
+    const cacheKey = `atlas-constructibilite/e80v4/${commune.code}.json`;
     let detail = null, cache = 'absent';
     const cacheR2 = env?.AI_SESSIONS;
     if (cacheR2 && typeof cacheR2.get === 'function') {
