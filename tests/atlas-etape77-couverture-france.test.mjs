@@ -125,7 +125,7 @@ test('étape 77 : couverture France entière — script 100 communes, agrégats 
   for (const attendu of ['/api/ai/contexte-decisif', 'nbval', 'echecsParSource', 'httpStatus', 'geo.api.gouv.fr', 'isOutreMer', 'mulberry32', 'plafondRespecte']) assert.ok(script.includes(attendu), `script 100 communes : ${attendu}`);
   const src = readFileSync('scripts/atlas-contexte-decisif.mjs', 'utf8');
   for (const interdit of ['Sedan', 'Lyon', 'Paris', 'Marseille', 'Bordeaux']) assert.ok(!src.includes(interdit), `aucune commune codée en dur : ${interdit}`);
-  assert.ok(src.includes('METEO_FRANCE_TOKEN') && src.includes('apikey: token'));
+  assert.ok(src.includes('METEO_FRANCE_TOKEN') && src.includes('apikey: jeton') && !/apikey: token,\s*Authorization/.test(src));
   assert.ok(src.includes('public-api.meteofrance.fr') && src.includes('tipi.bison-fute.gouv.fr') && src.includes('regularite-mensuelle-ter') && src.includes('liste-des-ponts-route') && src.includes('apicarto.ign.fr/api/gpu/zone-urba'));
   assert.ok(/SITADEL_REPRISE = '2026-12-30T07:45:00\.000Z'/.test(src));
   assert.ok(src.includes('out geom 60') && src.includes('trace'));

@@ -492,7 +492,14 @@ async function lireVigilanceMeteo(reader, lieu, token) {
   if (!token) { out.errors.push('Vigilance : jeton absent du Worker (secret METEO_FRANCE_TOKEN non configuré) ; compte créé, validation e-mail en attente.'); return out; }
   if (!lieu.dept) { out.errors.push('Vigilance : département absent.'); return out; }
   try {
-    const res = await reader.urlFetch(out.url, { libelle: 'Vigilance Météo-France (API DonneesPubliquesVigilance)', headers: { Accept: 'application/json', apikey: token, Authorization: `Bearer ${token}` } });
+    // Le secret par défaut est une API Key Météo-France : en-tête `apikey` seul.
+    // Un jeton OAuth2 est traité à part (préfixe explicite `Bearer ` ou `oauth2:`) : en-tête `Authorization` seul.
+    // Ne jamais mélanger les deux en-têtes : l'API répond 401 si `apikey` et `Authorization` sont envoyés ensemble.
+    const brut = String(token || '').trim();
+    const estOAuth2 = /^(?:Bearer\s+|oauth2:)/i.test(brut);
+    const jeton = brut.replace(/^(?:Bearer\s+|oauth2:)/i, '').trim();
+    const entetesVigilance = { Accept: 'application/json', ...(estOAuth2 ? { Authorization: `Bearer ${jeton}` } : { apikey: jeton }) };
+    const res = await reader.urlFetch(out.url, { libelle: 'Vigilance Météo-France (API DonneesPubliquesVigilance)', headers: entetesVigilance });
     const j = await res.json();
     const trouves = objetVigilancePourDept(j, lieu.dept);
     const raw = JSON.stringify(j);
