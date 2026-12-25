@@ -6,6 +6,15 @@ import site from './site-worker.mjs';
 import {liveProxy} from './atlas-live-proxy.mjs';
 import {readReceipt} from '../services/starnet/api/services/mandates.mjs';
 
+// Cache mémoire du serveur local (même contrat que la liaison KV `AI_SESSIONS`).
+const sessionStore=new Map();
+const memorySessions={
+  get:async(k)=>{const v=sessionStore.get(k);return v===undefined?null:{text:async()=>v};},
+  put:async(k,v)=>{sessionStore.set(k,String(v));},
+  delete:async(k)=>{sessionStore.delete(k);},
+  list:async({prefix=''}={})=>({objects:[...sessionStore.keys()].filter((k)=>k.startsWith(prefix)).map((key)=>({key})),truncated:false}),
+};
+
 function reply(res,code,value){
   res.writeHead(code,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});
   res.end(JSON.stringify(value));
@@ -47,9 +56,9 @@ export async function atlasHttp(req,res,next){
       }
     }catch{return reply(res,503,{error:'Relais live indisponible'});}
   }
-  if(['/api/ai/catalog','/api/ai/sessions','/api/ai/chat','/api/ai/mcp'].includes(path)){
+  if(['/api/ai/catalog','/api/ai/sessions','/api/ai/chat','/api/ai/mcp','/api/ai/dossier-suite','/api/ai/contexte-decisif','/api/ai/constructibilite','/api/ai/prechauffage','/api/ai/investissement'].includes(path)){
     try{
-      const env={ASSETS:{fetch:asset}};
+      const env={ASSETS:{fetch:asset},AI_SESSIONS:memorySessions};
       let body;
       if(req.method==='POST'||req.method==='PATCH'){
         let size=0;const chunks=[];
