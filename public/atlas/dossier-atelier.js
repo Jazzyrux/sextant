@@ -227,7 +227,11 @@
     });
     if (ok && carte.centre) {
       const span = Math.max((carte.bbox?.[2] ?? 0) - (carte.bbox?.[0] ?? 0), (carte.bbox?.[3] ?? 0) - (carte.bbox?.[1] ?? 0));
-      ex.focusZone?.({ lat: carte.centre.lat, lon: carte.centre.lon, zoom: span > 0.2 ? 11.5 : span > 0.08 ? 12.5 : span > 0.02 ? 13.6 : 14.5, label: carte.label });
+      // Zoom calculé sur l'emprise réelle : R = baseR × zoom, donc une commune (0,1°) a besoin d'un zoom ≈ plusieurs centaines pour que ses parcelles se voient et se cliquent.
+      const baseR = Number(window.__atlasCam?.baseR) || Math.min(window.innerWidth, window.innerHeight) * 0.42;
+      const ciblePx = Math.min(window.innerWidth, window.innerHeight) * 0.46;
+      const zoomCarte = Math.max(1, Math.min(20000, ciblePx / (Math.max(span * Math.PI / 180, 1e-6) * baseR)));
+      ex.focusZone?.({ lat: carte.centre.lat, lon: carte.centre.lon, zoom: zoomCarte, label: carte.label });
     }
     return ok;
   }

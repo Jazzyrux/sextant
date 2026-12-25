@@ -1,0 +1,94 @@
+{
+  "base": "https://sextant-application-wgbp6l.freebuff.site/?t=e83lander",
+  "viewport": "390x844",
+  "tours": [
+    {
+      "slug": "landerneau-prospection",
+      "tour": 1,
+      "text": "Ouvre un dossier pour une prospection commerciale à Landerneau, budget 48 000 €",
+      "url": "https://sextant-application-wgbp6l.freebuff.site/?t=e83lander",
+      "time": "2026-12-25T00:27:37.714Z",
+      "decision": "29103000BM0099 (8113 m²) — meilleure parcelle éligible au seuil après contraintes",
+      "bascule": null,
+      "erreur": null,
+      "metier": "prospection — rôle : Specialiste prospection ; critères : bassin d entreprises (population), effectifs et etablissements, surface du local, prix foncier DVF.",
+      "ovPts": 20
+    },
+    {
+      "slug": "landerneau-prospection",
+      "tour": 2,
+      "text": "Chiffre le dossier avec les prix DVF et la taxe foncière.",
+      "url": "https://sextant-application-wgbp6l.freebuff.site/?t=e83lander",
+      "time": "2026-12-25T00:27:44.170Z",
+      "decision": "29103000BM0097 (3853 m²) — Specialiste prospection : bassin d entreprises (population), effectifs et etablissements, surface du local, prix foncier DVF — choix dans l’enveloppe foncière [H] de 48 000 € ; foncier réel 444 289 €",
+      "bascule": null,
+      "erreur": null,
+      "metier": "prospection — rôle : Specialiste prospection ; critères : bassin d entreprises (population), effectifs et etablissements, surface du local, prix foncier DVF.",
+      "ovPts": 20
+    },
+    {
+      "slug": "landerneau-prospection",
+      "tour": 3,
+      "text": "Relance : une nouvelle vente DVF 2025 est publiée sur la commune, que change-t-elle ?",
+      "url": "https://sextant-application-wgbp6l.freebuff.site/?t=e83lander",
+      "time": "2026-12-25T00:27:49.407Z",
+      "decision": "29103000BM0099 (8113 m²) — Specialiste prospection : bassin d entreprises (population), effectifs et etablissements, surface du local, prix foncier DVF — décision après le fait nouveau dans l’enveloppe [H] de 48 000 € ; foncier réel 7 139 €",
+      "bascule": "29103000BM0097 → 29103000BM0099 — fait nouveau : vente DVF 2025-02-26 (2025-332272) à 0.88 €/m² sur 17040 m², source DVF géolocalisées (DGFiP / data.gouv.fr) ; le foncier de 29103000BM0099 devient 7 139 € et tient dans l’enveloppe [H] de 48 000 € — source DVF géolocalisées (DGFiP / data.gouv.fr) — date 2025-02-26.",
+      "erreur": null,
+      "metier": "prospection — rôle : Specialiste prospection ; critères : bassin d entreprises (population), effectifs et etablissements, surface du local, prix foncier DVF.",
+      "ovPts": 21
+    },
+    {
+      "overlayPts": 21,
+      "overlayLegend": [
+        {
+          "couleur": "#c9ff9a",
+          "label": "Parcelle retenue — 29103000BM0099"
+        },
+        {
+          "couleur": "#7ec8ff",
+          "label": "Parcelle(s) écartée(s) — 11"
+        },
+        {
+          "couleur": "#ff6b6b",
+          "label": "Contraintes du dossier — 8 (PPR, sites, monuments, zonage)"
+        },
+        {
+          "couleur": "#ffd166",
+          "label": "Fait nouveau DVF à son emplacement"
+        }
+      ],
+      "ptsRoles": [
+        "Parcelle retenue",
+        "Parcelle écartée",
+        "Parcelle écartée",
+        "Parcelle écartée",
+        "Parcelle écartée",
+        "Parcelle écartée",
+        "Parcelle écartée",
+        "Parcelle écartée",
+        "Parcelle écartée",
+        "Parcelle écartée",
+        "Parcelle écartée",
+        "Parcelle écartée",
+        "Contrainte",
+        "Contrainte",
+        "Contrainte",
+        "Contrainte",
+        "Contrainte",
+        "Contrainte",
+        "Contrainte",
+        "Zonage GPU",
+        "Fait nouveau (bascule)"
+      ],
+      "clicked": {
+        "x": 155.32844224265074,
+        "y": 443.45481808971454,
+        "role": "Parcelle retenue",
+        "label": "Parcelle 29103000BM0099"
+      },
+      "fiche": "Parcelle 29103000BM0099\n✕\nRÔLE\nParcelle retenue\nSOURCE\nCadastre Etalab / DGFiP — WFS cadastre (id, contenance, lat, lon)\nDATE\n2026-12-25\nVALEUR\n8 113 m² — retenue\nDÉTAIL\nVerdict : constructible · aucune contrainte dans les sources publiées lues (monuments, sites, PPR)",
+      "netErrors": []
+    }
+  ]
+}

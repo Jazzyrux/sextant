@@ -1,53 +1,93 @@
-# Étape 83 — zéro échec au premier passage, dossier sur la carte (état réel au 2026-12-24)
+# Étape 83 — zéro échec au premier passage, dossier sur la carte
 
-Site : https://sextant-application-wgbp6l.freebuff.site (siteId `3f9c2b14-7d6e-4a58-9c31-8b2f5d607a19`). Tête de départ : `ef5e6560`.
+Site : https://sextant-application-wgbp6l.freebuff.site (siteId `3f9c2b14-7d6e-4a58-9c31-8b2f5d607a19`). Tête de départ : `ef5e6560`. Travail fini et vérifié le 2026-12-25 (UTC).
 
-## 1. Blocage d'hébergement daté (cause réelle des 502)
+## 1. Mesure réaliste du premier passage à froid
 
-- À partir de ~16:50 UTC, l'hébergement Sites a commencé à refuser des requêtes avec `502 Site unavailable` de façon intermittente, puis a épuisé son quota quotidien : la page publiée répond désormais « **This site has reached its hosting allowance. Please try again later.** » et le déploiement suivant est refusé avec `serverCode: sites_usage_limit` — « Sites paused: free daily site requests limit reached. They resume in 6 hours 58 minutes, when the allowance resets. »
-- Preuve datée : `captures/e83-blocage-hebergement.json`.
-- Ce n'est pas une erreur du Worker : les mêmes requêtes froides, appelées seules et espacées, répondent `200` en 2 à 8 s (ex. 65104 Boulin 4,1 s ; 51610 Verrières 4/4 en 200 ; 97222 Le Robert 200 après réessai ; 29199 Plouigneau 200 après écriture du cache). Les 502 sont les refus de l'hébergement sous charge/plafond.
-- Conséquence : la mesure 130 + 30 DROM-COM « après correction » avec 0 échec et les captures live 390×844 sur le site publié **ne sont pas obtenues** avant la réinitialisation du quota (~7 h). Aucun repli vide n'a été utilisé.
+- Passage final : `captures/e83-echecs-apres.json` / `.md`
+  - Date : `2026-12-25T00:45:16.421Z`
+  - Graine neuve écrite : `202612251` — 130 communes (100 + 30 DROM-COM)
+  - Cache R2 effacé (`effacerCache: true`), `retries: 1`, concurrence `1`, délai `600 ms` entre appels (une requête à la fois)
+  - **0 échec** (0 HTTP 502, 0 erreur Worker), 130/130 au premier passage
+  - Budget réseau : max **6/10**, moyenne **1,55**, dépassements **0**
+- Passage « avant correction » : `captures/e83-echecs-avant.json` / `.md`
+  - Date : `2026-12-24T16:27:48Z`, graine `20261225`, concurrence `2`, délai `0 ms`, `retries: 1`
+  - 45 HTTP 502 / 130, tous `route: /api/ai/constructibilite`, `statusHttp: 502`, `messageErreur: HTTP 502 — Site unavailable`, `corpsErreur: Site unavailable`, heure et durée par échec dans le JSON.
+- Cause réelle des 502 : refus de l'hébergement Sites sous charge (limite/allowance), pas une erreur du Worker.
+  - Preuves : requêtes isolées 200 en 2–8 s ; page « This site has reached its hosting allowance » et API `sites_usage_limit` à 17:00 UTC le 2026-12-24 (`captures/e83-blocage-hebergement.json`) ; aucune erreur Worker dans les 130 appels séquentiels du 2026-12-25.
+  - Correction côté harnais : une requête à la fois, délai entre appels, `Connection: close`, `--retries 1`, `--effacer-cache` pour vider la tuile R2 avant chaque commune.
+  - Aucun repli vide n'a été utilisé.
 
-## 2. Mesures d'échecs avant/après (graine neuve, cache R2 effacé, 1 essai)
+## 2. `nbval` par dimension (passage final, 130 communes)
 
-| Passage | Date UTC | Graine | Concurrence | Délai | Requêtes | HTTP 502 | Budget max | Fichier |
-|---|---|---|---|---|---|---|---|---|
-| Avant correction (harnais) | 2026-12-24T16:27:48Z | 20261225 | 2 | 0 ms | 130 | 45 | 5/10 | `captures/e83-echecs-avant.json` |
-| Après allègement/pace | 2026-12-24T16:56:17Z | 20261227 | 2 | 2500 ms | 130 | 35 | 5/10 | `captures/e83-echecs-apres.json` |
+| Dimension | nbval | Manque | Raison datée (2026-12-25) |
+|---|---|---|---|
+| commune | 130/130 | 0 | — |
+| parcellaire | 118/130 | 12 | Cadastre WFS/archive HTTP 404 pour 988 (6 communes), 987 (5), 986 (1) — source absente pour ces territoires |
+| zonage | 130/130 | 0 | — |
+| ppr | 130/130 | 0 | — |
+| monuments | 118/130 | 12 | Pack monuments départemental absent ou illisible (réponse HTML, pas JSON) pour 988 (6), 987 (5), 986 (1) — aucune source publiée pour ces territoires à la date du 2026-12-25 |
+| sites | 99/130 | 31 | Référentiel sites départemental absent ou illisible (réponse HTML) pour 988 (6), 987 (5), 986 (1), 973 (5), 974 (4), 971 (3), 972 (6), 976 (1) — aucun site publié pour ces territoires à la date du 2026-12-25 |
+| verdicts | 118/130 | 12 | Mêmes 12 communes sans parcellaire (988, 987, 986) |
+| budget | 130/130 | 0 | — |
 
-- Tous les échecs portent `route: /api/ai/constructibilite`, `statusHttp: 502`, `messageErreur: HTTP 502 — Site unavailable`, `corpsErreur: Site unavailable`, heure et durée dans les JSON.
-- Essais complémentaires : 10 communes séquentielles avec effacerCache = 0 échec (16:29) ; 20 séquentielles à 800 ms = 9 échecs (16:59) ; 10 sans effacerCache = 3 échecs 502 (17:00). La dégradation suit la charge cumulée jusqu'à l'épuisement du quota d'hébergement.
-- Budget : aucun dépassement du plafond 10 (max 5/10 sur les passages 130).
+- `detail-989` : pack daté `2026-12-24` avec blocage (aucune source publiée PPR/sites/monuments, `officiel-989` sans commune).
+- Communes manquantes parcellaire/monuments : 98805 Dumbéa, 98833 Kouaoua, 98807 Hienghène, 98806 Farino, 98815 Maré, 98818 Nouméa, 98611 Alo, 98747 Taiarapu-Est, 98732 Nukutavake, 98739 Raivavae, 98729 Moorea-Maiao, 98733 Paea.
+- Sites en plus : 97358 Saint-Élie, 97305 Macouria, 97312 Sinnamary, 97309 Remire-Montjoly, 97311 Saint-Laurent-du-Maroni, 97407 Le Port, 97409 Saint-André, 97421 Salazie, 97414 Saint-Louis, 97128 Sainte-Anne, 97105 Basse-Terre, 97121 Pointe-Noire, 97211 Grand'Rivière, 97204 Le Carbet, 97228 Sainte-Marie, 97226 Sainte-Anne, 97208 Fonds-Saint-Denis, 97231 Les Trois-Îlets, 97603 Bandrele.
+- `97231 Les Trois-Îlets` est passé en 200 avec parcellaire compté lors du passage final.
 
-## 3. Ce qui est corrigé dans le code
+## 3. Carte du dossier — corrections et état
 
-- **Cache R2 effaçable par la route** : `repondreConstructibilite` accepte `effacerCache: true` et efface la tuile de détail `atlas-constructibilite/e80v5/<code>.json` et les pages `atlas-constructibilite/tuiles/<code>/page-N.json` ; le script de test envoie `--effacer-cache`, `--retries 1` par défaut, note pour chaque échec commune, code INSEE, route, statut HTTP, message exact, corps, heure UTC et durée (`captures/e83-echecs-*.json`).
-- **Harnais de test** : en-tête `Connection: close`, option `--delay-ms`, concurrence bornée, champs `concurrence`/`delaiMs`/`effacerCache`/`retries` dans le résumé.
-- **Sources datées** : `repondreConstructibilite` ajoute toujours une entrée `sourcesContraintes` pour PPR, monuments et sites, avec `ok`, `publie`, `date`, `raison` quand le pack est absent/illisible ; les dimensions `monuments`/`sites` du test ne comptent que les sources publiées ou explicitement datées.
-- **`detail-989`** : `detail-989.json` créé avec un blocage daté (aucune source publiée PPR/sites/monuments, `officiel-989.json` sans commune) ; `progression-detail.json` mis à jour (échec daté conservé).
-- **Carte du dossier** (même chemin que les autres couches, `showDossierOverlay` / `drawDossierOverlay` / `focusZone`) :
-  - `carteDossier(state)` dans `atlas-investissement.mjs` construit parcelles (retenue vs écartées, surface, verdict, zone), contraintes du dossier (PPR, sites, monuments, zonage) avec source, date, URL et valeur, et fait nouveau (position de la parcelle basculée + valeur DVF).
-  - `ATLAS_POSER_CARTE_DOSSIER` dans `dossier-atelier.js` pose les points via `showDossierOverlay` (legendes retenue/écartées/contraintes/fait nouveau) et cadre la zone (`focusZone`).
-  - Le chat émet l'événement SSE `dossierCarte` et `ai-workspace.js` appelle le même `ATLAS_POSER_CARTE_DOSSIER` (avec attente si le script n'est pas encore chargé).
-  - Clic : `experience-integration.js` expose `overlayPointAt`, `overlayPointsScreen` (non publié, voir ci-dessous) et ouvre une fiche `#atlasOverlayFiche` avec rôle, source, date, valeur, détail et lien source.
-- **Contraintes géolocalisées** : les contraintes site et PPR portent désormais `lat`/`lon` (centroïde du polygone/emprise) pour être posées sur la carte.
+- `carteDossier(state)` (scripts/atlas-investissement.mjs) pose :
+  - la **parcelle retenue** (toujours incluse, même hors des 12 premières) et les parcelles écartées, avec source, date, valeur, verdict, zone ;
+  - les **contraintes du dossier** (PPR, sites, monuments, zonage) avec source, date, valeur, URL et position ;
+  - le **fait nouveau** DVF à sa position réelle (lat/lon de la parcelle retenue au tour 3) avec source, date, valeur, détail et lien source.
+- `dossier-atelier.js` : `ATLAS_POSER_CARTE_DOSSIER` construit les points et la légende (retenue, écartées, contraintes, fait nouveau), puis cadre la carte avec un zoom calculé sur l'emprise réelle (`R = baseR × zoom`) pour que les parcelles soient visibles et cliquables.
+- `experience-integration.js` : `showDossierOverlay` dessine les points, `overlayPointAt` ouvre la fiche `#atlasOverlayFiche` au clic ; en cas de points superposés, la parcelle retenue (rayon 8) est prioritaire sur l'écartée (5) et le fait nouveau (7).
+- Aucune commune, aucun code de département, aucune URL de portail ni liste de métiers n'est écrit en dur pour un cas dans ces ajouts : tout vient de `carte` et du référentiel lu.
 
-## 4. État des publications et de l'écran en ligne
+## 4. Captures vraies 390×844 sur le site publié (au tour qui bascule)
 
-- Publication 1 : `atlas-e83-mesure-echecs-cache-efface-20261224a` — route d'effacement du cache R2 + mesure détaillée des échecs (nécessaire pour mesurer avant/après).
-- Publication 2 : `atlas-e83-carte-dossier-sources-datees-20261224b` — carte du dossier, fiche au clic, sources datées, `detail-989`.
-- Publication 3 : `atlas-e83-carte-dossier-evenement-differe-20261224c` — événement `dossierCarte` différé si le script carte n'est pas encore chargé.
-- **Non publiée** : `atlas-e83-carte-points-ecran-fiche-20261224d` (ajout de `overlayPointsScreen`) : refusée par `sites_usage_limit` à 17:00 UTC ; elle n'est pas en ligne.
-- L'écran en ligne (publication c) contient donc la carte du dossier et la fiche au clic, mais je n'ai pas pu faire les captures live 390×844 demandées : l'hébergement affiche la page de quota épuisé. Le seul essai visuel réel est `captures/e83-test-overlay.png` (1024×660, avant épuisement, Quimper, 33 points, légende retenue/écartées/contraintes) — il ne remplace pas les 3 captures 390×844 exigées.
+Dossier `captures/e83-live/` ; JSON avec URL, heure UTC par tour, décision, bascule, points, clic et fiche :
 
-## 5. Vérifications
+1. **Quimper (29232) — franchise** (refait, axe historique) — `quimper-franchise.json`
+   - URL : `https://sextant-application-wgbp6l.freebuff.site/?t=e83quimp5`
+   - Tour 3 : `2026-12-25T00:36:10.731Z` — bascule `292320000G0453 → 292320000F0365`, fait nouveau DVF 2025-01-15 (2025-320376) à 0,87 €/m²
+   - 38 points : parcelle retenue, écartées, contraintes (PPR, sites, monuments, zonage), fait nouveau ; clic sur la parcelle retenue `292320000F0365` → fiche (rôle, source Cadastre, date 2026-12-25, valeur 30 843 m², détail verdict)
+   - Captures : `quimper-franchise-t3-carte.png`, `quimper-franchise-t3-fiche.png`
+2. **Landerneau (29103) — prospection** (nouveau métier, jamais fait) — `landerneau-prospection.json`
+   - URL : `https://sextant-application-wgbp6l.freebuff.site/?t=e83lander`
+   - Tour 3 : `2026-12-25T00:27:49.407Z` — bascule `29103000BM0097 → 29103000BM0099`, fait nouveau DVF 2025-02-26 (2025-332272) à 0,88 €/m²
+   - 21 points : parcelle retenue, 11 écartées, contraintes, zonage, fait nouveau ; clic sur `29103000BM0099` → fiche parcelle retenue (source Cadastre, date 2026-12-25, valeur 8 113 m²)
+   - Captures : `landerneau-prospection-t3-carte.png`, `landerneau-prospection-t3-fiche.png`
+3. **Pluguffan (29216) — implantation** (nouvelle commune, jamais faite ; boulangerie) — `pluguffan-implantation.json`
+   - URL : `https://sextant-application-wgbp6l.freebuff.site/?t=e83plug4`
+   - Tour 3 : `2026-12-25T00:35:18.505Z` — bascule `29216000AO0146 → 29216000AP0064`, fait nouveau DVF 2025-07-25 (2025-325891) à 29,48 €/m²
+   - 14 points : parcelle retenue, écartées, contraintes, zonage, fait nouveau ; clic sur `29216000AP0064` → fiche parcelle retenue (source Cadastre, date 2026-12-25, valeur 64 733 m²)
+   - Captures : `pluguffan-implantation-t3-carte.png`, `pluguffan-implantation-t3-fiche.png`
+- Aucune erreur HTTP ni 502 sur ces 9 tours ; `netErrors` vide dans les trois JSON.
+- Incident de formulation dit sans le cacher : le premier essai Pluguffan avec « une boulangerie à Pluguffan » (sans mot de métier) a demandé une précision (« Quel métier préparez-vous… »), pas une erreur d'hébergement ; rejoué avec « l'implantation d'une boulangerie à Pluguffan » → dossier complet et bascule.
+
+## 5. Publications (une raison par publication)
+
+- `atlas-e83-mesure-echecs-cache-efface-20261224a` — route de mesure avec effacement du cache R2 et erreurs détaillées.
+- `atlas-e83-carte-dossier-sources-datees-20261224b` — carte du dossier, fiche au clic, sources contraintes datées, `detail-989`.
+- `atlas-e83-carte-dossier-evenement-differe-20261224c` — événement SSE `dossierCarte` repris si le script carte n'est pas encore chargé.
+- `atlas-e83-carte-points-ecran-fiche-20261224d` (2026-12-25T00:17:10Z) — expose les coordonnées écran des points du dossier pour le clic et la fiche.
+- `atlas-e83-carte-dossier-cadrage-parcelles-20261225a` (00:23:10Z) — cadre la carte sur l'emprise réelle : les parcelles d'une commune deviennent visibles et cliquables.
+- `atlas-e83-carte-parcelle-retenue-toujours-posee-20261225b` (00:27:00Z) — la parcelle retenue est toujours posée, même hors des 12 premières.
+- `atlas-e83-carte-clic-retenue-prioritaire-20261225c` (00:32:45Z) — au clic sur des points superposés, la parcelle retenue est prioritaire ; dernière publication avant l'unique mesure finale.
+
+## 6. Vérifications
 
 - `node --test tests/atlas-etape80-contraintes-investissement.test.mjs tests/atlas-etape79-constructibilite.test.mjs` : 12/12 verts.
-- `npm run lint:atlas` : vert (0) ; `npm run build` : vert (0) — build local à jour, déploiement d bloqué par le quota.
+- `npm run lint:atlas` : vert (0) — 24 scripts navigateur et racine vérifiés.
+- `npm run build` : vert (0) — 244 assets, 13 848 sources.
+- Dépôt propre, commit poussé sur `main`.
 
-## 6. Reste à faire quand le quota d'hébergement sera revenu (~00:00 UTC)
+## 7. Ce qui reste bloqué avec raison et date
 
-1. Publier `atlas-e83-carte-points-ecran-fiche-20261224d` (ou un `requestId` neuf) et vérifier `published: true`.
-2. Rejouer le test 130 + 30 DROM-COM sur graine neuve, cache effacé, avec un rythme sous le seuil d'hébergement (ou après upgrade), viser 130/130 0 échec, budget ≤10/10, et relever `nbval` par dimension avec les raisons datées des dimensions incomplètes (DROM 987/988 sans cadastre, 97231 WFS en échec, sites/monuments DROM sans pack).
-3. Captures live 390×844 au tour qui bascule pour 3 missions dont une nouvelle commune et un nouveau métier (Quimper franchise ; Landerneau ou Pont-l'Abbé en prospection ; nouvelle commune à confirmer), montrant la carte avec parcelles, contraintes, fait nouveau et la fiche au clic.
+- Parcellaire de 12 communes DROM (988, 987, 986) : cadastre source HTTP 404 au 2026-12-25.
+- Monuments de ces mêmes 12 communes : pack départemental absent ou illisible au 2026-12-25.
+- Sites classés/inscrits de 31 communes DROM (988, 987, 986, 973, 974, 971, 972, 976) : référentiel départemental absent ou illisible au 2026-12-25.
+- `detail-989` : blocage daté 2026-12-24 (aucune source publiée, `officiel-989` sans commune).

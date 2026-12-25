@@ -1,0 +1,78 @@
+{
+  "base": "https://sextant-application-wgbp6l.freebuff.site/?t=e83plug4",
+  "viewport": "390x844",
+  "tours": [
+    {
+      "slug": "pluguffan-implantation",
+      "tour": 1,
+      "text": "Ouvre un dossier pour l'implantation d'une boulangerie à Pluguffan, budget 48 000 €",
+      "url": "https://sextant-application-wgbp6l.freebuff.site/?t=e83plug4",
+      "time": "2026-12-25T00:35:08.038Z",
+      "decision": "29216000AO0146 (768694 m²) — meilleure parcelle éligible au seuil après contraintes",
+      "bascule": null,
+      "erreur": null,
+      "metier": "implantation — rôle : Specialiste implantation ; critères : surface utile, prix foncier reel DVF, contraintes parcellaires, enveloppe fonciere [H].",
+      "ovPts": 13
+    },
+    {
+      "slug": "pluguffan-implantation",
+      "tour": 2,
+      "text": "Chiffre le dossier avec les prix DVF et la taxe foncière.",
+      "url": "https://sextant-application-wgbp6l.freebuff.site/?t=e83plug4",
+      "time": "2026-12-25T00:35:13.806Z",
+      "decision": "29216000AO0146 (768694 m²) — Specialiste implantation : surface utile, prix foncier reel DVF, contraintes parcellaires, enveloppe fonciere [H] — choix dans l’enveloppe foncière [H] de 48 000 € ; foncier réel 0 €",
+      "bascule": null,
+      "erreur": null,
+      "metier": "implantation — rôle : Specialiste implantation ; critères : surface utile, prix foncier reel DVF, contraintes parcellaires, enveloppe fonciere [H].",
+      "ovPts": 13
+    },
+    {
+      "slug": "pluguffan-implantation",
+      "tour": 3,
+      "text": "Relance : une nouvelle vente DVF 2025 est publiée sur la commune, que change-t-elle ?",
+      "url": "https://sextant-application-wgbp6l.freebuff.site/?t=e83plug4",
+      "time": "2026-12-25T00:35:18.505Z",
+      "decision": "29216000AP0064 (64733 m²) — Specialiste implantation : surface utile, prix foncier reel DVF, contraintes parcellaires, enveloppe fonciere [H] — décision après le fait nouveau dans l’enveloppe [H] de 48 000 € ; foncier réel 1 908 329 €",
+      "bascule": "29216000AO0146 → 29216000AP0064 — fait nouveau : vente DVF 2025-07-25 (2025-325891) à 29.48 €/m² sur 597 m², source DVF géolocalisées (DGFiP / data.gouv.fr) ; le foncier de 29216000AP0064 devient 1 908 329 € et tient dans l’enveloppe [H] de 48 000 € — source DVF géolocalisées (DGFiP / data.gouv.fr) — date 2025-07-25.",
+      "erreur": null,
+      "metier": "implantation — rôle : Specialiste implantation ; critères : surface utile, prix foncier reel DVF, contraintes parcellaires, enveloppe fonciere [H].",
+      "ovPts": 14
+    },
+    {
+      "overlayPts": 14,
+      "overlayLegend": [
+        {
+          "couleur": "#c9ff9a",
+          "label": "Parcelle retenue — 29216000AP0064"
+        },
+        {
+          "couleur": "#7ec8ff",
+          "label": "Parcelle(s) écartée(s) — 7"
+        },
+        {
+          "couleur": "#ff6b6b",
+          "label": "Contraintes du dossier — 5 (PPR, sites, monuments, zonage)"
+        },
+        {
+          "couleur": "#ffd166",
+          "label": "Fait nouveau DVF à son emplacement"
+        }
+      ],
+      "ptsRoles": [
+        "Parcelle écartée",
+        "Parcelle retenue",
+        "Contrainte",
+        "Zonage GPU",
+        "Fait nouveau (bascule)"
+      ],
+      "clicked": {
+        "x": 194.9999999998773,
+        "y": 480.83499923150885,
+        "role": "Parcelle retenue",
+        "label": "Parcelle 29216000AP0064"
+      },
+      "fiche": "Parcelle 29216000AP0064\n✕\nRÔLE\nParcelle retenue\nSOURCE\nCadastre Etalab / DGFiP — WFS cadastre (id, contenance, lat, lon)\nDATE\n2026-12-25\nVALEUR\n64 733 m² — retenue\nDÉTAIL\nVerdict : constructible · aucune contrainte dans les sources publiées lues (monuments, sites, PPR)",
+      "netErrors": []
+    }
+  ]
+}

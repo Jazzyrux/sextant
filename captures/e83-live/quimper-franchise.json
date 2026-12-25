@@ -1,0 +1,78 @@
+{
+  "base": "https://sextant-application-wgbp6l.freebuff.site/?t=e83quimp5",
+  "viewport": "390x844",
+  "tours": [
+    {
+      "slug": "quimper-franchise",
+      "tour": 1,
+      "text": "Ouvre un dossier pour une franchise à Quimper, budget 48 000 €",
+      "url": "https://sextant-application-wgbp6l.freebuff.site/?t=e83quimp5",
+      "time": "2026-12-25T00:36:00.160Z",
+      "decision": "292320000F0365 (30843 m²) — meilleure parcelle éligible au seuil après contraintes",
+      "bascule": null,
+      "erreur": null,
+      "metier": "franchise — rôle : Specialiste franchise ; critères : zone de chalandise (population), concurrence proche, surface du local, prix foncier DVF.",
+      "ovPts": 37
+    },
+    {
+      "slug": "quimper-franchise",
+      "tour": 2,
+      "text": "Chiffre le dossier avec les prix DVF et la taxe foncière.",
+      "url": "https://sextant-application-wgbp6l.freebuff.site/?t=e83quimp5",
+      "time": "2026-12-25T00:36:05.954Z",
+      "decision": "292320000G0453 (5566 m²) — Specialiste franchise : zone de chalandise (population), concurrence proche, surface du local, prix foncier DVF — choix dans l’enveloppe foncière [H] de 48 000 € ; foncier réel 55 660 €",
+      "bascule": null,
+      "erreur": null,
+      "metier": "franchise — rôle : Specialiste franchise ; critères : zone de chalandise (population), concurrence proche, surface du local, prix foncier DVF.",
+      "ovPts": 37
+    },
+    {
+      "slug": "quimper-franchise",
+      "tour": 3,
+      "text": "Relance : une nouvelle vente DVF 2025 est publiée sur la commune, que change-t-elle ?",
+      "url": "https://sextant-application-wgbp6l.freebuff.site/?t=e83quimp5",
+      "time": "2026-12-25T00:36:10.731Z",
+      "decision": "292320000F0365 (30843 m²) — Specialiste franchise : zone de chalandise (population), concurrence proche, surface du local, prix foncier DVF — décision après le fait nouveau dans l’enveloppe [H] de 48 000 € ; foncier réel 26 833 €",
+      "bascule": "292320000G0453 → 292320000F0365 — fait nouveau : vente DVF 2025-01-15 (2025-320376) à 0.87 €/m² sur 46239 m², source DVF géolocalisées (DGFiP / data.gouv.fr) ; le foncier de 292320000F0365 devient 26 833 € et tient dans l’enveloppe [H] de 48 000 € — source DVF géolocalisées (DGFiP / data.gouv.fr) — date 2025-01-15.",
+      "erreur": null,
+      "metier": "franchise — rôle : Specialiste franchise ; critères : zone de chalandise (population), concurrence proche, surface du local, prix foncier DVF.",
+      "ovPts": 38
+    },
+    {
+      "overlayPts": 38,
+      "overlayLegend": [
+        {
+          "couleur": "#c9ff9a",
+          "label": "Parcelle retenue — 292320000F0365"
+        },
+        {
+          "couleur": "#7ec8ff",
+          "label": "Parcelle(s) écartée(s) — 11"
+        },
+        {
+          "couleur": "#ff6b6b",
+          "label": "Contraintes du dossier — 25 (PPR, sites, monuments, zonage)"
+        },
+        {
+          "couleur": "#ffd166",
+          "label": "Fait nouveau DVF à son emplacement"
+        }
+      ],
+      "ptsRoles": [
+        "Parcelle retenue",
+        "Parcelle écartée",
+        "Contrainte",
+        "Zonage GPU",
+        "Fait nouveau (bascule)"
+      ],
+      "clicked": {
+        "x": 213.4858963729031,
+        "y": 475.6575961233201,
+        "role": "Parcelle retenue",
+        "label": "Parcelle 292320000F0365"
+      },
+      "fiche": "Parcelle 292320000F0365\n✕\nRÔLE\nParcelle retenue\nSOURCE\nCadastre Etalab / DGFiP — WFS cadastre (id, contenance, lat, lon)\nDATE\n2026-12-25\nVALEUR\n30 843 m² — retenue\nDÉTAIL\nVerdict : constructible · aucune contrainte dans les sources publiées lues (monuments, sites, PPR)",
+      "netErrors": []
+    }
+  ]
+}

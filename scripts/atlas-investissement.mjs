@@ -206,16 +206,30 @@ async function chargerDvf(annees, code, net) {
 function carteDossier(state) {
   const cb = state?.constructibilite || null;
   const commune = cb?.commune || state?.dossier?.commune || { lat: state?.dossier?.lat ?? null, lon: state?.dossier?.lon ?? null };
-  const parcelleDecision = [...(state?.tours || [])].sort((a, b) => b.tour - a.tour).find((t) => t.decision?.parcelle)?.decision?.parcelle || null;
+  const decisionFinale = [...(state?.tours || [])].sort((a, b) => b.tour - a.tour).find((t) => t.decision?.parcelle)?.decision || null;
+  const parcelleDecision = decisionFinale?.parcelle || null;
   const sourceParcelle = 'Cadastre Etalab / DGFiP — WFS cadastre (id, contenance, lat, lon)';
   const dateRef = cb?.date || state?.date || todayIso();
-  const parcelles = (cb?.classementAvant || cb?.classement || []).filter((c) => Number.isFinite(Number(c.lat)) && Number.isFinite(Number(c.lon))).slice(0, 12).map((c) => ({
+  const vus = new Set();
+  const classement = [...(cb?.classement || []), ...(cb?.classementAvant || [])].filter((c) => {
+    if (!c || !c.id || vus.has(c.id)) return false;
+    vus.add(c.id); return Number.isFinite(Number(c.lat)) && Number.isFinite(Number(c.lon));
+  });
+  const versPoint = (c) => ({
     id: c.id, lat: Number(c.lat), lon: Number(c.lon), surface: c.contenance ?? c.surface ?? null,
     zone: c.zone || c.zoneType || null, verdict: c.verdict?.statut || null, raison: c.verdict?.raison || null,
     role: c.id === parcelleDecision ? 'retenue' : 'ecartee', exclue: !!c.exclue,
     source: sourceParcelle, date: dateRef, valeur: `${fmtEntier(c.contenance ?? c.surface ?? 0)} m²${c.id === parcelleDecision ? ' — retenue' : ' — écartée'}`,
     contraintes: (c.contraintes || []).map((x) => ({ type: x.type, libelle: x.libelle || '', source: x.source || '', date: x.date || null, sourceUrl: x.url || null })),
-  }));
+  });
+  // La parcelle retenue (issue du tour 2 ou du fait nouveau du tour 3) reste toujours posée, même hors du trio de tête.
+  const parcelles = classement.slice(0, 12).map(versPoint);
+  if (parcelleDecision && !parcelles.some((p) => p.id === parcelleDecision)) {
+    const c = classement.find((x) => x.id === parcelleDecision);
+    const tourChangement = [...(state?.tours || [])].reverse().find((t) => t.changement)?.changement || null;
+    const lat = Number(c?.lat ?? tourChangement?.lat), lon = Number(c?.lon ?? tourChangement?.lon);
+    if (Number.isFinite(lat) && Number.isFinite(lon)) parcelles.unshift(versPoint({ ...(c || {}), id: parcelleDecision, lat, lon, surface: c?.contenance ?? c?.surface ?? decisionFinale?.surface ?? null }));
+  }
   const contraintes = [];
   const ajouter = (c) => {
     if (!c || !Number.isFinite(Number(c.lat)) || !Number.isFinite(Number(c.lon))) return;

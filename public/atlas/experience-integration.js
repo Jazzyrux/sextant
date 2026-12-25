@@ -201,7 +201,7 @@
       const q=project(Number(p.lat),Number(p.lon)); if(!q||!(q[2]>0.02))continue;
       const d=Math.hypot(event.clientX-q[0],event.clientY-q[1]);
       const r=Number(p.radius)>0?Number(p.radius)+10:20;
-      if(d<Math.min(dist,r)){best=p;dist=d;}
+      if(d<Math.min(dist,r)||(d<=dist+0.01&&(Number(p.radius)||0)>(Number(best?.radius)||0))){best=p;dist=d;}
     }
     return best;
   }
