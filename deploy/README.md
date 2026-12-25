@@ -1,113 +1,83 @@
-# Publier Sextant — une machine, une commande
+# Déployer ATLAS sur le serveur Hetzner
 
-Une seule publication : l'image `Dockerfile.prod` (le front construit, `/api` et
-`/health`) derrière Caddy, sur une machine. C'est le seul chemin de publication.
-Aucun autre hébergement (Pages, Render, sites statiques) n'est publié.
+Une machine, trois services Compose : `socle` (site ATLAS, port 4173),
+`starnet` (4180) et `pipeline` (4190). Le serveur public actuel est
+`37.27.83.112` (Ubuntu 24.04, 4 vCPU, 8 Go RAM, 150 Go SSD, Docker CE 27.5.1,
+Compose 2.32.4), dépôt dans `/opt/sextant`.
 
-## 1. Préparer la machine
+## 1. Accès SSH
 
-Docker + Compose 2.24 ou plus, Git, un domaine dont l'enregistrement `A`/`AAAA`
-pointe vers la machine. Ouvrir 22, 80 et 443. Ne pas ouvrir 4173.
+Le SSH écoute sur les ports **22 et 443** (le port 443 sert aux réseaux qui
+bloquent la sortie 22). Depuis une machine qui ne sort pas sur 22 :
 
 ```bash
-sudo useradd --create-home --shell /bin/bash sextant
-sudo -u sextant git clone https://github.com/Jazzyrux/sextant.git /opt/sextant
+ssh -p 443 -i atlas_server_key root@37.27.83.112
+```
+
+La clé `atlas_server_key` n'est pas dans le dépôt. Ne jamais la committer.
+
+## 2. Ports ouverts
+
+| Port | Service | Exposition |
+|---|---|---|
+| 22, 443 | SSH (sshd) | public |
+| **4173** | `socle` (site ATLAS) | **public — `http://37.27.83.112:4173`** |
+| 4180 | `starnet` | boucle locale `127.0.0.1` seulement |
+| 4190 | `pipeline` | boucle locale `127.0.0.1` seulement |
+
+Le pare-feu local (ufw) est inactif : c'est le pare-feu Hetzner qui filtre.
+Il faut y ouvrir TCP 4173 pour rendre le site public. Pour 80/443 en reverse
+proxy : 443 est déjà pris par sshd, 80 est fermé par le pare-feu Hetzner, et
+aucun nom de domaine n'est configuré ; un proxy TLS (Caddy) demande un domaine
+et un des deux ports.
+
+Le site est servi sans authentification (`GEV_PUBLIC_ACCESS` non défini) : à
+garder présent à l'esprit avant d'y mettre des clés payantes dans `.env`.
+
+## 3. Premier déploiement
+
+```bash
+git clone --branch main https://github.com/Jazzyrux/sextant.git /opt/sextant
 cd /opt/sextant
-sudo -u sextant cp .env.example .env
-sudo -u sextant chmod 600 .env
-sudo -u sextant mkdir -p .gev
-sudo chown -R 1000:1000 .gev        # l'image tourne en `node` (uid 1000)
+cp .env.example .env
+chmod 600 .env
+mkdir -p .gev
+chown -R 1000:1000 /opt/sextant       # l'image tourne en `node` (uid 1000)
+docker compose -f deploy/compose.yaml up -d --build
 ```
 
-Dans `.env` : les clés (facultatives), plus
+`.env` contient les clés facultatives (fournisseurs de cartes, OpenAI, etc.).
+Sans clé, le site démarre et les panneaux nomment la clé qui manque.
 
-```dotenv
-SEXTANT_DOMAIN=app.example.com
-ACME_EMAIL=you@example.com
-GEV_AUTH_PASSWORD_HASH=scrypt:...   # npm run public:hash-password
-```
-
-`GEV_ALLOWED_HOSTS` et `GEV_PUBLIC_ORIGIN` sont posés par `deploy/compose.yaml`.
-Sans clé, l'application démarre : les panneaux nomment la clé qui manque.
-
-## 2. Lancer
+## 4. Vérifier
 
 ```bash
-GIT_SHA=$(git rev-parse --short HEAD) \
-  docker compose --env-file .env -f deploy/compose.yaml up -d --build
+docker compose -f deploy/compose.yaml ps
+docker compose -f deploy/compose.yaml logs --tail=50 socle
+curl -sS -o /dev/null -w '%{http_code}\n' http://37.27.83.112:4173/
+curl -sS http://37.27.83.112:4173/atlas/referentiels/couverture.json | head -c 200
 ```
 
-C'est la commande unique. Caddy demande le certificat TLS au premier démarrage.
-L'application écoute sur `127.0.0.1:4173` ; seul Caddy est sur 80/443.
+Vérifier aussi dans un navigateur : l'écran ATLAS s'affiche et le dossier de la
+commune de Cherval (code INSEE `24119`) répond dans l'agent ATLAS.
 
-## 3. Vérifier
+## 5. Mise à jour
 
 ```bash
-curl -fsS https://app.example.com/health
-curl -sS -o /dev/null -w '%{http_code}\n' https://app.example.com/
-curl -sS -o /dev/null -w '%{http_code}\n' https://app.example.com/api/shipwrecks
+cd /opt/sextant
+tar -czf "/root/sextant-$(date +%F).tgz" .env .gev
+git pull
+chown -R 1000:1000 .gev
+GIT_SHA=$(git rev-parse --short HEAD) docker compose -f deploy/compose.yaml up -d --build
 ```
 
-`/health` doit dire `"ok": true` et `"commit"` doit être le `GIT_SHA` déployé.
-Le front et `/api/shipwrecks` répondent `200`. La connexion propriétaire ouvre
-`https://app.example.com/login`.
+Les services redémarrent seuls (`restart: unless-stopped`) et au boot parce que
+le service Docker est activé. Les données persistent dans `.gev` (hébergé par
+l'hôte) et dans le volume nommé `pipeline-layers`.
 
-## 4. Redémarrer au boot
+## 6. Ancien chemin mono-image avec Caddy
 
-```bash
-sudo install -d -m 0750 /etc/sextant
-sudo install -m 0600 /dev/null /etc/sextant/sextant.env
-sudo editor /etc/sextant/sextant.env     # SEXTANT_DOMAIN, ACME_EMAIL, SEXTANT_UID, SEXTANT_GID
-sudo install -m 0644 deploy/systemd/sextant.service /etc/systemd/system/sextant.service
-sudo systemctl daemon-reload
-sudo systemctl enable --now sextant
-systemctl status sextant --no-pager
-```
-
-L'unité relance la même pile Compose et relit `GIT_SHA` dans le dépôt.
-
-## 5. Données, sauvegarde, mise à jour
-
-Les bases SQLite et l'état des agents vivent dans `/opt/sextant/.gev`, monté dans
-le conteneur. Sauvegarde avant chaque mise à jour :
-
-```bash
-sudo tar -czf "sextant-$(date +%F).tgz" -C /opt/sextant .env .gev
-sudo -u sextant git -C /opt/sextant pull
-GIT_SHA=$(git -C /opt/sextant rev-parse --short HEAD) \
-  docker compose -f /opt/sextant/deploy/compose.yaml up -d --build
-```
-
-## 6. Republier à chaque poussée sur `main`
-
-`.github/workflows/deploy-image.yml` ne tourne que sur `push: main`. Il construit
-l'image avec `GIT_SHA` dans l'environnement, la lance sur 4173, puis contrôle
-`/health` : si le `commit` rendu n'est pas celui de la poussée, le job s'arrête
-et rien n'est envoyé. Une image refusée ne reçoit aucun nom dans le registre.
-
-L'image acceptée est publiée sur `ghcr.io/jazzyrux/sextant:<sha>` et `:main`.
-C'est la même publication qu'au point 2, avec le même `deploy/compose.yaml` :
-sur la machine, `up -d --build` la reconstruit depuis le dépôt, et `pull` prend
-l'image déjà vérifiée.
-
-```bash
-export SEXTANT_IMAGE=ghcr.io/jazzyrux/sextant:<sha>
-docker compose --env-file .env -f deploy/compose.yaml pull
-docker compose --env-file .env -f deploy/compose.yaml up -d
-```
-
-## Ce qui n'est pas publié
-
-`services/hub` (4310), `services/starnet` (4180) et `services/pipeline` (4190)
-sont des services internes facultatifs. Ils ne sont pas dans l'image et ne
-doivent pas recevoir de port public. Sans eux, `/health` répond
-`not-configured` et le front reste servi. `npm run base:up` les lance tous les
-quatre en local, sans Render.
-
-## Sécurité
-
-- Garder `127.0.0.1:4173`, ne publier que Caddy.
-- `.env` en `0600`, jamais dans Git.
-- `GEV_PUBLIC_ACCESS=1` active la page de connexion propriétaire ; un hébergement
-  public garde `GEV_BILLING_ENFORCE=1`.
-- Sauvegarder `.env` et `.gev/` hors de la machine.
+`deploy/Caddyfile` et `deploy/systemd/sextant.service` décrivent la publication
+mono-image (`Dockerfile.prod`) derrière Caddy sur 80/443. Ce chemin n'est pas
+utilisé sur `37.27.83.112` (pas de domaine, 443 pris par sshd) ; il reste
+disponible pour une machine avec domaine et ports 80/443 libres.

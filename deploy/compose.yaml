@@ -1,83 +1,93 @@
 name: sextant
 
-# La publication unique : une machine, une image, un domaine, Caddy devant.
+# Déploiement serveur Hetzner — les trois services ATLAS sur une machine.
 #
-#   GIT_SHA=$(git rev-parse --short HEAD) SEXTANT_DOMAIN=app.example.com \
-#     ACME_EMAIL=you@example.com \
-#     docker compose --env-file .env -f deploy/compose.yaml up -d --build
+#   cd /opt/sextant
+#   docker compose -f deploy/compose.yaml up -d --build
 #
-# L'image `Dockerfile.prod` sert le front construit, `/api` et `/health`.
-# `network_mode: host` laisse l'application sur 127.0.0.1:4173 : seul Caddy
-# écoute sur 80/443. Les services internes (hub, StarNet, pipeline) ne sont pas
-# publiés ; `/health` les dit `not-configured` quand ils ne sont pas là.
+# `socle` sert le site ATLAS (Vite dev server, port 4173) et l'expose
+# publiquement. `starnet` (4180) et `pipeline` (4190) restent sur la boucle
+# locale de la machine : le socle les joint par le réseau Compose.
+# État persistant : ../.gev (bases SQLite, journaux, agents) et le volume nommé
+# pipeline-layers (relevés de couches). Redémarrage automatique : unless-stopped.
 
 services:
-  web:
+  # 1 — GOD’S EYE VIEW: the globe, its map providers and nothing that thinks.
+  socle:
     build:
       context: ..
-      dockerfile: Dockerfile.prod
+      dockerfile: Dockerfile
       args:
         GIT_SHA: ${GIT_SHA:-unknown}
-        GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY:-}
-        CESIUM_ION_TOKEN: ${CESIUM_ION_TOKEN:-}
-        MAPILLARY_CLIENT_TOKEN: ${MAPILLARY_CLIENT_TOKEN:-}
-    # L'image vérifiée sur poussée `main` : `docker compose pull` la prend du
-    # registre, `docker compose build` la reconstruit ici. Même service, même
-    # chemin.
-    image: ${SEXTANT_IMAGE:-ghcr.io/jazzyrux/sextant:main}
-    container_name: sextant-web
     restart: unless-stopped
     init: true
     stop_grace_period: 30s
-    network_mode: host
-    user: "${SEXTANT_UID:-1000}:${SEXTANT_GID:-1000}"
-    env_file:
-      - path: ../.env
-        required: false
+    user: "${UID:-1000}:${GID:-1000}"
     environment:
-      NODE_ENV: production
-      HOST: 127.0.0.1
-      PORT: 4173
-      GIT_SHA: ${GIT_SHA:-unknown}
-      GEV_PUBLIC_ACCESS: "1"
-      GEV_AUTH_USER: "${GEV_AUTH_USER:-owner}"
-      GEV_ALLOWED_HOSTS: "${SEXTANT_DOMAIN:?Set SEXTANT_DOMAIN}"
-      GEV_PUBLIC_ORIGIN: "https://${SEXTANT_DOMAIN:?Set SEXTANT_DOMAIN}"
-      GEV_TRUST_PROXY_TLS: "1"
-      GEV_OWNER_ACCESS: "1"
-      GEV_BUSINESS_AGENTS: "1"
+      - GEV_STARNET_URL=http://starnet:4180
+      - GEV_PIPELINE_URL=http://pipeline:4190
+      - GEV_KEY_SETUP_TRUSTED_PEERS
+      - GEV_ALLOWED_HOSTS
+    ports:
+      - "4173:4173"
     volumes:
-      # L'image tourne en `node` (uid 1000) : ce dossier doit lui appartenir.
-      - ../.gev:/app/.gev
-    healthcheck:
-      test:
-        [
-          "CMD",
-          "node",
-          "-e",
-          "fetch('http://127.0.0.1:4173/health').then((r)=>process.exit(r.ok?0:1),()=>process.exit(1))",
-        ]
-      interval: 30s
-      timeout: 10s
-      start_period: 30s
-      retries: 3
-
-  caddy:
-    image: caddy:2.10-alpine
-    container_name: sextant-caddy
-    restart: unless-stopped
-    network_mode: host
+      - ..:/app:z
+      - /app/node_modules
     depends_on:
-      web:
+      starnet:
         condition: service_healthy
+      pipeline:
+        condition: service_healthy
+
+  # 2 — STARNET: the offices, the armies, the intel store, the platform registry.
+  starnet:
+    build:
+      context: ..
+      dockerfile: Dockerfile.starnet
+      args:
+        GIT_SHA: ${GIT_SHA:-unknown}
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 30s
     environment:
-      SEXTANT_DOMAIN: "${SEXTANT_DOMAIN:?Set SEXTANT_DOMAIN}"
-      ACME_EMAIL: "${ACME_EMAIL:?Set ACME_EMAIL}"
+      - GEV_STARNET_HOST=0.0.0.0
+      - GEV_STARNET_PORT=4180
+      - GEV_OWNER_ACCESS=${GEV_OWNER_ACCESS:-1}
+    ports:
+      # Boucle locale seulement : le socle le joint sur le réseau Compose.
+      - "127.0.0.1:4180:4180"
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy_data:/data
-      - caddy_config:/config
+      # Agent state is the one thing shared with the host: a container restart
+      # must not reset the page cursor, the attempt ledger or the book.
+      - ../.gev:/app/.gev:z
+      # Keys stay on the host and are read, never baked into the image.
+      - ../.env:/app/.env:ro
+
+  # 3 — LA SOURCE: crawl orchestration and the reading journal.
+  pipeline:
+    build:
+      context: ..
+      dockerfile: Dockerfile.pipeline
+      args:
+        GIT_SHA: ${GIT_SHA:-unknown}
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 30s
+    environment:
+      - GEV_PIPELINE_HOST=0.0.0.0
+      - GEV_PIPELINE_PORT=4190
+      - GEV_STARNET_URL=http://starnet:4180
+    ports:
+      # Boucle locale seulement.
+      - "127.0.0.1:4190:4190"
+    volumes:
+      - ../.gev:/app/.gev:z
+      # Les relevés écrits par la file : ils survivent au conteneur, et se
+      # recopient dans le dépôt par `npm run layers:snapshot` côté hôte.
+      - pipeline-layers:/app/public/data
+    depends_on:
+      starnet:
+        condition: service_healthy
 
 volumes:
-  caddy_data:
-  caddy_config:
+  pipeline-layers:
