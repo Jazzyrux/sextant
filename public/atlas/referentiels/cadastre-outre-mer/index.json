@@ -1,0 +1,451 @@
+{
+ "date": "2026-12-25",
+ "ecritLe": "2026-12-25T01:09:14.900Z",
+ "sources": [
+  {
+   "dept": "971",
+   "nom": "Guadeloupe",
+   "source": null,
+   "objetsLus": null,
+   "communesOfficielles": null,
+   "communesAvecParcelles": null,
+   "communesEcrites": null,
+   "raison": "aucune couche ArcGIS avec commune + surface + géométrie publiée pour Guadeloupe (1 candidat(s) inspecté(s))",
+   "urlsTestees": [
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Guadeloupe%20parcelles%20cadastrales",
+     "libelle": "recherche ArcGIS Online « Guadeloupe parcelles cadastrales »",
+     "statut": 200
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Guadeloupe%20cadastre%20centroide",
+     "libelle": "recherche ArcGIS Online « Guadeloupe cadastre centroide »",
+     "statut": 200
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Guadeloupe%20PPI%20cadastre",
+     "libelle": "recherche ArcGIS Online « Guadeloupe PPI cadastre »",
+     "statut": 200
+    },
+    {
+     "url": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/971/97101/cadastre-97101-parcelles.json.gz",
+     "libelle": "archive communale cadastre Etalab",
+     "statut": 200,
+     "ok": true
+    }
+   ]
+  },
+  {
+   "dept": "972",
+   "nom": "Martinique",
+   "source": null,
+   "objetsLus": null,
+   "communesOfficielles": null,
+   "communesAvecParcelles": null,
+   "communesEcrites": null,
+   "raison": "aucune couche ArcGIS avec commune + surface + géométrie publiée pour Martinique (0 candidat(s) inspecté(s))",
+   "urlsTestees": [
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Martinique%20parcelles%20cadastrales",
+     "libelle": "recherche ArcGIS Online « Martinique parcelles cadastrales »",
+     "statut": 200
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Martinique%20cadastre%20centroide",
+     "libelle": "recherche ArcGIS Online « Martinique cadastre centroide »",
+     "statut": 200
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Martinique%20PPI%20cadastre",
+     "libelle": "recherche ArcGIS Online « Martinique PPI cadastre »",
+     "statut": 200
+    },
+    {
+     "url": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/972/97201/cadastre-97201-parcelles.json.gz",
+     "libelle": "archive communale cadastre Etalab",
+     "statut": 200,
+     "ok": true
+    }
+   ]
+  },
+  {
+   "dept": "973",
+   "nom": "Guyane",
+   "source": null,
+   "objetsLus": null,
+   "communesOfficielles": null,
+   "communesAvecParcelles": null,
+   "communesEcrites": null,
+   "raison": "aucune couche ArcGIS avec commune + surface + géométrie publiée pour Guyane (0 candidat(s) inspecté(s))",
+   "urlsTestees": [
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Guyane%20parcelles%20cadastrales",
+     "libelle": "recherche ArcGIS Online « Guyane parcelles cadastrales »",
+     "statut": 200
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Guyane%20cadastre%20centroide",
+     "libelle": "recherche ArcGIS Online « Guyane cadastre centroide »",
+     "statut": 200
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Guyane%20PPI%20cadastre",
+     "libelle": "recherche ArcGIS Online « Guyane PPI cadastre »",
+     "statut": 200
+    },
+    {
+     "url": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/973/97301/cadastre-97301-parcelles.json.gz",
+     "libelle": "archive communale cadastre Etalab",
+     "statut": 200,
+     "ok": true
+    }
+   ]
+  },
+  {
+   "dept": "974",
+   "nom": "La Réunion",
+   "source": null,
+   "objetsLus": null,
+   "communesOfficielles": null,
+   "communesAvecParcelles": null,
+   "communesEcrites": null,
+   "raison": "couches candidates inspectées mais aucune ne recoupe les communes officielles de La Réunion",
+   "urlsTestees": [
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=La%20R%C3%A9union%20parcelles%20cadastrales",
+     "libelle": "recherche ArcGIS Online « La Réunion parcelles cadastrales »",
+     "statut": 200
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=La%20R%C3%A9union%20cadastre%20centroide",
+     "libelle": "recherche ArcGIS Online « La Réunion cadastre centroide »",
+     "statut": 200
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=La%20R%C3%A9union%20PPI%20cadastre",
+     "libelle": "recherche ArcGIS Online « La Réunion PPI cadastre »",
+     "statut": 200
+    },
+    {
+     "url": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/974/97401/cadastre-97401-parcelles.json.gz",
+     "libelle": "archive communale cadastre Etalab",
+     "statut": 200,
+     "ok": true
+    }
+   ]
+  },
+  {
+   "dept": "975",
+   "nom": "Saint-Pierre-et-Miquelon",
+   "source": null,
+   "objetsLus": null,
+   "communesOfficielles": null,
+   "communesAvecParcelles": null,
+   "communesEcrites": null,
+   "raison": "aucune couche ArcGIS avec commune + surface + géométrie publiée pour Saint-Pierre-et-Miquelon (0 candidat(s) inspecté(s))",
+   "urlsTestees": [
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Saint-Pierre-et-Miquelon%20parcelles%20cadastrales",
+     "libelle": "recherche ArcGIS Online « Saint-Pierre-et-Miquelon parcelles cadastrales »",
+     "statut": 200
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Saint-Pierre-et-Miquelon%20cadastre%20centroide",
+     "libelle": "recherche ArcGIS Online « Saint-Pierre-et-Miquelon cadastre centroide »",
+     "statut": 200
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Saint-Pierre-et-Miquelon%20PPI%20cadastre",
+     "libelle": "recherche ArcGIS Online « Saint-Pierre-et-Miquelon PPI cadastre »",
+     "statut": 200
+    },
+    {
+     "url": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/975/97501/cadastre-97501-parcelles.json.gz",
+     "libelle": "archive communale cadastre Etalab",
+     "statut": 404,
+     "ok": false
+    }
+   ]
+  },
+  {
+   "dept": "976",
+   "nom": "Mayotte",
+   "source": null,
+   "objetsLus": null,
+   "communesOfficielles": null,
+   "communesAvecParcelles": null,
+   "communesEcrites": null,
+   "raison": "aucune couche ArcGIS avec commune + surface + géométrie publiée pour Mayotte (0 candidat(s) inspecté(s))",
+   "urlsTestees": [
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Mayotte%20parcelles%20cadastrales",
+     "libelle": "recherche ArcGIS Online « Mayotte parcelles cadastrales »",
+     "statut": 200
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Mayotte%20cadastre%20centroide",
+     "libelle": "recherche ArcGIS Online « Mayotte cadastre centroide »",
+     "statut": 200
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Mayotte%20PPI%20cadastre",
+     "libelle": "recherche ArcGIS Online « Mayotte PPI cadastre »",
+     "statut": 200
+    },
+    {
+     "url": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/976/97601/cadastre-97601-parcelles.json.gz",
+     "libelle": "archive communale cadastre Etalab",
+     "statut": 200,
+     "ok": true
+    }
+   ]
+  },
+  {
+   "dept": "977",
+   "nom": "Saint-Barthélemy",
+   "source": null,
+   "objetsLus": null,
+   "communesOfficielles": null,
+   "communesAvecParcelles": null,
+   "communesEcrites": null,
+   "raison": "aucune couche ArcGIS avec commune + surface + géométrie publiée pour Saint-Barthélemy (0 candidat(s) inspecté(s))",
+   "urlsTestees": [
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Saint-Barth%C3%A9lemy%20parcelles%20cadastrales",
+     "libelle": "recherche ArcGIS Online « Saint-Barthélemy parcelles cadastrales »",
+     "statut": 200
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Saint-Barth%C3%A9lemy%20cadastre%20centroide",
+     "libelle": "recherche ArcGIS Online « Saint-Barthélemy cadastre centroide »",
+     "statut": 200
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Saint-Barth%C3%A9lemy%20PPI%20cadastre",
+     "libelle": "recherche ArcGIS Online « Saint-Barthélemy PPI cadastre »",
+     "statut": 200
+    },
+    {
+     "url": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/977/97701/cadastre-97701-parcelles.json.gz",
+     "libelle": "archive communale cadastre Etalab",
+     "statut": 404,
+     "ok": false
+    }
+   ]
+  },
+  {
+   "dept": "978",
+   "nom": "Saint-Martin",
+   "source": null,
+   "objetsLus": null,
+   "communesOfficielles": null,
+   "communesAvecParcelles": null,
+   "communesEcrites": null,
+   "raison": "aucune couche ArcGIS avec commune + surface + géométrie publiée pour Saint-Martin (1 candidat(s) inspecté(s))",
+   "urlsTestees": [
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Saint-Martin%20parcelles%20cadastrales",
+     "libelle": "recherche ArcGIS Online « Saint-Martin parcelles cadastrales »",
+     "statut": 200
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Saint-Martin%20cadastre%20centroide",
+     "libelle": "recherche ArcGIS Online « Saint-Martin cadastre centroide »",
+     "statut": 200
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Saint-Martin%20PPI%20cadastre",
+     "libelle": "recherche ArcGIS Online « Saint-Martin PPI cadastre »",
+     "statut": 200
+    },
+    {
+     "url": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/978/97801/cadastre-97801-parcelles.json.gz",
+     "libelle": "archive communale cadastre Etalab",
+     "statut": 200,
+     "ok": true
+    }
+   ]
+  },
+  {
+   "dept": "984",
+   "nom": "Terres australes et antarctiques françaises",
+   "source": null,
+   "objetsLus": null,
+   "communesOfficielles": null,
+   "communesAvecParcelles": null,
+   "communesEcrites": null,
+   "raison": "aucune couche ArcGIS avec commune + surface + géométrie publiée pour Terres australes et antarctiques françaises (0 candidat(s) inspecté(s))",
+   "urlsTestees": [
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Terres%20australes%20et%20antarctiques%20fran%C3%A7aises%20parcelles%20cadastrales",
+     "libelle": "recherche ArcGIS Online « Terres australes et antarctiques françaises parcelles cadastrales »",
+     "statut": 200
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Terres%20australes%20et%20antarctiques%20fran%C3%A7aises%20cadastre%20centroide",
+     "libelle": "recherche ArcGIS Online « Terres australes et antarctiques françaises cadastre centroide »",
+     "statut": 200
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Terres%20australes%20et%20antarctiques%20fran%C3%A7aises%20PPI%20cadastre",
+     "libelle": "recherche ArcGIS Online « Terres australes et antarctiques françaises PPI cadastre »",
+     "statut": 200
+    },
+    {
+     "url": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/98/98411/cadastre-98411-parcelles.json.gz",
+     "libelle": "archive communale cadastre Etalab",
+     "statut": 404,
+     "ok": false
+    }
+   ]
+  },
+  {
+   "dept": "986",
+   "nom": "Wallis et Futuna",
+   "source": null,
+   "objetsLus": null,
+   "communesOfficielles": null,
+   "communesAvecParcelles": null,
+   "communesEcrites": null,
+   "raison": "aucune couche ArcGIS avec commune + surface + géométrie publiée pour Wallis et Futuna (0 candidat(s) inspecté(s))",
+   "urlsTestees": [
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Wallis%20et%20Futuna%20parcelles%20cadastrales",
+     "libelle": "recherche ArcGIS Online « Wallis et Futuna parcelles cadastrales »",
+     "statut": 200
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Wallis%20et%20Futuna%20cadastre%20centroide",
+     "libelle": "recherche ArcGIS Online « Wallis et Futuna cadastre centroide »",
+     "statut": 200
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Wallis%20et%20Futuna%20PPI%20cadastre",
+     "libelle": "recherche ArcGIS Online « Wallis et Futuna PPI cadastre »",
+     "statut": 200
+    },
+    {
+     "url": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/98/98611/cadastre-98611-parcelles.json.gz",
+     "libelle": "archive communale cadastre Etalab",
+     "statut": 404,
+     "ok": false
+    }
+   ]
+  },
+  {
+   "dept": "987",
+   "nom": "Polynésie française",
+   "source": {
+    "nom": "DAF - Feature Layer - Parcelles cadastrales de Polynésie (opendata) (ArcGIS Feature Service)",
+    "url": "https://services.arcgis.com/L4H4rU26VyhEF588/arcgis/rest/services/CAD_parcelles_open/FeatureServer/0",
+    "requeteModele": "https://services.arcgis.com/L4H4rU26VyhEF588/arcgis/rest/services/CAD_parcelles_open/FeatureServer/0/query?where=commune%3D%27<commune>%27&outFields=*&outSR=4326&f=json",
+    "champs": {
+     "commune": "commune",
+     "surface": "surface_m2",
+     "id": "iu_parcelle",
+     "section": "section_parcelle",
+     "numero": "numero"
+    },
+    "geometryType": "esriGeometryPolygon",
+    "maxRecordCount": 2000,
+    "echelle": "centroïde de parcelle publié par la source"
+   },
+   "objetsLus": 177343,
+   "communesOfficielles": 48,
+   "communesAvecParcelles": 47,
+   "communesEcrites": 47,
+   "raison": null,
+   "urlsTestees": [
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Polyn%C3%A9sie%20fran%C3%A7aise%20parcelles%20cadastrales",
+     "libelle": "recherche ArcGIS Online « Polynésie française parcelles cadastrales »",
+     "statut": 200
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Polyn%C3%A9sie%20fran%C3%A7aise%20cadastre%20centroide",
+     "libelle": "recherche ArcGIS Online « Polynésie française cadastre centroide »",
+     "statut": 200
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Polyn%C3%A9sie%20fran%C3%A7aise%20PPI%20cadastre",
+     "libelle": "recherche ArcGIS Online « Polynésie française PPI cadastre »",
+     "statut": 200
+    }
+   ]
+  },
+  {
+   "dept": "988",
+   "nom": "Nouvelle-Calédonie",
+   "source": {
+    "nom": "cadastre_centroide (ArcGIS Feature Service)",
+    "url": "https://services1.arcgis.com/TZcrgU6CIbqWt9Qv/arcgis/rest/services/cadastre_centroide/FeatureServer/0",
+    "requeteModele": "https://services1.arcgis.com/TZcrgU6CIbqWt9Qv/arcgis/rest/services/cadastre_centroide/FeatureServer/0/query?where=commune%3D%27<commune>%27&outFields=*&outSR=4326&f=json",
+    "champs": {
+     "commune": "commune",
+     "surface": "surf_cad",
+     "id": "nic",
+     "section": "section",
+     "numero": "lot"
+    },
+    "geometryType": "esriGeometryPoint",
+    "maxRecordCount": 2000,
+    "echelle": "centroïde de parcelle publié par la source"
+   },
+   "objetsLus": 77113,
+   "communesOfficielles": 33,
+   "communesAvecParcelles": 30,
+   "communesEcrites": 30,
+   "raison": null,
+   "urlsTestees": [
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Nouvelle-Cal%C3%A9donie%20parcelles%20cadastrales",
+     "libelle": "recherche ArcGIS Online « Nouvelle-Calédonie parcelles cadastrales »",
+     "statut": 200
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Nouvelle-Cal%C3%A9donie%20cadastre%20centroide",
+     "libelle": "recherche ArcGIS Online « Nouvelle-Calédonie cadastre centroide »",
+     "statut": 200
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Nouvelle-Cal%C3%A9donie%20PPI%20cadastre",
+     "libelle": "recherche ArcGIS Online « Nouvelle-Calédonie PPI cadastre »",
+     "statut": 200
+    }
+   ]
+  },
+  {
+   "dept": "989",
+   "nom": "Île de Clipperton",
+   "source": null,
+   "objetsLus": null,
+   "communesOfficielles": null,
+   "communesAvecParcelles": null,
+   "communesEcrites": null,
+   "raison": "aucune couche ArcGIS avec commune + surface + géométrie publiée pour Île de Clipperton (0 candidat(s) inspecté(s))",
+   "urlsTestees": [
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=%C3%8Ele%20de%20Clipperton%20parcelles%20cadastrales",
+     "libelle": "recherche ArcGIS Online « Île de Clipperton parcelles cadastrales »",
+     "statut": 200
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=%C3%8Ele%20de%20Clipperton%20cadastre%20centroide",
+     "libelle": "recherche ArcGIS Online « Île de Clipperton cadastre centroide »",
+     "statut": 200
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=%C3%8Ele%20de%20Clipperton%20PPI%20cadastre",
+     "libelle": "recherche ArcGIS Online « Île de Clipperton PPI cadastre »",
+     "statut": 200
+    },
+    {
+     "url": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/98/98901/cadastre-98901-parcelles.json.gz",
+     "libelle": "archive communale cadastre Etalab",
+     "statut": 404,
+     "ok": false
+    }
+   ]
+  }
+ ]
+}

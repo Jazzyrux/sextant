@@ -904,33 +904,36 @@
   },
   "971": {
    "ok": true,
-   "date": "2026-12-24",
+   "date": "2026-12-25",
    "bytes": 3294228,
    "sources": {
     "ppr": true,
-    "sites": false,
+    "sites": true,
     "monuments": true
-   }
+   },
+   "noteSites": "pack SITE (MTE) lu le 2026-12-25"
   },
   "972": {
    "ok": true,
-   "date": "2026-12-24",
+   "date": "2026-12-25",
    "bytes": 3720488,
    "sources": {
     "ppr": true,
-    "sites": false,
+    "sites": true,
     "monuments": true
-   }
+   },
+   "noteSites": "pack SITE (MTE) lu le 2026-12-25"
   },
   "973": {
    "ok": true,
-   "date": "2026-12-24",
+   "date": "2026-12-25",
    "bytes": 2014496,
    "sources": {
     "ppr": true,
-    "sites": false,
+    "sites": true,
     "monuments": true
-   }
+   },
+   "noteSites": "pack SITE (MTE) lu le 2026-12-25"
   },
   "974": {
    "ok": true,
@@ -940,6 +943,10 @@
     "ppr": true,
     "sites": false,
     "monuments": true
+   },
+   "blocageSites": {
+    "date": "2026-12-25",
+    "raison": "WFS site_polygone Site_Mapfile_Reunion : ServiceException SQL (HTTP 200) ; source non lue, aucun pack sites-974.json"
    }
   },
   "975": {
@@ -954,13 +961,14 @@
   },
   "976": {
    "ok": true,
-   "date": "2026-12-24",
+   "date": "2026-12-25",
    "bytes": 217779,
    "sources": {
     "ppr": true,
-    "sites": false,
+    "sites": true,
     "monuments": true
-   }
+   },
+   "noteSites": "pack SITE (MTE) lu le 2026-12-25"
   },
   "977": {
    "ok": true,
@@ -1014,18 +1022,19 @@
   },
   "988": {
    "ok": true,
-   "date": "2026-12-24",
+   "date": "2026-12-25",
    "bytes": 4284,
    "sources": {
     "ppr": true,
     "sites": false,
-    "monuments": false
-   }
+    "monuments": true
+   },
+   "noteMonuments": "inventaire publié partiel : Province Sud seulement (6 notices, data.gouv.nc)"
   },
   "989": {
    "ok": false,
-   "date": "2026-12-24",
-   "raison": "aucune source publiée de PPR, sites ou monuments pour le département 989 (officiel-989.json sans commune) — blocage daté dans detail-989.json",
+   "date": "2026-12-25",
+   "raison": "aucune source publiée de PPR, sites ou monuments pour le département 989 (officiel-989.json sans commune ; découvertes testées le 2026-12-25 : cadastre aucun service ArcGIS, sites aucun Mapfile SITE, monuments aucun jeu patrimoine) — blocage daté dans detail-989.json",
    "pack": "detail-989.json"
   },
   "01": {

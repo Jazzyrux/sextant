@@ -70,7 +70,7 @@ async function tester(c, idx) {
     parcellaire: Number.isFinite(cb.parcelles?.total),
     zonage: typeof cb.zones?.publie === 'boolean',
     ppr: pprLu && typeof cb.ppr?.couchesDecouvertes?.length === 'number',
-    monuments: (cb.sourcesContraintes || []).some((s) => /Mérimée|monument/i.test(s.nom || '') && !!s.date && (s.publie !== false || s.ok === true)),
+    monuments: (cb.sourcesContraintes || []).some((s) => /Mérimée|monument|patrimoine/i.test(s.nom || '') && !!s.date && (s.publie !== false || s.ok === true)),
     sites: (cb.sourcesContraintes || []).some((s) => /sites/i.test(s.nom || '') && !!s.date && (s.publie !== false || s.ok === true)),
     verdicts: verdicts.length > 0 && verdicts.every((v) => ['constructible', 'constructible_sous_conditions', 'bloquee', 'contraintes_non_publiees'].includes(v)),
     budget: Number(cb.sousRequetes) <= Number(cb.comptes?.plafond || 10),
@@ -101,6 +101,21 @@ await Promise.all(Array.from({ length: Math.min(CONCURRENCY, echantillon.length)
 
 const DIMS = ['commune', 'parcellaire', 'zonage', 'ppr', 'monuments', 'sites', 'verdicts', 'budget'];
 const nbvalParDimension = Object.fromEntries(DIMS.map((d) => [d, resultats.filter((r) => r.dims[d]).length]));
+const nomTerritoires = Object.fromEntries([...new Map(toutes.map((c) => [c.dept, c.dept])).entries()]);
+const sansSource = Object.fromEntries(DIMS.map((d) => {
+  const m = new Map();
+  for (const r of resultats.filter((x) => !x.dims[d])) {
+    if (!m.has(r.dept)) m.set(r.dept, { dept: r.dept, communes: [], nbCommunes: 0 });
+    const e = m.get(r.dept); e.communes.push(`${r.nom} (${r.code})`); e.nbCommunes += 1;
+  }
+  return [d, [...m.values()]];
+}));
+// Territoires sans source : tous les communes tirées du département échouent sur la dimension ;
+// sinon le département a une source et seules les communes listées dans communesSansSource manquent.
+const territoiresSansSource = Object.fromEntries(DIMS.map((d) => {
+  const depts = [...new Set(resultats.filter((x) => !x.dims[d]).map((x) => x.dept))];
+  return [d, depts.filter((dep) => resultats.filter((x) => x.dept === dep).every((x) => !x.dims[d])).map((dep) => ({ dept: dep, communesTirees: resultats.filter((x) => x.dept === dep).map((x) => `${x.nom} (${x.code})`) }))];
+}));
 const echecsRequete = resultats.filter((r) => !r.ok);
 const budgets = resultats.map((r) => r.budget).filter(Number.isFinite);
 const resume = {
@@ -108,11 +123,15 @@ const resume = {
   methodeTirage: `geo.api.gouv.fr (${toutes.length} communes) ; ${tirées.filter((c) => !isOm(c.dept)).length} métropole + ${tirées.filter((c) => isOm(c.dept)).length} Outre-mer sur ${tirées.length} tirées (graine ${SEED}, mulberry32, Fisher-Yates) + ${echantillon.length - tirées.length} DROM-COM supplémentaires`,
   nbvalParDimension, nbvalMoyen: Math.round((resultats.reduce((s, r) => s + r.nbval, 0) / resultats.length) * 100) / 100,
   nbvalDistribution: Object.fromEntries(Array.from({ length: 9 }, (_, i) => [i, resultats.filter((r) => r.nbval === i).length])),
+  territoiresSansSource,
+  communesSansSource: sansSource,
+  nbTerritoiresSansSourceParDimension: Object.fromEntries(Object.entries(territoiresSansSource).map(([d, arr]) => [d, arr.length])),
   echecsRequete: echecsRequete.length, echecsDetail: echecsRequete.map((r) => ({ commune: r.nom, code: r.code, dept: r.dept, route: r.route, statusHttp: r.statusHttp, messageErreur: r.messageErreur, corpsErreur: r.corpsErreur, heure: r.heure, msRequete: r.msRequete })),
   budget: { max: budgets.length ? Math.max(...budgets) : null, moyenne: budgets.length ? Math.round((budgets.reduce((a, b) => a + b, 0) / budgets.length) * 100) / 100 : null, plafond: 10, depassements: resultats.filter((r) => r.budget != null && r.budget > 10).length },
   nbCommuneAvecPPRLu: resultats.filter((r) => r.ppr?.lu).length,
   nbCommuneAvecContraintes: resultats.filter((r) => r.contraintes > 0).length,
   nbCommuneAvecDromCom: resultats.filter((r) => r.dromCom).length,
+  debutsSansSource: Object.fromEntries(Object.entries(sansSource).map(([d, arr]) => [d, arr.flatMap((x) => x.communes.map((c) => `${x.dept} ${c}`))])),
 };
 const doc = { resume, resultats };
 mkdirSync(OUT_JSON.replace(/\/[^/]+$/, ''), { recursive: true });

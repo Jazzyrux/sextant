@@ -311,10 +311,27 @@ export async function repondreConstructibilite(payload = {}, options = {}) {
         blocages.push({ source: 'PPR précalculé', raison, date: today, prochainPassage: nextPass, chemin: `/atlas/referentiels/contraintes/ppr-${commune.dept}.json` });
         sourcesContraintes.push({ nom: ppr.source, ok: false, publie: false, date: today, raison, chemin: `/atlas/referentiels/contraintes/ppr-${commune.dept}.json` });
       }
-      // 2) Parcellaire : tuiles WFS cadastrale (section/emprise exposée par la source) avec cache R2 par tuile,
-      //    puis repli archive communale si le WFS n'est pas configuré ou échoue.
+      // 2) Parcellaire : source publiée découverte pour le territoire (pack cadastre-outre-mer issu de la
+      //    découverte ArcGIS/ODS), sinon tuiles WFS cadastrale avec cache R2 par tuile, puis archive communale.
       const wfsCfg = pprPack?.cadastreWfs || pprIndex?.cadastreWfs || null;
-      if (wfsCfg && commune.lat != null && commune.lon != null) {
+      let cadastrePack = null;
+      try { cadastrePack = await asset(`/atlas/referentiels/cadastre-outre-mer/${commune.code}.json`, `cadastre publié ${commune.code}`); }
+      catch (e) { if (!String(e.message || '').includes('404')) journal.push({ libelle: 'cadastre publié (pack alternatif)', ok: false, raison: String(e.message || e).slice(0, 120) }); }
+      if (cadastrePack && Array.isArray(cadastrePack.parcelles)) {
+        for (const row of cadastrePack.parcelles) {
+          if (!Array.isArray(row) || row.length < 4) continue;
+          const [id, contenance, lat, lon, section, numero] = row;
+          const la = Number(lat), lo = Number(lon), surf = Number(contenance);
+          if (!Number.isFinite(la) || !Number.isFinite(lo) || !Number.isFinite(surf)) continue;
+          const d = Math.max(0.00005, Math.sqrt(Math.max(0, surf)) / 2 / 111000);
+          parcelles.push({ id: String(id), section: section || null, numero: numero || null, contenance: Math.round(surf), lat: la, lon: lo, bbox: [lo - d, la - d, lo + d, la + d] });
+        }
+        journal.push({ libelle: `cadastre publié ${commune.code} (source découverte)`, path: `/atlas/referentiels/cadastre-outre-mer/${commune.code}.json`, ok: true });
+        if (cadastrePack.erreur) blocages.push({ source: 'cadastre', raison: `lecture partielle de la source publiée ${cadastrePack.source?.nom || ''} : ${String(cadastrePack.erreur).slice(0, 160)}`, date: today, url: cadastrePack.source?.url || null, chemin: `/atlas/referentiels/cadastre-outre-mer/${commune.code}.json` });
+        else if (!parcelles.length) blocages.push({ source: 'cadastre', raison: `0 parcelle publiée par ${cadastrePack.source?.nom || 'la source'} pour ${commune.nom} (${commune.dept}) au ${cadastrePack.date || today}`, date: today, url: cadastrePack.source?.url || null, chemin: `/atlas/referentiels/cadastre-outre-mer/${commune.code}.json` });
+        if (cadastrePack.tronque) blocages.push({ source: 'cadastre', raison: `lecture plafonnée à ${cadastrePack.parcelles.length} parcelles (limite de pagination de la source) — lecture non exhaustive, datée`, date: today, url: cadastrePack.source?.url || null });
+      }
+      if (!cadastrePack && wfsCfg && commune.lat != null && commune.lon != null) {
         // La source GeoPF refuse bbox + CQL_FILTER ensemble (HTTP 500 « mutually exclusive ») :
         // on lit la commune par CQL code_insee et on pagine par startIndex (page = tuile de cache R2).
         // Si la source expose un jour la section, la clé de page reste le cache par tuile.
@@ -347,14 +364,25 @@ export async function repondreConstructibilite(payload = {}, options = {}) {
         if (tuilesKo) blocages.push({ source: 'cadastre WFS', raison: `${tuilesKo} page(s) manquante(s) pour ${commune.code} — cache tuile incomplet, prochain appel réessaie`, date: today });
         if (!parcelles.length && tuilesOk === 0) erreurCadastre = `aucune page cadastre WFS lue (${tuilesKo} en échec)`;
       }
-      if (!parcelles.length && used < LIMIT) {
+      if (!cadastrePack && !parcelles.length && used < LIMIT) {
         try {
           const res = await net(urls.cadastre, 'cadastre Etalab — archive communale (repli)', { timeoutMs: 90000, headers: { Accept: 'application/json, application/gzip, */*' } });
           const txt = await decompressGzip(await res.arrayBuffer());
           parcelles = parseCadastre(JSON.parse(txt), seuil, commune.code);
         } catch (e) { erreurCadastre = erreurCadastre || String(e.message || e); }
       }
-      if (erreurCadastre && !parcelles.length) blocages.push({ source: 'cadastre', raison: erreurCadastre.slice(0, 200), date: today, url: urls.cadastre, chemin: wfsCfg ? `WFS ${wfsCfg.couche} par tuiles + cache R2, puis archive communale` : 'archive communale Etalab' });
+      if (!cadastrePack && erreurCadastre && !parcelles.length) {
+        let decouverte = '';
+        try {
+          const srcIdx = await asset('/atlas/referentiels/contraintes/sources-outre-mer.json', 'index des sources outre-mer testées');
+          const rec = (srcIdx.cadastre || []).find((x) => String(x.dept) === String(commune.dept));
+          if (rec) {
+            const teste = (rec.urlsTestees || []).map((u) => `${u.libelle || 'requête'} ${u.url} → HTTP ${u.statut}${u.raison ? ` (${u.raison})` : ''}`).join(' ; ');
+            decouverte = ` — découverte de service au ${today} : ${rec.raison || 'aucune couche publiée'}${teste ? ` ; URL testées : ${teste}` : ''}`;
+          }
+        } catch { /* index absent : la raison HTTP reste seule */ }
+        blocages.push({ source: 'cadastre', raison: `${erreurCadastre.slice(0, 200)}${decouverte}`, date: today, url: urls.cadastre, chemin: wfsCfg ? `WFS ${wfsCfg.couche} par tuiles + cache R2, puis archive communale` : 'archive communale Etalab' });
+      }
       // 3) Monuments et sites : packs départementaux uniquement.
       const [monRes, siteRes] = await Promise.allSettled([
         detailPack?.monuments ? Promise.resolve(detailPack.monuments) : (async () => commune.dept ? await asset(`/atlas/referentiels/contraintes/monuments-${commune.dept}.json`, `monuments historiques ${commune.dept}`) : null)(),
@@ -377,20 +405,33 @@ export async function repondreConstructibilite(payload = {}, options = {}) {
         try { zones = await fetchZones(bboxZones, fetchImpl); journal.push({ libelle: 'WFS GPU zone_urba', url: zones.url, ok: true }); }
         catch (e) { journal.push({ libelle: 'WFS GPU zone_urba', url: `${WFS_GPU}?TYPENAME=wfs_du:zone_urba`, ok: false, raison: String(e.message || e) }); zones = { publie: false, raison: `WFS GPU zone_urba : ${String(e.message || e).slice(0, 160)}`, zones: [], url: `${WFS_GPU}?TYPENAME=wfs_du:zone_urba&bbox=emprise communale`, date: today }; }
       }
-      if (monRes.status === 'fulfilled' && monRes.value) { monuments = monRes.value; sourcesContraintes.push({ nom: 'Base Mérimée (POP, ministère de la Culture)', ok: true, publie: true, date: monRes.value.writtenAt || '2026-12-15', chemin: `/atlas/referentiels/contraintes/monuments-${commune.dept}.json` }); }
-      else {
-        const raisonMon = `référentiel monuments départemental absent ou illisible pour ${commune.dept} (${String(monRes.reason?.message || 'absent').slice(0, 120)}) — aucun monument publié pour ce territoire à la date du ${today}`;
+      let srcOutreMer = null;
+      try { srcOutreMer = await asset('/atlas/referentiels/contraintes/sources-outre-mer.json', 'index des sources outre-mer testées'); } catch { srcOutreMer = null; }
+      const recMon = (srcOutreMer?.monuments || []).find((x) => String(x.dept) === String(commune.dept));
+      const recSite = (srcOutreMer?.sites?.records || []).find((x) => String(x.dept) === String(commune.dept));
+      const detailTeste = (rec) => (rec?.urlsTestees || []).map((u) => `${u.libelle || 'requête'} ${u.url} → HTTP ${u.statut}${u.ok === false && u.raison ? ` (${u.raison})` : u.raison ? ` (${u.raison})` : ''}`).join(' ; ');
+      if (monRes.status === 'fulfilled' && monRes.value) {
+        monuments = monRes.value;
+        const nomMon = monRes.value.source || 'Base Mérimée (POP, ministère de la Culture)';
+        sourcesContraintes.push({ nom: nomMon, ok: true, publie: true, date: monRes.value.readAt || monRes.value.writtenAt || today, chemin: `/atlas/referentiels/contraintes/monuments-${commune.dept}.json` });
+        if (monRes.value.couverture) blocages.push({ source: 'monuments historiques — couverture', raison: `${monRes.value.source} : couverture ${monRes.value.couverture} (${monRes.value.points?.length ?? 0} point(s) publié(s), source lue le ${monRes.value.readAt || today})`, date: today, url: monRes.value.url || null, chemin: `/atlas/referentiels/contraintes/monuments-${commune.dept}.json` });
+      } else {
+        const detail = recMon ? ` — source publiée absente au ${today} : ${recMon.raison || 'aucun jeu publié'}${detailTeste(recMon) ? ` ; URL testées : ${detailTeste(recMon)}` : ''}` : '';
+        const raisonMon = `référentiel monuments départemental absent ou illisible pour ${commune.dept} (${String(monRes.reason?.message || 'absent').slice(0, 120)}) — aucun monument publié pour ce territoire à la date du ${today}${detail}`;
         blocages.push({ source: 'monuments historiques', raison: raisonMon, date: today });
-        sourcesContraintes.push({ nom: 'Base Mérimée (POP, ministère de la Culture)', ok: false, publie: false, date: today, raison: raisonMon, chemin: `/atlas/referentiels/contraintes/monuments-${commune.dept}.json` });
+        sourcesContraintes.push({ nom: recMon ? `Inventaire du patrimoine publié par la collectivité (${recMon.nom})` : 'Base Mérimée (POP, ministère de la Culture)', ok: false, publie: false, date: today, raison: raisonMon, chemin: `/atlas/referentiels/contraintes/monuments-${commune.dept}.json` });
       }
-      if (siteRes.status === 'fulfilled' && siteRes.value) { sites = siteRes.value; sourcesContraintes.push({ nom: 'Sites classés et inscrits (ministère de la Transition écologique)', ok: true, publie: true, date: sites.readAt || today, chemin: `/atlas/referentiels/contraintes/sites-${commune.dept}.json` }); }
-      else {
+      if (siteRes.status === 'fulfilled' && siteRes.value) {
+        sites = siteRes.value;
+        sourcesContraintes.push({ nom: sites.source || 'Sites classés et inscrits (ministère de la Transition écologique)', ok: true, publie: true, date: sites.readAt || today, chemin: `/atlas/referentiels/contraintes/sites-${commune.dept}.json` });
+      } else {
+        const detail = recSite ? ` — source publiée absente ou en échec au ${today} : ${recSite.raison || 'aucun périmètre publié'}${detailTeste(recSite) ? ` ; URL testées : ${detailTeste(recSite)}` : ''}` : '';
         const absent404 = String(siteRes.reason?.message || '').includes('404');
         const raisonSite = absent404
-          ? `aucun périmètre « sites classés ou inscrits » publié ou exploitable pour le département ${commune.dept} (référentiel national découvert : 96 départements métropolitains, territoires d’outre-mer sans source publiée au 2026-12-24 ; HTTP 404 sur contraintes/sites-${commune.dept}.json)`
-          : `référentiel sites départemental absent ou illisible pour ${commune.dept} (${String(siteRes.reason?.message || 'absent').slice(0, 120)}) — aucun site publié pour ce territoire à la date du ${today}`;
+          ? `aucun périmètre « sites classés ou inscrits » publié ou exploitable pour le département ${commune.dept} au ${today} (HTTP 404 sur contraintes/sites-${commune.dept}.json)${detail}`
+          : `référentiel sites départemental absent ou illisible pour ${commune.dept} (${String(siteRes.reason?.message || 'absent').slice(0, 120)}) — aucun site publié pour ce territoire à la date du ${today}${detail}`;
         blocages.push({ source: 'sites classés/inscrits', raison: raisonSite, date: today });
-        sourcesContraintes.push({ nom: 'Sites classés et inscrits (ministère de la Transition écologique)', ok: false, publie: false, date: today, raison: raisonSite, chemin: `/atlas/referentiels/contraintes/sites-${commune.dept}.json` });
+        sourcesContraintes.push({ nom: recSite?.source?.nom || 'Sites classés et inscrits (ministère de la Transition écologique)', ok: false, publie: false, date: today, raison: raisonSite, chemin: `/atlas/referentiels/contraintes/sites-${commune.dept}.json` });
       }
       // GASPAR n'est plus appelé par le Worker (aucun appel Géorisques à la demande) : la liste communale reste absente et datée.
 
@@ -509,11 +550,11 @@ export async function repondreConstructibilite(payload = {}, options = {}) {
       }
       const contraintes = [...agg.values()];
       const risquesDetail = [];
-      const parcellesBase = agregat?.parcelles || parcellesStats;
+      const parcellesBase = parcelles.length ? parcellesStats : (agregat?.parcelles || parcellesStats);
       detail = {
         ok: true, commune: { code: commune.code, nom: commune.nom, dept: commune.dept, lat: r2(commune.lat), lon: r2(commune.lon), population: commune.population ?? null },
         date: today, seuil,
-        parcelles: parcellesBase ? { ...parcellesBase, source: parcellesBase.source || 'Etalab / DGFiP — cadastre, archive communale des parcelles', url: parcellesBase.url || urls.cadastre, date: parcellesBase.date || today, echelle: parcellesBase.echelle || 'parcelle cadastrale', chemin: parcelles.length ? 'archive communale Etalab lue et décompressée dans l’invocation' : 'agrégat précalculé', ...(erreurCadastre ? { error: erreurCadastre } : {}) } : { total: 0, error: erreurCadastre || 'aucune parcelle', url: urls.cadastre, date: today, seuil },
+        parcelles: parcellesBase ? { ...parcellesBase, source: cadastrePack ? (cadastrePack.source?.nom || 'source cadastrale publiée') : (parcellesBase.source || 'Etalab / DGFiP — cadastre, archive communale des parcelles'), url: cadastrePack ? (cadastrePack.source?.url || null) : (parcellesBase.url || urls.cadastre), date: cadastrePack ? (cadastrePack.date || today) : (parcellesBase.date || today), echelle: cadastrePack ? (cadastrePack.source?.echelle || 'centroïde de parcelle publié') : (parcellesBase.echelle || 'parcelle cadastrale'), chemin: cadastrePack ? `/atlas/referentiels/cadastre-outre-mer/${commune.code}.json` : parcelles.length ? 'archive communale Etalab lue et décompressée dans l’invocation' : 'agrégat précalculé', ...(erreurCadastre ? { error: erreurCadastre } : {}) } : { total: 0, error: erreurCadastre || 'aucune parcelle', url: urls.cadastre, date: today, seuil },
         zones: zonesOut,
         ppr: ppr ? { lu: ppr.lu, source: ppr.source, url: ppr.url, couche: ppr.couche, couchesDecouvertes: ppr.couchesDecouvertes || [], features: (ppr.features || []).length, communes: ppr.communes || 0, risques: ppr.risques || [], note: ppr.note || ppr.raison || null, raison: ppr.raison || null, date: ppr.date || today, recupereLe: ppr.recupereLe || null, nextPass: ppr.nextPass || null, chemin: ppr.chemin || null } : null,
         contraintes, contraintesCommune: risquesDetail, sourcesContraintes,

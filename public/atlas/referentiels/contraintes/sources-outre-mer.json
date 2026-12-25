@@ -1,0 +1,1210 @@
+{
+ "date": "2026-12-25",
+ "ecritLe": "2026-12-25T01:06:48.390Z",
+ "territoires": [
+  {
+   "code": "971",
+   "nom": "Guadeloupe"
+  },
+  {
+   "code": "972",
+   "nom": "Martinique"
+  },
+  {
+   "code": "973",
+   "nom": "Guyane"
+  },
+  {
+   "code": "974",
+   "nom": "La Réunion"
+  },
+  {
+   "code": "975",
+   "nom": "Saint-Pierre-et-Miquelon"
+  },
+  {
+   "code": "976",
+   "nom": "Mayotte"
+  },
+  {
+   "code": "977",
+   "nom": "Saint-Barthélemy"
+  },
+  {
+   "code": "978",
+   "nom": "Saint-Martin"
+  },
+  {
+   "code": "984",
+   "nom": "Terres australes et antarctiques françaises"
+  },
+  {
+   "code": "986",
+   "nom": "Wallis et Futuna"
+  },
+  {
+   "code": "987",
+   "nom": "Polynésie française"
+  },
+  {
+   "code": "988",
+   "nom": "Nouvelle-Calédonie"
+  },
+  {
+   "code": "989",
+   "nom": "Île de Clipperton"
+  }
+ ],
+ "cadastre": [
+  {
+   "dept": "971",
+   "nom": "Guadeloupe",
+   "date": "2026-12-25",
+   "source": null,
+   "urlsTestees": [
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Guadeloupe%20parcelles%20cadastrales",
+     "libelle": "recherche ArcGIS Online « Guadeloupe parcelles cadastrales »",
+     "statut": 200
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Guadeloupe%20cadastre%20centroide",
+     "libelle": "recherche ArcGIS Online « Guadeloupe cadastre centroide »",
+     "statut": 200
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Guadeloupe%20PPI%20cadastre",
+     "libelle": "recherche ArcGIS Online « Guadeloupe PPI cadastre »",
+     "statut": 200
+    },
+    {
+     "url": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/971/97101/cadastre-97101-parcelles.json.gz",
+     "libelle": "archive communale cadastre Etalab",
+     "statut": 200,
+     "ok": true
+    }
+   ],
+   "candidatsTestes": [],
+   "raison": "aucune couche ArcGIS avec commune + surface + géométrie publiée pour Guadeloupe (1 candidat(s) inspecté(s))"
+  },
+  {
+   "dept": "972",
+   "nom": "Martinique",
+   "date": "2026-12-25",
+   "source": null,
+   "urlsTestees": [
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Martinique%20parcelles%20cadastrales",
+     "libelle": "recherche ArcGIS Online « Martinique parcelles cadastrales »",
+     "statut": 200
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Martinique%20cadastre%20centroide",
+     "libelle": "recherche ArcGIS Online « Martinique cadastre centroide »",
+     "statut": 200
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Martinique%20PPI%20cadastre",
+     "libelle": "recherche ArcGIS Online « Martinique PPI cadastre »",
+     "statut": 200
+    },
+    {
+     "url": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/972/97201/cadastre-97201-parcelles.json.gz",
+     "libelle": "archive communale cadastre Etalab",
+     "statut": 200,
+     "ok": true
+    }
+   ],
+   "candidatsTestes": [],
+   "raison": "aucune couche ArcGIS avec commune + surface + géométrie publiée pour Martinique (0 candidat(s) inspecté(s))"
+  },
+  {
+   "dept": "973",
+   "nom": "Guyane",
+   "date": "2026-12-25",
+   "source": null,
+   "urlsTestees": [
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Guyane%20parcelles%20cadastrales",
+     "libelle": "recherche ArcGIS Online « Guyane parcelles cadastrales »",
+     "statut": 200
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Guyane%20cadastre%20centroide",
+     "libelle": "recherche ArcGIS Online « Guyane cadastre centroide »",
+     "statut": 200
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Guyane%20PPI%20cadastre",
+     "libelle": "recherche ArcGIS Online « Guyane PPI cadastre »",
+     "statut": 200
+    },
+    {
+     "url": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/973/97301/cadastre-97301-parcelles.json.gz",
+     "libelle": "archive communale cadastre Etalab",
+     "statut": 200,
+     "ok": true
+    }
+   ],
+   "candidatsTestes": [],
+   "raison": "aucune couche ArcGIS avec commune + surface + géométrie publiée pour Guyane (0 candidat(s) inspecté(s))"
+  },
+  {
+   "dept": "974",
+   "nom": "La Réunion",
+   "date": "2026-12-25",
+   "source": null,
+   "urlsTestees": [
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=La%20R%C3%A9union%20parcelles%20cadastrales",
+     "libelle": "recherche ArcGIS Online « La Réunion parcelles cadastrales »",
+     "statut": 200
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=La%20R%C3%A9union%20cadastre%20centroide",
+     "libelle": "recherche ArcGIS Online « La Réunion cadastre centroide »",
+     "statut": 200
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=La%20R%C3%A9union%20PPI%20cadastre",
+     "libelle": "recherche ArcGIS Online « La Réunion PPI cadastre »",
+     "statut": 200
+    },
+    {
+     "url": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/974/97401/cadastre-97401-parcelles.json.gz",
+     "libelle": "archive communale cadastre Etalab",
+     "statut": 200,
+     "ok": true
+    }
+   ],
+   "candidatsTestes": [
+    {
+     "url": "https://services5.arcgis.com/OVnBiPdDkYQqbZEE/arcgis/rest/services/poi_plan_de_ville/FeatureServer/4",
+     "statut": 200,
+     "titre": "poi_plan_de_ville",
+     "champs": {
+      "commune": "commune",
+      "surface": "surface",
+      "id": null,
+      "section": null,
+      "numero": null
+     },
+     "raison": "surface non parseable",
+     "echantillon": 5
+    }
+   ],
+   "raison": "couches candidates inspectées mais aucune ne recoupe les communes officielles de La Réunion"
+  },
+  {
+   "dept": "975",
+   "nom": "Saint-Pierre-et-Miquelon",
+   "date": "2026-12-25",
+   "source": null,
+   "urlsTestees": [
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Saint-Pierre-et-Miquelon%20parcelles%20cadastrales",
+     "libelle": "recherche ArcGIS Online « Saint-Pierre-et-Miquelon parcelles cadastrales »",
+     "statut": 200
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Saint-Pierre-et-Miquelon%20cadastre%20centroide",
+     "libelle": "recherche ArcGIS Online « Saint-Pierre-et-Miquelon cadastre centroide »",
+     "statut": 200
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Saint-Pierre-et-Miquelon%20PPI%20cadastre",
+     "libelle": "recherche ArcGIS Online « Saint-Pierre-et-Miquelon PPI cadastre »",
+     "statut": 200
+    },
+    {
+     "url": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/975/97501/cadastre-97501-parcelles.json.gz",
+     "libelle": "archive communale cadastre Etalab",
+     "statut": 404,
+     "ok": false
+    }
+   ],
+   "candidatsTestes": [],
+   "raison": "aucune couche ArcGIS avec commune + surface + géométrie publiée pour Saint-Pierre-et-Miquelon (0 candidat(s) inspecté(s))"
+  },
+  {
+   "dept": "976",
+   "nom": "Mayotte",
+   "date": "2026-12-25",
+   "source": null,
+   "urlsTestees": [
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Mayotte%20parcelles%20cadastrales",
+     "libelle": "recherche ArcGIS Online « Mayotte parcelles cadastrales »",
+     "statut": 200
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Mayotte%20cadastre%20centroide",
+     "libelle": "recherche ArcGIS Online « Mayotte cadastre centroide »",
+     "statut": 200
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Mayotte%20PPI%20cadastre",
+     "libelle": "recherche ArcGIS Online « Mayotte PPI cadastre »",
+     "statut": 200
+    },
+    {
+     "url": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/976/97601/cadastre-97601-parcelles.json.gz",
+     "libelle": "archive communale cadastre Etalab",
+     "statut": 200,
+     "ok": true
+    }
+   ],
+   "candidatsTestes": [],
+   "raison": "aucune couche ArcGIS avec commune + surface + géométrie publiée pour Mayotte (0 candidat(s) inspecté(s))"
+  },
+  {
+   "dept": "977",
+   "nom": "Saint-Barthélemy",
+   "date": "2026-12-25",
+   "source": null,
+   "urlsTestees": [
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Saint-Barth%C3%A9lemy%20parcelles%20cadastrales",
+     "libelle": "recherche ArcGIS Online « Saint-Barthélemy parcelles cadastrales »",
+     "statut": 200
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Saint-Barth%C3%A9lemy%20cadastre%20centroide",
+     "libelle": "recherche ArcGIS Online « Saint-Barthélemy cadastre centroide »",
+     "statut": 200
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Saint-Barth%C3%A9lemy%20PPI%20cadastre",
+     "libelle": "recherche ArcGIS Online « Saint-Barthélemy PPI cadastre »",
+     "statut": 200
+    },
+    {
+     "url": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/977/97701/cadastre-97701-parcelles.json.gz",
+     "libelle": "archive communale cadastre Etalab",
+     "statut": 404,
+     "ok": false
+    }
+   ],
+   "candidatsTestes": [],
+   "raison": "aucune couche ArcGIS avec commune + surface + géométrie publiée pour Saint-Barthélemy (0 candidat(s) inspecté(s))"
+  },
+  {
+   "dept": "978",
+   "nom": "Saint-Martin",
+   "date": "2026-12-25",
+   "source": null,
+   "urlsTestees": [
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Saint-Martin%20parcelles%20cadastrales",
+     "libelle": "recherche ArcGIS Online « Saint-Martin parcelles cadastrales »",
+     "statut": 200
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Saint-Martin%20cadastre%20centroide",
+     "libelle": "recherche ArcGIS Online « Saint-Martin cadastre centroide »",
+     "statut": 200
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Saint-Martin%20PPI%20cadastre",
+     "libelle": "recherche ArcGIS Online « Saint-Martin PPI cadastre »",
+     "statut": 200
+    },
+    {
+     "url": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/978/97801/cadastre-97801-parcelles.json.gz",
+     "libelle": "archive communale cadastre Etalab",
+     "statut": 200,
+     "ok": true
+    }
+   ],
+   "candidatsTestes": [],
+   "raison": "aucune couche ArcGIS avec commune + surface + géométrie publiée pour Saint-Martin (1 candidat(s) inspecté(s))"
+  },
+  {
+   "dept": "984",
+   "nom": "Terres australes et antarctiques françaises",
+   "date": "2026-12-25",
+   "source": null,
+   "urlsTestees": [
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Terres%20australes%20et%20antarctiques%20fran%C3%A7aises%20parcelles%20cadastrales",
+     "libelle": "recherche ArcGIS Online « Terres australes et antarctiques françaises parcelles cadastrales »",
+     "statut": 200
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Terres%20australes%20et%20antarctiques%20fran%C3%A7aises%20cadastre%20centroide",
+     "libelle": "recherche ArcGIS Online « Terres australes et antarctiques françaises cadastre centroide »",
+     "statut": 200
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Terres%20australes%20et%20antarctiques%20fran%C3%A7aises%20PPI%20cadastre",
+     "libelle": "recherche ArcGIS Online « Terres australes et antarctiques françaises PPI cadastre »",
+     "statut": 200
+    },
+    {
+     "url": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/98/98411/cadastre-98411-parcelles.json.gz",
+     "libelle": "archive communale cadastre Etalab",
+     "statut": 404,
+     "ok": false
+    }
+   ],
+   "candidatsTestes": [],
+   "raison": "aucune couche ArcGIS avec commune + surface + géométrie publiée pour Terres australes et antarctiques françaises (0 candidat(s) inspecté(s))"
+  },
+  {
+   "dept": "986",
+   "nom": "Wallis et Futuna",
+   "date": "2026-12-25",
+   "source": null,
+   "urlsTestees": [
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Wallis%20et%20Futuna%20parcelles%20cadastrales",
+     "libelle": "recherche ArcGIS Online « Wallis et Futuna parcelles cadastrales »",
+     "statut": 200
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Wallis%20et%20Futuna%20cadastre%20centroide",
+     "libelle": "recherche ArcGIS Online « Wallis et Futuna cadastre centroide »",
+     "statut": 200
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Wallis%20et%20Futuna%20PPI%20cadastre",
+     "libelle": "recherche ArcGIS Online « Wallis et Futuna PPI cadastre »",
+     "statut": 200
+    },
+    {
+     "url": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/98/98611/cadastre-98611-parcelles.json.gz",
+     "libelle": "archive communale cadastre Etalab",
+     "statut": 404,
+     "ok": false
+    }
+   ],
+   "candidatsTestes": [],
+   "raison": "aucune couche ArcGIS avec commune + surface + géométrie publiée pour Wallis et Futuna (0 candidat(s) inspecté(s))"
+  },
+  {
+   "dept": "987",
+   "nom": "Polynésie française",
+   "date": "2026-12-25",
+   "source": {
+    "nom": "DAF - Feature Layer - Parcelles cadastrales de Polynésie (opendata) (ArcGIS Feature Service)",
+    "url": "https://services.arcgis.com/L4H4rU26VyhEF588/arcgis/rest/services/CAD_parcelles_open/FeatureServer/0",
+    "requeteModele": "https://services.arcgis.com/L4H4rU26VyhEF588/arcgis/rest/services/CAD_parcelles_open/FeatureServer/0/query?where=commune%3D%27<commune>%27&outFields=*&outSR=4326&f=json",
+    "champs": {
+     "commune": "commune",
+     "surface": "surface_m2",
+     "id": "iu_parcelle",
+     "section": "section_parcelle",
+     "numero": "numero"
+    },
+    "geometryType": "esriGeometryPolygon",
+    "maxRecordCount": 2000,
+    "echelle": "centroïde de parcelle publié par la source"
+   },
+   "urlsTestees": [
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Polyn%C3%A9sie%20fran%C3%A7aise%20parcelles%20cadastrales",
+     "libelle": "recherche ArcGIS Online « Polynésie française parcelles cadastrales »",
+     "statut": 200
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Polyn%C3%A9sie%20fran%C3%A7aise%20cadastre%20centroide",
+     "libelle": "recherche ArcGIS Online « Polynésie française cadastre centroide »",
+     "statut": 200
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Polyn%C3%A9sie%20fran%C3%A7aise%20PPI%20cadastre",
+     "libelle": "recherche ArcGIS Online « Polynésie française PPI cadastre »",
+     "statut": 200
+    }
+   ],
+   "candidatsTestes": [
+    {
+     "url": "https://services.arcgis.com/L4H4rU26VyhEF588/arcgis/rest/services/CAD_parcelles_open/FeatureServer/0",
+     "statut": 200,
+     "titre": "DAF - Feature Layer - Parcelles cadastrales de Polynésie (opendata)",
+     "champs": {
+      "commune": "commune",
+      "surface": "surface_m2",
+      "id": "iu_parcelle",
+      "section": "section_parcelle",
+      "numero": "numero"
+     },
+     "raison": null,
+     "echantillon": 5
+    }
+   ],
+   "communesOfficielles": 48,
+   "communesAvecValeurs": 47,
+   "communesAvecParcelles": 47,
+   "objetsLus": 177343,
+   "communesEcrites": 47
+  },
+  {
+   "dept": "988",
+   "nom": "Nouvelle-Calédonie",
+   "date": "2026-12-25",
+   "source": {
+    "nom": "cadastre_centroide (ArcGIS Feature Service)",
+    "url": "https://services1.arcgis.com/TZcrgU6CIbqWt9Qv/arcgis/rest/services/cadastre_centroide/FeatureServer/0",
+    "requeteModele": "https://services1.arcgis.com/TZcrgU6CIbqWt9Qv/arcgis/rest/services/cadastre_centroide/FeatureServer/0/query?where=commune%3D%27<commune>%27&outFields=*&outSR=4326&f=json",
+    "champs": {
+     "commune": "commune",
+     "surface": "surf_cad",
+     "id": "nic",
+     "section": "section",
+     "numero": "lot"
+    },
+    "geometryType": "esriGeometryPoint",
+    "maxRecordCount": 2000,
+    "echelle": "centroïde de parcelle publié par la source"
+   },
+   "urlsTestees": [
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Nouvelle-Cal%C3%A9donie%20parcelles%20cadastrales",
+     "libelle": "recherche ArcGIS Online « Nouvelle-Calédonie parcelles cadastrales »",
+     "statut": 200
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Nouvelle-Cal%C3%A9donie%20cadastre%20centroide",
+     "libelle": "recherche ArcGIS Online « Nouvelle-Calédonie cadastre centroide »",
+     "statut": 200
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=Nouvelle-Cal%C3%A9donie%20PPI%20cadastre",
+     "libelle": "recherche ArcGIS Online « Nouvelle-Calédonie PPI cadastre »",
+     "statut": 200
+    }
+   ],
+   "candidatsTestes": [
+    {
+     "url": "https://services1.arcgis.com/TZcrgU6CIbqWt9Qv/arcgis/rest/services/cadastre_centroide/FeatureServer/0",
+     "statut": 200,
+     "titre": "cadastre_centroide",
+     "champs": {
+      "commune": "commune",
+      "surface": "surf_cad",
+      "id": "nic",
+      "section": "section",
+      "numero": "lot"
+     },
+     "raison": null,
+     "echantillon": 5
+    },
+    {
+     "url": "https://carto.gouv.nc/public/rest/services/plan_parcellaire_informatise/MapServer/0",
+     "statut": 200,
+     "titre": "Plan Parcellaire",
+     "champs": {
+      "commune": "nom_commune",
+      "surface": "surf_cad",
+      "id": "nic",
+      "section": "section",
+      "numero": "lot"
+     },
+     "raison": "géométrie absente",
+     "echantillon": 5
+    }
+   ],
+   "communesOfficielles": 33,
+   "communesAvecValeurs": 30,
+   "communesAvecParcelles": 30,
+   "objetsLus": 77113,
+   "communesEcrites": 30
+  },
+  {
+   "dept": "989",
+   "nom": "Île de Clipperton",
+   "date": "2026-12-25",
+   "source": null,
+   "urlsTestees": [
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=%C3%8Ele%20de%20Clipperton%20parcelles%20cadastrales",
+     "libelle": "recherche ArcGIS Online « Île de Clipperton parcelles cadastrales »",
+     "statut": 200
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=%C3%8Ele%20de%20Clipperton%20cadastre%20centroide",
+     "libelle": "recherche ArcGIS Online « Île de Clipperton cadastre centroide »",
+     "statut": 200
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=%C3%8Ele%20de%20Clipperton%20PPI%20cadastre",
+     "libelle": "recherche ArcGIS Online « Île de Clipperton PPI cadastre »",
+     "statut": 200
+    },
+    {
+     "url": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/98/98901/cadastre-98901-parcelles.json.gz",
+     "libelle": "archive communale cadastre Etalab",
+     "statut": 404,
+     "ok": false
+    }
+   ],
+   "candidatsTestes": [],
+   "raison": "aucune couche ArcGIS avec commune + surface + géométrie publiée pour Île de Clipperton (0 candidat(s) inspecté(s))"
+  }
+ ],
+ "sites": {
+  "page": "https://site.din.developpement-durable.gouv.fr/public/cartographie",
+  "urlTestees": [
+   {
+    "url": "https://site.din.developpement-durable.gouv.fr/public/cartographie",
+    "libelle": "portail SITE — page cartographie",
+    "statut": 200,
+    "ok": true
+   },
+   {
+    "url": "https://site.din.developpement-durable.gouv.fr/cartes/mapserv?MAP=Site_Mapfile_Guadeloupe&SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=site_polygone&outputformat=geojson",
+    "libelle": "WFS site_polygone (Site_Mapfile_Guadeloupe)",
+    "statut": 200,
+    "ok": true,
+    "objets": 9
+   },
+   {
+    "url": "https://site.din.developpement-durable.gouv.fr/cartes/mapserv?MAP=Site_Mapfile_Martinique&SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=site_polygone&outputformat=geojson",
+    "libelle": "WFS site_polygone (Site_Mapfile_Martinique)",
+    "statut": 200,
+    "ok": true,
+    "objets": 818
+   },
+   {
+    "url": "https://site.din.developpement-durable.gouv.fr/cartes/mapserv?MAP=Site_Mapfile_Guyane&SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=site_polygone&outputformat=geojson",
+    "libelle": "WFS site_polygone (Site_Mapfile_Guyane)",
+    "statut": 200,
+    "ok": true,
+    "objets": 17
+   },
+   {
+    "url": "https://site.din.developpement-durable.gouv.fr/cartes/mapserv?MAP=Site_Mapfile_Mayotte&SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=site_polygone&outputformat=geojson",
+    "libelle": "WFS site_polygone (Site_Mapfile_Mayotte)",
+    "statut": 200,
+    "ok": true,
+    "objets": 0
+   }
+  ],
+  "records": [
+   {
+    "dept": "971",
+    "nom": "Guadeloupe",
+    "date": "2026-12-25",
+    "source": {
+     "nom": "Sites classés et inscrits — portail SITE (MTE), Mapfile Site_Mapfile_Guadeloupe",
+     "url": "https://site.din.developpement-durable.gouv.fr/cartes/mapserv?MAP=Site_Mapfile_Guadeloupe&SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=site_polygone&outputformat=geojson",
+     "mapfile": "Site_Mapfile_Guadeloupe",
+     "page": "https://site.din.developpement-durable.gouv.fr/public/cartographie"
+    },
+    "urlsTestees": [
+     {
+      "url": "https://site.din.developpement-durable.gouv.fr/cartes/mapserv?MAP=Site_Mapfile_Guadeloupe&SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=site_polygone&outputformat=geojson",
+      "libelle": "WFS site_polygone (Site_Mapfile_Guadeloupe)",
+      "statut": 200,
+      "ok": true,
+      "objets": 9
+     }
+    ],
+    "objetsLus": 9,
+    "reponseSource": 9,
+    "ignoresSansNom": 0
+   },
+   {
+    "dept": "972",
+    "nom": "Martinique",
+    "date": "2026-12-25",
+    "source": {
+     "nom": "Sites classés et inscrits — portail SITE (MTE), Mapfile Site_Mapfile_Martinique",
+     "url": "https://site.din.developpement-durable.gouv.fr/cartes/mapserv?MAP=Site_Mapfile_Martinique&SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=site_polygone&outputformat=geojson",
+     "mapfile": "Site_Mapfile_Martinique",
+     "page": "https://site.din.developpement-durable.gouv.fr/public/cartographie"
+    },
+    "urlsTestees": [
+     {
+      "url": "https://site.din.developpement-durable.gouv.fr/cartes/mapserv?MAP=Site_Mapfile_Martinique&SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=site_polygone&outputformat=geojson",
+      "libelle": "WFS site_polygone (Site_Mapfile_Martinique)",
+      "statut": 200,
+      "ok": true,
+      "objets": 818
+     }
+    ],
+    "objetsLus": 30,
+    "reponseSource": 818,
+    "ignoresSansNom": 788
+   },
+   {
+    "dept": "973",
+    "nom": "Guyane",
+    "date": "2026-12-25",
+    "source": {
+     "nom": "Sites classés et inscrits — portail SITE (MTE), Mapfile Site_Mapfile_Guyane",
+     "url": "https://site.din.developpement-durable.gouv.fr/cartes/mapserv?MAP=Site_Mapfile_Guyane&SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=site_polygone&outputformat=geojson",
+     "mapfile": "Site_Mapfile_Guyane",
+     "page": "https://site.din.developpement-durable.gouv.fr/public/cartographie"
+    },
+    "urlsTestees": [
+     {
+      "url": "https://site.din.developpement-durable.gouv.fr/cartes/mapserv?MAP=Site_Mapfile_Guyane&SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=site_polygone&outputformat=geojson",
+      "libelle": "WFS site_polygone (Site_Mapfile_Guyane)",
+      "statut": 200,
+      "ok": true,
+      "objets": 17
+     }
+    ],
+    "objetsLus": 17,
+    "reponseSource": 17,
+    "ignoresSansNom": 0
+   },
+   {
+    "dept": "974",
+    "nom": "La Réunion",
+    "date": "2026-12-25",
+    "source": {
+     "nom": "Sites classés et inscrits — portail SITE (MTE), Mapfile Site_Mapfile_Reunion",
+     "url": "https://site.din.developpement-durable.gouv.fr/cartes/mapserv?MAP=Site_Mapfile_Reunion&SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=site_polygone&outputformat=geojson",
+     "mapfile": "Site_Mapfile_Reunion",
+     "page": "https://site.din.developpement-durable.gouv.fr/public/cartographie"
+    },
+    "urlsTestees": [
+     {
+      "url": "https://site.din.developpement-durable.gouv.fr/cartes/mapserv?MAP=Site_Mapfile_Reunion&SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=site_polygone&outputformat=geojson",
+      "libelle": "WFS site_polygone (Site_Mapfile_Reunion)",
+      "statut": 200,
+      "ok": false,
+      "raison": "<ServiceException code=\"NoApplicableCode\" locator=\"mapserv\"> msPostGISLayerGetItems(): Query error. Error executing SQL. Check server logs"
+     }
+    ],
+    "raison": "WFS site_polygone en échec pour La Réunion (HTTP 200 : <ServiceException code=\"NoApplicableCode\" locator=\"mapserv\"> msPostGISLayerGetItems(): Query error. Error executing SQL. Check server logs)"
+   },
+   {
+    "dept": "975",
+    "nom": "Saint-Pierre-et-Miquelon",
+    "date": "2026-12-25",
+    "source": null,
+    "urlsTestees": [
+     {
+      "url": "https://www.data.gouv.fr/api/1/datasets/?q=Saint-Pierre-et-Miquelon%20sites%20class%C3%A9s%20inscrits&page_size=5",
+      "libelle": "recherche data.gouv.fr « sites classés inscrits »",
+      "statut": 200,
+      "objets": 0
+     }
+    ],
+    "raison": "aucun Mapfile de sites publié pour Saint-Pierre-et-Miquelon dans le portail SITE (champs carte découverts : mapWs, mapGuadeloupe, mapGuyane, mapMartinique, mapMayotte, mapReunion, mapStpierre)",
+    "objetsTrouves": 0
+   },
+   {
+    "dept": "976",
+    "nom": "Mayotte",
+    "date": "2026-12-25",
+    "source": {
+     "nom": "Sites classés et inscrits — portail SITE (MTE), Mapfile Site_Mapfile_Mayotte",
+     "url": "https://site.din.developpement-durable.gouv.fr/cartes/mapserv?MAP=Site_Mapfile_Mayotte&SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=site_polygone&outputformat=geojson",
+     "mapfile": "Site_Mapfile_Mayotte",
+     "page": "https://site.din.developpement-durable.gouv.fr/public/cartographie"
+    },
+    "urlsTestees": [
+     {
+      "url": "https://site.din.developpement-durable.gouv.fr/cartes/mapserv?MAP=Site_Mapfile_Mayotte&SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=site_polygone&outputformat=geojson",
+      "libelle": "WFS site_polygone (Site_Mapfile_Mayotte)",
+      "statut": 200,
+      "ok": true,
+      "objets": 0
+     }
+    ],
+    "objetsLus": 0,
+    "reponseSource": 0,
+    "ignoresSansNom": 0
+   },
+   {
+    "dept": "977",
+    "nom": "Saint-Barthélemy",
+    "date": "2026-12-25",
+    "source": null,
+    "urlsTestees": [
+     {
+      "url": "https://www.data.gouv.fr/api/1/datasets/?q=Saint-Barth%C3%A9lemy%20sites%20class%C3%A9s%20inscrits&page_size=5",
+      "libelle": "recherche data.gouv.fr « sites classés inscrits »",
+      "statut": 200,
+      "objets": 0
+     }
+    ],
+    "raison": "aucun Mapfile de sites publié pour Saint-Barthélemy dans le portail SITE (champs carte découverts : mapWs, mapGuadeloupe, mapGuyane, mapMartinique, mapMayotte, mapReunion, mapStpierre)",
+    "objetsTrouves": 0
+   },
+   {
+    "dept": "978",
+    "nom": "Saint-Martin",
+    "date": "2026-12-25",
+    "source": null,
+    "urlsTestees": [
+     {
+      "url": "https://www.data.gouv.fr/api/1/datasets/?q=Saint-Martin%20sites%20class%C3%A9s%20inscrits&page_size=5",
+      "libelle": "recherche data.gouv.fr « sites classés inscrits »",
+      "statut": 200,
+      "objets": 0
+     }
+    ],
+    "raison": "aucun Mapfile de sites publié pour Saint-Martin dans le portail SITE (champs carte découverts : mapWs, mapGuadeloupe, mapGuyane, mapMartinique, mapMayotte, mapReunion, mapStpierre)",
+    "objetsTrouves": 0
+   },
+   {
+    "dept": "984",
+    "nom": "Terres australes et antarctiques françaises",
+    "date": "2026-12-25",
+    "source": null,
+    "urlsTestees": [
+     {
+      "url": "https://www.data.gouv.fr/api/1/datasets/?q=Terres%20australes%20et%20antarctiques%20fran%C3%A7aises%20sites%20class%C3%A9s%20inscrits&page_size=5",
+      "libelle": "recherche data.gouv.fr « sites classés inscrits »",
+      "statut": 200,
+      "objets": 0
+     }
+    ],
+    "raison": "aucun Mapfile de sites publié pour Terres australes et antarctiques françaises dans le portail SITE (champs carte découverts : mapWs, mapGuadeloupe, mapGuyane, mapMartinique, mapMayotte, mapReunion, mapStpierre)",
+    "objetsTrouves": 0
+   },
+   {
+    "dept": "986",
+    "nom": "Wallis et Futuna",
+    "date": "2026-12-25",
+    "source": null,
+    "urlsTestees": [
+     {
+      "url": "https://www.data.gouv.fr/api/1/datasets/?q=Wallis%20et%20Futuna%20sites%20class%C3%A9s%20inscrits&page_size=5",
+      "libelle": "recherche data.gouv.fr « sites classés inscrits »",
+      "statut": 200,
+      "objets": 0
+     }
+    ],
+    "raison": "aucun Mapfile de sites publié pour Wallis et Futuna dans le portail SITE (champs carte découverts : mapWs, mapGuadeloupe, mapGuyane, mapMartinique, mapMayotte, mapReunion, mapStpierre)",
+    "objetsTrouves": 0
+   },
+   {
+    "dept": "987",
+    "nom": "Polynésie française",
+    "date": "2026-12-25",
+    "source": null,
+    "urlsTestees": [
+     {
+      "url": "https://www.data.gouv.fr/api/1/datasets/?q=Polyn%C3%A9sie%20fran%C3%A7aise%20sites%20class%C3%A9s%20inscrits&page_size=5",
+      "libelle": "recherche data.gouv.fr « sites classés inscrits »",
+      "statut": 200,
+      "objets": 0
+     }
+    ],
+    "raison": "aucun Mapfile de sites publié pour Polynésie française dans le portail SITE (champs carte découverts : mapWs, mapGuadeloupe, mapGuyane, mapMartinique, mapMayotte, mapReunion, mapStpierre)",
+    "objetsTrouves": 0
+   },
+   {
+    "dept": "988",
+    "nom": "Nouvelle-Calédonie",
+    "date": "2026-12-25",
+    "source": null,
+    "urlsTestees": [
+     {
+      "url": "https://www.data.gouv.fr/api/1/datasets/?q=Nouvelle-Cal%C3%A9donie%20sites%20class%C3%A9s%20inscrits&page_size=5",
+      "libelle": "recherche data.gouv.fr « sites classés inscrits »",
+      "statut": 200,
+      "objets": 0
+     }
+    ],
+    "raison": "aucun Mapfile de sites publié pour Nouvelle-Calédonie dans le portail SITE (champs carte découverts : mapWs, mapGuadeloupe, mapGuyane, mapMartinique, mapMayotte, mapReunion, mapStpierre)",
+    "objetsTrouves": 0
+   },
+   {
+    "dept": "989",
+    "nom": "Île de Clipperton",
+    "date": "2026-12-25",
+    "source": null,
+    "urlsTestees": [
+     {
+      "url": "https://www.data.gouv.fr/api/1/datasets/?q=%C3%8Ele%20de%20Clipperton%20sites%20class%C3%A9s%20inscrits&page_size=5",
+      "libelle": "recherche data.gouv.fr « sites classés inscrits »",
+      "statut": 200,
+      "objets": 0
+     }
+    ],
+    "raison": "aucun Mapfile de sites publié pour Île de Clipperton dans le portail SITE (champs carte découverts : mapWs, mapGuadeloupe, mapGuyane, mapMartinique, mapMayotte, mapReunion, mapStpierre)",
+    "objetsTrouves": 0
+   }
+  ]
+ },
+ "monuments": [
+  {
+   "dept": "971",
+   "nom": "Guadeloupe",
+   "date": "2026-12-25",
+   "source": null,
+   "urlsTestees": [
+    {
+     "url": "https://data.gouv.nc/api/explore/v2.1/catalog/datasets?limit=20&where=search(title%2C%22patrimoine%22)%20OR%20search(description%2C%22patrimoine%22)",
+     "libelle": "recherche data.gouv.nc « patrimoine »",
+     "statut": 200,
+     "objets": 7
+    },
+    {
+     "url": "https://www.data.gouv.fr/api/1/datasets/?q=Guadeloupe%20patrimoine%20monuments%20historiques&page_size=10",
+     "libelle": "recherche data.gouv.fr « patrimoine monuments historiques »",
+     "statut": 200,
+     "objets": 0
+    },
+    {
+     "url": "https://data.gouv.nc/api/explore/v2.1/catalog/datasets/patrimoine-historique-et-culturel-de-la-province-sud/records?limit=20",
+     "libelle": "jeu « patrimoine-historique-et-culturel-de-la-province-sud » : communes hors du territoire",
+     "statut": 200,
+     "ok": false
+    }
+   ],
+   "objetsDataGouvFr": 0,
+   "raison": "aucun jeu « patrimoine » géolocalisé publié pour Guadeloupe sur data.gouv.nc / data.gouv.fr au 2026-12-25"
+  },
+  {
+   "dept": "972",
+   "nom": "Martinique",
+   "date": "2026-12-25",
+   "source": null,
+   "urlsTestees": [
+    {
+     "url": "https://data.gouv.nc/api/explore/v2.1/catalog/datasets?limit=20&where=search(title%2C%22patrimoine%22)%20OR%20search(description%2C%22patrimoine%22)",
+     "libelle": "recherche data.gouv.nc « patrimoine »",
+     "statut": 200,
+     "objets": 7
+    },
+    {
+     "url": "https://www.data.gouv.fr/api/1/datasets/?q=Martinique%20patrimoine%20monuments%20historiques&page_size=10",
+     "libelle": "recherche data.gouv.fr « patrimoine monuments historiques »",
+     "statut": 200,
+     "objets": 0
+    },
+    {
+     "url": "https://data.gouv.nc/api/explore/v2.1/catalog/datasets/patrimoine-historique-et-culturel-de-la-province-sud/records?limit=20",
+     "libelle": "jeu « patrimoine-historique-et-culturel-de-la-province-sud » : communes hors du territoire",
+     "statut": 200,
+     "ok": false
+    }
+   ],
+   "objetsDataGouvFr": 0,
+   "raison": "aucun jeu « patrimoine » géolocalisé publié pour Martinique sur data.gouv.nc / data.gouv.fr au 2026-12-25"
+  },
+  {
+   "dept": "973",
+   "nom": "Guyane",
+   "date": "2026-12-25",
+   "source": null,
+   "urlsTestees": [
+    {
+     "url": "https://data.gouv.nc/api/explore/v2.1/catalog/datasets?limit=20&where=search(title%2C%22patrimoine%22)%20OR%20search(description%2C%22patrimoine%22)",
+     "libelle": "recherche data.gouv.nc « patrimoine »",
+     "statut": 200,
+     "objets": 7
+    },
+    {
+     "url": "https://www.data.gouv.fr/api/1/datasets/?q=Guyane%20patrimoine%20monuments%20historiques&page_size=10",
+     "libelle": "recherche data.gouv.fr « patrimoine monuments historiques »",
+     "statut": 200,
+     "objets": 0
+    },
+    {
+     "url": "https://data.gouv.nc/api/explore/v2.1/catalog/datasets/patrimoine-historique-et-culturel-de-la-province-sud/records?limit=20",
+     "libelle": "jeu « patrimoine-historique-et-culturel-de-la-province-sud » : communes hors du territoire",
+     "statut": 200,
+     "ok": false
+    }
+   ],
+   "objetsDataGouvFr": 0,
+   "raison": "aucun jeu « patrimoine » géolocalisé publié pour Guyane sur data.gouv.nc / data.gouv.fr au 2026-12-25"
+  },
+  {
+   "dept": "974",
+   "nom": "La Réunion",
+   "date": "2026-12-25",
+   "source": null,
+   "urlsTestees": [
+    {
+     "url": "https://data.gouv.nc/api/explore/v2.1/catalog/datasets?limit=20&where=search(title%2C%22patrimoine%22)%20OR%20search(description%2C%22patrimoine%22)",
+     "libelle": "recherche data.gouv.nc « patrimoine »",
+     "statut": 200,
+     "objets": 7
+    },
+    {
+     "url": "https://www.data.gouv.fr/api/1/datasets/?q=La%20R%C3%A9union%20patrimoine%20monuments%20historiques&page_size=10",
+     "libelle": "recherche data.gouv.fr « patrimoine monuments historiques »",
+     "statut": 200,
+     "objets": 0
+    },
+    {
+     "url": "https://data.gouv.nc/api/explore/v2.1/catalog/datasets/patrimoine-historique-et-culturel-de-la-province-sud/records?limit=20",
+     "libelle": "jeu « patrimoine-historique-et-culturel-de-la-province-sud » : communes hors du territoire",
+     "statut": 200,
+     "ok": false
+    }
+   ],
+   "objetsDataGouvFr": 0,
+   "raison": "aucun jeu « patrimoine » géolocalisé publié pour La Réunion sur data.gouv.nc / data.gouv.fr au 2026-12-25"
+  },
+  {
+   "dept": "975",
+   "nom": "Saint-Pierre-et-Miquelon",
+   "date": "2026-12-25",
+   "source": null,
+   "urlsTestees": [
+    {
+     "url": "https://data.gouv.nc/api/explore/v2.1/catalog/datasets?limit=20&where=search(title%2C%22patrimoine%22)%20OR%20search(description%2C%22patrimoine%22)",
+     "libelle": "recherche data.gouv.nc « patrimoine »",
+     "statut": 200,
+     "objets": 7
+    },
+    {
+     "url": "https://www.data.gouv.fr/api/1/datasets/?q=Saint-Pierre-et-Miquelon%20patrimoine%20monuments%20historiques&page_size=10",
+     "libelle": "recherche data.gouv.fr « patrimoine monuments historiques »",
+     "statut": 200,
+     "objets": 0
+    },
+    {
+     "url": "https://data.gouv.nc/api/explore/v2.1/catalog/datasets/patrimoine-historique-et-culturel-de-la-province-sud/records?limit=20",
+     "libelle": "jeu « patrimoine-historique-et-culturel-de-la-province-sud » : communes hors du territoire",
+     "statut": 200,
+     "ok": false
+    }
+   ],
+   "objetsDataGouvFr": 0,
+   "raison": "aucun jeu « patrimoine » géolocalisé publié pour Saint-Pierre-et-Miquelon sur data.gouv.nc / data.gouv.fr au 2026-12-25"
+  },
+  {
+   "dept": "976",
+   "nom": "Mayotte",
+   "date": "2026-12-25",
+   "source": null,
+   "urlsTestees": [
+    {
+     "url": "https://data.gouv.nc/api/explore/v2.1/catalog/datasets?limit=20&where=search(title%2C%22patrimoine%22)%20OR%20search(description%2C%22patrimoine%22)",
+     "libelle": "recherche data.gouv.nc « patrimoine »",
+     "statut": 200,
+     "objets": 7
+    },
+    {
+     "url": "https://www.data.gouv.fr/api/1/datasets/?q=Mayotte%20patrimoine%20monuments%20historiques&page_size=10",
+     "libelle": "recherche data.gouv.fr « patrimoine monuments historiques »",
+     "statut": 200,
+     "objets": 0
+    },
+    {
+     "url": "https://data.gouv.nc/api/explore/v2.1/catalog/datasets/patrimoine-historique-et-culturel-de-la-province-sud/records?limit=20",
+     "libelle": "jeu « patrimoine-historique-et-culturel-de-la-province-sud » : communes hors du territoire",
+     "statut": 200,
+     "ok": false
+    }
+   ],
+   "objetsDataGouvFr": 0,
+   "raison": "aucun jeu « patrimoine » géolocalisé publié pour Mayotte sur data.gouv.nc / data.gouv.fr au 2026-12-25"
+  },
+  {
+   "dept": "977",
+   "nom": "Saint-Barthélemy",
+   "date": "2026-12-25",
+   "source": null,
+   "urlsTestees": [
+    {
+     "url": "https://data.gouv.nc/api/explore/v2.1/catalog/datasets?limit=20&where=search(title%2C%22patrimoine%22)%20OR%20search(description%2C%22patrimoine%22)",
+     "libelle": "recherche data.gouv.nc « patrimoine »",
+     "statut": 200,
+     "objets": 7
+    },
+    {
+     "url": "https://www.data.gouv.fr/api/1/datasets/?q=Saint-Barth%C3%A9lemy%20patrimoine%20monuments%20historiques&page_size=10",
+     "libelle": "recherche data.gouv.fr « patrimoine monuments historiques »",
+     "statut": 200,
+     "objets": 0
+    },
+    {
+     "url": "https://data.gouv.nc/api/explore/v2.1/catalog/datasets/patrimoine-historique-et-culturel-de-la-province-sud/records?limit=20",
+     "libelle": "jeu « patrimoine-historique-et-culturel-de-la-province-sud » : communes hors du territoire",
+     "statut": 200,
+     "ok": false
+    }
+   ],
+   "objetsDataGouvFr": 0,
+   "raison": "aucun jeu « patrimoine » géolocalisé publié pour Saint-Barthélemy sur data.gouv.nc / data.gouv.fr au 2026-12-25"
+  },
+  {
+   "dept": "978",
+   "nom": "Saint-Martin",
+   "date": "2026-12-25",
+   "source": null,
+   "urlsTestees": [
+    {
+     "url": "https://data.gouv.nc/api/explore/v2.1/catalog/datasets?limit=20&where=search(title%2C%22patrimoine%22)%20OR%20search(description%2C%22patrimoine%22)",
+     "libelle": "recherche data.gouv.nc « patrimoine »",
+     "statut": 200,
+     "objets": 7
+    },
+    {
+     "url": "https://www.data.gouv.fr/api/1/datasets/?q=Saint-Martin%20patrimoine%20monuments%20historiques&page_size=10",
+     "libelle": "recherche data.gouv.fr « patrimoine monuments historiques »",
+     "statut": 200,
+     "objets": 0
+    },
+    {
+     "url": "https://data.gouv.nc/api/explore/v2.1/catalog/datasets/patrimoine-historique-et-culturel-de-la-province-sud/records?limit=20",
+     "libelle": "jeu « patrimoine-historique-et-culturel-de-la-province-sud » : communes hors du territoire",
+     "statut": 200,
+     "ok": false
+    }
+   ],
+   "objetsDataGouvFr": 0,
+   "raison": "aucun jeu « patrimoine » géolocalisé publié pour Saint-Martin sur data.gouv.nc / data.gouv.fr au 2026-12-25"
+  },
+  {
+   "dept": "984",
+   "nom": "Terres australes et antarctiques françaises",
+   "date": "2026-12-25",
+   "source": null,
+   "urlsTestees": [
+    {
+     "url": "https://data.gouv.nc/api/explore/v2.1/catalog/datasets?limit=20&where=search(title%2C%22patrimoine%22)%20OR%20search(description%2C%22patrimoine%22)",
+     "libelle": "recherche data.gouv.nc « patrimoine »",
+     "statut": 200,
+     "objets": 7
+    },
+    {
+     "url": "https://www.data.gouv.fr/api/1/datasets/?q=Terres%20australes%20et%20antarctiques%20fran%C3%A7aises%20patrimoine%20monuments%20historiques&page_size=10",
+     "libelle": "recherche data.gouv.fr « patrimoine monuments historiques »",
+     "statut": 200,
+     "objets": 0
+    },
+    {
+     "url": "https://data.gouv.nc/api/explore/v2.1/catalog/datasets/patrimoine-historique-et-culturel-de-la-province-sud/records?limit=20",
+     "libelle": "jeu « patrimoine-historique-et-culturel-de-la-province-sud » : communes hors du territoire",
+     "statut": 200,
+     "ok": false
+    }
+   ],
+   "objetsDataGouvFr": 0,
+   "raison": "aucun jeu « patrimoine » géolocalisé publié pour Terres australes et antarctiques françaises sur data.gouv.nc / data.gouv.fr au 2026-12-25"
+  },
+  {
+   "dept": "986",
+   "nom": "Wallis et Futuna",
+   "date": "2026-12-25",
+   "source": null,
+   "urlsTestees": [
+    {
+     "url": "https://data.gouv.nc/api/explore/v2.1/catalog/datasets?limit=20&where=search(title%2C%22patrimoine%22)%20OR%20search(description%2C%22patrimoine%22)",
+     "libelle": "recherche data.gouv.nc « patrimoine »",
+     "statut": 200,
+     "objets": 7
+    },
+    {
+     "url": "https://www.data.gouv.fr/api/1/datasets/?q=Wallis%20et%20Futuna%20patrimoine%20monuments%20historiques&page_size=10",
+     "libelle": "recherche data.gouv.fr « patrimoine monuments historiques »",
+     "statut": 200,
+     "objets": 0
+    },
+    {
+     "url": "https://data.gouv.nc/api/explore/v2.1/catalog/datasets/patrimoine-historique-et-culturel-de-la-province-sud/records?limit=20",
+     "libelle": "jeu « patrimoine-historique-et-culturel-de-la-province-sud » : communes hors du territoire",
+     "statut": 200,
+     "ok": false
+    }
+   ],
+   "objetsDataGouvFr": 0,
+   "raison": "aucun jeu « patrimoine » géolocalisé publié pour Wallis et Futuna sur data.gouv.nc / data.gouv.fr au 2026-12-25"
+  },
+  {
+   "dept": "987",
+   "nom": "Polynésie française",
+   "date": "2026-12-25",
+   "source": null,
+   "urlsTestees": [
+    {
+     "url": "https://data.gouv.nc/api/explore/v2.1/catalog/datasets?limit=20&where=search(title%2C%22patrimoine%22)%20OR%20search(description%2C%22patrimoine%22)",
+     "libelle": "recherche data.gouv.nc « patrimoine »",
+     "statut": 200,
+     "objets": 7
+    },
+    {
+     "url": "https://www.data.gouv.fr/api/1/datasets/?q=Polyn%C3%A9sie%20fran%C3%A7aise%20patrimoine%20monuments%20historiques&page_size=10",
+     "libelle": "recherche data.gouv.fr « patrimoine monuments historiques »",
+     "statut": 200,
+     "objets": 0
+    },
+    {
+     "url": "https://data.gouv.nc/api/explore/v2.1/catalog/datasets/patrimoine-historique-et-culturel-de-la-province-sud/records?limit=20",
+     "libelle": "jeu « patrimoine-historique-et-culturel-de-la-province-sud » : communes hors du territoire",
+     "statut": 200,
+     "ok": false
+    }
+   ],
+   "objetsDataGouvFr": 0,
+   "raison": "aucun jeu « patrimoine » géolocalisé publié pour Polynésie française sur data.gouv.nc / data.gouv.fr au 2026-12-25"
+  },
+  {
+   "dept": "988",
+   "nom": "Nouvelle-Calédonie",
+   "date": "2026-12-25",
+   "source": {
+    "nom": "Inventaire du patrimoine historique et culturel — monuments (patrimoine-historique-et-culturel-de-la-province-sud, data.gouv.nc)",
+    "url": "https://data.gouv.nc/api/explore/v2.1/catalog/datasets/patrimoine-historique-et-culturel-de-la-province-sud/records?limit=100",
+    "dataset": "patrimoine-historique-et-culturel-de-la-province-sud",
+    "champs": {
+     "title": "title",
+     "commune": "commune",
+     "lat": "latitude",
+     "lon": "longitude"
+    },
+    "totalSource": 6,
+    "couverture": "partielle (Province Sud)"
+   },
+   "urlsTestees": [
+    {
+     "url": "https://data.gouv.nc/api/explore/v2.1/catalog/datasets?limit=20&where=search(title%2C%22patrimoine%22)%20OR%20search(description%2C%22patrimoine%22)",
+     "libelle": "recherche data.gouv.nc « patrimoine »",
+     "statut": 200,
+     "objets": 7
+    },
+    {
+     "url": "https://www.data.gouv.fr/api/1/datasets/?q=Nouvelle-Cal%C3%A9donie%20patrimoine%20monuments%20historiques&page_size=10",
+     "libelle": "recherche data.gouv.fr « patrimoine monuments historiques »",
+     "statut": 200,
+     "objets": 0
+    },
+    {
+     "url": "https://data.gouv.nc/api/explore/v2.1/catalog/datasets/patrimoine-historique-et-culturel-de-la-province-sud/records?limit=100",
+     "libelle": "lecture données patrimoine",
+     "statut": 200,
+     "ok": true,
+     "total": 6,
+     "objets": 6
+    }
+   ],
+   "objetsDataGouvFr": 0,
+   "objetsLus": 6,
+   "lignesLues": 6,
+   "raison": "source publiée partielle : couvre la Province Sud seulement (6 notice(s) géolocalisée(s) sur 6 notice(s)) — les autres communes restent sans inventaire publié"
+  },
+  {
+   "dept": "989",
+   "nom": "Île de Clipperton",
+   "date": "2026-12-25",
+   "source": null,
+   "urlsTestees": [
+    {
+     "url": "https://data.gouv.nc/api/explore/v2.1/catalog/datasets?limit=20&where=search(title%2C%22patrimoine%22)%20OR%20search(description%2C%22patrimoine%22)",
+     "libelle": "recherche data.gouv.nc « patrimoine »",
+     "statut": 200,
+     "objets": 7
+    },
+    {
+     "url": "https://www.data.gouv.fr/api/1/datasets/?q=%C3%8Ele%20de%20Clipperton%20patrimoine%20monuments%20historiques&page_size=10",
+     "libelle": "recherche data.gouv.fr « patrimoine monuments historiques »",
+     "statut": 200,
+     "objets": 0
+    },
+    {
+     "url": "https://data.gouv.nc/api/explore/v2.1/catalog/datasets/patrimoine-historique-et-culturel-de-la-province-sud/records?limit=20",
+     "libelle": "jeu « patrimoine-historique-et-culturel-de-la-province-sud » : communes hors du territoire",
+     "statut": 200,
+     "ok": false
+    }
+   ],
+   "objetsDataGouvFr": 0,
+   "raison": "aucun jeu « patrimoine » géolocalisé publié pour Île de Clipperton sur data.gouv.nc / data.gouv.fr au 2026-12-25"
+  }
+ ]
+}
