@@ -1,0 +1,53 @@
+{
+ "base": "https://sextant-application-wgbp6l.freebuff.site/?t=e85etangsale",
+ "viewport": "390x844",
+ "date": "2026-12-25",
+ "tours": [
+  {
+   "slug": "etang-sale-mna",
+   "tour": 1,
+   "text": "Ouvre un dossier pour une reprise/M&A à L'Étang-Salé, La Réunion, budget 48 000 €",
+   "url": "https://sextant-application-wgbp6l.freebuff.site/?t=e85etangsale",
+   "time": "2026-12-25T02:27:41.892Z",
+   "decision": null,
+   "couvChat": "État de couverture : Couverture 2026-12-25 — territoire 974 : commune ✓ · zonage ✓ · PPR ✓ · parcellaire ✓ · verdicts ✓ · monuments ✓ · sites ✓ — aucune unité manquante.",
+   "blocages": []
+  }
+ ],
+ "couvDossier": "État de couverture : Couverture 2026-12-25 — territoire 974 : commune ✓ · zonage ✓ · PPR ✓ · parcellaire ✓ · verdicts ✓ · monuments ✓ · sites ✓ — aucune unité manquante",
+ "ovPts": 21,
+ "ov": {
+  "label": "Dossier mna — L'Étang-Salé",
+  "source": "Source : Etalab / DGFiP — cadastre, archive communale des parcelles, packs contraintes départementaux, DVF data.gouv.fr — date 2026-12-25",
+  "legend": [
+   {
+    "couleur": "#c9ff9a",
+    "label": "Parcelle retenue"
+   },
+   {
+    "couleur": "#7ec8ff",
+    "label": "Parcelle(s) écartée(s) — 8"
+   },
+   {
+    "couleur": "#ff6b6b",
+    "label": "Contraintes du dossier — 13 (PPR, sites, monuments, zonage)"
+   }
+  ],
+  "premierPoint": {
+   "x": 185,
+   "y": 369,
+   "label": "Parcelle 97404000AB0008"
+  }
+ },
+ "fiche": {
+  "w": 370,
+  "h": 837.875,
+  "text": "Parcelle 97404000AB0008\n✕\nRÔLE\nParcelle écartée\nSOURCE\nEtalab / DGFiP — cadastre, archive communale des parcelles\nDATE\n2026-12-25\nVALEUR\n1 184 500 m² — écartée\nDÉTAIL\nVerdict : bloquee · ppr_approuve : PPR Etang Salé - i+mvt — Inondation (Par ruissellement et coulée de boue, Par une crue torrentielle ou à montée rapide de cours d'eau) — Géorisques — PPR approuvés et zonages inondation (DGPR / BRGM) — 2016-01-26 — pack PPR départemental ppr-974.json — couche ms:PPRN_COMMUNE_RISQINOND_APPROUV (centroïde de parcelle) ; ppr_approuve : PPR littoraux-EtangSalé Avirons — Inondation — Géorisques — PPR approuvés et zonages inondation (DGPR / BRGM) — 2017-03-16 — pack PPR départemental ppr-974.json — couche ms:PPRN_COMMUNE_RISQINOND_APPROUV (centroïde de parcelle) ; ppr_approuve : PPR littoraux-EtangSalé Avirons — Par submersion marine (Par submersion marine) — Géorisques — PPR approuvés et zonages inondation (DGPR / BRGM) — 2017-03-16 — pack PPR départemental ppr-974.json — couche ms:PPRN_COMMUNE_SUBMAR_APPROUV (centroïde de parcelle) ; ppr_approuve : PPR Etang Salé - i+mvt — Mouvement de terrain (Eboulement ou chutes de pierres et de blocs, Glissement de terrain) — Géorisques — PPR approuvés et zonages inondation (DGPR / BRGM) — 2016-01-26 — pack PPR départemental ppr-974.json — couche ms:PPRN_COMMUNE_MVT_APPROUV (centroïde de parcelle) ; ppr_approuve : PPR littoraux-EtangSalé Avirons — Mouvement de terrain (Recul du trait de côte et de falaises) — Géorisques — PPR approuvés et zonages inondation (DGPR / BRGM) — 2017-03-16 — pack PPR départemental ppr-974.json — couche ms:PPRN_COMMUNE_MVT_APPROUV (centroïde de parcelle)"
+ },
+ "captures": [
+  "etang-sale-mna-chat.png",
+  "etang-sale-mna-dossier.png",
+  "etang-sale-mna-carte.png",
+  "etang-sale-mna-fiche.png"
+ ]
+}

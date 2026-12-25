@@ -4404,7 +4404,21 @@ async function aiChatRoute(request, env, ctx = null) {
       relance: !nouvelleMission && toursDeja >= 2 ? txtDernier : undefined,
       budgetFoncier: body?.budgetFoncier,
     }, { env, requestUrl: request.url, fetchImpl: (...args) => fetch(...args), maxNet: 10 });
-    if (invest?.texte) return aiChatStreamDossier({ ...invest, scenario: 'investissement', dept: invest.dept, action: null }, Date.now());
+    if (invest?.texte) {
+      // L'écran du dossier est chargé avec la mission : la ligne de couverture
+      // (couverture.json) et les 3 tours sont ainsi lisibles dans l'onglet Dossier.
+      const ecran = invest.ok ? {
+        nom: invest.nom || invest.code || '', code: invest.code || '',
+        question: txtDernier, scenario: 'investissement', scenarioLabel: 'Investissement — 3 tours',
+        lieu: [`${invest.nom || ''} (${invest.code || ''})`, invest.dept ? `département ${invest.dept}` : null].filter(Boolean),
+        consult: invest.date || new Date().toISOString().slice(0, 10), tours: 3, indicateurs: [], film: [],
+        constructibilite: invest.constructibilite || null,
+        investissement: invest,
+        couverture: invest.couverture || null,
+      } : null;
+      const action = ecran ? { type: 'map', action: 'dossier', label: invest.carte?.label || `Dossier ${invest.metier || 'investissement'} — ${invest.nom || invest.code || ''}`, ecran, clear: false, tool: 'atlas_dossier_metier' } : null;
+      return aiChatStreamDossier({ ...invest, scenario: 'investissement', dept: invest.dept, action }, Date.now());
+    }
   }
   if (dernierMessageUtilisateur && (estDossierMetier(dernierMessageUtilisateur.content) || dossierConversation)) {
     const startedDossier = Date.now();
