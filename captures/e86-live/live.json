@@ -1,0 +1,131 @@
+{
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "site": "https://sextant-application-wgbp6l.freebuff.site",
+  "publication": "e86-pagination-gros-parcellaire-01",
+  "graine": 2026122587,
+  "missions": [
+    {
+      "slug": "pukapuka-tournee",
+      "commune": {
+        "code": "98737",
+        "nom": "Pukapuka",
+        "dept": "987",
+        "population": 137,
+        "tirage": "graine 2026122587"
+      },
+      "metier": "tournee",
+      "texte": "Ouvre un dossier pour une tournée commerciale à Pukapuka, budget 48 000 €",
+      "url": "https://sextant-application-wgbp6l.freebuff.site/?t=e86pukapuka",
+      "heureUtc": "2026-12-25T02:51:16.067Z",
+      "decision": "Décision : 98737-370A426 (114686 m²) — meilleure parcelle éligible au seuil après contraintes",
+      "couvertureChat": "Couverture 2026-12-25 — territoire 987 : commune ✓ · zonage ✓ · PPR ✓ · parcellaire ✓ · verdicts ✓ · monuments ✓ · sites ✗ — sites : bloque — aucun Mapfile de sites publié pour Polynésie française dans le portail SITE … (2026-12-25).",
+      "couvertureDossier": "Couverture 2026-12-25 — territoire 987 : commune ✓ · zonage ✓ · PPR ✓ · parcellaire ✓ · verdicts ✓ · monuments ✓ · sites ✗ — sites : bloque — aucun Mapfile de sites publié pour Polynésie française dans le portail SITE … (2026-12-25)",
+      "blocagesDated": [
+        "sites classés/inscrits — référentiel sites départemental absent ou illisible pour 987 — aucun site publié pour ce territoire à la date du 2026-12-25 — source publiée absente ou en échec au 2026-12-25 (statut bloque)",
+        "monuments historiques — inventaire culturel publié Tahiti Heritage (949 points, source lue le 2026-12-25) — ne constitue pas le registre légal des protections"
+      ],
+      "overlay": {
+        "label": "Dossier tournee — Pukapuka",
+        "points": 12,
+        "legend": [
+          "Parcelle retenue — 98737-370A426",
+          "Parcelle(s) écartée(s) — 7",
+          "Contraintes du dossier — 4 (PPR, sites, monuments, zonage)"
+        ]
+      },
+      "fiche": {
+        "parcelle": "98737-370A426",
+        "role": "Parcelle retenue",
+        "valeur": "114 686 m² — retenue",
+        "verdict": "contraintes_non_publiees · aucune contrainte trouvée, mais au moins une source de contraintes n’est pas publiée ou lisible (monuments, sites classés/inscrits ou PPR) : jamais « libre » par défaut"
+      },
+      "captures": [
+        "pukapuka-tournee-chat.png",
+        "pukapuka-tournee-dossier.png",
+        "pukapuka-tournee-carte.png",
+        "pukapuka-tournee-fiche.png"
+      ]
+    },
+    {
+      "slug": "sireix-mna",
+      "commune": {
+        "code": "65428",
+        "nom": "Sireix",
+        "dept": "65",
+        "population": 60,
+        "tirage": "graine 2026122587"
+      },
+      "metier": "mna",
+      "texte": "Ouvre un dossier pour une reprise/M&A à Sireix, budget 48 000 €",
+      "url": "https://sextant-application-wgbp6l.freebuff.site/?t=e86sireix",
+      "heureUtc": "2026-12-25T02:51:47.415Z",
+      "decision": null,
+      "couvertureChat": "Couverture 2026-12-25 (métropole) : commune ✓ · zonage ✓ · PPR ✓ · parcellaire ✓ · verdicts ✓ · monuments ✓ · sites ✓ — aucune unité manquante.",
+      "couvertureDossier": "Couverture 2026-12-25 (métropole) : commune ✓ · zonage ✓ · PPR ✓ · parcellaire ✓ · verdicts ✓ · monuments ✓ · sites ✓ — aucune unité manquante",
+      "blocagesDated": [],
+      "overlay": {
+        "label": "Dossier mna — Sireix",
+        "points": 18,
+        "legend": [
+          "Parcelle retenue",
+          "Parcelle(s) écartée(s) — 8",
+          "Contraintes du dossier — 10 (PPR, sites, monuments, zonage)"
+        ]
+      },
+      "fiche": {
+        "parcelle": "654280000A0446",
+        "role": "Parcelle écartée",
+        "valeur": "25 434 m² — écartée",
+        "verdict": "bloquee · ppr_approuve : PPRN - Sireix — Avalanche / Inondation / Mouvement de terrain — Géorisques — 2003-07-29 — pack PPR départemental ppr-65.json (centroïde de parcelle)"
+      },
+      "captures": [
+        "sireix-mna-chat.png",
+        "sireix-mna-dossier.png",
+        "sireix-mna-carte.png",
+        "sireix-mna-fiche.png"
+      ]
+    },
+    {
+      "slug": "nice-franchise",
+      "commune": {
+        "code": "06088",
+        "nom": "Nice",
+        "dept": "06",
+        "population": 357737,
+        "tirage": "graine 2026122587"
+      },
+      "metier": "franchise",
+      "texte": "Ouvre un dossier pour une franchise à Nice, budget 48 000 €",
+      "url": "https://sextant-application-wgbp6l.freebuff.site/?t=e86nice",
+      "heureUtc": "2026-12-25T02:52:22.730Z",
+      "decision": null,
+      "couvertureChat": "Couverture 2026-12-25 (métropole) : commune ✓ · zonage ✓ · PPR ✓ · parcellaire ✓ · verdicts ✓ · monuments ✓ · sites ✓ — aucune unité manquante.",
+      "couvertureDossier": "Couverture 2026-12-25 (métropole) : commune ✓ · zonage ✓ · PPR ✓ · parcellaire ✓ · verdicts ✓ · monuments ✓ · sites ✓ — aucune unité manquante",
+      "blocagesDated": [],
+      "overlay": {
+        "label": "Dossier franchise — Nice",
+        "points": 51,
+        "legend": [
+          "Parcelle retenue",
+          "Parcelle(s) écartée(s) — 8",
+          "Contraintes du dossier — 43 (PPR, sites, monuments, zonage)"
+        ]
+      },
+      "fiche": {
+        "parcelle": "06088000OA0024",
+        "role": "Parcelle écartée",
+        "valeur": "1 953 711 m² — écartée",
+        "verdict": "bloquee · ppr_approuve : PER-I BV Paillons 1999, PPRN-I Basse vallée du Var 2013, PPRN-IF 2017, PPRN-Mvt Cimiez 2008, PPRN-MVT 2020 — Géorisques — pack PPR départemental ppr-06.json (centroïde de parcelle)"
+      },
+      "captures": [
+        "nice-franchise-chat.png",
+        "nice-franchise-dossier.png",
+        "nice-franchise-carte.png",
+        "nice-franchise-fiche.png"
+      ]
+    }
+  ]
+}
