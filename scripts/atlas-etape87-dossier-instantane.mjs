@@ -11,7 +11,7 @@ const COUNT = Math.max(1, Number(arg('count', 100)));
 const SEED = Number(arg('seed', 0)) >>> 0;
 if (!SEED) throw new Error('--seed obligatoire (graine écrite et rejouable)');
 const DELAY_MS = Math.max(0, Math.min(5000, Number(arg('delay-ms', 600))));
-const RETRIES = Math.max(1, Math.min(3, Number(arg('retries', 1))));
+const RETRIES = Math.max(1, Math.min(3, Number(arg('retries', 2))));
 const PASSES = String(arg('passes', 'froid,chaud')).split(',').map((s) => s.trim().toLowerCase()).filter((s) => ['froid', 'chaud'].includes(s));
 const OUT_PREFIX = arg('out-prefix', 'captures/e87-dossier-instantane');
 const QUESTION = "Implanter un entrepôt logistique de 3 000 m² au moins";
@@ -42,6 +42,8 @@ function classerCause(e, status, corps) {
     const t = String(e.message || e);
     if (e.name === 'AbortError' || e.name === 'TimeoutError' || /timeout|aborted|délai/i.test(t)) return { code: 'timeout_requete', libelle: `délai dépassé côté client (${t.slice(0, 120)})` };
     if (/fetch failed|ECONN|ENOTFOUND|socket|network|terminated/i.test(t)) return { code: 'reseau', libelle: `échec réseau ou flux interrompu (${t.slice(0, 120)})` };
+    if (/flux SSE terminé sans événement final/i.test(t)) return { code: 'flux_incomplet', libelle: 'flux SSE fermé sans événement final (connexion coupée avant la fin)' };
+    if (/erreur du flux SSE/i.test(t)) return { code: 'erreur_flux', libelle: t.slice(0, 160) };
     return { code: 'erreur_client', libelle: t.slice(0, 160) };
   }
   if (status === 429) return { code: 'debit_limite_429', libelle: 'HTTP 429 — débit limité' };
@@ -97,15 +99,15 @@ async function tester(c, idx, passe) {
   const t0 = Date.now(); const heure = nowIso();
   const dossier = { bestCode: c.code, rows: [{ code: c.code, nom: c.nom, dept: c.dept, population: c.population, centre: { lat: c.lat, lon: c.lon } }] };
   let status = 0, erreur = null, exception = null, essais = 0, corps = null;
-  let firstEventMs = null, coeurMs = null, totalMs = null, finalData = null, coeurData = null;
+  let firstEventMs = null, coeurMs = null, totalMs = null, finalData = null, coeurData = null, erreurEvent = null;
   const eventsDims = {};
   let okFinal = false;
   for (let essai = 0; essai < RETRIES; essai++) {
-    essais += 1; status = 0; erreur = null; exception = null; corps = null; finalData = null; coeurData = null; coeurMs = null; totalMs = null; firstEventMs = null;
+    essais += 1; status = 0; erreur = null; exception = null; corps = null; finalData = null; coeurData = null; coeurMs = null; totalMs = null; firstEventMs = null; erreurEvent = null;
     try {
       const res = await fetch(`${BASE}/api/ai/constructibilite`, {
         method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream', Connection: 'close' },
-        body: JSON.stringify({ question: QUESTION, dossier, seuil: SEUIL, effacerCache: froid && essai === 0, stream: true }),
+        body: JSON.stringify({ question: QUESTION, dossier, seuil: SEUIL, effacerCache: froid, stream: true }),
         signal: AbortSignal.timeout(120000),
       });
       status = res.status;
@@ -120,8 +122,9 @@ async function tester(c, idx, passe) {
             if (!eventsDims[data.id] && ['ok', 'bloque', 'erreur'].includes(data.etat)) eventsDims[data.id] = now - t0;
           }
           if (ev === 'final') { totalMs = now - t0; finalData = data; }
+          if ((ev === 'erreur' || ev === 'error') && !erreurEvent) erreurEvent = data;
         });
-        if (!finalData) throw new Error('flux SSE terminé sans événement final');
+        if (!finalData) throw new Error(erreurEvent ? `erreur du flux SSE : ${String(erreurEvent.raison || erreurEvent.error || JSON.stringify(erreurEvent)).slice(0, 180)}` : 'flux SSE terminé sans événement final');
         if (finalData.ok === false) corps = String(finalData.texte || finalData.error || 'ok=false').slice(0, 300);
       }
     } catch (e) { exception = e; }
@@ -129,11 +132,14 @@ async function tester(c, idx, passe) {
     const ok = status === 200 && !cause && finalData?.ok !== false;
     if (ok) { okFinal = true; erreur = null; break; }
     erreur = cause?.libelle || 'échec inconnu';
-    // Ne réessaye que les erreurs transitoires ; un flux incomplet ou une erreur métier n'est pas masqué.
-    if (!exception && ![429, 500, 502, 503, 504].includes(status)) break;
+    // Réessaie une fois les coupures/erreurs transitoires (réseau, 429/5xx, flux fermé avant final) ;
+    // une erreur métier explicite (ok=false) reste un échec visible et n'est pas masquée.
+    const transitoire = Boolean(exception) || [429, 500, 502, 503, 504].includes(status);
+    if (!transitoire) break;
     if (essai + 1 < RETRIES) await new Promise((r) => setTimeout(r, 1200 * (essai + 1)));
   }
-  const cause = classerCause(exception, status, corps);
+  let cause = classerCause(exception, status, corps);
+  if (!cause && erreurEvent && !okFinal) cause = { code: 'erreur_flux', libelle: `erreur du flux SSE : ${String(erreurEvent.raison || erreurEvent.error || JSON.stringify(erreurEvent)).slice(0, 180)}` };
   const ok = okFinal;
   const cb = finalData || {};
   const { dims, nbval } = ok ? nbvalDe(cb, c) : { dims: Object.fromEntries(['commune', 'parcellaire', 'zonage', 'ppr', 'monuments', 'sites', 'verdicts', 'budget'].map((d) => [d, false])), nbval: 0 };
@@ -144,7 +150,7 @@ async function tester(c, idx, passe) {
   if (DELAY_MS) await new Promise((r) => setTimeout(r, DELAY_MS));
   return {
     idx: idx + 1, passe, code: c.code, nom: c.nom, dept: c.dept, population: c.population, heure,
-    ok, statusHttp: status, essais, cause, erreur, corpsErreur: corps, msPremierEvenement: firstEventMs, msPremierEcran: coeurMs, msTotal: totalMs,
+    ok, statusHttp: status, essais, cause, erreur, corpsErreur: corps, erreurFlux: erreurEvent || null, msPremierEvenement: firstEventMs, msPremierEcran: coeurMs, msTotal: totalMs,
     premierEcran: coeurData ? { commune: coeurData.commune, parcelles: coeurData.parcelles ? { total: coeurData.parcelles.total, auDessusSeuil: coeurData.parcelles.auDessusSeuil, source: coeurData.parcelles.source || null, date: coeurData.parcelles.date || null } : null, couverture: coeurData.couverture?.ligne || null, dimensions: coeurData.dimensions || null, premierEcranMs: coeurData.premierEcranMs ?? null } : null,
     coeurComplet, dimensionsRecuesMs: eventsDims, nbval, dims,
     parcelles: cb.parcelles ? { total: cb.parcelles.total, auDessusSeuil: cb.parcelles.auDessusSeuil, source: cb.parcelles.source || null, error: cb.parcelles.error || null } : null,

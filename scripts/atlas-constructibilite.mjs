@@ -77,7 +77,7 @@ export async function effacerCacheConstructibilite(env, code) {
   if (!cacheR2 || typeof cacheR2.delete !== 'function') return { ok: false, effacees: 0 };
   const keys = [...CACHE_DIMENSIONS.map((d) => DIM_KEY(code, d)), `atlas-constructibilite/e80v5/${code}.json`, ...Array.from({ length: 10 }, (_, i) => `atlas-constructibilite/tuiles/${code}/page-${i}.json`)];
   let effacees = 0;
-  for (const k of keys) { try { await cacheR2.delete(k); effacees += 1; } catch { /* clé absente ou cache indisponible */ } }
+  await Promise.allSettled(keys.map(async (k) => { try { await cacheR2.delete(k); effacees += 1; } catch { /* clé absente ou cache indisponible */ } }));
   return { ok: true, effacees, clefs: keys };
 }
 async function enregistrerDemande(cacheR2, commune, date) {
@@ -387,32 +387,45 @@ export async function repondreConstructibilite(payload = {}, options = {}) {
     const communeBase = { code: commune.code, nom: commune.nom || '', dept: commune.dept || '', lat: r2(commune.lat), lon: r2(commune.lon), population: commune.population ?? null };
     let communeAffichee = { ...communeBase };
     let couverture = null;
-    const catCommune = await lireDimension(cacheR2, commune.code, 'commune', Date.now(), (v) => !!v && v.commune?.code === commune.code);
+    let agregat = null, agregatMeta = null, packOfficiel = null, cadastrePackCore = null;
+    let coreResume = null;
+    // Premier écran : lire les deux dimensions du coeur et leurs actifs en parallèle (commune + synthèse parcellaire).
+    const nowCore = Date.now();
+    const [catCommune, catParc] = await Promise.all([
+      lireDimension(cacheR2, commune.code, 'commune', nowCore, (v) => !!v && v.commune?.code === commune.code),
+      lireDimension(cacheR2, commune.code, 'parcellaire', nowCore, (v) => !!v && typeof v === 'object' && !!v.resume),
+    ]);
+    const covPromise = catCommune.ok ? Promise.resolve(null) : asset('/atlas/referentiels/couverture.json', 'couverture publiée').catch((e) => ({ __erreur: String(e.message || e) }));
+    const packPromise = catParc.ok ? Promise.resolve(null) : (async () => {
+      if (!commune.dept) return null;
+      try {
+        // Agrégat départemental léger d'abord (même forme communes[code]), pack officiel complet en repli.
+        const agr = await asset(`/atlas/referentiels/constructibilite/agregat-${commune.dept}.json`, `agrégat constructibilité ${commune.dept}`);
+        return { packOfficiel: null, agregat: agr?.communes?.[commune.code] || null, agregatMeta: agr?.meta || null };
+      } catch {
+        try {
+          const off = await asset(`/atlas/referentiels/officiel/officiel-${commune.dept}.json`, `pack officiel ${commune.dept}`);
+          return { packOfficiel: off, agregat: off?.constructibilite?.communes?.[commune.code] || null, agregatMeta: off?.constructibilite?.meta || off?.meta?.constructibilite || null };
+        } catch (e) { blocages.push({ source: 'pack officiel', raison: `lecture impossible (${e.message})`, date: today }); return null; }
+      }
+    })();
+    const [covAsset, packAsset] = await Promise.all([covPromise, packPromise]);
     if (catCommune.ok) {
       communeAffichee = { ...communeAffichee, ...catCommune.value.commune };
       couverture = catCommune.value.couverture || null;
       cacheDims.commune = infoCache(catCommune.info);
     } else {
       if (catCommune.expiree) { staleDims.add('commune'); cacheDims.commune = infoCache(catCommune.info, Date.now(), { relecture: true }); }
-      try { const cov = await asset('/atlas/referentiels/couverture.json', 'couverture publiée'); couverture = couverturePourLocal(cov, commune.code, commune.dept); }
-      catch (e) { couverture = { ligne: null, dimensions: null, date: today, source: '/atlas/referentiels/couverture.json', erreur: String(e.message || e) }; }
+      if (covAsset && !covAsset.__erreur) couverture = couverturePourLocal(covAsset, commune.code, commune.dept);
+      else couverture = { ligne: null, dimensions: null, date: today, source: '/atlas/referentiels/couverture.json', erreur: covAsset?.__erreur || 'couverture indisponible' };
       const nowC = Date.now();
       cacheDims.commune = { cle: DIM_KEY(commune.code, 'commune'), luLe: new Date(nowC).toISOString(), ageMs: 0, ttlMs: CACHE_TTL_MS, frais: true, origine: 'calcul', date: today, etat: 'ecrit', ...(staleDims.has('commune') ? { relecture: true } : {}) };
       pendingWrites.push(ecrireDimension(cacheR2, commune.code, 'commune', { commune: communeAffichee, couverture }, nowC, today));
     }
-    let agregat = null, agregatMeta = null, packOfficiel = null, cadastrePackCore = null;
-    let coreResume = null;
-    const catParc = await lireDimension(cacheR2, commune.code, 'parcellaire', Date.now(), (v) => !!v && typeof v === 'object' && !!v.resume);
     if (catParc.ok) { coreResume = catParc.value.resume; cacheDims.parcellaire = infoCache(catParc.info); }
     else {
       if (catParc.expiree) { staleDims.add('parcellaire'); cacheDims.parcellaire = infoCache(catParc.info, Date.now(), { relecture: true }); }
-      if (commune.dept) {
-        try {
-          packOfficiel = await asset(`/atlas/referentiels/officiel/officiel-${commune.dept}.json`, `pack officiel ${commune.dept}`);
-          agregat = packOfficiel?.constructibilite?.communes?.[commune.code] || null;
-          agregatMeta = packOfficiel?.constructibilite?.meta || packOfficiel?.meta?.constructibilite || null;
-        } catch (e) { blocages.push({ source: 'pack officiel', raison: `lecture impossible (${e.message})`, date: today }); }
-      }
+      if (packAsset) { packOfficiel = packAsset.packOfficiel; agregat = packAsset.agregat; agregatMeta = packAsset.agregatMeta; }
       if (agregat?.parcelles) coreResume = { ...agregat.parcelles };
       if (!coreResume) {
         try {
