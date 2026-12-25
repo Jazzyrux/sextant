@@ -1,0 +1,133 @@
+{
+ "etape": 87,
+ "base": "https://sextant-application-wgbp6l.freebuff.site",
+ "debut": "2026-12-25T03:42:21.080Z",
+ "limites": {
+  "limite": 2,
+  "pauseMs": 1500,
+  "pauseCommuneMs": 800,
+  "rafraichir": true
+ },
+ "tranches": [
+  {
+   "numeroLocal": 1,
+   "heureUtc": "2026-12-25T03:42:48.477Z",
+   "rafraichir": false,
+   "statusHttp": 200,
+   "ms": 27396,
+   "ok": true,
+   "reponse": {
+    "ok": true,
+    "tranche": 1,
+    "limite": 2,
+    "dureeMs": 1791,
+    "resultats": [
+     {
+      "code": "67387",
+      "ok": true,
+      "ms": 399,
+      "cache": "R2 (lecture)",
+      "premierEcranMs": 202,
+      "date": "2026-12-25"
+     },
+     {
+      "code": "35012",
+      "ok": true,
+      "ms": 303,
+      "cache": "R2 (lecture)",
+      "premierEcranMs": 121,
+      "date": "2026-12-25"
+     }
+    ],
+    "restantes": 99,
+    "journal": {
+     "cle": "atlas-constructibilite/v87/prechauffage/journal.json",
+     "traitees": 2,
+     "demandes": 101
+    },
+    "date": "2026-12-25",
+    "ms": 27176
+   }
+  },
+  {
+   "numeroLocal": 2,
+   "heureUtc": "2026-12-25T03:43:05.885Z",
+   "rafraichir": false,
+   "statusHttp": 200,
+   "ms": 15907,
+   "ok": true,
+   "reponse": {
+    "ok": true,
+    "tranche": 2,
+    "limite": 2,
+    "dureeMs": 1736,
+    "resultats": [
+     {
+      "code": "51656",
+      "ok": true,
+      "ms": 262,
+      "cache": "R2 (lecture)",
+      "premierEcranMs": 110,
+      "date": "2026-12-25"
+     },
+     {
+      "code": "59271",
+      "ok": true,
+      "ms": 298,
+      "cache": "R2 (lecture)",
+      "premierEcranMs": 113,
+      "date": "2026-12-25"
+     }
+    ],
+    "restantes": 97,
+    "journal": {
+     "cle": "atlas-constructibilite/v87/prechauffage/journal.json",
+     "traitees": 4,
+     "demandes": 101
+    },
+    "date": "2026-12-25",
+    "ms": 15862
+   }
+  },
+  {
+   "numeroLocal": 3,
+   "heureUtc": "2026-12-25T03:43:26.252Z",
+   "rafraichir": true,
+   "statusHttp": 200,
+   "ms": 18836,
+   "ok": true,
+   "reponse": {
+    "ok": true,
+    "tranche": 3,
+    "limite": 2,
+    "dureeMs": 7501,
+    "resultats": [
+     {
+      "code": "62152",
+      "ok": true,
+      "ms": 2913,
+      "cache": "R2 (écriture)",
+      "premierEcranMs": 558,
+      "date": "2026-12-25"
+     },
+     {
+      "code": "97207",
+      "ok": true,
+      "ms": 3386,
+      "cache": "R2 (écriture)",
+      "premierEcranMs": 457,
+      "date": "2026-12-25"
+     }
+    ],
+    "restantes": 95,
+    "journal": {
+     "cle": "atlas-constructibilite/v87/prechauffage/journal.json",
+     "traitees": 6,
+     "demandes": 101
+    },
+    "date": "2026-12-25",
+    "ms": 18383
+   }
+  }
+ ]
+}

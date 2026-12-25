@@ -1,0 +1,124 @@
+{
+  "etape": 87,
+  "date": "2026-12-25",
+  "publication": "e87-dossier-instantane-03",
+  "site": "https://sextant-application-wgbp6l.freebuff.site",
+  "viewport": { "width": 390, "height": 844 },
+  "regle_communes": "Tirage graine 2026122590 (mulberry32 + Fisher-Yates sur geo.api.gouv.fr), candidats exclus des échantillons E86 (graine 2026122587) et E87 (graine 2026122588), des captures et missions précédentes. Les deux communes n'avaient jamais été utilisées.",
+  "missions": [
+    {
+      "id": "bracquetuit-implantation",
+      "code": "76138",
+      "nom": "Bracquetuit",
+      "dept": "76",
+      "population": 333,
+      "jamais_utilisee": true,
+      "url": "https://sextant-application-wgbp6l.freebuff.site/?t=e87bracquetuit",
+      "question": "Ouvre un dossier pour une implantation logistique à Bracquetuit, budget 48 000 €",
+      "screens": {
+        "progressif": {
+          "fichier": "captures/e87-live/bracquetuit-implantation-progressif.png",
+          "heure_utc": "2026-12-25T03:59:59.335Z",
+          "ms_apres_envoi": 1943,
+          "entete": "Bracquetuit (76138) — 333 hab. · position 49.6700, 1.1700",
+          "progression": "Chargement progressif — premier écran utile à 431 ms · chaque dimension se pose dès qu’elle est lue",
+          "parcelles": "Parcellaire : 448 parcelle(s) · médiane 3 353 m² · plus grand tènement 433 560 m² · 235 ≥ seuil 3 000 m² — Cadastre Etalab (DGFiP) — GeoJSON complet des parcelles par commune · date 2026-12-24",
+          "couverture": "Couverture 2026-12-25 (métropole) : commune ✓ · zonage ✓ · PPR ✓ · parcellaire ✓ · verdicts ✓ · monuments ✓ · sites ✓ — aucune unité manquante",
+          "dimensions": [
+            { "id": "commune", "etat": "ok", "texte": "Commune ✓ commune publiée / geo.api · 2026-12-25 · calcul lu le 2026-12-25 03:59:59 UTC · âge 0 s · TTL 24 h" },
+            { "id": "parcellaire", "etat": "en_cours", "texte": "Parcellaire en cours · 0.1 s Cadastre Etalab (DGFiP) — GeoJSON complet des parcelles par commune · 2026-12-24 · calcul lu le 2026-12-25 03:59:59 UTC · âge 0 s · TTL 24 h" },
+            { "id": "zonage", "etat": "en_cours", "texte": "Zonage en cours · 0.1 s GPU / pack constructibilité · 2026-12-25" },
+            { "id": "ppr", "etat": "ok", "texte": "PPR ✓ Géorisques — PPR approuvés et zonages inondation (DGPR / BRGM) · 2026-12-24 · calcul lu le 2026-12-25 03:59:59 UTC · âge 0 s · TTL 24 h" },
+            { "id": "monuments", "etat": "en_cours", "texte": "Monuments en cours · 0.1 s Base Mérimée / inventaire publié · 2026-12-25" },
+            { "id": "sites", "etat": "en_cours", "texte": "Sites en cours · 0.1 s Sites classés/inscrits · 2026-12-25" },
+            { "id": "verdicts", "etat": "en_cours", "texte": "Verdicts en cours · 0.1 s calcul parcellaire sourcé · 2026-12-25" }
+          ],
+          "chrono": ["0.1 s", "0.1 s", "0.1 s", "0.1 s", "0.1 s"],
+          "note": "Bloc « Premier écran utile » en tête du panneau dossier ; la capture montre l'en-tête, la progression, la couverture, la synthèse parcellaire et les premières lignes de dimensions (Commune ✓, Parcellaire en cours)."
+        },
+        "dossier": {
+          "fichier": "captures/e87-live/bracquetuit-implantation-dossier.png",
+          "heure_utc": "2026-12-25T04:00:01.931Z",
+          "progression": "Dossier complet — premier écran utile à 431 ms · dossier complet à 2222 ms",
+          "parcelles": "Parcellaire : 235 parcelle(s) · médiane 14 313 m² · plus grand tènement 433 560 m² · 235 ≥ seuil 3 000 m² — Etalab / DGFiP — cadastre, archive communale des parcelles · date 2026-12-25",
+          "dimensions": "7 ✓ (commune, parcellaire, zonage, PPR, monuments, sites, verdicts), chacune avec source, date, cache lu le 2026-12-25 04:00:00 UTC, âge 0 s, TTL 24 h"
+        },
+        "chat": {
+          "fichier": "captures/e87-live/bracquetuit-implantation-chat.png",
+          "heure_utc": "2026-12-25T04:00:04.904Z",
+          "extrait": "Décision d’investissement — Bracquetuit (76138). Tour 1 — Recherche de terrain et verdict de contraintes : 235 parcelle(s), seuil 3000 m² ; zonage publié ; PPR lu (466 emprise(s)) ; sites publiés ; monuments publiés. La meilleure parcelle 76138000ZD0005 (433560 m²) est exclue : ppr_approuve PPRi Bassin versant Scie (Inondation et submersion marine, 2020-05-29, Géorisques)."
+        },
+        "carte": {
+          "fichier": "captures/e87-live/bracquetuit-implantation-carte.png",
+          "heure_utc": "2026-12-25T04:00:08.702Z",
+          "points": 11
+        },
+        "fiche": {
+          "fichier": "captures/e87-live/bracquetuit-implantation-fiche.png",
+          "heure_utc": "2026-12-25T04:00:09.451Z",
+          "texte": "Parcelle 76138000ZD0005 — Rôle : Parcelle écartée ; Source : Etalab / DGFiP — cadastre, archive communale des parcelles ; Date : 2026-12-25 ; Valeur : 433 560 m² — écartée ; Verdict : bloquee · ppr_approuve PPRi Bassin versant Scie (2020-05-29)."
+        }
+      },
+      "ms_dossier_visible": 1831,
+      "ms_dossier_complet": 3639,
+      "erreurs": []
+    },
+    {
+      "id": "breuil-reorte-franchise",
+      "code": "17063",
+      "nom": "Breuil-la-Réorte",
+      "dept": "17",
+      "population": 470,
+      "jamais_utilisee": true,
+      "url": "https://sextant-application-wgbp6l.freebuff.site/?t=e87breuil",
+      "question": "Ouvre un dossier pour une franchise à Breuil-la-Réorte, budget 48 000 €",
+      "screens": {
+        "progressif": {
+          "fichier": "captures/e87-live/breuil-reorte-franchise-progressif.png",
+          "heure_utc": "2026-12-25T04:00:46.388Z",
+          "ms_apres_envoi": 3289,
+          "entete": "Breuil-la-Réorte (17063) — 470 hab. · position 46.0600, -0.6900",
+          "progression": "Chargement progressif — premier écran utile à 673 ms · chaque dimension se pose dès qu’elle est lue",
+          "parcelles": "Parcellaire : 1 743 parcelle(s) · médiane 1 335 m² · plus grand tènement 214 410 m² · 546 ≥ seuil 3 000 m² — Cadastre Etalab (DGFiP) — GeoJSON complet des parcelles par commune · date 2026-12-24",
+          "couverture": "Couverture 2026-12-25 (métropole) : commune ✓ · zonage ✓ · PPR ✓ · parcellaire ✓ · verdicts ✓ · monuments ✓ · sites ✓ — aucune unité manquante",
+          "dimensions": [
+            { "id": "commune", "etat": "ok", "texte": "Commune ✓ commune publiée / geo.api · 2026-12-25 · calcul lu le 2026-12-25 04:00:46 UTC · âge 0 s · TTL 24 h" },
+            { "id": "parcellaire", "etat": "en_cours", "texte": "Parcellaire en cours · 0.3 s Cadastre Etalab (DGFiP) — GeoJSON complet des parcelles par commune · 2026-12-24 · calcul lu le 2026-12-25 04:00:46 UTC · âge 0 s · TTL 24 h" },
+            { "id": "zonage", "etat": "en_cours", "texte": "Zonage en cours · 0.3 s GPU / pack constructibilité · 2026-12-25" },
+            { "id": "ppr", "etat": "ok", "texte": "PPR ✓ Géorisques — PPR approuvés et zonages inondation (DGPR / BRGM) · 2026-12-24 · calcul lu le 2026-12-25 04:00:46 UTC · âge 0 s · TTL 24 h" },
+            { "id": "monuments", "etat": "en_cours", "texte": "Monuments en cours · 0.3 s Base Mérimée / inventaire publié · 2026-12-25" },
+            { "id": "sites", "etat": "en_cours", "texte": "Sites en cours · 0.3 s Sites classés/inscrits · 2026-12-25" },
+            { "id": "verdicts", "etat": "en_cours", "texte": "Verdicts en cours · 0.3 s calcul parcellaire sourcé · 2026-12-25" }
+          ],
+          "chrono": ["0.3 s", "0.3 s", "0.3 s", "0.3 s", "0.3 s"],
+          "note": "Capture intermédiaire défilée dans le panneau : PPR ✓ affiché, Parcellaire/Zonage/Monuments/Sites/Verdicts marqués « en cours » avec chrono 0.3 s ; Commune ✓ au-dessus."
+        },
+        "dossier": {
+          "fichier": "captures/e87-live/breuil-reorte-franchise-dossier.png",
+          "heure_utc": "2026-12-25T04:00:49.022Z",
+          "progression": "Dossier complet — premier écran utile à 673 ms · dossier complet à 2817 ms",
+          "parcelles": "Parcellaire : 546 parcelle(s) · médiane 14 220 m² · plus grand tènement 214 410 m² · 546 ≥ seuil 3 000 m² — Etalab / DGFiP — cadastre, archive communale des parcelles · date 2026-12-25",
+          "dimensions": "7 ✓ (commune, parcellaire, zonage, PPR, monuments, sites, verdicts), chacune avec source, date, cache lu le 2026-12-25 04:00:47 UTC, âge 0 s, TTL 24 h"
+        },
+        "chat": {
+          "fichier": "captures/e87-live/breuil-reorte-franchise-chat.png",
+          "heure_utc": "2026-12-25T04:00:52.288Z",
+          "extrait": "Décision d’investissement — Breuil-la-Réorte (17063). Tour 1 — Recherche de terrain et verdict de contraintes : 546 parcelle(s), seuil 3000 m² ; zonage publié ; PPR lu (266 emprise(s)) ; sites publiés ; monuments publiés. Décision : 17063000ZM0013 (214410 m²) — meilleure parcelle éligible au seuil après contraintes ; aucune exclusion de la meilleure parcelle."
+        },
+        "carte": {
+          "fichier": "captures/e87-live/breuil-reorte-franchise-carte.png",
+          "heure_utc": "2026-12-25T04:00:56.090Z",
+          "points": 11
+        },
+        "fiche": {
+          "fichier": "captures/e87-live/breuil-reorte-franchise-fiche.png",
+          "heure_utc": "2026-12-25T04:00:56.892Z",
+          "texte": "Parcelle 17063000ZM0013 — Rôle : Parcelle retenue ; Source : Etalab / DGFiP — cadastre, archive communale des parcelles ; Date : 2026-12-25 ; Valeur : 214 410 m² — retenue ; Verdict : constructible · aucune contrainte dans les sources publiées lues (monuments, sites, PPR)."
+        }
+      },
+      "ms_dossier_visible": 2953,
+      "ms_dossier_complet": 5206,
+      "erreurs": []
+    }
+  ]
+}

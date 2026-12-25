@@ -1,0 +1,288 @@
+{
+ "etape": 87,
+ "graine": 2026122588,
+ "date": "2026-12-25T03:20:26.163Z",
+ "base": "https://sextant-application-wgbp6l.freebuff.site",
+ "echantillonCodes": [
+  "73188",
+  "45266",
+  "91687",
+  "62716",
+  "70513",
+  "33051",
+  "19041",
+  "65244",
+  "32232",
+  "32386",
+  "41122",
+  "71343",
+  "38267",
+  "01331",
+  "45171",
+  "58004",
+  "38372",
+  "50013",
+  "36215",
+  "71568",
+  "62515",
+  "31268",
+  "32376",
+  "21285",
+  "80061",
+  "14689",
+  "61473",
+  "59482",
+  "32193",
+  "69153",
+  "12207",
+  "51092",
+  "59578",
+  "77339",
+  "35278",
+  "70546",
+  "76196",
+  "44073",
+  "29089",
+  "76171",
+  "58158",
+  "02542",
+  "35240",
+  "42044",
+  "35103",
+  "22157",
+  "65146",
+  "43190",
+  "73123",
+  "02496",
+  "60120",
+  "65279",
+  "38264",
+  "91432",
+  "78564",
+  "50425",
+  "32225",
+  "61060",
+  "46340",
+  "09006",
+  "16423",
+  "68348",
+  "12035",
+  "24163",
+  "64042",
+  "41019",
+  "43059",
+  "09277",
+  "89057",
+  "21632",
+  "85163",
+  "10383",
+  "80668",
+  "55549",
+  "58299",
+  "70478",
+  "35241",
+  "83017",
+  "02598",
+  "61476",
+  "25569",
+  "70008",
+  "33546",
+  "58103",
+  "10256",
+  "80690",
+  "16008",
+  "95409",
+  "54241",
+  "22036",
+  "68168",
+  "88053",
+  "51301",
+  "27680",
+  "97207",
+  "62152",
+  "59271",
+  "51656",
+  "35012",
+  "67387"
+ ],
+ "population": 34969,
+ "methodeTirage": "geo.api.gouv.fr (34969 communes publiées avec centre) ; Fisher-Yates + mulberry32 (graine 2026122588)",
+ "passes": {
+  "froid": {
+   "date": "2026-12-25T03:28:19.353Z",
+   "objectif": {
+    "cibleMs": 1500,
+    "p95PremierEcranMs": 2480,
+    "atteint": false
+   },
+   "latences": {
+    "premierEvenementMs": {
+     "n": 100,
+     "min": 32,
+     "p50": 139,
+     "p95": 306,
+     "max": 652,
+     "moyenne": 150.73
+    },
+    "premierEcranMs": {
+     "n": 100,
+     "min": 1860,
+     "p50": 2099,
+     "p95": 2480,
+     "max": 2861,
+     "moyenne": 2144.72,
+     "definition": "requête → événement SSE coeur (commune, code, population, position, couverture, synthèse parcellaire)"
+    },
+    "totalMs": {
+     "n": 99,
+     "min": 3149,
+     "p50": 4024,
+     "p95": 5028,
+     "max": 6662,
+     "moyenne": 4139.23,
+     "definition": "requête → événement SSE final (dossier complet 8 dimensions)"
+    }
+   },
+   "nbvalParDimension": {
+    "commune": 99,
+    "parcellaire": 99,
+    "zonage": 99,
+    "ppr": 99,
+    "monuments": 99,
+    "sites": 99,
+    "verdicts": 99,
+    "budget": 99
+   },
+   "nbvalMoyen": 7.92,
+   "echecsRequete": 1,
+   "budget": {
+    "max": 2,
+    "moyenne": 1.18,
+    "plafond": 10,
+    "depassements": 0
+   },
+   "cacheDimensionsOrigine": {
+    "commune": {
+     "R2": 0,
+     "calcul": 100
+    },
+    "parcellaire": {
+     "R2": 0,
+     "calcul": 100
+    },
+    "zonage": {
+     "R2": 0,
+     "calcul": 99
+    },
+    "ppr": {
+     "R2": 0,
+     "calcul": 99
+    },
+    "monuments": {
+     "R2": 0,
+     "calcul": 99
+    },
+    "sites": {
+     "R2": 0,
+     "calcul": 99
+    },
+    "verdicts": {
+     "R2": 0,
+     "calcul": 99
+    },
+    "budget": {
+     "R2": 0,
+     "calcul": 0
+    }
+   }
+  },
+  "chaud": {
+   "date": "2026-12-25T03:30:58.905Z",
+   "objectif": {
+    "cibleMs": 1000,
+    "p95PremierEcranMs": 879,
+    "atteint": true
+   },
+   "latences": {
+    "premierEvenementMs": {
+     "n": 100,
+     "min": 33,
+     "p50": 77,
+     "p95": 193,
+     "max": 691,
+     "moyenne": 110.08
+    },
+    "premierEcranMs": {
+     "n": 100,
+     "min": 441,
+     "p50": 582,
+     "p95": 879,
+     "max": 1183,
+     "moyenne": 613.02,
+     "definition": "requête → événement SSE coeur (commune, code, population, position, couverture, synthèse parcellaire)"
+    },
+    "totalMs": {
+     "n": 100,
+     "min": 725,
+     "p50": 934,
+     "p95": 1356,
+     "max": 2294,
+     "moyenne": 995.48,
+     "definition": "requête → événement SSE final (dossier complet 8 dimensions)"
+    }
+   },
+   "nbvalParDimension": {
+    "commune": 100,
+    "parcellaire": 100,
+    "zonage": 100,
+    "ppr": 100,
+    "monuments": 100,
+    "sites": 100,
+    "verdicts": 100,
+    "budget": 100
+   },
+   "nbvalMoyen": 8,
+   "echecsRequete": 0,
+   "budget": {
+    "max": 1,
+    "moyenne": 0.01,
+    "plafond": 10,
+    "depassements": 0
+   },
+   "cacheDimensionsOrigine": {
+    "commune": {
+     "R2": 99,
+     "calcul": 1
+    },
+    "parcellaire": {
+     "R2": 99,
+     "calcul": 1
+    },
+    "zonage": {
+     "R2": 99,
+     "calcul": 1
+    },
+    "ppr": {
+     "R2": 99,
+     "calcul": 1
+    },
+    "monuments": {
+     "R2": 99,
+     "calcul": 1
+    },
+    "sites": {
+     "R2": 99,
+     "calcul": 1
+    },
+    "verdicts": {
+     "R2": 99,
+     "calcul": 1
+    },
+    "budget": {
+     "R2": 0,
+     "calcul": 0
+    }
+   }
+  }
+ }
+}
