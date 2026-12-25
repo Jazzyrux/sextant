@@ -5,9 +5,12 @@ name: sextant
 #   cd /opt/sextant
 #   docker compose -f deploy/compose.yaml up -d --build
 #
-# `socle` sert le site ATLAS (Vite dev server, port 4173) et l'expose
-# publiquement. `starnet` (4180) et `pipeline` (4190) restent sur la boucle
-# locale de la machine : le socle les joint par le réseau Compose.
+# `socle` sert le site ATLAS en production : l'image `Dockerfile.prod` construit
+# `dist/` et `services/web/server.mjs` sert ce build statique avec les routes
+# `/api/*` (dont `/api/ai/*`). Jamais `vite dev` derrière le port public.
+# Aucun montage du dépôt ni du `.env` dans le socle : il ne peut ni modifier le
+# code hôte ni lire les clés. `starnet` (4180) et `pipeline` (4190) restent sur
+# la boucle locale de la machine : le socle les joint par le réseau Compose.
 # État persistant : ../.gev (bases SQLite, journaux, agents) et le volume nommé
 # pipeline-layers (relevés de couches). Redémarrage automatique : unless-stopped.
 
@@ -16,23 +19,19 @@ services:
   socle:
     build:
       context: ..
-      dockerfile: Dockerfile
+      dockerfile: Dockerfile.prod
       args:
         GIT_SHA: ${GIT_SHA:-unknown}
     restart: unless-stopped
     init: true
     stop_grace_period: 30s
-    user: "${UID:-1000}:${GID:-1000}"
     environment:
+      - NODE_ENV=production
       - GEV_STARNET_URL=http://starnet:4180
       - GEV_PIPELINE_URL=http://pipeline:4190
-      - GEV_KEY_SETUP_TRUSTED_PEERS
       - GEV_ALLOWED_HOSTS
     ports:
       - "4173:4173"
-    volumes:
-      - ..:/app:z
-      - /app/node_modules
     depends_on:
       starnet:
         condition: service_healthy
