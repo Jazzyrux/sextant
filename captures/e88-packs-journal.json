@@ -1,0 +1,2012 @@
+{
+ "etape": 88,
+ "date": "2026-12-25",
+ "seed": 2026122591,
+ "seuil": 3000,
+ "debut": "2026-12-25T04:24:10.574Z",
+ "total": 100,
+ "traites": [
+  {
+   "code": "59442",
+   "nom": "Obrechies",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/59/59442.json",
+   "bytes": 102264,
+   "seuil": 3000,
+   "parcelles": 332,
+   "auDessusSeuil": 332,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/59/59442/cadastre-59442-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=4.0158742,50.2015086,4.0632076,50.236325300000004,EPSG:4326"
+   },
+   "ms": 981,
+   "heure": "2026-12-25T04:24:11.555Z"
+  },
+  {
+   "code": "51083",
+   "nom": "Braux-Saint-Remy",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/51/51083.json",
+   "bytes": 67109,
+   "seuil": 3000,
+   "parcelles": 144,
+   "auDessusSeuil": 144,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 2,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/51/51083/cadastre-51083-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=4.82061297,49.00962776,4.91384014,49.03771274,EPSG:4326"
+   },
+   "ms": 1081,
+   "heure": "2026-12-25T04:24:11.672Z"
+  },
+  {
+   "code": "51350",
+   "nom": "Margny",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/51/51350.json",
+   "bytes": 52880,
+   "seuil": 3000,
+   "parcelles": 254,
+   "auDessusSeuil": 254,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 2,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/51/51350/cadastre-51350-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=3.6271110600000003,48.899901899999996,3.68613023,48.94504253,EPSG:4326"
+   },
+   "ms": 444,
+   "heure": "2026-12-25T04:24:12.200Z"
+  },
+  {
+   "code": "27437",
+   "nom": "Nojeon-en-Vexin",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/27/27437.json",
+   "bytes": 234106,
+   "seuil": 3000,
+   "parcelles": 239,
+   "auDessusSeuil": 239,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 2,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/27/27437/cadastre-27437-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=1.51820569,49.308957819999996,1.59050613,49.35356136,EPSG:4326"
+   },
+   "ms": 612,
+   "heure": "2026-12-25T04:24:12.485Z"
+  },
+  {
+   "code": "68267",
+   "nom": "Reiningue",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/68/68267.json",
+   "bytes": 88667,
+   "seuil": 3000,
+   "parcelles": 857,
+   "auDessusSeuil": 857,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/68/68267/cadastre-68267-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=7.178921,47.7321871,7.2615986999999995,47.777482500000005,EPSG:4326"
+   },
+   "ms": 576,
+   "heure": "2026-12-25T04:24:12.976Z"
+  },
+  {
+   "code": "62160",
+   "nom": "Boulogne-sur-Mer",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/62/62160.json",
+   "bytes": 226365,
+   "seuil": 3000,
+   "parcelles": 286,
+   "auDessusSeuil": 286,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/62/62160/cadastre-62160-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=1.5768042,50.7082209,1.6353301,50.7526626,EPSG:4326"
+   },
+   "ms": 698,
+   "heure": "2026-12-25T04:24:13.384Z"
+  },
+  {
+   "code": "14404",
+   "nom": "Martainville",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/14/14404.json",
+   "bytes": 76069,
+   "seuil": 3000,
+   "parcelles": 221,
+   "auDessusSeuil": 221,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/14/14404/cadastre-14404-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=-0.3692573,48.923339399999996,-0.3328623,48.9663321,EPSG:4326"
+   },
+   "ms": 309,
+   "heure": "2026-12-25T04:24:13.485Z"
+  },
+  {
+   "code": "39420",
+   "nom": "Pimorin",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/39/39420.json",
+   "bytes": 83278,
+   "seuil": 3000,
+   "parcelles": 518,
+   "auDessusSeuil": 518,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/39/39420/cadastre-39420-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=5.476803100000001,46.4714141,5.5219024999999995,46.5239269,EPSG:4326"
+   },
+   "ms": 316,
+   "heure": "2026-12-25T04:24:13.901Z"
+  },
+  {
+   "code": "57263",
+   "nom": "Grundviller",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/57/57263.json",
+   "bytes": 67928,
+   "seuil": 3000,
+   "parcelles": 288,
+   "auDessusSeuil": 288,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/57/57263/cadastre-57263-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=6.9503368000000005,49.032613399999995,7.0146538,49.064262,EPSG:4326"
+   },
+   "ms": 323,
+   "heure": "2026-12-25T04:24:14.019Z"
+  },
+  {
+   "code": "62304",
+   "nom": "Erny-Saint-Julien",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/62/62304.json",
+   "bytes": 67591,
+   "seuil": 3000,
+   "parcelles": 402,
+   "auDessusSeuil": 402,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/62/62304/cadastre-62304-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=2.2250125,50.566105099999994,2.2737640999999997,50.598205500000006,EPSG:4326"
+   },
+   "ms": 476,
+   "heure": "2026-12-25T04:24:14.578Z"
+  },
+  {
+   "code": "08468",
+   "nom": "Vaux-Villaine",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/08/08468.json",
+   "bytes": 53530,
+   "seuil": 3000,
+   "parcelles": 450,
+   "auDessusSeuil": 450,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/08/08468/cadastre-08468-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=4.4445682,49.740133699999994,4.502845199999999,49.7946674,EPSG:4326"
+   },
+   "ms": 417,
+   "heure": "2026-12-25T04:24:14.636Z"
+  },
+  {
+   "code": "77070",
+   "nom": "Chailly-en-Brie",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/77/77070.json",
+   "bytes": 86864,
+   "seuil": 3000,
+   "parcelles": 529,
+   "auDessusSeuil": 529,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/77/77070/cadastre-77070-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=3.1001799,48.7523164,3.1685475999999997,48.820686200000004,EPSG:4326"
+   },
+   "ms": 407,
+   "heure": "2026-12-25T04:24:15.243Z"
+  },
+  {
+   "code": "85106",
+   "nom": "La Guérinière",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/85/85106.json",
+   "bytes": 221203,
+   "seuil": 3000,
+   "parcelles": 422,
+   "auDessusSeuil": 422,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/85/85106/cadastre-85106-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=-2.2693117999999997,46.9492574,-2.1854278000000003,46.9843303,EPSG:4326"
+   },
+   "ms": 649,
+   "heure": "2026-12-25T04:24:15.427Z"
+  },
+  {
+   "code": "61499",
+   "nom": "Les Ventes-de-Bourse",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/61/61499.json",
+   "bytes": 115168,
+   "seuil": 3000,
+   "parcelles": 345,
+   "auDessusSeuil": 345,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/61/61499/cadastre-61499-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=0.2270633,48.4771821,0.3058038,48.534765400000005,EPSG:4326"
+   },
+   "ms": 312,
+   "heure": "2026-12-25T04:24:15.759Z"
+  },
+  {
+   "code": "70388",
+   "nom": "Noidans-lès-Vesoul",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/70/70388.json",
+   "bytes": 337265,
+   "seuil": 3000,
+   "parcelles": 296,
+   "auDessusSeuil": 296,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 2,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/70/70388/cadastre-70388-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=6.0883825400000005,47.589216959999995,6.14957835,47.631138070000006,EPSG:4326"
+   },
+   "ms": 615,
+   "heure": "2026-12-25T04:24:16.243Z"
+  },
+  {
+   "code": "58150",
+   "nom": "Lys",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/58/58150.json",
+   "bytes": 84368,
+   "seuil": 3000,
+   "parcelles": 401,
+   "auDessusSeuil": 401,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/58/58150/cadastre-58150-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=3.5633824,47.3163519,3.6372536999999996,47.3558061,EPSG:4326"
+   },
+   "ms": 327,
+   "heure": "2026-12-25T04:24:16.287Z"
+  },
+  {
+   "code": "03013",
+   "nom": "Avermes",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/03/03013.json",
+   "bytes": 94107,
+   "seuil": 3000,
+   "parcelles": 748,
+   "auDessusSeuil": 748,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/03/03013/cadastre-03013-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=3.2748738000000004,46.5732873,3.3614362,46.6190232,EPSG:4326"
+   },
+   "ms": 374,
+   "heure": "2026-12-25T04:24:16.817Z"
+  },
+  {
+   "code": "59295",
+   "nom": "Hazebrouck",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/59/59295.json",
+   "bytes": 75749,
+   "seuil": 3000,
+   "parcelles": 1342,
+   "auDessusSeuil": 1342,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/59/59295/cadastre-59295-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=2.4859845000000003,50.6892815,2.5854210999999996,50.7615144,EPSG:4326"
+   },
+   "ms": 941,
+   "heure": "2026-12-25T04:24:17.428Z"
+  },
+  {
+   "code": "34023",
+   "nom": "Balaruc-les-Bains",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/34/34023.json",
+   "bytes": 471190,
+   "seuil": 3000,
+   "parcelles": 229,
+   "auDessusSeuil": 229,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 2,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/34/34023/cadastre-34023-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=3.66236722,43.43340251,3.72166382,43.466908950000004,EPSG:4326"
+   },
+   "ms": 751,
+   "heure": "2026-12-25T04:24:17.768Z"
+  },
+  {
+   "code": "40157",
+   "nom": "Lit-et-Mixe",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/40/40157.json",
+   "bytes": 28198,
+   "seuil": 3000,
+   "parcelles": 2451,
+   "auDessusSeuil": 2451,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/40/40157/cadastre-40157-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=-1.3528021,43.9625687,-1.1875891,44.091111000000005,EPSG:4326"
+   },
+   "ms": 678,
+   "heure": "2026-12-25T04:24:18.306Z"
+  },
+  {
+   "code": "42115",
+   "nom": "Jonzieux",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/42/42115.json",
+   "bytes": 55579,
+   "seuil": 3000,
+   "parcelles": 771,
+   "auDessusSeuil": 771,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/42/42115/cadastre-42115-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=4.3297321,45.298887799999996,4.3882612,45.3394488,EPSG:4326"
+   },
+   "ms": 452,
+   "heure": "2026-12-25T04:24:18.420Z"
+  },
+  {
+   "code": "46070",
+   "nom": "Cieurac",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/46/46070.json",
+   "bytes": 86049,
+   "seuil": 3000,
+   "parcelles": 1506,
+   "auDessusSeuil": 1506,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/46/46070/cadastre-46070-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=1.4685176,44.343116099999996,1.5318067,44.4114997,EPSG:4326"
+   },
+   "ms": 614,
+   "heure": "2026-12-25T04:24:19.119Z"
+  },
+  {
+   "code": "34057",
+   "nom": "Castelnau-le-Lez",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/34/34057.json",
+   "bytes": 186894,
+   "seuil": 3000,
+   "parcelles": 525,
+   "auDessusSeuil": 525,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/34/34057/cadastre-34057-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=3.8841356,43.6165107,3.9386661,43.6579902,EPSG:4326"
+   },
+   "ms": 630,
+   "heure": "2026-12-25T04:24:19.251Z"
+  },
+  {
+   "code": "80260",
+   "nom": "Drucat",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/80/80260.json",
+   "bytes": 59972,
+   "seuil": 3000,
+   "parcelles": 419,
+   "auDessusSeuil": 419,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/80/80260/cadastre-80260-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=1.8329462,50.1201266,1.8915795,50.1704997,EPSG:4326"
+   },
+   "ms": 384,
+   "heure": "2026-12-25T04:24:19.704Z"
+  },
+  {
+   "code": "81090",
+   "nom": "Fénols",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/81/81090.json",
+   "bytes": 111630,
+   "seuil": 3000,
+   "parcelles": 559,
+   "auDessusSeuil": 559,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/81/81090/cadastre-81090-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=2.0317985000000003,43.8330943,2.0810389,43.8657715,EPSG:4326"
+   },
+   "ms": 408,
+   "heure": "2026-12-25T04:24:19.859Z"
+  },
+  {
+   "code": "14650",
+   "nom": "Saint-Pierre-du-Fresne",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/14/14650.json",
+   "bytes": 77092,
+   "seuil": 3000,
+   "parcelles": 181,
+   "auDessusSeuil": 181,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/14/14650/cadastre-14650-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=-0.7860213,49.021197,-0.7470268,49.0481333,EPSG:4326"
+   },
+   "ms": 300,
+   "heure": "2026-12-25T04:24:20.359Z"
+  },
+  {
+   "code": "71395",
+   "nom": "Saint-Bonnet-de-Vieille-Vigne",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/71/71395.json",
+   "bytes": 145441,
+   "seuil": 3000,
+   "parcelles": 974,
+   "auDessusSeuil": 974,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/71/71395/cadastre-71395-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=4.2297523,46.5018459,4.3066894,46.558627200000004,EPSG:4326"
+   },
+   "ms": 482,
+   "heure": "2026-12-25T04:24:20.386Z"
+  },
+  {
+   "code": "10067",
+   "nom": "Buchères",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/10/10067.json",
+   "bytes": 102243,
+   "seuil": 3000,
+   "parcelles": 367,
+   "auDessusSeuil": 367,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/10/10067/cadastre-10067-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=4.0840890000000005,48.2186155,4.1434099,48.254162900000004,EPSG:4326"
+   },
+   "ms": 327,
+   "heure": "2026-12-25T04:24:20.886Z"
+  },
+  {
+   "code": "21501",
+   "nom": "Pouilly-en-Auxois",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/21/21501.json",
+   "bytes": 62167,
+   "seuil": 3000,
+   "parcelles": 353,
+   "auDessusSeuil": 353,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/21/21501/cadastre-21501-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=4.5240878,47.238034299999995,4.5885261,47.2875809,EPSG:4326"
+   },
+   "ms": 349,
+   "heure": "2026-12-25T04:24:20.937Z"
+  },
+  {
+   "code": "11117",
+   "nom": "Davejean",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/11/11117.json",
+   "bytes": 152287,
+   "seuil": 3000,
+   "parcelles": 1044,
+   "auDessusSeuil": 1044,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/11/11117/cadastre-11117-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=2.5798928,42.935404899999995,2.6392903999999997,42.984110400000006,EPSG:4326"
+   },
+   "ms": 874,
+   "heure": "2026-12-25T04:24:22.011Z"
+  },
+  {
+   "code": "33144",
+   "nom": "Cudos",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/33/33144.json",
+   "bytes": 1534026,
+   "seuil": 3000,
+   "parcelles": 2088,
+   "auDessusSeuil": 2088,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 2,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/33/33144/cadastre-33144-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=-0.24034267,44.34417307,-0.12819669,44.41308514,EPSG:4326"
+   },
+   "ms": 1886,
+   "heure": "2026-12-25T04:24:22.972Z"
+  },
+  {
+   "code": "38045",
+   "nom": "Biviers",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/38/38045.json",
+   "bytes": 165250,
+   "seuil": 3000,
+   "parcelles": 395,
+   "auDessusSeuil": 395,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/38/38045/cadastre-38045-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=5.776479,45.226656899999995,5.8202986999999995,45.2615977,EPSG:4326"
+   },
+   "ms": 453,
+   "heure": "2026-12-25T04:24:23.427Z"
+  },
+  {
+   "code": "82132",
+   "nom": "Montricoux",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/82/82132.json",
+   "bytes": 165343,
+   "seuil": 3000,
+   "parcelles": 1623,
+   "auDessusSeuil": 1623,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/82/82132/cadastre-82132-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=1.5789882,44.071170699999996,1.6648086,44.1406762,EPSG:4326"
+   },
+   "ms": 611,
+   "heure": "2026-12-25T04:24:23.784Z"
+  },
+  {
+   "code": "32449",
+   "nom": "Toujouse",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/32/32449.json",
+   "bytes": 85213,
+   "seuil": 3000,
+   "parcelles": 1059,
+   "auDessusSeuil": 1059,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/32/32449/cadastre-32449-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=-0.2155718,43.7952431,-0.1494892,43.850439300000005,EPSG:4326"
+   },
+   "ms": 484,
+   "heure": "2026-12-25T04:24:24.111Z"
+  },
+  {
+   "code": "08407",
+   "nom": "Séchault",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/08/08407.json",
+   "bytes": 1628699,
+   "seuil": 3000,
+   "parcelles": 223,
+   "auDessusSeuil": 223,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 2,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/08/08407/cadastre-08407-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=4.70177975,49.24841091,4.77044409,49.29484311,EPSG:4326"
+   },
+   "ms": 879,
+   "heure": "2026-12-25T04:24:24.864Z"
+  },
+  {
+   "code": "38180",
+   "nom": "Gillonnay",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/38/38180.json",
+   "bytes": 52905,
+   "seuil": 3000,
+   "parcelles": 1138,
+   "auDessusSeuil": 1138,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/38/38180/cadastre-38180-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=5.276085,45.348979799999995,5.3165236,45.4197524,EPSG:4326"
+   },
+   "ms": 665,
+   "heure": "2026-12-25T04:24:24.976Z"
+  },
+  {
+   "code": "50093",
+   "nom": "Cametours",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/50/50093.json",
+   "bytes": 810423,
+   "seuil": 3000,
+   "parcelles": 805,
+   "auDessusSeuil": 805,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 2,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/50/50093/cadastre-50093-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=-1.30722712,49.05352375,-1.25898512,49.090025520000005,EPSG:4326"
+   },
+   "ms": 687,
+   "heure": "2026-12-25T04:24:25.752Z"
+  },
+  {
+   "code": "95250",
+   "nom": "Fosses",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/95/95250.json",
+   "bytes": 115446,
+   "seuil": 3000,
+   "parcelles": 166,
+   "auDessusSeuil": 166,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/95/95250/cadastre-95250-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=2.4755214000000003,49.091598999999995,2.5329705,49.108962500000004,EPSG:4326"
+   },
+   "ms": 651,
+   "heure": "2026-12-25T04:24:25.827Z"
+  },
+  {
+   "code": "36134",
+   "nom": "Mouhet",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/36/36134.json",
+   "bytes": 92998,
+   "seuil": 3000,
+   "parcelles": 1940,
+   "auDessusSeuil": 1940,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/36/36134/cadastre-36134-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=1.392916,46.345165699999995,1.502998,46.424695400000004,EPSG:4326"
+   },
+   "ms": 583,
+   "heure": "2026-12-25T04:24:26.611Z"
+  },
+  {
+   "code": "22186",
+   "nom": "Pléneuf-Val-André",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/22/22186.json",
+   "bytes": 200927,
+   "seuil": 3000,
+   "parcelles": 1319,
+   "auDessusSeuil": 1319,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/22/22186/cadastre-22186-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=-2.5777221999999997,48.5615068,-2.4920899000000003,48.6091806,EPSG:4326"
+   },
+   "ms": 759,
+   "heure": "2026-12-25T04:24:26.713Z"
+  },
+  {
+   "code": "40028",
+   "nom": "Bastennes",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/40/40028.json",
+   "bytes": 75726,
+   "seuil": 3000,
+   "parcelles": 339,
+   "auDessusSeuil": 339,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/40/40028/cadastre-40028-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=-0.8079232,43.632951,-0.7525127,43.667545600000004,EPSG:4326"
+   },
+   "ms": 295,
+   "heure": "2026-12-25T04:24:27.107Z"
+  },
+  {
+   "code": "02538",
+   "nom": "Nanteuil-Notre-Dame",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/02/02538.json",
+   "bytes": 714118,
+   "seuil": 3000,
+   "parcelles": 151,
+   "auDessusSeuil": 151,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 2,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/02/02538/cadastre-02538-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=3.3892303600000004,49.1801384,3.4317535699999997,49.201834760000004,EPSG:4326"
+   },
+   "ms": 551,
+   "heure": "2026-12-25T04:24:27.464Z"
+  },
+  {
+   "code": "60430",
+   "nom": "Morienval",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/60/60430.json",
+   "bytes": 105070,
+   "seuil": 3000,
+   "parcelles": 566,
+   "auDessusSeuil": 566,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/60/60430/cadastre-60430-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=2.8780692,49.278540799999995,2.9822989,49.3439612,EPSG:4326"
+   },
+   "ms": 428,
+   "heure": "2026-12-25T04:24:27.736Z"
+  },
+  {
+   "code": "28380",
+   "nom": "Sours",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/28/28380.json",
+   "bytes": 64123,
+   "seuil": 3000,
+   "parcelles": 1359,
+   "auDessusSeuil": 1359,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/28/28380/cadastre-28380-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=1.5462256,48.3747109,1.6492478,48.450325400000004,EPSG:4326"
+   },
+   "ms": 405,
+   "heure": "2026-12-25T04:24:28.070Z"
+  },
+  {
+   "code": "94021",
+   "nom": "Chevilly-Larue",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/94/94021.json",
+   "bytes": 87563,
+   "seuil": 3000,
+   "parcelles": 166,
+   "auDessusSeuil": 166,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/94/94021/cadastre-94021-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=2.3307414000000004,48.754235099999995,2.3703730999999997,48.78135,EPSG:4326"
+   },
+   "ms": 320,
+   "heure": "2026-12-25T04:24:28.257Z"
+  },
+  {
+   "code": "10410",
+   "nom": "Villadin",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/10/10410.json",
+   "bytes": 42542,
+   "seuil": 3000,
+   "parcelles": 567,
+   "auDessusSeuil": 567,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 2,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/10/10410/cadastre-10410-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=3.6598125400000003,48.291707499999994,3.7282381499999997,48.339743680000005,EPSG:4326"
+   },
+   "ms": 406,
+   "heure": "2026-12-25T04:24:28.676Z"
+  },
+  {
+   "code": "14284",
+   "nom": "Fourneaux-le-Val",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/14/14284.json",
+   "bytes": 66661,
+   "seuil": 3000,
+   "parcelles": 223,
+   "auDessusSeuil": 223,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 2,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/14/14284/cadastre-14284-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=-0.28990432,48.84667131,-0.24685054,48.878893780000006,EPSG:4326"
+   },
+   "ms": 404,
+   "heure": "2026-12-25T04:24:28.861Z"
+  },
+  {
+   "code": "71559",
+   "nom": "Varennes-sous-Dun",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/71/71559.json",
+   "bytes": 84568,
+   "seuil": 3000,
+   "parcelles": 1493,
+   "auDessusSeuil": 1493,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/71/71559/cadastre-71559-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=4.3081337,46.2461736,4.3702027999999995,46.3115414,EPSG:4326"
+   },
+   "ms": 537,
+   "heure": "2026-12-25T04:24:29.413Z"
+  },
+  {
+   "code": "22168",
+   "nom": "Perros-Guirec",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/22/22168.json",
+   "bytes": 355248,
+   "seuil": 3000,
+   "parcelles": 1086,
+   "auDessusSeuil": 1086,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/22/22168/cadastre-22168-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=-3.5103839,48.784597299999994,-3.4027860000000003,48.902776200000005,EPSG:4326"
+   },
+   "ms": 681,
+   "heure": "2026-12-25T04:24:29.743Z"
+  },
+  {
+   "code": "2B315",
+   "nom": "Santo-Pietro-di-Venaco",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/2B/2B315.json",
+   "bytes": 137421,
+   "seuil": 3000,
+   "parcelles": 256,
+   "auDessusSeuil": 256,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 2,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/2B/2B315/cadastre-2B315-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=9.12195261,42.233619399999995,9.23136796,42.26050081,EPSG:4326"
+   },
+   "ms": 569,
+   "heure": "2026-12-25T04:24:30.183Z"
+  },
+  {
+   "code": "44105",
+   "nom": "Mouais",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/44/44105.json",
+   "bytes": 97490,
+   "seuil": 3000,
+   "parcelles": 377,
+   "auDessusSeuil": 377,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/44/44105/cadastre-44105-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=-1.7090244,47.6843467,-1.629743,47.7244283,EPSG:4326"
+   },
+   "ms": 726,
+   "heure": "2026-12-25T04:24:30.670Z"
+  },
+  {
+   "code": "28005",
+   "nom": "Alluyes",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/28/28005.json",
+   "bytes": 134299,
+   "seuil": 3000,
+   "parcelles": 822,
+   "auDessusSeuil": 822,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/28/28005/cadastre-28005-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=1.3200001,48.1936719,1.4130138,48.2564415,EPSG:4326"
+   },
+   "ms": 825,
+   "heure": "2026-12-25T04:24:31.209Z"
+  },
+  {
+   "code": "34077",
+   "nom": "Clapiers",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/34/34077.json",
+   "bytes": 180755,
+   "seuil": 3000,
+   "parcelles": 371,
+   "auDessusSeuil": 371,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/34/34077/cadastre-34077-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=3.8641322000000002,43.6424034,3.905137,43.6891508,EPSG:4326"
+   },
+   "ms": 515,
+   "heure": "2026-12-25T04:24:31.386Z"
+  },
+  {
+   "code": "43059",
+   "nom": "La Chapelle-Geneste",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/43/43059.json",
+   "bytes": 56686,
+   "seuil": 3000,
+   "parcelles": 1355,
+   "auDessusSeuil": 1355,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 2,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/43/43059/cadastre-43059-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=3.6382792000000004,45.32054214,3.70975662,45.38622996,EPSG:4326"
+   },
+   "ms": 690,
+   "heure": "2026-12-25T04:24:32.100Z"
+  },
+  {
+   "code": "59024",
+   "nom": "Auberchicourt",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/59/59024.json",
+   "bytes": 74005,
+   "seuil": 3000,
+   "parcelles": 371,
+   "auDessusSeuil": 371,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/59/59024/cadastre-59024-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=3.2047744000000002,50.309641,3.2480018999999998,50.3519756,EPSG:4326"
+   },
+   "ms": 583,
+   "heure": "2026-12-25T04:24:32.169Z"
+  },
+  {
+   "code": "60570",
+   "nom": "Saint-Crépin-Ibouvillers",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/60/60570.json",
+   "bytes": 84215,
+   "seuil": 3000,
+   "parcelles": 331,
+   "auDessusSeuil": 331,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/60/60570/cadastre-60570-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=2.021541,49.2372823,2.0990654999999996,49.2990366,EPSG:4326"
+   },
+   "ms": 360,
+   "heure": "2026-12-25T04:24:32.729Z"
+  },
+  {
+   "code": "70210",
+   "nom": "Écromagny",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/70/70210.json",
+   "bytes": 102493,
+   "seuil": 3000,
+   "parcelles": 563,
+   "auDessusSeuil": 563,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/70/70210/cadastre-70210-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=6.5444249,47.773592199999996,6.5898085,47.812050400000004,EPSG:4326"
+   },
+   "ms": 454,
+   "heure": "2026-12-25T04:24:32.755Z"
+  },
+  {
+   "code": "70153",
+   "nom": "Cintrey",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/70/70153.json",
+   "bytes": 34477,
+   "seuil": 3000,
+   "parcelles": 219,
+   "auDessusSeuil": 219,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 2,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/70/70153/cadastre-70153-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=5.7204095100000005,47.736311349999994,5.77875138,47.770414110000004,EPSG:4326"
+   },
+   "ms": 399,
+   "heure": "2026-12-25T04:24:33.329Z"
+  },
+  {
+   "code": "05109",
+   "nom": "Puy-Saint-Pierre",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/05/05109.json",
+   "bytes": 144251,
+   "seuil": 3000,
+   "parcelles": 182,
+   "auDessusSeuil": 182,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/05/05109/cadastre-05109-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=6.5786863,44.8787081,6.6303563,44.9161811,EPSG:4326"
+   },
+   "ms": 402,
+   "heure": "2026-12-25T04:24:33.358Z"
+  },
+  {
+   "code": "17029",
+   "nom": "Bagnizeau",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/17/17029.json",
+   "bytes": 56910,
+   "seuil": 3000,
+   "parcelles": 475,
+   "auDessusSeuil": 475,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/17/17029/cadastre-17029-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=-0.3408919,45.8782688,-0.2913238,45.923243500000005,EPSG:4326"
+   },
+   "ms": 422,
+   "heure": "2026-12-25T04:24:33.952Z"
+  },
+  {
+   "code": "32094",
+   "nom": "Caupenne-d'Armagnac",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/32/32094.json",
+   "bytes": 125895,
+   "seuil": 3000,
+   "parcelles": 1807,
+   "auDessusSeuil": 1807,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/32/32094/cadastre-32094-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=-0.1102181,43.7574002,-0.029968499999999995,43.815441,EPSG:4326"
+   },
+   "ms": 804,
+   "heure": "2026-12-25T04:24:34.363Z"
+  },
+  {
+   "code": "80714",
+   "nom": "Saint-Quentin-la-Motte-Croix-au-Bailly",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/80/80714.json",
+   "bytes": 68093,
+   "seuil": 3000,
+   "parcelles": 481,
+   "auDessusSeuil": 481,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/80/80714/cadastre-80714-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=1.4124848,50.0607845,1.4920081,50.0908512,EPSG:4326"
+   },
+   "ms": 790,
+   "heure": "2026-12-25T04:24:34.943Z"
+  },
+  {
+   "code": "77236",
+   "nom": "Jaulnes",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/77/77236.json",
+   "bytes": 60501,
+   "seuil": 3000,
+   "parcelles": 827,
+   "auDessusSeuil": 827,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/77/77236/cadastre-77236-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=3.2451489000000002,48.3751521,3.3009373999999996,48.4535696,EPSG:4326"
+   },
+   "ms": 419,
+   "heure": "2026-12-25T04:24:34.982Z"
+  },
+  {
+   "code": "68113",
+   "nom": "Guémar",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/68/68113.json",
+   "bytes": 171387,
+   "seuil": 3000,
+   "parcelles": 1096,
+   "auDessusSeuil": 1096,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/68/68113/cadastre-68113-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=7.364063,48.170621,7.4785789,48.2203241,EPSG:4326"
+   },
+   "ms": 488,
+   "heure": "2026-12-25T04:24:35.632Z"
+  },
+  {
+   "code": "55125",
+   "nom": "Contrisson",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/55/55125.json",
+   "bytes": 119102,
+   "seuil": 3000,
+   "parcelles": 323,
+   "auDessusSeuil": 323,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/55/55125/cadastre-55125-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=4.9119963,48.785002299999995,5.0024209,48.8209869,EPSG:4326"
+   },
+   "ms": 375,
+   "heure": "2026-12-25T04:24:36.207Z"
+  },
+  {
+   "code": "97102",
+   "nom": "Anse-Bertrand",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/971/97102.json",
+   "bytes": 806645,
+   "seuil": 3000,
+   "parcelles": 2317,
+   "auDessusSeuil": 2317,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/971/97102/cadastre-97102-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=-61.5376272,16.4171047,-61.4018413,16.5164668,EPSG:4326"
+   },
+   "ms": 1439,
+   "heure": "2026-12-25T04:24:36.621Z"
+  },
+  {
+   "code": "51016",
+   "nom": "Arrigny",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/51/51016.json",
+   "bytes": 136898,
+   "seuil": 3000,
+   "parcelles": 508,
+   "auDessusSeuil": 508,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/51/51016/cadastre-51016-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=4.6623223000000005,48.5698714,4.7245053,48.6381256,EPSG:4326"
+   },
+   "ms": 578,
+   "heure": "2026-12-25T04:24:37.400Z"
+  },
+  {
+   "code": "12065",
+   "nom": "Centrès",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/12/12065.json",
+   "bytes": 68346,
+   "seuil": 3000,
+   "parcelles": 2890,
+   "auDessusSeuil": 2890,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/12/12065/cadastre-12065-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=2.3667234,44.130734499999996,2.4989771999999997,44.212406300000005,EPSG:4326"
+   },
+   "ms": 1097,
+   "heure": "2026-12-25T04:24:37.719Z"
+  },
+  {
+   "code": "63190",
+   "nom": "Larodde",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/63/63190.json",
+   "bytes": 76565,
+   "seuil": 3000,
+   "parcelles": 1252,
+   "auDessusSeuil": 1252,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/63/63190/cadastre-63190-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=2.5066311000000003,45.493641,2.6074176,45.5456931,EPSG:4326"
+   },
+   "ms": 841,
+   "heure": "2026-12-25T04:24:38.441Z"
+  },
+  {
+   "code": "26243",
+   "nom": "Le Poët-Laval",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/26/26243.json",
+   "bytes": 85880,
+   "seuil": 3000,
+   "parcelles": 1260,
+   "auDessusSeuil": 1260,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/26/26243/cadastre-26243-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=4.949550100000001,44.490559399999995,5.0476895,44.5636804,EPSG:4326"
+   },
+   "ms": 651,
+   "heure": "2026-12-25T04:24:38.571Z"
+  },
+  {
+   "code": "22122",
+   "nom": "Laurenan",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/22/22122.json",
+   "bytes": 74865,
+   "seuil": 3000,
+   "parcelles": 1677,
+   "auDessusSeuil": 1677,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/22/22122/cadastre-22122-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=-2.5667547999999996,48.1734516,-2.4535729,48.2540448,EPSG:4326"
+   },
+   "ms": 606,
+   "heure": "2026-12-25T04:24:39.248Z"
+  },
+  {
+   "code": "64452",
+   "nom": "Ponson-Dessus",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/64/64452.json",
+   "bytes": 60604,
+   "seuil": 3000,
+   "parcelles": 643,
+   "auDessusSeuil": 643,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/64/64452/cadastre-64452-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=-0.0778755,43.2795275,-0.0259826,43.3261966,EPSG:4326"
+   },
+   "ms": 403,
+   "heure": "2026-12-25T04:24:39.851Z"
+  },
+  {
+   "code": "70471",
+   "nom": "Sainte-Reine",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/70/70471.json",
+   "bytes": 34938,
+   "seuil": 3000,
+   "parcelles": 234,
+   "auDessusSeuil": 234,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/70/70471/cadastre-70471-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=5.7473939000000005,47.482507,5.7983515,47.5172966,EPSG:4326"
+   },
+   "ms": 341,
+   "heure": "2026-12-25T04:24:40.392Z"
+  },
+  {
+   "code": "30128",
+   "nom": "Générac",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/30/30128.json",
+   "bytes": 126286,
+   "seuil": 3000,
+   "parcelles": 2035,
+   "auDessusSeuil": 2035,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/30/30128/cadastre-30128-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=4.3268128,43.678358499999995,4.3906339,43.7595915,EPSG:4326"
+   },
+   "ms": 724,
+   "heure": "2026-12-25T04:24:41.317Z"
+  },
+  {
+   "code": "29004",
+   "nom": "Bannalec",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/29/29004.json",
+   "bytes": 1238827,
+   "seuil": 3000,
+   "parcelles": 5000,
+   "auDessusSeuil": 5000,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 2,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/29/29004/cadastre-29004-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=-3.7662548399999998,47.88116539,-3.6105164700000003,47.991191570000005,EPSG:4326"
+   },
+   "ms": 7476,
+   "heure": "2026-12-25T04:24:46.247Z"
+  },
+  {
+   "code": "51422",
+   "nom": "Pargny-lès-Reims",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/51/51422.json",
+   "bytes": 65823,
+   "seuil": 3000,
+   "parcelles": 191,
+   "auDessusSeuil": 191,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/51/51422/cadastre-51422-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=3.8983406,49.2047215,3.948981,49.2316627,EPSG:4326"
+   },
+   "ms": 1357,
+   "heure": "2026-12-25T04:24:47.605Z"
+  },
+  {
+   "code": "07214",
+   "nom": "Saint-Apollinaire-de-Rias",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/07/07214.json",
+   "bytes": 92462,
+   "seuil": 3000,
+   "parcelles": 641,
+   "auDessusSeuil": 641,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/07/07214/cadastre-07214-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=4.5492461,44.8920634,4.6194524,44.941968800000005,EPSG:4326"
+   },
+   "ms": 1386,
+   "heure": "2026-12-25T04:24:47.834Z"
+  },
+  {
+   "code": "74128",
+   "nom": "Fillinges",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/74/74128.json",
+   "bytes": 152750,
+   "seuil": 3000,
+   "parcelles": 807,
+   "auDessusSeuil": 807,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/74/74128/cadastre-74128-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=6.3133083,46.144929999999995,6.3797533,46.1955788,EPSG:4326"
+   },
+   "ms": 873,
+   "heure": "2026-12-25T04:24:48.708Z"
+  },
+  {
+   "code": "76335",
+   "nom": "Gueutteville",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/76/76335.json",
+   "bytes": 68722,
+   "seuil": 3000,
+   "parcelles": 81,
+   "auDessusSeuil": 81,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/76/76335/cadastre-76335-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=0.9836655,49.639925299999994,1.0261136,49.6620973,EPSG:4326"
+   },
+   "ms": 680,
+   "heure": "2026-12-25T04:24:48.715Z"
+  },
+  {
+   "code": "78278",
+   "nom": "Goupillières",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/78/78278.json",
+   "bytes": 72653,
+   "seuil": 3000,
+   "parcelles": 171,
+   "auDessusSeuil": 171,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/78/78278/cadastre-78278-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=1.7378923,48.865878099999996,1.7923309,48.898022100000006,EPSG:4326"
+   },
+   "ms": 303,
+   "heure": "2026-12-25T04:24:49.211Z"
+  },
+  {
+   "code": "39035",
+   "nom": "Balanod",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/39/39035.json",
+   "bytes": 105016,
+   "seuil": 3000,
+   "parcelles": 286,
+   "auDessusSeuil": 286,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/39/39035/cadastre-39035-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=5.3207714,46.4454357,5.3777184,46.466424,EPSG:4326"
+   },
+   "ms": 308,
+   "heure": "2026-12-25T04:24:49.223Z"
+  },
+  {
+   "code": "26182",
+   "nom": "Mirabel-aux-Baronnies",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/26/26182.json",
+   "bytes": 203026,
+   "seuil": 3000,
+   "parcelles": 1883,
+   "auDessusSeuil": 1883,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/26/26182/cadastre-26182-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=5.059902800000001,44.2806721,5.1609099,44.3449097,EPSG:4326"
+   },
+   "ms": 683,
+   "heure": "2026-12-25T04:24:50.094Z"
+  },
+  {
+   "code": "44187",
+   "nom": "Saint-Père-en-Retz",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/44/44187.json",
+   "bytes": 77965,
+   "seuil": 3000,
+   "parcelles": 2839,
+   "auDessusSeuil": 2839,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/44/44187/cadastre-44187-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=-2.1475546,47.1868625,-1.9952461,47.28893,EPSG:4326"
+   },
+   "ms": 810,
+   "heure": "2026-12-25T04:24:50.234Z"
+  },
+  {
+   "code": "25500",
+   "nom": "Ronchaux",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/25/25500.json",
+   "bytes": 92528,
+   "seuil": 3000,
+   "parcelles": 208,
+   "auDessusSeuil": 208,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 2,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/25/25500/cadastre-25500-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=5.87727648,47.02362476,5.92080249,47.06218914,EPSG:4326"
+   },
+   "ms": 393,
+   "heure": "2026-12-25T04:24:50.688Z"
+  },
+  {
+   "code": "44003",
+   "nom": "Ancenis-Saint-Géréon",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/44/44003.json",
+   "bytes": 112486,
+   "seuil": 3000,
+   "parcelles": 1350,
+   "auDessusSeuil": 1350,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/44/44003/cadastre-44003-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=-1.2329564,47.3476327,-1.1046683,47.4169064,EPSG:4326"
+   },
+   "ms": 619,
+   "heure": "2026-12-25T04:24:51.052Z"
+  },
+  {
+   "code": "38344",
+   "nom": "Roussillon",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/38/38344.json",
+   "bytes": 84642,
+   "seuil": 3000,
+   "parcelles": 941,
+   "auDessusSeuil": 941,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/38/38344/cadastre-38344-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=4.7848049,45.354035599999996,4.8419954,45.4096239,EPSG:4326"
+   },
+   "ms": 577,
+   "heure": "2026-12-25T04:24:51.466Z"
+  },
+  {
+   "code": "89195",
+   "nom": "Gron",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/89/89195.json",
+   "bytes": 83040,
+   "seuil": 3000,
+   "parcelles": 561,
+   "auDessusSeuil": 561,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/89/89195/cadastre-89195-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=3.2150798000000003,48.1316163,3.2937423,48.180027200000005,EPSG:4326"
+   },
+   "ms": 351,
+   "heure": "2026-12-25T04:24:52.017Z"
+  },
+  {
+   "code": "24537",
+   "nom": "Siorac-de-Ribérac",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/24/24537.json",
+   "bytes": 64786,
+   "seuil": 3000,
+   "parcelles": 5025,
+   "auDessusSeuil": 1579,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/24/24537/cadastre-24537-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=0.3059394,45.1537164,0.3903274,45.212730300000004,EPSG:4326"
+   },
+   "ms": 1569,
+   "heure": "2026-12-25T04:24:52.821Z"
+  },
+  {
+   "code": "88165",
+   "nom": "Étival-Clairefontaine",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/88/88165.json",
+   "bytes": 180793,
+   "seuil": 3000,
+   "parcelles": 926,
+   "auDessusSeuil": 926,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/88/88165/cadastre-88165-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=6.7729954,48.334938,6.8971862999999995,48.3986433,EPSG:4326"
+   },
+   "ms": 917,
+   "heure": "2026-12-25T04:24:53.135Z"
+  },
+  {
+   "code": "07259",
+   "nom": "Saint-Just-d'Ardèche",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/07/07259.json",
+   "bytes": 92668,
+   "seuil": 3000,
+   "parcelles": 658,
+   "auDessusSeuil": 658,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/07/07259/cadastre-07259-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=4.5937357,44.2681845,4.6538663,44.3146849,EPSG:4326"
+   },
+   "ms": 424,
+   "heure": "2026-12-25T04:24:53.445Z"
+  },
+  {
+   "code": "70109",
+   "nom": "Buthiers",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/70/70109.json",
+   "bytes": 89344,
+   "seuil": 3000,
+   "parcelles": 234,
+   "auDessusSeuil": 234,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/70/70109/cadastre-70109-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=6.0106758000000005,47.3354764,6.0545313,47.3746749,EPSG:4326"
+   },
+   "ms": 305,
+   "heure": "2026-12-25T04:24:53.645Z"
+  },
+  {
+   "code": "59006",
+   "nom": "L'Orée de Mormal",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/59/59006.json",
+   "bytes": 88950,
+   "seuil": 3000,
+   "parcelles": 589,
+   "auDessusSeuil": 589,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/59/59006/cadastre-59006-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=3.7213024000000003,50.2663029,3.7722086999999997,50.2984718,EPSG:4326"
+   },
+   "ms": 663,
+   "heure": "2026-12-25T04:24:54.308Z"
+  },
+  {
+   "code": "35017",
+   "nom": "La Baussaine",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/35/35017.json",
+   "bytes": 92731,
+   "seuil": 3000,
+   "parcelles": 862,
+   "auDessusSeuil": 862,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/35/35017/cadastre-35017-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=-1.925723,48.294478999999995,-1.8683445,48.334127200000005,EPSG:4326"
+   },
+   "ms": 980,
+   "heure": "2026-12-25T04:24:54.826Z"
+  },
+  {
+   "code": "70166",
+   "nom": "Comberjon",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/70/70166.json",
+   "bytes": 112787,
+   "seuil": 3000,
+   "parcelles": 162,
+   "auDessusSeuil": 162,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/70/70166/cadastre-70166-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=6.180678,47.6332831,6.223411899999999,47.6585204,EPSG:4326"
+   },
+   "ms": 386,
+   "heure": "2026-12-25T04:24:54.894Z"
+  },
+  {
+   "code": "95690",
+   "nom": "Wy-dit-Joli-Village",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/95/95690.json",
+   "bytes": 78787,
+   "seuil": 3000,
+   "parcelles": 182,
+   "auDessusSeuil": 182,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/95/95690/cadastre-95690-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=1.799258,49.0743096,1.8505199,49.1185516,EPSG:4326"
+   },
+   "ms": 279,
+   "heure": "2026-12-25T04:24:55.374Z"
+  },
+  {
+   "code": "30328",
+   "nom": "Théziers",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/30/30328.json",
+   "bytes": 110774,
+   "seuil": 3000,
+   "parcelles": 1036,
+   "auDessusSeuil": 1036,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/30/30328/cadastre-30328-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=4.6018875,43.8798319,4.6547629,43.929777900000005,EPSG:4326"
+   },
+   "ms": 581,
+   "heure": "2026-12-25T04:24:55.607Z"
+  },
+  {
+   "code": "62869",
+   "nom": "Wailly",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/62/62869.json",
+   "bytes": 93436,
+   "seuil": 3000,
+   "parcelles": 542,
+   "auDessusSeuil": 542,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/62/62869/cadastre-62869-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=2.6823064000000003,50.2290244,2.7573711999999997,50.266474300000006,EPSG:4326"
+   },
+   "ms": 417,
+   "heure": "2026-12-25T04:24:56.024Z"
+  },
+  {
+   "code": "55023",
+   "nom": "Avocourt",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/55/55023.json",
+   "bytes": 64549,
+   "seuil": 3000,
+   "parcelles": 212,
+   "auDessusSeuil": 212,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 2,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/55/55023/cadastre-55023-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=5.09952215,49.181117379999996,5.18242438,49.22796141,EPSG:4326"
+   },
+   "ms": 429,
+   "heure": "2026-12-25T04:24:56.236Z"
+  },
+  {
+   "code": "80063",
+   "nom": "Beauchamps",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/80/80063.json",
+   "bytes": 60277,
+   "seuil": 3000,
+   "parcelles": 296,
+   "auDessusSeuil": 296,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/80/80063/cadastre-80063-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=1.4935123,49.9966362,1.5481714,50.036444700000004,EPSG:4326"
+   },
+   "ms": 336,
+   "heure": "2026-12-25T04:24:56.573Z"
+  },
+  {
+   "code": "23054",
+   "nom": "Charron",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/23/23054.json",
+   "bytes": 78026,
+   "seuil": 3000,
+   "parcelles": 2539,
+   "auDessusSeuil": 2539,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 2,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/23/23054/cadastre-23054-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=2.5214045900000004,45.98467408,2.60472995,46.101402830000005,EPSG:4326"
+   },
+   "ms": 714,
+   "heure": "2026-12-25T04:24:57.150Z"
+  }
+ ],
+ "echecs": [],
+ "fin": "2026-12-25T04:24:57.350Z"
+}

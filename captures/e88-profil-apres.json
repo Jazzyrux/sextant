@@ -1,0 +1,286 @@
+{
+ "etape": 88,
+ "mesure": "profil local, actifs publics, latence R2 simulée",
+ "mode": "packs/repli daté (sans calcul direct)",
+ "seed": 2026122599,
+ "r2Ms": 80,
+ "date": "2026-12-25T04:29:35.213Z",
+ "resultats": [
+  {
+   "code": "46269",
+   "nom": "Saint-Hilaire",
+   "dept": "46",
+   "msClient": 274,
+   "ok": true,
+   "coeurMs": 94,
+   "finalMs": null,
+   "etapes": {
+    "invalidationMs": 0,
+    "coeurPrepaMs": 91,
+    "premierEcranMs": 91,
+    "dimsCacheMs": 80,
+    "packMs": 9,
+    "montageMs": 0,
+    "ecrituresMs": 81,
+    "zonesReseauMs": 0,
+    "assetsMs": {
+     "index packs dossier 46": 7,
+     "index contraintes 46": 6,
+     "couverture publiée": 5,
+     "agrégat constructibilité 46": 5,
+     "pack dossier 46269": 2
+    },
+    "reseauMs": {},
+    "totalMs": 271
+   },
+   "sousRequetes": 0,
+   "cache": "pack précalculé → R2 (écriture)",
+   "classementAvant": 8,
+   "verdicts": [
+    "constructible",
+    "constructible",
+    "constructible",
+    "constructible",
+    "constructible",
+    "constructible",
+    "constructible",
+    "constructible"
+   ],
+   "repliVerdicts": null,
+   "budgetJournal": [
+    {
+     "libelle": "index packs dossier 46",
+     "ok": true,
+     "url": "/atlas/referentiels/constructibilite/packs-index-46.json"
+    },
+    {
+     "libelle": "index contraintes 46",
+     "ok": true,
+     "url": "/atlas/referentiels/contraintes/index-46.json"
+    },
+    {
+     "libelle": "couverture publiée",
+     "ok": true,
+     "url": "/atlas/referentiels/couverture.json"
+    },
+    {
+     "libelle": "agrégat constructibilité 46",
+     "ok": true,
+     "url": "/atlas/referentiels/constructibilite/agregat-46.json"
+    },
+    {
+     "libelle": "pack dossier 46269",
+     "ok": true,
+     "url": "/atlas/referentiels/constructibilite/packs/46/46269.json"
+    }
+   ]
+  },
+  {
+   "code": "24077",
+   "nom": "Campsegret",
+   "dept": "24",
+   "msClient": 245,
+   "ok": true,
+   "coeurMs": 103,
+   "finalMs": null,
+   "etapes": {
+    "invalidationMs": 0,
+    "coeurPrepaMs": 103,
+    "premierEcranMs": 103,
+    "dimsCacheMs": 81,
+    "packMs": 23,
+    "montageMs": 0,
+    "ecrituresMs": 80,
+    "zonesReseauMs": 0,
+    "assetsMs": {
+     "index packs dossier 24": 21,
+     "index contraintes 24": 19,
+     "couverture publiée": 18,
+     "agrégat constructibilité 24": 18,
+     "pack dossier 24077": 2
+    },
+    "reseauMs": {},
+    "totalMs": 245
+   },
+   "sousRequetes": 0,
+   "cache": "pack précalculé → R2 (écriture)",
+   "classementAvant": 8,
+   "verdicts": [
+    "constructible",
+    "constructible",
+    "constructible",
+    "constructible",
+    "constructible",
+    "constructible",
+    "constructible",
+    "constructible"
+   ],
+   "repliVerdicts": null,
+   "budgetJournal": [
+    {
+     "libelle": "index packs dossier 24",
+     "ok": true,
+     "url": "/atlas/referentiels/constructibilite/packs-index-24.json"
+    },
+    {
+     "libelle": "index contraintes 24",
+     "ok": true,
+     "url": "/atlas/referentiels/contraintes/index-24.json"
+    },
+    {
+     "libelle": "couverture publiée",
+     "ok": true,
+     "url": "/atlas/referentiels/couverture.json"
+    },
+    {
+     "libelle": "agrégat constructibilité 24",
+     "ok": true,
+     "url": "/atlas/referentiels/constructibilite/agregat-24.json"
+    },
+    {
+     "libelle": "pack dossier 24077",
+     "ok": true,
+     "url": "/atlas/referentiels/constructibilite/packs/24/24077.json"
+    }
+   ]
+  },
+  {
+   "code": "59301",
+   "nom": "Hergnies",
+   "dept": "59",
+   "msClient": 245,
+   "ok": true,
+   "coeurMs": 93,
+   "finalMs": null,
+   "etapes": {
+    "invalidationMs": 0,
+    "coeurPrepaMs": 91,
+    "premierEcranMs": 91,
+    "dimsCacheMs": 80,
+    "packMs": 12,
+    "montageMs": 0,
+    "ecrituresMs": 81,
+    "zonesReseauMs": 0,
+    "assetsMs": {
+     "index packs dossier 59": 10,
+     "index contraintes 59": 9,
+     "couverture publiée": 9,
+     "agrégat constructibilité 59": 9,
+     "pack dossier 59301": 2
+    },
+    "reseauMs": {},
+    "totalMs": 243
+   },
+   "sousRequetes": 0,
+   "cache": "pack précalculé → R2 (écriture)",
+   "classementAvant": 8,
+   "verdicts": [
+    "bloquee",
+    "bloquee",
+    "bloquee",
+    "bloquee",
+    "bloquee",
+    "bloquee",
+    "bloquee",
+    "bloquee"
+   ],
+   "repliVerdicts": null,
+   "budgetJournal": [
+    {
+     "libelle": "index packs dossier 59",
+     "ok": true,
+     "url": "/atlas/referentiels/constructibilite/packs-index-59.json"
+    },
+    {
+     "libelle": "index contraintes 59",
+     "ok": true,
+     "url": "/atlas/referentiels/contraintes/index-59.json"
+    },
+    {
+     "libelle": "couverture publiée",
+     "ok": true,
+     "url": "/atlas/referentiels/couverture.json"
+    },
+    {
+     "libelle": "agrégat constructibilité 59",
+     "ok": true,
+     "url": "/atlas/referentiels/constructibilite/agregat-59.json"
+    },
+    {
+     "libelle": "pack dossier 59301",
+     "ok": true,
+     "url": "/atlas/referentiels/constructibilite/packs/59/59301.json"
+    }
+   ]
+  },
+  {
+   "code": "33201",
+   "nom": "Haux",
+   "dept": "33",
+   "msClient": 249,
+   "ok": true,
+   "coeurMs": 98,
+   "finalMs": null,
+   "etapes": {
+    "invalidationMs": 0,
+    "coeurPrepaMs": 98,
+    "premierEcranMs": 98,
+    "dimsCacheMs": 81,
+    "packMs": 22,
+    "montageMs": 0,
+    "ecrituresMs": 86,
+    "zonesReseauMs": 0,
+    "assetsMs": {
+     "index packs dossier 33": 15,
+     "index contraintes 33": 15,
+     "couverture publiée": 15,
+     "agrégat constructibilité 33": 14,
+     "pack dossier 33201": 7
+    },
+    "reseauMs": {},
+    "totalMs": 249
+   },
+   "sousRequetes": 0,
+   "cache": "pack précalculé → R2 (écriture)",
+   "classementAvant": 8,
+   "verdicts": [
+    "constructible",
+    "bloquee",
+    "constructible",
+    "constructible",
+    "constructible",
+    "bloquee",
+    "constructible",
+    "constructible"
+   ],
+   "repliVerdicts": null,
+   "budgetJournal": [
+    {
+     "libelle": "index packs dossier 33",
+     "ok": true,
+     "url": "/atlas/referentiels/constructibilite/packs-index-33.json"
+    },
+    {
+     "libelle": "index contraintes 33",
+     "ok": true,
+     "url": "/atlas/referentiels/contraintes/index-33.json"
+    },
+    {
+     "libelle": "couverture publiée",
+     "ok": true,
+     "url": "/atlas/referentiels/couverture.json"
+    },
+    {
+     "libelle": "agrégat constructibilité 33",
+     "ok": true,
+     "url": "/atlas/referentiels/constructibilite/agregat-33.json"
+    },
+    {
+     "libelle": "pack dossier 33201",
+     "ok": true,
+     "url": "/atlas/referentiels/constructibilite/packs/33/33201.json"
+    }
+   ]
+  }
+ ]
+}

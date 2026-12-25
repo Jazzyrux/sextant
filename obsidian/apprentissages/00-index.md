@@ -3,7 +3,7 @@
 > Fichier tenu à jour par une commande. Ne pas modifier à la main :
 > `node mcp/sextant-3d/apprentissages-index.mjs` le régénère, et `coffre_apprendre` l’appelle après chaque écriture.
 
-Entrées : 131. Types : decision (7), best_practice (28), piege (30), fait_verifie (63), fait_non_verifie (3).
+Entrées : 132. Types : decision (7), best_practice (29), piege (30), fait_verifie (63), fait_non_verifie (3).
 
 ## decision
 
@@ -22,6 +22,7 @@ Entrées : 131. Types : decision (7), best_practice (28), piege (30), fait_verif
 | Date | Type | Sujet | Session | Notes | Fichier |
 | --- | --- | --- | --- | --- | --- |
 | 2026-12-25 | best_practice | ATLAS étape 87 — dossier instantané : cache v87 par dimension, coeur SSE précoce, invalidation et actifs en parallèle | freebuff/876f666a964d520857e624b4 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-25-atlas-etape-87-dossier-instantane-cache-v87-par-dimension-co]] |
+| 2026-12-25 | best_practice | ATLAS étape 88 — dossier complet rapide : packs dossier précalculés hors requête, repli daté, lectures R2 parallèles | freebuff/876f666a964d520857e624b4 | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-25-atlas-etape-88-dossier-complet-rapide-packs-dossier-precalcu]] |
 | 2026-12-18 | best_practice | Modèle personnel ATLAS : classifieur linéaire compact entraîné sur CPU, branché MCP et chat avec repli | freebuff/5220083374105c0ee33de59c | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-18-modele-personnel-atlas-classifieur-lineaire-compact-entraine]] |
 | 2026-12-18 | best_practice | Modèle personnel ATLAS : intégration du corpus d’invention (20 000 cas, 11 langues) et cible zone | freebuff/5220083374105c0ee33de59c | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-18-modele-personnel-atlas-integration-du-corpus-d-invention-20-]] |
 | 2026-12-17 | best_practice | Chat ATLAS : afficher une couche sur une zone avec action carte et tranche agrégée | freebuff/5220083374105c0ee33de59c | [[INDEX]] [[CONTEXTE]] | [[apprentissages/2026-12-17-chat-atlas-afficher-une-couche-sur-une-zone-avec-action-cart]] |

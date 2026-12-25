@@ -1,0 +1,605 @@
+{
+ "etape": 88,
+ "graine": 2026122591,
+ "date": "2026-12-25T04:25:14.959Z",
+ "base": "http://127.0.0.1:8899",
+ "echantillonCodes": [
+  "59442",
+  "51083",
+  "51350",
+  "27437",
+  "68267",
+  "62160",
+  "14404",
+  "39420",
+  "57263",
+  "62304",
+  "08468",
+  "85106",
+  "77070",
+  "61499",
+  "70388",
+  "58150",
+  "03013",
+  "59295",
+  "34023",
+  "40157",
+  "42115",
+  "46070",
+  "34057",
+  "80260",
+  "81090",
+  "71395",
+  "14650",
+  "10067",
+  "21501",
+  "33144",
+  "11117",
+  "38045",
+  "82132",
+  "32449",
+  "08407",
+  "38180",
+  "50093",
+  "95250",
+  "22186",
+  "36134",
+  "40028",
+  "02538",
+  "60430",
+  "28380",
+  "94021",
+  "10410",
+  "14284",
+  "71559",
+  "22168",
+  "2B315",
+  "44105",
+  "28005",
+  "34077",
+  "43059",
+  "59024",
+  "70210",
+  "60570",
+  "70153",
+  "05109",
+  "17029",
+  "32094",
+  "80714",
+  "77236",
+  "68113",
+  "97102",
+  "55125",
+  "12065",
+  "51016",
+  "63190",
+  "26243",
+  "22122",
+  "29004",
+  "64452",
+  "70471",
+  "30128",
+  "51422",
+  "07214",
+  "74128",
+  "76335",
+  "78278",
+  "39035",
+  "26182",
+  "44187",
+  "25500",
+  "44003",
+  "38344",
+  "24537",
+  "89195",
+  "88165",
+  "07259",
+  "70109",
+  "59006",
+  "35017",
+  "70166",
+  "30328",
+  "95690",
+  "62869",
+  "55023",
+  "80063",
+  "23054"
+ ],
+ "population": 34969,
+ "methodeTirage": "geo.api.gouv.fr (34969 communes publiées avec centre) ; Fisher-Yates + mulberry32 (graine 2026122591)",
+ "passes": {
+  "froid": {
+   "date": "2026-12-25T04:26:48.214Z",
+   "objectif": {
+    "cibleMs": 1500,
+    "p95PremierEcranMs": 189,
+    "cibleTotalP95Ms": 1500,
+    "p95TotalMs": 361,
+    "cibleTotalMaxMs": 2000,
+    "maxTotalMs": 421,
+    "atteint": true
+   },
+   "latences": {
+    "premierEvenementMs": {
+     "n": 100,
+     "min": 1,
+     "p50": 2,
+     "p95": 5,
+     "max": 20,
+     "moyenne": 2.48
+    },
+    "premierEcranMs": {
+     "n": 100,
+     "min": 166,
+     "p50": 171,
+     "p95": 189,
+     "max": 220,
+     "moyenne": 173.37,
+     "definition": "requête → événement SSE coeur (commune, code, population, position, couverture, synthèse parcellaire)"
+    },
+    "totalMs": {
+     "n": 100,
+     "min": 323,
+     "p50": 327,
+     "p95": 361,
+     "max": 421,
+     "moyenne": 332.07,
+     "definition": "requête → événement SSE final (dossier complet 8 dimensions)"
+    }
+   },
+   "latencesParEtapeMs": {
+    "invalidationMs": {
+     "n": 100,
+     "min": 76,
+     "p50": 80,
+     "p95": 81,
+     "max": 82,
+     "moyenne": 80.36
+    },
+    "coeurPrepaMs": {
+     "n": 100,
+     "min": 163,
+     "p50": 167,
+     "p95": 183,
+     "max": 208,
+     "moyenne": 169.25
+    },
+    "premierEcranMs": {
+     "n": 100,
+     "min": 163,
+     "p50": 168,
+     "p95": 183,
+     "max": 208,
+     "moyenne": 169.32
+    },
+    "dimsCacheMs": {
+     "n": 100,
+     "min": 79,
+     "p50": 81,
+     "p95": 81,
+     "max": 83,
+     "moyenne": 80.59
+    },
+    "packMs": {
+     "n": 100,
+     "min": 3,
+     "p50": 8,
+     "p95": 24,
+     "max": 47,
+     "moyenne": 10.06
+    },
+    "ecrituresMs": {
+     "n": 100,
+     "min": 80,
+     "p50": 81,
+     "p95": 86,
+     "max": 96,
+     "moyenne": 81.43
+    },
+    "zonesReseauMs": {
+     "n": 100,
+     "min": 0,
+     "p50": 0,
+     "p95": 0,
+     "max": 0,
+     "moyenne": 0
+    },
+    "totalMs": {
+     "n": 100,
+     "min": 320,
+     "p50": 323,
+     "p95": 330,
+     "max": 341,
+     "moyenne": 323.61
+    }
+   },
+   "latencesParDimensionMs": {
+    "commune": {
+     "n": 100,
+     "min": 166,
+     "p50": 171,
+     "p95": 189,
+     "max": 220,
+     "moyenne": 173.38
+    },
+    "parcellaire": {
+     "n": 100,
+     "min": 323,
+     "p50": 326,
+     "p95": 343,
+     "max": 378,
+     "moyenne": 328.95
+    },
+    "zonage": {
+     "n": 100,
+     "min": 323,
+     "p50": 326,
+     "p95": 343,
+     "max": 378,
+     "moyenne": 328.97
+    },
+    "ppr": {
+     "n": 100,
+     "min": 323,
+     "p50": 326,
+     "p95": 343,
+     "max": 377,
+     "moyenne": 328.87
+    },
+    "monuments": {
+     "n": 100,
+     "min": 323,
+     "p50": 326,
+     "p95": 343,
+     "max": 378,
+     "moyenne": 328.88
+    },
+    "sites": {
+     "n": 100,
+     "min": 323,
+     "p50": 326,
+     "p95": 343,
+     "max": 378,
+     "moyenne": 328.91
+    },
+    "verdicts": {
+     "n": 100,
+     "min": 323,
+     "p50": 326,
+     "p95": 343,
+     "max": 378,
+     "moyenne": 329.07
+    },
+    "budget": {
+     "n": 100,
+     "min": 323,
+     "p50": 326,
+     "p95": 343,
+     "max": 378,
+     "moyenne": 329.07
+    }
+   },
+   "assetsEtReseauMs": {
+    "pack dossier": {
+     "n": 100,
+     "min": 0,
+     "p50": 1,
+     "p95": 6,
+     "max": 19,
+     "moyenne": 2.29
+    },
+    "index packs dossier": {
+     "n": 100,
+     "min": 2,
+     "p50": 6,
+     "p95": 17,
+     "max": 46,
+     "moyenne": 7.72
+    },
+    "agrégat constructibilité": {
+     "n": 100,
+     "min": 2,
+     "p50": 5,
+     "p95": 15,
+     "max": 39,
+     "moyenne": 6.91
+    },
+    "index contraintes": {
+     "n": 100,
+     "min": 2,
+     "p50": 5,
+     "p95": 16,
+     "max": 45,
+     "moyenne": 7.34
+    },
+    "couverture publiée": {
+     "n": 100,
+     "min": 2,
+     "p50": 5,
+     "p95": 16,
+     "max": 43,
+     "moyenne": 7.22
+    }
+   },
+   "replisDates": 0,
+   "nbvalParDimension": {
+    "commune": 100,
+    "parcellaire": 100,
+    "zonage": 100,
+    "ppr": 100,
+    "monuments": 100,
+    "sites": 100,
+    "verdicts": 100,
+    "budget": 100
+   },
+   "nbvalMoyen": 8,
+   "echecsRequete": 0,
+   "budget": {
+    "max": 0,
+    "moyenne": 0,
+    "plafond": 10,
+    "depassements": 0
+   },
+   "cacheDimensionsOrigine": {
+    "commune": {
+     "R2": 0,
+     "calcul": 100
+    },
+    "parcellaire": {
+     "R2": 0,
+     "calcul": 100
+    },
+    "zonage": {
+     "R2": 0,
+     "calcul": 100
+    },
+    "ppr": {
+     "R2": 0,
+     "calcul": 100
+    },
+    "monuments": {
+     "R2": 0,
+     "calcul": 100
+    },
+    "sites": {
+     "R2": 0,
+     "calcul": 100
+    },
+    "verdicts": {
+     "R2": 0,
+     "calcul": 100
+    },
+    "budget": {
+     "R2": 0,
+     "calcul": 0
+    }
+   }
+  },
+  "chaud": {
+   "date": "2026-12-25T04:28:05.286Z",
+   "objectif": {
+    "cibleMs": 1000,
+    "p95PremierEcranMs": 85,
+    "cibleTotalP95Ms": 900,
+    "p95TotalMs": 191,
+    "cibleTotalMaxMs": null,
+    "maxTotalMs": 245,
+    "atteint": true
+   },
+   "latences": {
+    "premierEvenementMs": {
+     "n": 100,
+     "min": 1,
+     "p50": 2,
+     "p95": 5,
+     "max": 13,
+     "moyenne": 2.24
+    },
+    "premierEcranMs": {
+     "n": 100,
+     "min": 81,
+     "p50": 82,
+     "p95": 85,
+     "max": 95,
+     "moyenne": 82.66,
+     "definition": "requête → événement SSE coeur (commune, code, population, position, couverture, synthèse parcellaire)"
+    },
+    "totalMs": {
+     "n": 100,
+     "min": 164,
+     "p50": 167,
+     "p95": 191,
+     "max": 245,
+     "moyenne": 170.43,
+     "definition": "requête → événement SSE final (dossier complet 8 dimensions)"
+    }
+   },
+   "latencesParEtapeMs": {
+    "invalidationMs": {
+     "n": 100,
+     "min": 0,
+     "p50": 0,
+     "p95": 0,
+     "max": 0,
+     "moyenne": 0
+    },
+    "coeurPrepaMs": {
+     "n": 100,
+     "min": 79,
+     "p50": 81,
+     "p95": 81,
+     "max": 83,
+     "moyenne": 80.52
+    },
+    "premierEcranMs": {
+     "n": 100,
+     "min": 79,
+     "p50": 81,
+     "p95": 81,
+     "max": 83,
+     "moyenne": 80.52
+    },
+    "dimsCacheMs": {
+     "n": 100,
+     "min": 80,
+     "p50": 81,
+     "p95": 86,
+     "max": 94,
+     "moyenne": 81.71
+    },
+    "packMs": {
+     "n": 100,
+     "min": 0,
+     "p50": 0,
+     "p95": 0,
+     "max": 0,
+     "moyenne": 0
+    },
+    "ecrituresMs": {
+     "n": 100,
+     "min": 0,
+     "p50": 0,
+     "p95": 0,
+     "max": 0,
+     "moyenne": 0
+    },
+    "zonesReseauMs": {
+     "n": 100,
+     "min": 0,
+     "p50": 0,
+     "p95": 0,
+     "max": 0,
+     "moyenne": 0
+    },
+    "totalMs": {
+     "n": 100,
+     "min": 160,
+     "p50": 162,
+     "p95": 167,
+     "max": 175,
+     "moyenne": 162.56
+    }
+   },
+   "latencesParDimensionMs": {
+    "commune": {
+     "n": 100,
+     "min": 81,
+     "p50": 82,
+     "p95": 85,
+     "max": 95,
+     "moyenne": 82.67
+    },
+    "parcellaire": {
+     "n": 100,
+     "min": 163,
+     "p50": 166,
+     "p95": 178,
+     "max": 196,
+     "moyenne": 167.23
+    },
+    "zonage": {
+     "n": 100,
+     "min": 163,
+     "p50": 166,
+     "p95": 178,
+     "max": 196,
+     "moyenne": 167.17
+    },
+    "ppr": {
+     "n": 100,
+     "min": 163,
+     "p50": 165,
+     "p95": 178,
+     "max": 196,
+     "moyenne": 167.08
+    },
+    "monuments": {
+     "n": 100,
+     "min": 163,
+     "p50": 165,
+     "p95": 178,
+     "max": 196,
+     "moyenne": 167.1
+    },
+    "sites": {
+     "n": 100,
+     "min": 163,
+     "p50": 166,
+     "p95": 178,
+     "max": 196,
+     "moyenne": 167.15
+    },
+    "verdicts": {
+     "n": 100,
+     "min": 163,
+     "p50": 166,
+     "p95": 178,
+     "max": 196,
+     "moyenne": 167.36
+    },
+    "budget": {
+     "n": 100,
+     "min": 163,
+     "p50": 166,
+     "p95": 178,
+     "max": 196,
+     "moyenne": 167.37
+    }
+   },
+   "assetsEtReseauMs": {},
+   "replisDates": 0,
+   "nbvalParDimension": {
+    "commune": 100,
+    "parcellaire": 100,
+    "zonage": 100,
+    "ppr": 100,
+    "monuments": 100,
+    "sites": 100,
+    "verdicts": 100,
+    "budget": 100
+   },
+   "nbvalMoyen": 8,
+   "echecsRequete": 0,
+   "budget": {
+    "max": 0,
+    "moyenne": 0,
+    "plafond": 10,
+    "depassements": 0
+   },
+   "cacheDimensionsOrigine": {
+    "commune": {
+     "R2": 100,
+     "calcul": 0
+    },
+    "parcellaire": {
+     "R2": 100,
+     "calcul": 0
+    },
+    "zonage": {
+     "R2": 100,
+     "calcul": 0
+    },
+    "ppr": {
+     "R2": 100,
+     "calcul": 0
+    },
+    "monuments": {
+     "R2": 100,
+     "calcul": 0
+    },
+    "sites": {
+     "R2": 100,
+     "calcul": 0
+    },
+    "verdicts": {
+     "R2": 100,
+     "calcul": 0
+    },
+    "budget": {
+     "R2": 0,
+     "calcul": 0
+    }
+   }
+  }
+ }
+}

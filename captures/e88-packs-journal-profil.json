@@ -1,0 +1,92 @@
+{
+ "etape": 88,
+ "date": "2026-12-25",
+ "seed": null,
+ "seuil": 3000,
+ "debut": "2026-12-25T04:29:29.839Z",
+ "total": 4,
+ "traites": [
+  {
+   "code": "24077",
+   "nom": "Campsegret",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/24/24077.json",
+   "bytes": 59253,
+   "seuil": 3000,
+   "parcelles": 2761,
+   "auDessusSeuil": 1067,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/24/24077/cadastre-24077-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=0.531201,44.918209499999996,0.5951467,44.967854800000005,EPSG:4326"
+   },
+   "ms": 1709,
+   "heure": "2026-12-25T04:29:31.596Z"
+  },
+  {
+   "code": "46269",
+   "nom": "Saint-Hilaire",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/46/46269.json",
+   "bytes": 51198,
+   "seuil": 3000,
+   "parcelles": 673,
+   "auDessusSeuil": 673,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/46/46269/cadastre-46269-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=2.1106462,44.7673151,2.1738571999999996,44.815205600000006,EPSG:4326"
+   },
+   "ms": 1840,
+   "heure": "2026-12-25T04:29:31.679Z"
+  },
+  {
+   "code": "59301",
+   "nom": "Hergnies",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/59/59301.json",
+   "bytes": 191425,
+   "seuil": 3000,
+   "parcelles": 808,
+   "auDessusSeuil": 808,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 1,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/59/59301/cadastre-59301-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=3.4945505000000003,50.4563974,3.5616549999999996,50.5007554,EPSG:4326"
+   },
+   "ms": 686,
+   "heure": "2026-12-25T04:29:32.533Z"
+  },
+  {
+   "code": "33201",
+   "nom": "Haux",
+   "date": "2026-12-25",
+   "fichier": "/atlas/referentiels/constructibilite/packs/33/33201.json",
+   "bytes": 509388,
+   "seuil": 3000,
+   "parcelles": 765,
+   "auDessusSeuil": 765,
+   "candidats": 8,
+   "verdicts": true,
+   "detailComplet": true,
+   "sousRequetes": 2,
+   "urls": {
+    "cadastre": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/33/33201/cadastre-33201-parcelles.json.gz",
+    "zone": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=-0.39603022,44.716581389999995,-0.33963737,44.76081357,EPSG:4326"
+   },
+   "ms": 1520,
+   "heure": "2026-12-25T04:29:33.450Z"
+  }
+ ],
+ "echecs": [],
+ "fin": "2026-12-25T04:29:33.703Z"
+}

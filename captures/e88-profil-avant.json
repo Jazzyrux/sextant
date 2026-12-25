@@ -1,0 +1,333 @@
+{
+ "etape": 88,
+ "mesure": "profil local avant/après, actifs publics, latence R2 simulée",
+ "seed": 2026122599,
+ "r2Ms": 80,
+ "date": "2026-12-25T04:19:13.365Z",
+ "resultats": [
+  {
+   "code": "46269",
+   "nom": "Saint-Hilaire",
+   "dept": "46",
+   "msClient": 1373,
+   "ok": true,
+   "coeurMs": 92,
+   "finalMs": null,
+   "etapes": {
+    "invalidationMs": 0,
+    "coeurPrepaMs": 89,
+    "premierEcranMs": 89,
+    "dimsCacheMs": 80,
+    "packMs": 0,
+    "montageMs": 0,
+    "ecrituresMs": 81,
+    "zonesReseauMs": 0,
+    "assetsMs": {
+     "index packs dossier 46": 3,
+     "index contraintes 46": 6,
+     "couverture publiée": 5,
+     "agrégat constructibilité 46": 4,
+     "pack de détail 46": 37,
+     "cadastre publié 46269": 0,
+     "index des sources outre-mer testées": 0
+    },
+    "reseauMs": {
+     "cadastre WFS tuile page 0 (essai 1)": 597
+    },
+    "totalMs": 1370
+   },
+   "sousRequetes": 1,
+   "cache": "calcul → R2 (écriture)",
+   "budgetJournal": [
+    {
+     "libelle": "index packs dossier 46",
+     "ok": false,
+     "url": "/atlas/referentiels/constructibilite/packs-index-46.json"
+    },
+    {
+     "libelle": "index contraintes 46",
+     "ok": true,
+     "url": "/atlas/referentiels/contraintes/index-46.json"
+    },
+    {
+     "libelle": "couverture publiée",
+     "ok": true,
+     "url": "/atlas/referentiels/couverture.json"
+    },
+    {
+     "libelle": "agrégat constructibilité 46",
+     "ok": true,
+     "url": "/atlas/referentiels/constructibilite/agregat-46.json"
+    },
+    {
+     "libelle": "pack de détail 46",
+     "ok": true,
+     "url": "/atlas/referentiels/contraintes/detail-46.json"
+    },
+    {
+     "libelle": "cadastre publié 46269",
+     "ok": false,
+     "url": "/atlas/referentiels/cadastre-outre-mer/46269.json"
+    },
+    {
+     "libelle": "cadastre WFS tuile page 0 (essai 1)",
+     "ok": true,
+     "url": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=CADASTRALPARCELS.PARCELLAIRE_EXPRESS%3Aparcelle&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=5000&startIndex=0&CQL_FILTER=code_insee%3D'46269'%20AND%20contenance%20%3E%3D%203000"
+    },
+    {
+     "libelle": "zonage GPU (pack précalculé)",
+     "ok": true,
+     "url": "/atlas/referentiels/officiel/officiel-46.json"
+    },
+    {
+     "libelle": "index des sources outre-mer testées",
+     "ok": true,
+     "url": "/atlas/referentiels/contraintes/sources-outre-mer.json"
+    }
+   ]
+  },
+  {
+   "code": "24077",
+   "nom": "Campsegret",
+   "dept": "24",
+   "msClient": 1447,
+   "ok": true,
+   "coeurMs": 95,
+   "finalMs": null,
+   "etapes": {
+    "invalidationMs": 0,
+    "coeurPrepaMs": 95,
+    "premierEcranMs": 95,
+    "dimsCacheMs": 81,
+    "packMs": 0,
+    "montageMs": 0,
+    "ecrituresMs": 80,
+    "zonesReseauMs": 0,
+    "assetsMs": {
+     "index packs dossier 24": 1,
+     "index contraintes 24": 13,
+     "couverture publiée": 12,
+     "agrégat constructibilité 24": 12,
+     "pack de détail 24": 12,
+     "cadastre publié 24077": 0,
+     "index des sources outre-mer testées": 0
+    },
+    "reseauMs": {
+     "cadastre Etalab — archive communale (repli)": 842
+    },
+    "totalMs": 1447
+   },
+   "sousRequetes": 1,
+   "cache": "calcul → R2 (écriture)",
+   "budgetJournal": [
+    {
+     "libelle": "index packs dossier 24",
+     "ok": false,
+     "url": "/atlas/referentiels/constructibilite/packs-index-24.json"
+    },
+    {
+     "libelle": "index contraintes 24",
+     "ok": true,
+     "url": "/atlas/referentiels/contraintes/index-24.json"
+    },
+    {
+     "libelle": "couverture publiée",
+     "ok": true,
+     "url": "/atlas/referentiels/couverture.json"
+    },
+    {
+     "libelle": "agrégat constructibilité 24",
+     "ok": true,
+     "url": "/atlas/referentiels/constructibilite/agregat-24.json"
+    },
+    {
+     "libelle": "pack de détail 24",
+     "ok": true,
+     "url": "/atlas/referentiels/contraintes/detail-24.json"
+    },
+    {
+     "libelle": "cadastre publié 24077",
+     "ok": false,
+     "url": "/atlas/referentiels/cadastre-outre-mer/24077.json"
+    },
+    {
+     "libelle": "cadastre Etalab — archive communale (repli)",
+     "ok": true,
+     "url": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/24/24077/cadastre-24077-parcelles.json.gz"
+    },
+    {
+     "libelle": "zonage GPU (pack précalculé)",
+     "ok": true,
+     "url": "/atlas/referentiels/officiel/officiel-24.json"
+    },
+    {
+     "libelle": "index des sources outre-mer testées",
+     "ok": true,
+     "url": "/atlas/referentiels/contraintes/sources-outre-mer.json"
+    }
+   ]
+  },
+  {
+   "code": "59301",
+   "nom": "Hergnies",
+   "dept": "59",
+   "msClient": 703,
+   "ok": true,
+   "coeurMs": 87,
+   "finalMs": null,
+   "etapes": {
+    "invalidationMs": 0,
+    "coeurPrepaMs": 87,
+    "premierEcranMs": 87,
+    "dimsCacheMs": 82,
+    "packMs": 0,
+    "montageMs": 0,
+    "ecrituresMs": 80,
+    "zonesReseauMs": 0,
+    "assetsMs": {
+     "index packs dossier 59": 1,
+     "index contraintes 59": 6,
+     "couverture publiée": 6,
+     "agrégat constructibilité 59": 6,
+     "pack de détail 59": 20,
+     "cadastre publié 59301": 0,
+     "index des sources outre-mer testées": 1
+    },
+    "reseauMs": {
+     "cadastre WFS tuile page 0 (essai 1)": 155
+    },
+    "totalMs": 703
+   },
+   "sousRequetes": 1,
+   "cache": "calcul → R2 (écriture)",
+   "budgetJournal": [
+    {
+     "libelle": "index packs dossier 59",
+     "ok": false,
+     "url": "/atlas/referentiels/constructibilite/packs-index-59.json"
+    },
+    {
+     "libelle": "index contraintes 59",
+     "ok": true,
+     "url": "/atlas/referentiels/contraintes/index-59.json"
+    },
+    {
+     "libelle": "couverture publiée",
+     "ok": true,
+     "url": "/atlas/referentiels/couverture.json"
+    },
+    {
+     "libelle": "agrégat constructibilité 59",
+     "ok": true,
+     "url": "/atlas/referentiels/constructibilite/agregat-59.json"
+    },
+    {
+     "libelle": "pack de détail 59",
+     "ok": true,
+     "url": "/atlas/referentiels/contraintes/detail-59.json"
+    },
+    {
+     "libelle": "cadastre publié 59301",
+     "ok": false,
+     "url": "/atlas/referentiels/cadastre-outre-mer/59301.json"
+    },
+    {
+     "libelle": "cadastre WFS tuile page 0 (essai 1)",
+     "ok": true,
+     "url": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=CADASTRALPARCELS.PARCELLAIRE_EXPRESS%3Aparcelle&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=5000&startIndex=0&CQL_FILTER=code_insee%3D'59301'%20AND%20contenance%20%3E%3D%203000"
+    },
+    {
+     "libelle": "zonage GPU (pack précalculé)",
+     "ok": true,
+     "url": "/atlas/referentiels/officiel/officiel-59.json"
+    },
+    {
+     "libelle": "index des sources outre-mer testées",
+     "ok": true,
+     "url": "/atlas/referentiels/contraintes/sources-outre-mer.json"
+    }
+   ]
+  },
+  {
+   "code": "33201",
+   "nom": "Haux",
+   "dept": "33",
+   "msClient": 997,
+   "ok": true,
+   "coeurMs": 87,
+   "finalMs": null,
+   "etapes": {
+    "invalidationMs": 0,
+    "coeurPrepaMs": 87,
+    "premierEcranMs": 87,
+    "dimsCacheMs": 81,
+    "packMs": 0,
+    "montageMs": 0,
+    "ecrituresMs": 84,
+    "zonesReseauMs": 247,
+    "assetsMs": {
+     "index packs dossier 33": 1,
+     "index contraintes 33": 6,
+     "couverture publiée": 6,
+     "agrégat constructibilité 33": 6,
+     "pack de détail 33": 16,
+     "cadastre publié 33201": 1,
+     "index des sources outre-mer testées": 1
+    },
+    "reseauMs": {
+     "cadastre WFS tuile page 0 (essai 1)": 150
+    },
+    "totalMs": 997
+   },
+   "sousRequetes": 2,
+   "cache": "calcul → R2 (écriture)",
+   "budgetJournal": [
+    {
+     "libelle": "index packs dossier 33",
+     "ok": false,
+     "url": "/atlas/referentiels/constructibilite/packs-index-33.json"
+    },
+    {
+     "libelle": "index contraintes 33",
+     "ok": true,
+     "url": "/atlas/referentiels/contraintes/index-33.json"
+    },
+    {
+     "libelle": "couverture publiée",
+     "ok": true,
+     "url": "/atlas/referentiels/couverture.json"
+    },
+    {
+     "libelle": "agrégat constructibilité 33",
+     "ok": true,
+     "url": "/atlas/referentiels/constructibilite/agregat-33.json"
+    },
+    {
+     "libelle": "pack de détail 33",
+     "ok": true,
+     "url": "/atlas/referentiels/contraintes/detail-33.json"
+    },
+    {
+     "libelle": "cadastre publié 33201",
+     "ok": false,
+     "url": "/atlas/referentiels/cadastre-outre-mer/33201.json"
+    },
+    {
+     "libelle": "cadastre WFS tuile page 0 (essai 1)",
+     "ok": true,
+     "url": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=CADASTRALPARCELS.PARCELLAIRE_EXPRESS%3Aparcelle&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=5000&startIndex=0&CQL_FILTER=code_insee%3D'33201'%20AND%20contenance%20%3E%3D%203000"
+    },
+    {
+     "libelle": "WFS GPU zone_urba",
+     "ok": true,
+     "url": "https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=wfs_du%3Azone_urba&SRSNAME=EPSG:4326&outputFormat=application/json&COUNT=1000&bbox=-0.39603022,44.716581389999995,-0.33963737,44.76081357,EPSG:4326"
+    },
+    {
+     "libelle": "index des sources outre-mer testées",
+     "ok": true,
+     "url": "/atlas/referentiels/contraintes/sources-outre-mer.json"
+    }
+   ]
+  }
+ ]
+}
