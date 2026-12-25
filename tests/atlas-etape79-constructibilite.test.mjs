@@ -100,11 +100,18 @@ test('étape 79 : cache R2 — la deuxième invocation lit le détail sans relir
   const first = makeEnv({ zonesPublie: true, cache });
   const r1 = await repondreConstructibilite({ question: 'tènement ≥ 3 000 m²', dossier, seuil: 3000 }, { env: first.env, fetchImpl: first.fetchImpl, requestUrl: 'https://atlas.test/' });
   assert.match(r1.cache, /R2 \(écriture\)/);
-  assert.ok(store.has(`atlas-constructibilite/e80v5/${CODE}.json`));
+  for (const dim of ['commune', 'parcellaire', 'ppr', 'monuments', 'sites', 'zonage', 'verdicts']) {
+    assert.ok(store.has(`atlas-constructibilite/v87/${CODE}/${dim}.json`), `cache par dimension ${dim}`);
+  }
+  assert.ok(!store.has(`atlas-constructibilite/e80v5/${CODE}.json`), 'plus de cache monolithique sans TTL');
   const second = makeEnv({ zonesPublie: true, cache });
   const r2 = await repondreConstructibilite({ question: 'tènement ≥ 3 000 m²', dossier, seuil: 3000 }, { env: second.env, fetchImpl: second.fetchImpl, requestUrl: 'https://atlas.test/' });
   assert.match(r2.cache, /R2 \(lecture\)/);
   assert.equal(second.calls.fetch.length, 0, 'aucun appel réseau hors pack');
+  assert.equal(r2.cacheDimensions.ppr.cle, `atlas-constructibilite/v87/${CODE}/ppr.json`);
+  assert.ok(r2.cacheDimensions.ppr.ttlMs > 0);
+  assert.ok(Number.isFinite(r2.cacheDimensions.ppr.luLe ? Date.parse(r2.cacheDimensions.ppr.luLe) : NaN));
+  assert.ok(r2.cacheDimensions.ppr.ageMs >= 0);
   assert.ok(r2.sousRequetes <= 10);
   assert.equal(r2.changement.apres.id, '24999000ZP0002');
 });

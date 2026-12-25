@@ -169,7 +169,7 @@ test('étape 80 : cache par tuile cadastrale + 502 après 3 essais = entrée de 
   assert.equal(ok1.ok, true);
   assert.ok([...store.keys()].some((k) => /atlas-constructibilite\/tuiles\/24999\/page-0\.json/.test(k)), 'tuile en cache R2');
   // 2e appel avec cache vidé du détail mais tuile présente : aucun appel WFS cadastrale.
-  const store2 = new Map([...store].filter(([k]) => !k.includes('/e80v5/')));
+  const store2 = new Map([...store].filter(([k]) => !k.includes('/v87/')));
   const cache2 = { get: async (k) => (store2.has(k) ? { text: async () => store2.get(k) } : null), put: async (k, v) => { store2.set(k, v); } };
   const env2 = envPpr(); env2.env.AI_SESSIONS = cache2;
   let wfsCalls = 0;

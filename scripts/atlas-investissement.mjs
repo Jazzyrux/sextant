@@ -1,7 +1,7 @@
 // Étape 80 — décision d'investissement sur trois tours : terrain, chiffrage réel, fait nouveau.
 // Les sources sont découvertes via data.gouv.fr (DVF géolocalisées, taxe foncière) et les
 // hypothèses sont explicitement marquées [H]. Le dossier est conservé dans R2 (AI_SESSIONS).
-import { repondreConstructibilite } from './atlas-constructibilite.mjs';
+import { repondreConstructibilite, effacerCacheConstructibilite } from './atlas-constructibilite.mjs';
 
 const DATA_GOUV = 'https://www.data.gouv.fr/api/1/datasets/';
 const TABULAR = 'https://tabular-api.data.gouv.fr/api/resources/';
@@ -321,6 +321,7 @@ function texteInvestissement(state) {
 
 export async function repondreInvestissement(payload = {}, options = {}) {
   const { env } = options;
+  const onProgress = typeof options.onProgress === 'function' ? options.onProgress : null;
   const base = options.requestUrl || 'https://atlas.internal/';
   const fetchImpl = options.fetchImpl || ((...a) => fetch(...a));
   const LIMIT = Math.max(1, Math.min(10, Number(options.maxNet) || 10));
@@ -349,7 +350,8 @@ export async function repondreInvestissement(payload = {}, options = {}) {
   const dossierResolu = payload.dossier?.rows?.length ? payload.dossier : { bestCode: code, rows: [{ code, nom, dept, centre: { lat: resolved.lat, lon: resolved.lon }, population: resolved.population }] };
   const cacheKey = `atlas-investissement/dossier/${code}${metier === 'implantation' ? '' : `-${metier}`}.json`;
   if (payload.effacerCache && env?.AI_SESSIONS?.delete) {
-    for (const k of [cacheKey, `atlas-constructibilite/e80v5/${code}.json`]) { try { await env.AI_SESSIONS.delete(k); } catch (e) { journal.push({ libelle: 'effacement cache', ok: false, raison: String(e.message || e) }); } }
+    for (const k of [cacheKey]) { try { await env.AI_SESSIONS.delete(k); } catch (e) { journal.push({ libelle: 'effacement cache', ok: false, raison: String(e.message || e) }); } }
+    try { const inv = await effacerCacheConstructibilite(env, code); journal.push({ libelle: 'invalidation cache constructibilité', ok: true, effacees: inv.effacees }); } catch (e) { journal.push({ libelle: 'invalidation cache constructibilité', ok: false, raison: String(e.message || e) }); }
   }
   let state = null; let cache = 'absent';
   if (env?.AI_SESSIONS && typeof env.AI_SESSIONS.get === 'function') {
@@ -367,7 +369,7 @@ export async function repondreInvestissement(payload = {}, options = {}) {
     if (tour === 1) {
       let cb = payload.constructibilite || state.constructibilite;
       if (!cb) {
-        cb = await repondreConstructibilite({ ...payload, dossier: dossierResolu }, { env, fetchImpl, requestUrl: options.requestUrl, maxNet: 10 });
+        cb = await repondreConstructibilite({ ...payload, dossier: dossierResolu }, { env, fetchImpl, requestUrl: options.requestUrl, maxNet: 10, onEvent: onProgress });
       }
       state.constructibilite = cb;
       const best = cb.classement?.[0] || cb.classementAvant?.find((c) => !c.exclue) || null;
@@ -383,7 +385,7 @@ export async function repondreInvestissement(payload = {}, options = {}) {
       };
       state.tours = state.tours.filter((x) => x.tour !== 1); state.tours.push(t); state.tours.sort((a, b) => a.tour - b.tour);
     } else if (tour === 2) {
-      const cb = state.constructibilite || (await repondreConstructibilite({ ...payload, dossier: dossierResolu }, { env, fetchImpl, requestUrl: options.requestUrl, maxNet: 10 }));
+      const cb = state.constructibilite || (await repondreConstructibilite({ ...payload, dossier: dossierResolu }, { env, fetchImpl, requestUrl: options.requestUrl, maxNet: 10, onEvent: onProgress }));
       state.constructibilite = cb;
       const annees2 = payload.anneesTour2 || [2023, 2024];
       const dvf = await chargerDvf(annees2, code, net);
@@ -425,7 +427,7 @@ export async function repondreInvestissement(payload = {}, options = {}) {
       state.tours = state.tours.filter((x) => x.tour !== 2); state.tours.push(t); state.tours.sort((a, b) => a.tour - b.tour);
       state.taxe = taxe; state.prixReference = prix;
     } else {
-      const cb = state.constructibilite || (await repondreConstructibilite({ ...payload, dossier: dossierResolu }, { env, fetchImpl, requestUrl: options.requestUrl, maxNet: 10 }));
+      const cb = state.constructibilite || (await repondreConstructibilite({ ...payload, dossier: dossierResolu }, { env, fetchImpl, requestUrl: options.requestUrl, maxNet: 10, onEvent: onProgress }));
       state.constructibilite = cb;
       const annee3 = payload.anneeTour3 || 2025;
       const dvf3 = await chargerDvf([annee3], code, net);

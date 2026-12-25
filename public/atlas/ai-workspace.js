@@ -1728,6 +1728,115 @@
     return true;
   }
 
+  /* ---------- Étape 87 : dossier instantané progressif ---------- */
+  function initierConstructibiliteProgressive(ecran, data) {
+    const dims = {};
+    for (const d of data?.dimensions || []) {
+      dims[d.id] = {
+        id: d.id, etat: d.etat || 'en_cours', debutMs: Date.now(),
+        source: d.id === 'commune' ? 'commune publiée / geo.api' : null,
+        date: data?.couverture?.date || (data?.heure || '').slice(0, 10) || null,
+        cache: d.cache || data?.cacheDimensions?.[d.id] || null, resume: d.resume || null,
+      };
+    }
+    ecran.constructibilite = {
+      ok: true, enCours: true, progression: true,
+      commune: data?.commune || {}, parcelles: data?.parcelles || null, seuil: data?.seuil,
+      couverture: data?.couverture || ecran.couverture || null,
+      cacheDimensions: data?.cacheDimensions || {}, dimensions: dims,
+      premierEcranMs: data?.premierEcranMs ?? null, cacheVersion: data?.cacheVersion || null,
+      cacheTtlMs: data?.ttlMs || null, date: (data?.heure || '').slice(0, 10) || null,
+    };
+  }
+  function majConstructibiliteProgressive(ecran, evenement, data) {
+    if (!ecran) return;
+    if (evenement === 'coeur') {
+      initierConstructibiliteProgressive(ecran, data);
+      if (data?.couverture) ecran.couverture = data.couverture;
+      return;
+    }
+    let cb = ecran.constructibilite;
+    if (evenement === 'final') {
+      if (!cb) cb = { ok: true, dimensions: {}, cacheDimensions: {} };
+      const dims = { ...(cb.dimensions || {}) };
+      for (const [id, d] of Object.entries(dims)) {
+        const info = data?.cacheDimensions?.[id] || d.cache || null;
+        dims[id] = { ...d, etat: d.etat === 'en_cours' ? 'ok' : d.etat, cache: info, date: d.date || data?.date || null };
+      }
+      for (const [id, info] of Object.entries(data?.cacheDimensions || {})) {
+        if (!dims[id]) dims[id] = { id, etat: 'ok', cache: info, debutMs: Date.now() };
+        else dims[id] = { ...dims[id], cache: info };
+      }
+      ecran.constructibilite = { ...data, dimensions: dims, enCours: false, progression: false };
+      if (data?.couverture) ecran.couverture = data.couverture;
+      return;
+    }
+    if (!cb) return;
+    if (evenement === 'erreur') {
+      const dims = { ...(cb.dimensions || {}) };
+      for (const [id, d] of Object.entries(dims)) if (d.etat === 'en_cours') dims[id] = { ...d, etat: 'erreur', raison: data?.raison || 'erreur', date: data?.date || cb.date || null };
+      cb.dimensions = dims;
+      cb.enCours = false;
+      cb.erreur = data?.raison || 'erreur';
+      return;
+    }
+    if (evenement !== 'dimension' || !data?.id) return;
+    const id = data.id;
+    const prev = cb.dimensions?.[id] || { id, debutMs: Date.now() };
+    const next = { ...prev, ...data, debutMs: prev.debutMs || Date.now(), recuMs: Date.now() };
+    if (data.cache) next.cache = data.cache;
+    cb.dimensions = { ...(cb.dimensions || {}), [id]: next };
+    if (data.cache) cb.cacheDimensions = { ...(cb.cacheDimensions || {}), [id]: data.cache };
+    if (id === 'commune') {
+      if (data.commune) cb.commune = { ...(cb.commune || {}), ...data.commune };
+      if (data.couverture) { cb.couverture = data.couverture; ecran.couverture = data.couverture; }
+    }
+    if (id === 'parcellaire' && data.parcelles) cb.parcelles = data.parcelles;
+    if (id === 'zonage' && data.zones) cb.zones = { ...(cb.zones || {}), ...data.zones };
+    if (id === 'ppr' && data.ppr) cb.ppr = { ...(cb.ppr || {}), ...data.ppr, source: data.source || data.ppr.source || cb.ppr?.source, date: data.date || data.ppr.date || cb.ppr?.date };
+    if (id === 'monuments') cb.monuments = { etat: data.etat, source: data.source || null, date: data.date || null, sourceSujet: data.source || null, sources: data.sources || [], raison: data.raison || null };
+    if (id === 'sites') {
+      if (data.sites) cb.sites = { ...(cb.sites || {}), ...data.sites };
+      cb.sitesEtat = { etat: data.etat, source: data.source || null, date: data.date || null, raison: data.raison || null, sources: data.sources || [] };
+    }
+    if (id === 'verdicts') {
+      if (data.verdicts) cb.verdicts = data.verdicts;
+      if (data.classement) cb.classement = data.classement;
+      if ('changement' in data) cb.changement = data.changement;
+      if (typeof data.contraintes === 'number') cb._nbContraintes = data.contraintes;
+    }
+    if (id === 'budget') {
+      if (typeof data.sousRequetes === 'number') cb.sousRequetes = data.sousRequetes;
+      cb.comptes = { ...(cb.comptes || {}), plafond: data.plafond ?? cb.comptes?.plafond ?? 10, utilises: data.sousRequetes ?? cb.comptes?.utilises };
+    }
+    cb.enCours = Object.values(cb.dimensions || {}).some((d) => d.etat === 'en_cours');
+  }
+  async function lireFluxProgression(response, onEvent) {
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      let boundary = buffer.indexOf('\n\n');
+      while (boundary >= 0) {
+        const block = buffer.slice(0, boundary);
+        buffer = buffer.slice(boundary + 2);
+        let eventName = 'message';
+        const dataLines = [];
+        for (const line of block.split('\n')) {
+          if (line.startsWith('event:')) eventName = line.slice(6).trim();
+          else if (line.startsWith('data:')) dataLines.push(line.slice(5).trim());
+        }
+        if (dataLines.length) {
+          try { onEvent(eventName, JSON.parse(dataLines.join('\n'))); } catch { /* trame incomplète */ }
+        }
+        boundary = buffer.indexOf('\n\n');
+      }
+    }
+  }
+
   /* ---------- Envoi et streaming ---------- */
   function setSending(sending) {
     const send = $('#aiw-send');
@@ -1861,25 +1970,40 @@
             if (error?.name !== 'AbortError') assistant.content += `\n\n_Contexte décisif indisponible (${String(error?.message || error).slice(0, 100)}) : aucun fait inventé._`;
           }
         }
-        // Passe 4 côté client : constructibilité parcellaire (précalcul + détail parcellaire sourcé,
-        // invocation Worker séparée, budget neuf ≤ 10 sous-requêtes) fusionnée dans l'écran du dossier.
+        // Passe 4 côté client : constructibilité parcellaire en flux progressif (coeur puis dimensions),
+        // chaque événement pose l'écran ; le dossier final est fusionné à la fin.
         if (suitePayload?.dossier && !controller.signal.aborted) {
           const tCons = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
           try {
             const consResponse = await fetcher('/api/ai/constructibilite', {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-              body: JSON.stringify({ question: suitePayload.question || '', dossier: suitePayload.dossier }),
+              headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+              body: JSON.stringify({ question: suitePayload.question || '', dossier: suitePayload.dossier, stream: true }),
               signal: controller.signal,
             }, { tries: 1, delayMs: 200 });
             if (consResponse.ok) {
-              const consData = await consResponse.json();
+              const acts = Array.isArray(assistant.actions) ? assistant.actions : [];
+              const last = [...acts].reverse().find((a) => a && a.ecran);
+              let consData = null;
+              const ct = consResponse.headers.get('content-type') || '';
+              if (ct.includes('text/event-stream')) {
+                await lireFluxProgression(consResponse, (ev, data) => {
+                  if (ev === 'final') consData = data;
+                  if (last?.ecran) {
+                    majConstructibiliteProgressive(last.ecran, ev, data);
+                    if (ev === 'coeur' && data?.couverture) last.ecran.couverture = data.couverture;
+                    window.ATLAS_DOSSIER?.load?.(last.ecran, last);
+                  }
+                });
+                if (!consData) throw new Error('flux de constructibilité interrompu avant le dossier final');
+              } else {
+                consData = await consResponse.json();
+              }
               if (consData?.ok !== false) {
                 if (consData.texte) assistant.content += `\n\n${consData.texte}`;
-                const acts = Array.isArray(assistant.actions) ? assistant.actions : [];
-                const last = [...acts].reverse().find((a) => a && a.ecran);
                 if (last) {
-                  last.ecran.constructibilite = consData;
+                  majConstructibiliteProgressive(last.ecran, 'final', consData);
+                  last.ecran.constructibilite = { ...(last.ecran.constructibilite || {}), ...consData, enCours: false, progression: false };
                   last.ecran.film = [...(last.ecran.film || []), ...((consData.film || []).map((f) => ({ titre: `${f.etape} — ${f.fait}`, tour: 'Constructibilité', agent: 'Constructibilité parcellaire' })))];
                   last.ecran.comptesConstructibilite = consData.comptes || null;
                   window.ATLAS_DOSSIER?.load?.(last.ecran, last);
@@ -1888,7 +2012,15 @@
               }
             }
           } catch (error) {
-            if (error?.name !== 'AbortError') assistant.content += `\n\n_Constructibilité parcellaire indisponible (${String(error?.message || error).slice(0, 100)}) : aucun chiffre inventé._`;
+            if (error?.name !== 'AbortError') {
+              const acts = Array.isArray(assistant.actions) ? assistant.actions : [];
+              const last = [...acts].reverse().find((a) => a && a.ecran);
+              if (last?.ecran) {
+                majConstructibiliteProgressive(last.ecran, 'erreur', { raison: String(error?.message || error).slice(0, 100), date: new Date().toISOString().slice(0, 10) });
+                window.ATLAS_DOSSIER?.load?.(last.ecran, last);
+              }
+              assistant.content += `\n\n_Constructibilité parcellaire indisponible (${String(error?.message || error).slice(0, 100)}) : aucun chiffre inventé._`;
+            }
           }
         }
         const fullMs = Math.round(((typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now()) - t0);
@@ -2052,7 +2184,28 @@
         if (card) assistant.cards.push(card);
         if (data.result?.action) await applyAssistantAction(assistant, data.result.action, { background: true });
         scheduleRender();
+      } else if (eventName === 'dossierAmorce') {
+        const c = data?.commune || {};
+        const ecran = {
+          nom: c.nom || c.code || '', code: c.code || '', question: data?.question || '',
+          scenario: 'investissement', scenarioLabel: 'Investissement — 3 tours',
+          lieu: data?.lieu || [], consult: data?.date || new Date().toISOString().slice(0, 10),
+          tours: 3, indicateurs: [], film: [], constructibilite: null, investissement: null,
+          couverture: data?.couverture || null, provisoire: true,
+        };
+        assistant.ecranProvisoire = ecran;
+        window.ATLAS_DOSSIER?.load?.(ecran, { type: 'map', action: 'dossier', label: `Dossier — ${ecran.nom}` });
+        scheduleRender();
+      } else if (eventName === 'constructibilite') {
+        const ecran = assistant.ecranProvisoire;
+        if (ecran) {
+          majConstructibiliteProgressive(ecran, data?.evenement, data?.data);
+          if (data?.evenement === 'coeur' && data.data?.couverture) ecran.couverture = data.data.couverture;
+          window.ATLAS_DOSSIER?.load?.(ecran, { type: 'map', action: 'dossier', label: `Dossier — ${ecran.nom}` });
+          scheduleRender();
+        }
       } else if (eventName === 'action') {
+        assistant.ecranProvisoire = null;
         await applyAssistantAction(assistant, data, { background: true });
         scheduleRender();
       } else if (eventName === 'delta') {

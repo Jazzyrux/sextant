@@ -7,6 +7,132 @@ import fs from 'node:fs';
 
 const WFS_GPU = 'https://data.geopf.fr/wfs/ows';
 const CADASTRE = (code) => { const d = code.startsWith('97') ? code.slice(0, 3) : code.slice(0, 2); return `https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/${d}/${code}/cadastre-${code}-parcelles.json.gz`; };
+// Étape 87 — cache partagé par commune et par dimension, TTL explicite, fraîcheur lisible.
+// Une clé déterministe par commune et par dimension ; aucune donnée d'une commune ne peut être
+// servie à une autre (code et dimension vérifiés dans l'enveloppe).
+export const CACHE_VERSION = 'v87';
+export const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+export const CACHE_DIMENSIONS = ['commune', 'parcellaire', 'zonage', 'ppr', 'monuments', 'sites', 'verdicts'];
+const DIM_KEY = (code, dim) => `atlas-constructibilite/${CACHE_VERSION}/${String(code)}/${dim}.json`;
+const DEMANDE_KEY = (code) => `atlas-constructibilite/${CACHE_VERSION}/demandes/${String(code)}.json`;
+const PRECHO_KEY = `atlas-constructibilite/${CACHE_VERSION}/prechauffage/journal.json`;
+const DIM_COUVERTE = ['commune', 'zonage', 'ppr', 'parcellaire', 'verdicts', 'monuments', 'sites'];
+const LABEL_COUVERTE = { commune: 'commune', zonage: 'zonage', ppr: 'PPR', parcellaire: 'parcellaire', verdicts: 'verdicts', monuments: 'monuments', sites: 'sites' };
+export function couverturePourLocal(couverture, code, dept) {
+  if (!couverture?.dimensions) return { ligne: null, dimensions: null, date: couverture?.date || null, source: '/atlas/referentiels/couverture.json' };
+  const d = String(dept || '').toUpperCase();
+  const c = String(code || '');
+  const tokens = []; const details = []; const dims = {};
+  for (const key of DIM_COUVERTE) {
+    const dim = couverture.dimensions[key];
+    if (!dim) { dims[key] = { couvert: null }; tokens.push(`${LABEL_COUVERTE[key] || key} ✗`); continue; }
+    const gap = (dim.nonCouverts || []).find((x) => String(x.territoire) === d && (!x.code || String(x.code) === c));
+    const label = LABEL_COUVERTE[key] || key;
+    if (gap) {
+      tokens.push(`${label} ✗`);
+      dims[key] = { couvert: false, statut: gap.statut, urlTestee: gap.urlTestee || null, codeHttp: gap.codeHttp ?? null, reponseServeur: gap.reponseServeur || null, raison: gap.raison || null, date: gap.date || couverture.date };
+      details.push(`${label} : ${gap.statut} — ${gap.raison} (${gap.date || couverture.date})`);
+    } else { tokens.push(`${label} ✓`); dims[key] = { couvert: true }; }
+  }
+  const metro = !/^\d{3}$/.test(d);
+  const ligne = `Couverture ${couverture.date}${metro ? ' (métropole)' : ` — territoire ${d}`} : ${tokens.join(' · ')}${details.length ? ` — ${details.join(' ; ')}` : ' — aucune unité manquante'}`;
+  return { ligne, dimensions: dims, date: couverture.date, source: '/atlas/referentiels/couverture.json' };
+}
+const infoCache = (info, now = Date.now(), extra = {}) => {
+  if (!info) return null;
+  const lu = info.luLe ? Date.parse(info.luLe) : NaN;
+  return { ...info, ageMs: Number.isFinite(lu) ? Math.max(0, now - lu) : info.ageMs ?? null, ...extra };
+};
+async function lireDimension(cacheR2, code, dim, now = Date.now(), valider = null) {
+  const cle = DIM_KEY(code, dim);
+  const base = { cle, ttlMs: CACHE_TTL_MS, frais: false, origine: 'R2', date: null, luLe: null, ageMs: null };
+  if (!cacheR2 || typeof cacheR2.get !== 'function') return { ok: false, raison: 'cache R2 non lié', cle, info: { ...base, etat: 'absent' } };
+  try {
+    const obj = await cacheR2.get(cle);
+    if (!obj) return { ok: false, raison: 'entrée absente', cle, info: { ...base, etat: 'absent' } };
+    const env = JSON.parse(await obj.text());
+    if (!env || env.schema !== `atlas-constructibilite-cache-${CACHE_VERSION}` || String(env.code) !== String(code) || env.dimension !== dim) {
+      return { ok: false, raison: 'clé ou enveloppe non conforme (commune ou dimension)', cle, info: { ...base, etat: 'refusee' } };
+    }
+    const ttlMs = Number(env.ttlMs) > 0 ? Number(env.ttlMs) : CACHE_TTL_MS;
+    const fetchedMs = Date.parse(env.fetchedAt || '');
+    const info = { cle, luLe: env.fetchedAt || null, ageMs: Number.isFinite(fetchedMs) ? Math.max(0, now - fetchedMs) : null, ttlMs, frais: Number.isFinite(fetchedMs) && (now - fetchedMs) <= ttlMs, origine: 'R2', date: env.date || null, etat: 'present' };
+    if (!Number.isFinite(fetchedMs)) return { ok: false, raison: 'date de lecture absente ou invalide', cle, info: { ...info, frais: false } };
+    if (now - fetchedMs > ttlMs) return { ok: false, expiree: true, raison: `cache périmé (âge ${Math.round((now - fetchedMs) / 1000)} s > TTL ${Math.round(ttlMs / 1000)} s) : relecture`, cle, info: { ...info, frais: false, relecture: true } };
+    if (valider && !valider(env.value)) return { ok: false, raison: 'valeur en cache invalide ou incomplète : relecture', cle, info: { ...info, frais: false, relecture: true } };
+    return { ok: true, value: env.value, cle, info };
+  } catch (e) { return { ok: false, raison: String(e.message || e), cle, info: { ...base, etat: 'illisible' } }; }
+}
+async function ecrireDimension(cacheR2, code, dim, value, now = Date.now(), date = todayIso()) {
+  const cle = DIM_KEY(code, dim);
+  const luLe = new Date(now).toISOString();
+  if (!cacheR2 || typeof cacheR2.put !== 'function') return { cle, luLe, ageMs: 0, ttlMs: CACHE_TTL_MS, frais: false, origine: 'calcul (R2 non lié)', date, etat: 'non_ecrit' };
+  try {
+    await cacheR2.put(cle, JSON.stringify({ schema: `atlas-constructibilite-cache-${CACHE_VERSION}`, code: String(code), dimension: dim, ttlMs: CACHE_TTL_MS, fetchedAt: luLe, date, value }), { httpMetadata: { contentType: 'application/json' } });
+    return { cle, luLe, ageMs: 0, ttlMs: CACHE_TTL_MS, frais: true, origine: 'calcul', date, etat: 'ecrit' };
+  } catch (e) { return { cle, luLe, ageMs: 0, ttlMs: CACHE_TTL_MS, frais: false, origine: 'calcul (écriture refusée)', date, etat: 'erreur', erreur: String(e.message || e) }; }
+}
+export async function effacerCacheConstructibilite(env, code) {
+  const cacheR2 = env?.AI_SESSIONS;
+  if (!cacheR2 || typeof cacheR2.delete !== 'function') return { ok: false, effacees: 0 };
+  const keys = [...CACHE_DIMENSIONS.map((d) => DIM_KEY(code, d)), `atlas-constructibilite/e80v5/${code}.json`, ...Array.from({ length: 10 }, (_, i) => `atlas-constructibilite/tuiles/${code}/page-${i}.json`)];
+  let effacees = 0;
+  for (const k of keys) { try { await cacheR2.delete(k); effacees += 1; } catch { /* clé absente ou cache indisponible */ } }
+  return { ok: true, effacees, clefs: keys };
+}
+async function enregistrerDemande(cacheR2, commune, date) {
+  if (!cacheR2 || typeof cacheR2.put !== 'function' || !commune?.code) return;
+  try { await cacheR2.put(DEMANDE_KEY(commune.code), JSON.stringify({ code: String(commune.code), nom: commune.nom || '', dept: commune.dept || '', derniereDemande: new Date().toISOString(), date }), { httpMetadata: { contentType: 'application/json' } }); } catch { /* journal de demande best-effort */ }
+}
+async function listeDemandes(cacheR2) {
+  if (!cacheR2 || typeof cacheR2.list !== 'function') return [];
+  try {
+    const out = []; let cursor;
+    do {
+      const page = await cacheR2.list({ prefix: `atlas-constructibilite/${CACHE_VERSION}/demandes/`, cursor });
+      for (const obj of page.objects || []) {
+        try { const item = await cacheR2.get(obj.key); if (item) { const j = JSON.parse(await item.text()); if (j?.code) out.push(j); } } catch { /* ignorer */ }
+      }
+      cursor = page.truncated ? page.cursor : undefined;
+    } while (cursor);
+    return out.sort((a, b) => String(b.derniereDemande || '').localeCompare(String(a.derniereDemande || '')));
+  } catch { return []; }
+}
+export async function prechaufferTranche(env, options = {}) {
+  const cacheR2 = env?.AI_SESSIONS;
+  const limite = Math.max(1, Math.min(5, Number(options.limite) || 2));
+  const pauseMs = Math.max(0, Math.min(5000, Number(options.pauseMs) || 800));
+  const started = Date.now();
+  const demandes = await listeDemandes(cacheR2);
+  let journal = null;
+  if (cacheR2?.get) { try { const obj = await cacheR2.get(PRECHO_KEY); if (obj) journal = JSON.parse(await obj.text()); } catch { journal = null; } }
+  if (!journal || journal.schema !== `atlas-prechauffage-${CACHE_VERSION}`) journal = { schema: `atlas-prechauffage-${CACHE_VERSION}`, tranches: 0, traitees: [], entrees: [], debut: new Date().toISOString() };
+  const faites = new Set((journal.traitees || []).map(String));
+  // Les communes réellement demandées d'abord (les plus récentes en tête), puis reprise de la file.
+  const file = [...demandes.map((d) => d.code), ...(journal.file || [])].filter((c, i, a) => c && a.indexOf(c) === i);
+  const restantes = file.filter((c) => !faites.has(String(c)));
+  const tranche = restantes.slice(0, limite);
+  const debutTranche = Date.now();
+  const resultats = [];
+  for (let i = 0; i < tranche.length; i++) {
+    const code = tranche[i];
+    const d = demandes.find((x) => String(x.code) === String(code)) || { code, nom: '', dept: String(code).startsWith('97') ? code.slice(0, 3) : code.slice(0, 2) };
+    const t0 = Date.now();
+    const r = await repondreConstructibilite({ question: 'Préchauffage du dossier instantané', dossier: { bestCode: code, rows: [{ code, nom: d.nom || '', dept: d.dept || '', centre: { lat: d.lat ?? null, lon: d.lon ?? null } }] }, prechauffage: true, effacerCache: !!options.rafraichir }, { env, fetchImpl: options.fetchImpl, requestUrl: options.requestUrl, maxNet: 10 });
+    const ms = Date.now() - t0;
+    const ok = r?.ok !== false;
+    resultats.push({ code, ok, ms, cache: r?.cache || null, premierEcranMs: r?.premierEcranMs ?? null, date: r?.date || todayIso() });
+    journal.traitees.push(String(code));
+    journal.entrees.push({ tranche: (journal.tranches || 0) + 1, code, ok, ms, cache: r?.cache || null, debut: new Date(t0).toISOString(), fin: new Date().toISOString() });
+    if (i + 1 < tranche.length && pauseMs) await new Promise((res) => setTimeout(res, pauseMs));
+  }
+  journal.tranches = (journal.tranches || 0) + 1;
+  journal.file = restantes.slice(tranche.length);
+  journal.derniereTranche = { tranche: journal.tranches, debut: new Date(debutTranche).toISOString(), fin: new Date().toISOString(), dureeMs: Date.now() - debutTranche, communes: resultats };
+  journal.resume = { demandes: demandes.length, traitees: journal.traitees.length, restantes: Math.max(0, file.length - journal.traitees.length) };
+  if (cacheR2?.put) { try { await cacheR2.put(PRECHO_KEY, JSON.stringify(journal), { httpMetadata: { contentType: 'application/json' } }); } catch { /* journal */ } }
+  return { ok: true, tranche: journal.tranches, limite, dureeMs: Date.now() - debutTranche, resultats, restantes: journal.resume.restantes, journal: { cle: PRECHO_KEY, traitees: journal.resume.traitees, demandes: journal.resume.demandes }, date: todayIso() };
+}
 const norm = (v) => String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[’']/g, ' ').replace(/\s+/g, ' ').trim();
 const todayIso = () => new Date().toISOString().slice(0, 10);
 const r1 = (n) => (Number.isFinite(Number(n)) ? Math.round(Number(n) * 10) / 10 : null);
@@ -231,6 +357,17 @@ export async function repondreConstructibilite(payload = {}, options = {}) {
   };
   const t0 = Date.now();
   const today = todayIso();
+  const startedAt = Number(options.startedAt) || t0;
+  const emit = typeof options.onEvent === 'function' ? options.onEvent : null;
+  const event = (nom, data) => { if (!emit) return; try { emit(nom, data); } catch { /* flux fermé */ } };
+  const cacheR2 = env?.AI_SESSIONS;
+  const cacheDims = {};
+  const staleDims = new Set();
+  const pendingWrites = [];
+  const etatDims = Object.fromEntries(CACHE_DIMENSIONS.map((d) => [d, 'en_cours']));
+  const dimEnCours = (id, extra = {}) => event('dimension', { id, etat: 'en_cours', debut: new Date(startedAt).toISOString(), debutDim: new Date().toISOString(), ecouleMs: Date.now() - startedAt, ...extra });
+  const dimEtat = (id, etat, extra = {}) => { etatDims[id] = etat; event('dimension', { id, etat, heure: new Date().toISOString(), ecouleMs: Date.now() - startedAt, ...extra }); };
+  const dimOk = (id, extra = {}) => dimEtat(id, 'ok', extra);
   try {
     const dossier = payload.dossier || null;
     const commune = lieuDe(dossier);
@@ -242,13 +379,102 @@ export async function repondreConstructibilite(payload = {}, options = {}) {
     const seuil = Number(payload.seuil || (seuilMatch ? seuilMatch[1].replace(/\s/g, '') : 3000)) || 3000;
     const blocages = [];
     const sourcesContraintes = [];
-    // 1. Agrégat précalculé dans le pack officiel du département (1 sous-requête, ou 2 si repli fichier).
-    let agregat = null, agregatMeta = null;
-    if (commune.dept) {
-      try {
-        const pack = await asset(`/atlas/referentiels/officiel/officiel-${commune.dept}.json`, `pack officiel ${commune.dept}`);
-        agregat = pack?.constructibilite?.communes?.[commune.code] || null;
-        agregatMeta = pack?.constructibilite?.meta || pack?.meta?.constructibilite || null;
+    event('meta', { cacheVersion: CACHE_VERSION, ttlMs: CACHE_TTL_MS, date: today, dimensions: CACHE_DIMENSIONS });
+    for (const d of CACHE_DIMENSIONS) dimEnCours(d);
+    // Invalidation propre avant toute lecture : dimensions de la commune, ancien détail et tuiles.
+    if (payload.effacerCache) { const inv = await effacerCacheConstructibilite(env, commune.code); journal.push({ libelle: 'invalidation cache', ok: true, effacees: inv.effacees }); }
+    // --- Premier écran utile : commune + couverture + synthèse parcellaire précalculée, avant le détail lourd.
+    const communeBase = { code: commune.code, nom: commune.nom || '', dept: commune.dept || '', lat: r2(commune.lat), lon: r2(commune.lon), population: commune.population ?? null };
+    let communeAffichee = { ...communeBase };
+    let couverture = null;
+    const catCommune = await lireDimension(cacheR2, commune.code, 'commune', Date.now(), (v) => !!v && v.commune?.code === commune.code);
+    if (catCommune.ok) {
+      communeAffichee = { ...communeAffichee, ...catCommune.value.commune };
+      couverture = catCommune.value.couverture || null;
+      cacheDims.commune = infoCache(catCommune.info);
+    } else {
+      if (catCommune.expiree) { staleDims.add('commune'); cacheDims.commune = infoCache(catCommune.info, Date.now(), { relecture: true }); }
+      try { const cov = await asset('/atlas/referentiels/couverture.json', 'couverture publiée'); couverture = couverturePourLocal(cov, commune.code, commune.dept); }
+      catch (e) { couverture = { ligne: null, dimensions: null, date: today, source: '/atlas/referentiels/couverture.json', erreur: String(e.message || e) }; }
+      const nowC = Date.now();
+      cacheDims.commune = { cle: DIM_KEY(commune.code, 'commune'), luLe: new Date(nowC).toISOString(), ageMs: 0, ttlMs: CACHE_TTL_MS, frais: true, origine: 'calcul', date: today, etat: 'ecrit', ...(staleDims.has('commune') ? { relecture: true } : {}) };
+      pendingWrites.push(ecrireDimension(cacheR2, commune.code, 'commune', { commune: communeAffichee, couverture }, nowC, today));
+    }
+    let agregat = null, agregatMeta = null, packOfficiel = null, cadastrePackCore = null;
+    let coreResume = null;
+    const catParc = await lireDimension(cacheR2, commune.code, 'parcellaire', Date.now(), (v) => !!v && typeof v === 'object' && !!v.resume);
+    if (catParc.ok) { coreResume = catParc.value.resume; cacheDims.parcellaire = infoCache(catParc.info); }
+    else {
+      if (catParc.expiree) { staleDims.add('parcellaire'); cacheDims.parcellaire = infoCache(catParc.info, Date.now(), { relecture: true }); }
+      if (commune.dept) {
+        try {
+          packOfficiel = await asset(`/atlas/referentiels/officiel/officiel-${commune.dept}.json`, `pack officiel ${commune.dept}`);
+          agregat = packOfficiel?.constructibilite?.communes?.[commune.code] || null;
+          agregatMeta = packOfficiel?.constructibilite?.meta || packOfficiel?.meta?.constructibilite || null;
+        } catch (e) { blocages.push({ source: 'pack officiel', raison: `lecture impossible (${e.message})`, date: today }); }
+      }
+      if (agregat?.parcelles) coreResume = { ...agregat.parcelles };
+      if (!coreResume) {
+        try {
+          cadastrePackCore = await asset(`/atlas/referentiels/cadastre-outre-mer/${commune.code}.json`, `cadastre publié ${commune.code}`);
+          const rows = Array.isArray(cadastrePackCore?.parcelles) ? cadastrePackCore.parcelles : [];
+          if (rows.length) {
+            const ps = rows.filter((r) => Array.isArray(r) && r.length >= 4).map((r) => ({ id: String(r[0]), contenance: Math.round(Number(r[1])), lat: Number(r[2]), lon: Number(r[3]) }));
+            coreResume = { ...statsParcelles(ps, seuil), source: cadastrePackCore.source?.nom || 'source cadastrale publiée', date: cadastrePackCore.date || today, url: cadastrePackCore.source?.url || null, echelle: cadastrePackCore.source?.echelle || 'centroïde de parcelle publié', chemin: `/atlas/referentiels/cadastre-outre-mer/${commune.code}.json` };
+          }
+        } catch { /* le détail lira la source ou écrira le blocage daté */ }
+      }
+      if (!coreResume) coreResume = { total: null, seuil, statut: 'en_cours', message: 'parcellaire en cours de lecture', echelle: 'commune' };
+      const nowP = Date.now();
+      cacheDims.parcellaire = { cle: DIM_KEY(commune.code, 'parcellaire'), luLe: new Date(nowP).toISOString(), ageMs: 0, ttlMs: CACHE_TTL_MS, frais: true, origine: 'calcul', date: today, etat: 'ecrit', ...(staleDims.has('parcellaire') ? { relecture: true } : {}) };
+      pendingWrites.push(ecrireDimension(cacheR2, commune.code, 'parcellaire', { resume: coreResume, complet: false }, nowP, today));
+    }
+    if (!payload.prechauffage) enregistrerDemande(cacheR2, commune, today).catch(() => {});
+    const premierEcranMs = Date.now() - startedAt;
+    const coeur = {
+      ok: true, commune: communeAffichee, couverture, parcelles: coreResume, seuil,
+      dimensions: CACHE_DIMENSIONS.map((d) => ({ id: d, etat: d === 'commune' ? 'ok' : 'en_cours', ...(d === 'commune' ? { cache: cacheDims.commune } : d === 'parcellaire' ? { cache: cacheDims.parcellaire, resume: coreResume } : {}) })),
+      cacheDimensions: { commune: cacheDims.commune, parcellaire: cacheDims.parcellaire },
+      premierEcranMs, heure: new Date().toISOString(), cacheVersion: CACHE_VERSION, ttlMs: CACHE_TTL_MS,
+    };
+    event('coeur', coeur);
+    dimOk('commune', { commune: communeAffichee, couverture, cache: cacheDims.commune });
+    event('dimension', { id: 'parcellaire', etat: 'en_cours', resume: coreResume, cache: cacheDims.parcellaire, message: 'synthèse précalculée affichée ; détail cadastral en cours', ecouleMs: Date.now() - startedAt });
+    let detail = null, cache = 'absent';
+    // 2. Détail complet : lecture des dimensions en cache (chacune avec sa date de lecture et son âge).
+    const dimsRestantes = ['zonage', 'ppr', 'monuments', 'sites', 'verdicts'];
+    const lectures = Object.fromEntries(await Promise.all(dimsRestantes.map(async (d) => [d, await lireDimension(cacheR2, commune.code, d, Date.now(), d === 'verdicts' ? ((v) => !!v && v.detail?.commune?.code === commune.code) : ((v) => !!v && typeof v === 'object'))])));
+    for (const d of dimsRestantes) if (!lectures[d].ok && lectures[d].expiree) { staleDims.add(d); cacheDims[d] = infoCache(lectures[d].info, Date.now(), { relecture: true }); }
+    if (catCommune.ok && catParc.ok && catParc.value?.complet && dimsRestantes.every((d) => lectures[d].ok) && !staleDims.size) {
+      const v = (d) => lectures[d].value;
+      cacheDims.zonage = infoCache(lectures.zonage.info);
+      cacheDims.ppr = infoCache(lectures.ppr.info);
+      cacheDims.monuments = infoCache(lectures.monuments.info);
+      cacheDims.sites = infoCache(lectures.sites.info);
+      cacheDims.verdicts = infoCache(lectures.verdicts.info);
+      detail = v('verdicts').detail;
+      cache = 'R2 (lecture)';
+      const pprCache = v('ppr').ppr || null;
+      const pprLuCache = pprCache?.lu !== false && (pprCache != null || detail.ppr != null);
+      dimEtat('ppr', pprLuCache ? 'ok' : 'bloque', { ppr: pprCache, source: detail.ppr?.source || pprCache?.source || null, date: detail.ppr?.date || pprCache?.date || null, raison: pprLuCache ? null : (detail.ppr?.raison || pprCache?.raison || 'PPR non publié'), cache: cacheDims.ppr });
+      const monCache = v('monuments'); const srcMonCache = monCache.sources || []; const monOkCache = srcMonCache.length ? srcMonCache.some((x) => x.ok !== false && x.publie !== false) : detail.monuments != null;
+      dimEtat('monuments', monOkCache ? 'ok' : 'bloque', { sources: srcMonCache, source: srcMonCache[0]?.nom || null, date: monCache.date || null, raison: monOkCache ? null : (srcMonCache[0]?.raison || 'source monuments absente'), cache: cacheDims.monuments });
+      const siteCache = v('sites'); const srcSiteCache = siteCache.sources || []; const siteOkCache = siteCache.sites != null || (srcSiteCache.length > 0 && srcSiteCache.some((x) => x.ok !== false && x.publie !== false));
+      dimEtat('sites', siteOkCache ? 'ok' : 'bloque', { sites: siteCache.sites || null, sources: srcSiteCache, source: srcSiteCache[0]?.nom || null, date: detail.sites?.date || siteCache.date || null, raison: siteOkCache ? null : (srcSiteCache[0]?.raison || 'source sites absente'), cache: cacheDims.sites });
+      dimOk('zonage', { zones: v('zonage').zones || null, source: detail.zones?.source || null, date: detail.zones?.date || null, cache: cacheDims.zonage });
+      dimOk('parcellaire', { parcelles: detail.parcelles, cache: cacheDims.parcellaire });
+      dimOk('verdicts', { verdicts: detail.verdicts || {}, contraintes: (detail.contraintes || []).length, classement: detail.classement || [], changement: detail.changement || null, cache: cacheDims.verdicts });
+    }
+    if (!detail) {
+      // 1. Agrégat précalculé : si le premier écran n'a pas déjà lu le pack officiel.
+      if (!agregat && commune.dept) {
+        if (!packOfficiel) {
+          try {
+            packOfficiel = await asset(`/atlas/referentiels/officiel/officiel-${commune.dept}.json`, `pack officiel ${commune.dept}`);
+            agregat = packOfficiel?.constructibilite?.communes?.[commune.code] || null;
+            agregatMeta = packOfficiel?.constructibilite?.meta || packOfficiel?.meta?.constructibilite || null;
+          } catch (e) { blocages.push({ source: 'pack officiel', raison: `lecture impossible (${e.message})`, date: today }); }
+        }
         if (!agregat) {
           try {
             const file = await asset(`/atlas/referentiels/constructibilite/agregat-${commune.dept}.json`, `agrégat constructibilité ${commune.dept}`);
@@ -256,27 +482,7 @@ export async function repondreConstructibilite(payload = {}, options = {}) {
             agregatMeta = file?.meta || agregatMeta;
           } catch (e) { blocages.push({ source: 'agrégat constructibilité', raison: `commune absente du pack et du fichier départemental (${e.message})`, date: today }); }
         }
-      } catch (e) { blocages.push({ source: 'pack officiel', raison: `lecture impossible (${e.message})`, date: today }); }
-    }
-    // 2. Détail complet à la parcelle : cache R2 d'abord.
-    const cacheKey = `atlas-constructibilite/e80v5/${commune.code}.json`;
-    let detail = null, cache = 'absent';
-    if (payload.effacerCache && env?.AI_SESSIONS?.delete) {
-      for (let i = 0; i < 10; i++) { try { await env.AI_SESSIONS.delete(`atlas-constructibilite/tuiles/${commune.code}/page-${i}.json`); } catch {} }
-      try { await env.AI_SESSIONS.delete(cacheKey); } catch {}
-    }
-    const cacheR2 = env?.AI_SESSIONS;
-    if (cacheR2 && typeof cacheR2.get === 'function') {
-      try {
-        const obj = await cacheR2.get(cacheKey);
-        if (obj) {
-          const txt = await obj.text();
-          const parsed = JSON.parse(txt);
-          if (parsed && parsed.commune?.code === commune.code) { detail = parsed; cache = 'R2 (lecture)'; }
-        }
-      } catch (e) { journal.push({ libelle: 'cache R2', ok: false, raison: String(e.message || e) }); }
-    }
-    if (!detail) {
+      }
       const urls = { cadastre: CADASTRE(commune.code) };
       let parcelles = [], erreurCadastre = null, zones = null, monuments = null, sites = null, risques = null, ppr = null;
       // 1) PPR et inondation : lecture exclusive du pack de détail départemental (précalculé par tranches), repli pack PPR.
@@ -314,9 +520,15 @@ export async function repondreConstructibilite(payload = {}, options = {}) {
       // 2) Parcellaire : source publiée découverte pour le territoire (pack cadastre-outre-mer issu de la
       //    découverte ArcGIS/ODS), sinon tuiles WFS cadastrale avec cache R2 par tuile, puis archive communale.
       const wfsCfg = pprPack?.cadastreWfs || pprIndex?.cadastreWfs || null;
-      let cadastrePack = null;
-      try { cadastrePack = await asset(`/atlas/referentiels/cadastre-outre-mer/${commune.code}.json`, `cadastre publié ${commune.code}`); }
-      catch (e) { if (!String(e.message || '').includes('404')) journal.push({ libelle: 'cadastre publié (pack alternatif)', ok: false, raison: String(e.message || e).slice(0, 120) }); }
+      if (ppr) {
+        cacheDims.ppr = cacheDims.ppr || { cle: DIM_KEY(commune.code, 'ppr'), luLe: new Date().toISOString(), ageMs: 0, ttlMs: CACHE_TTL_MS, frais: true, origine: 'calcul', date: ppr.date || today, etat: 'ecrit', ...(staleDims.has('ppr') ? { relecture: true } : {}) };
+        dimOk('ppr', { ppr: { lu: ppr.lu, source: ppr.source, date: ppr.date || today, features: (ppr.features || []).length, couches: ppr.couchesDecouvertes || [], note: ppr.note || ppr.raison || null, raison: ppr.raison || null }, source: ppr.source || null, date: ppr.date || today, cache: cacheDims.ppr });
+      }
+      let cadastrePack = cadastrePackCore || null;
+      if (!cadastrePack) {
+        try { cadastrePack = await asset(`/atlas/referentiels/cadastre-outre-mer/${commune.code}.json`, `cadastre publié ${commune.code}`); }
+        catch (e) { if (!String(e.message || '').includes('404')) journal.push({ libelle: 'cadastre publié (pack alternatif)', ok: false, raison: String(e.message || e).slice(0, 120) }); }
+      }
       if (cadastrePack && Array.isArray(cadastrePack.parcelles)) {
         for (const row of cadastrePack.parcelles) {
           if (!Array.isArray(row) || row.length < 4) continue;
@@ -391,6 +603,20 @@ export async function repondreConstructibilite(payload = {}, options = {}) {
         detailPack?.monuments ? Promise.resolve(detailPack.monuments) : (async () => commune.dept ? await asset(`/atlas/referentiels/contraintes/monuments-${commune.dept}.json`, `monuments historiques ${commune.dept}`) : null)(),
         detailPack?.sites ? Promise.resolve(detailPack.sites) : (async () => commune.dept ? await asset(`/atlas/referentiels/contraintes/sites-${commune.dept}.json`, `sites classés/inscrits ${commune.dept}`) : null)(),
       ]);
+      {
+        const lu = new Date().toISOString();
+        const srcMon = sourcesContraintes.filter((x) => /Mérimée|monument|patrimoine/i.test(x.nom || ''));
+        const srcSite = sourcesContraintes.filter((x) => /Sites/i.test(x.nom || ''));
+        const blMon = blocages.filter((b) => /monument|patrimoine|Mérimée/i.test(String(b.source || '')));
+        const blSite = blocages.filter((b) => /^sites/i.test(String(b.source || '')));
+        cacheDims.monuments = cacheDims.monuments || { cle: DIM_KEY(commune.code, 'monuments'), luLe: lu, ageMs: 0, ttlMs: CACHE_TTL_MS, frais: true, origine: 'calcul', date: srcMon[0]?.date || today, etat: 'ecrit', ...(staleDims.has('monuments') ? { relecture: true } : {}) };
+        cacheDims.sites = cacheDims.sites || { cle: DIM_KEY(commune.code, 'sites'), luLe: lu, ageMs: 0, ttlMs: CACHE_TTL_MS, frais: true, origine: 'calcul', date: sites?.readAt || today, etat: 'ecrit', ...(staleDims.has('sites') ? { relecture: true } : {}) };
+        const monOk = !!(monRes.status === 'fulfilled' && monRes.value);
+        const siteOk = !!(siteRes.status === 'fulfilled' && siteRes.value);
+        etatDims.monuments = 'ok'; etatDims.sites = 'ok';
+        event('dimension', { id: 'monuments', etat: monOk ? 'ok' : 'bloque', sources: srcMon, source: srcMon[0]?.nom || null, date: srcMon[0]?.date || today, raison: monOk ? null : (srcMon[0]?.raison || blMon[0]?.raison || 'source monuments absente'), cache: cacheDims.monuments, heure: lu, ecouleMs: Date.now() - startedAt });
+        event('dimension', { id: 'sites', etat: siteOk ? 'ok' : 'bloque', sites: siteOk ? { total: (sites?.sites || []).length, perimetres: (sites?.sites || []).filter((x) => Array.isArray(x.rings) && x.rings.length).length, source: 'Sites classés et inscrits (ministère de la Transition écologique / data.gouv.fr)', date: sites?.readAt || today } : null, sources: srcSite, source: srcSite[0]?.nom || null, date: sites?.readAt || today, raison: siteOk ? null : (srcSite[0]?.raison || blSite[0]?.raison || 'source sites absente'), cache: cacheDims.sites, heure: lu, ecouleMs: Date.now() - startedAt });
+      }
       // Zonage : emprise réelle des parcelles lues (ou centre du lieu), lecture WFS GPU comptée au budget.
       let bboxZones = null;
       if (parcelles.length) {
@@ -570,11 +796,36 @@ export async function repondreConstructibilite(payload = {}, options = {}) {
         detailComplet: parcelles.length > 0, parcellesLues: parcelles.length,
         blocages,
       };
-      cache = 'R2 (écriture)';
+      const nowShard = Date.now(); const luShard = new Date(nowShard).toISOString();
+      const mkMeta = (dim, date) => ({ cle: DIM_KEY(commune.code, dim), luLe: luShard, ageMs: 0, ttlMs: CACHE_TTL_MS, frais: true, origine: 'calcul', date, etat: 'ecrit', ...(staleDims.has(dim) ? { relecture: true } : {}) });
+      const srcMon = sourcesContraintes.filter((x) => /Mérimée|monument|patrimoine/i.test(x.nom || ''));
+      const srcSite = sourcesContraintes.filter((x) => /Sites/i.test(x.nom || ''));
+      const blMon = blocages.filter((b) => /monument|patrimoine|Mérimée/i.test(String(b.source || '')));
+      const blSite = blocages.filter((b) => /^sites/i.test(String(b.source || '')));
+      cacheDims.commune = mkMeta('commune', couverture?.date || today);
+      cacheDims.parcellaire = mkMeta('parcellaire', detail.parcelles?.date || today);
+      cacheDims.zonage = mkMeta('zonage', detail.zones?.date || today);
+      cacheDims.ppr = mkMeta('ppr', detail.ppr?.date || today);
+      cacheDims.monuments = mkMeta('monuments', srcMon[0]?.date || today);
+      cacheDims.sites = mkMeta('sites', detail.sites?.date || today);
+      cacheDims.verdicts = mkMeta('verdicts', today);
+      const shards = [
+        ['commune', { commune: detail.commune, couverture }, couverture?.date || today],
+        ['parcellaire', { resume: detail.parcelles, complet: true, detailComplet: detail.detailComplet, parcellesLues: detail.parcellesLues }, detail.parcelles?.date || today],
+        ['zonage', { zones: detail.zones }, detail.zones?.date || today],
+        ['ppr', { ppr: detail.ppr }, detail.ppr?.date || today],
+        ['monuments', { sources: srcMon, blocages: blMon, date: srcMon[0]?.date || today }, srcMon[0]?.date || today],
+        ['sites', { sites: detail.sites, sources: srcSite, blocages: blSite, date: detail.sites?.date || today }, detail.sites?.date || today],
+        ['verdicts', { detail }, today],
+      ];
       if (cacheR2 && typeof cacheR2.put === 'function') {
-        try { await cacheR2.put(cacheKey, JSON.stringify(detail), { httpMetadata: { contentType: 'application/json' } }); }
-        catch (e) { cache = 'R2 (écriture refusée)'; journal.push({ libelle: 'cache R2 écriture', ok: false, raison: String(e.message || e) }); }
+        const metas = await Promise.all(shards.map(async ([dim, val, dt]) => { const m = await ecrireDimension(cacheR2, commune.code, dim, val, nowShard, dt); return [dim, { ...m, ...(staleDims.has(dim) ? { relecture: true } : {}) }]; }));
+        for (const [dim, meta] of metas) cacheDims[dim] = meta;
+        cache = 'R2 (écriture)';
       } else cache = 'absent (liaison R2 AI_SESSIONS non liée)';
+      dimOk('parcellaire', { parcelles: detail.parcelles, cache: cacheDims.parcellaire });
+      dimOk('zonage', { zones: detail.zones, source: detail.zones?.source || null, date: detail.zones?.date || null, cache: cacheDims.zonage });
+      dimOk('verdicts', { verdicts: detail.verdicts || {}, contraintes: (detail.contraintes || []).length, classement: detail.classement || [], changement: detail.changement || null, cache: cacheDims.verdicts });
     }
     const out = { ...detail, cache, sousRequetes: used, comptes: { plafond: LIMIT, utilises: used, journal }, ms: Date.now() - t0 };
     if (!out.sites && commune.dept) {
@@ -599,9 +850,21 @@ export async function repondreConstructibilite(payload = {}, options = {}) {
       ...(out.contraintes || []).map((c) => ({ type: c.type, lat: c.lat ?? out.commune.lat, lon: c.lon ?? out.commune.lon, label: c.libelle, rayonM: c.rayonM || null, source: c.source, date: c.date || null, parcelles: c.parcelles || [] })),
       ...(out.contraintesCommune || []).slice(0, 4).map((r) => ({ type: 'risque_commune', lat: r.lat, lon: r.lon, label: r.libelle, source: r.source, date: r.date })),
     ];
+    out.cacheDimensions = cacheDims;
+    out.cacheTtlMs = CACHE_TTL_MS;
+    out.cacheVersion = CACHE_VERSION;
+    out.premierEcranMs = premierEcranMs;
+    out.totalMs = Date.now() - startedAt;
+    out.mesure = { premierEcranMs, totalMs: out.totalMs, heure: new Date().toISOString(), cacheVersion: CACHE_VERSION, ttlMs: CACHE_TTL_MS, cache };
+    etatDims.budget = 'ok';
+    event('dimension', { id: 'budget', etat: 'ok', sousRequetes: out.sousRequetes, plafond: out.comptes?.plafond || LIMIT, cache: null, heure: new Date().toISOString(), ecouleMs: Date.now() - startedAt });
+    if (pendingWrites.length) await Promise.allSettled(pendingWrites);
     return out;
   } catch (error) {
-    return { ok: false, texte: `## Constructibilité parcellaire — indisponible\nLa passe n’a pas pu s’exécuter (${String(error?.message || error).slice(0, 180)}) : aucun chiffre inventé.`, sousRequetes: used, comptes: { plafond: LIMIT, utilises: used, journal }, date: today, echecs: [String(error?.message || error).slice(0, 200)] };
+    const raison = String(error?.message || error).slice(0, 180);
+    for (const [id, etat] of Object.entries(etatDims)) if (etat === 'en_cours') event('dimension', { id, etat: 'erreur', raison, date: today, heure: new Date().toISOString(), ecouleMs: Date.now() - startedAt });
+    event('erreur', { raison, date: today, heure: new Date().toISOString() });
+    return { ok: false, texte: `## Constructibilité parcellaire — indisponible\nLa passe n’a pas pu s’exécuter (${raison}) : aucun chiffre inventé.`, sousRequetes: used, comptes: { plafond: LIMIT, utilises: used, journal }, date: today, echecs: [raison], premierEcranMs: typeof premierEcranMs === 'number' ? premierEcranMs : null };
   }
 }
 

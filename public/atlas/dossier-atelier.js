@@ -11,6 +11,7 @@
   const state = {
     ecran: null, action: null, activeInd: null, panelOpen: false, sheetOpen: false,
     film: { on: false, index: 0, playing: false, timer: null, steps: [] },
+    tickTimer: null,
   };
 
   function ensureUI() {
@@ -272,6 +273,18 @@
     } catch (e) { body.innerHTML = `<p class="adp-small adp-err">${esc(String(e.message || e))}</p>`; }
   }
 
+  function startElapsedTimer() {
+    clearInterval(state.tickTimer); state.tickTimer = null;
+    const tick = () => {
+      document.querySelectorAll('[data-adp-ecoule]').forEach((el) => {
+        const debut = Number(el.dataset.debut) || Date.now();
+        el.textContent = `${((Date.now() - debut) / 1000).toFixed(1)} s`;
+      });
+    };
+    tick();
+    if (document.querySelector('[data-adp-ecoule]')) state.tickTimer = setInterval(tick, 150);
+  }
+
   function renderPanel() {
     ensureUI();
     const e = state.ecran;
@@ -363,8 +376,64 @@
           svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Carte des parcelles candidates et contraintes" style="width:100%;max-width:420px;height:auto;border:1px solid #d8d4c8;border-radius:8px;background:${bg}">${shape}${marks}</svg><p class="adp-small">Carte : parcelles candidates (vert = retenue, rouge = exclue) et contraintes réelles (points rouges). Échelle parcellaire, coordonnées WGS84.</p>`;
         }
       } catch (_) { svg = ''; }
+      const dimLabels = { commune: 'Commune', parcellaire: 'Parcellaire', zonage: 'Zonage', ppr: 'PPR', monuments: 'Monuments', sites: 'Sites', verdicts: 'Verdicts' };
+      const dims = cb.dimensions || {};
+      const fmtAge = (ms) => {
+        if (ms == null || !Number.isFinite(Number(ms))) return 'âge ?';
+        const sec = Math.max(0, Math.round(Number(ms) / 1000));
+        if (sec < 60) return `${sec} s`;
+        const min = Math.floor(sec / 60);
+        if (min < 60) return `${min} min ${sec % 60} s`;
+        return `${Math.floor(min / 60)} h ${min % 60} min`;
+      };
+      const fmtCache = (info) => {
+        if (!info) return '';
+        const lu = info.luLe ? `${String(info.luLe).replace('T', ' ').slice(0, 19)} UTC` : 'date inconnue';
+        const ttl = info.ttlMs ? `${Math.round(Number(info.ttlMs) / 3600000)} h` : '?';
+        const origine = info.origine === 'R2' ? 'cache R2' : String(info.origine || 'source').startsWith('calcul') ? 'calcul' : String(info.origine || 'source');
+        const bits = [`${origine} lu le ${lu}`, `âge ${fmtAge(info.ageMs)}`, `TTL ${ttl}`];
+        if (info.relecture) bits.push('relu après TTL');
+        if (info.frais === false) bits.push('périmé');
+        return bits.join(' · ');
+      };
+      const dimSource = (id, d = {}) => {
+        if (id === 'commune') return `commune publiée / geo.api${d.date ? ` · ${d.date}` : ''}`;
+        if (id === 'parcellaire') return `${pc.source || d.resume?.source || 'Etalab cadastre'}${pc.date || d.resume?.date ? ` · ${pc.date || d.resume?.date}` : ''}`;
+        if (id === 'zonage') return `${zb.source || d.source || 'GPU / pack constructibilité'}${zb.date || d.date ? ` · ${zb.date || d.date}` : ''}`;
+        if (id === 'ppr') return `${cb.ppr?.source || d.source || 'packs PPR'}${cb.ppr?.date || d.date ? ` · ${cb.ppr?.date || d.date}` : ''}`;
+        if (id === 'monuments') return `${d.source || cb.monuments?.source || 'Base Mérimée / inventaire publié'}${d.date || cb.monuments?.date ? ` · ${d.date || cb.monuments?.date}` : ''}`;
+        if (id === 'sites') return `${d.source || (cb.sites?.sites ? 'Sites classés et inscrits' : 'Sites classés/inscrits')}${d.date || cb.sites?.date ? ` · ${d.date || cb.sites?.date}` : ''}`;
+        if (id === 'verdicts') return `calcul parcellaire sourcé${cb.date ? ` · ${cb.date}` : ''}`;
+        return d.source || '';
+      };
+      const dimRows = ['commune', 'parcellaire', 'zonage', 'ppr', 'monuments', 'sites', 'verdicts'].map((id) => {
+        const d = dims[id] || {};
+        const etat = d.etat || (cb.enCours ? 'en_cours' : 'ok');
+        const badge = etat === 'en_cours' ? '<span class="adp-dim-badge en-cours">en cours</span>'
+          : etat === 'erreur' ? '<span class="adp-dim-badge err">erreur</span>'
+          : etat === 'bloque' ? '<span class="adp-dim-badge err">bloqué</span>'
+          : '<span class="adp-dim-badge ok">✓</span>';
+        const elapsed = etat === 'en_cours' ? ` · <span data-adp-ecoule data-debut="${Number(d.debutMs) || Date.now()}">0.0 s</span>` : '';
+        const raison = (etat === 'bloque' || etat === 'erreur') ? ` — ${esc(d.raison || cb.erreur || 'blocage daté')}${d.date ? ` (${esc(d.date)})` : ''}` : '';
+        const cacheTxt = fmtCache(d.cache || cb.cacheDimensions?.[id]);
+        return `<div class="adp-dim-row" data-adp-dim="${esc(id)}" data-etat="${esc(etat)}"><strong>${esc(dimLabels[id] || id)}</strong> ${badge}${elapsed}${raison}<br><small>${esc(dimSource(id, d))}${cacheTxt ? ` · ${esc(cacheTxt)}` : ''}</small></div>`;
+      }).join('');
+      const progLine = cb.enCours
+        ? `Chargement progressif — premier écran utile à ${cb.premierEcranMs != null ? `${esc(String(cb.premierEcranMs))} ms` : '…'} · chaque dimension se pose dès qu’elle est lue`
+        : `Dossier complet${cb.premierEcranMs != null ? ` — premier écran utile à ${esc(String(cb.premierEcranMs))} ms` : ''}${cb.totalMs != null ? ` · dossier complet à ${esc(String(cb.totalMs))} ms` : ''}`;
+      const couvProg = cb.couverture?.ligne || e.couverture?.ligne || '';
+      const parcellesLigne = pc.total != null
+        ? `<b>Parcellaire</b> : ${fmtN(pc.total)} parcelle(s) · médiane ${fmtN(pc.medianeM2)} m² · plus grand tènement ${fmtN(pc.maxM2)} m² · ${fmtN(pc.auDessusSeuil)} ≥ seuil ${fmtN(pc.seuil || cb.seuil)} m²${pc.source ? ` — ${esc(pc.source)}` : ''}${pc.date ? ` · date ${esc(pc.date)}` : ''}`
+        : `<b>Parcellaire</b> : en cours de lecture <span data-adp-ecoule data-debut="${Date.now()}">0.0 s</span>`;
       parts.push(`<section class="adp-sec" id="adpSecConstructibilite"><h3>Constructibilité parcellaire <span class="adp-count">${esc((cbi.nom || '') + ' · ' + (cbi.dept || ''))}</span></h3>
-        <p class="adp-note">Réponse de métier : agrégat parcellaire précalculé hors requête, détail cadastral complet lu à la demande (cache R2 ${esc(cb.cache || 'non')}), zonage GPU et contraintes réelles sourcées et datées. Échelle : parcelle cadastrale (Etalab / DGFiP) et zone de règlement (GPU / IGN).</p>
+        <article class="adp-card adp-instant" data-adp-premier-ecran data-en-cours="${cb.enCours ? '1' : '0'}">
+          <strong>${esc(cbi.nom || '?')} (${esc(cbi.code || '?')}) — ${cbi.population != null ? `${fmtN(cbi.population)} hab.` : 'population ?'}${cbi.lat != null && cbi.lon != null ? ` · position ${Number(cbi.lat).toFixed(4)}, ${Number(cbi.lon).toFixed(4)}` : ''}</strong>
+          <p class="adp-small" data-adp-progression>${progLine}</p>
+          ${couvProg ? `<p class="adp-small" data-adp-couverture-progressive><b>État de couverture</b> : ${esc(couvProg)}</p>` : ''}
+          <p class="adp-small" data-adp-parcelles-resume>${parcellesLigne}</p>
+          <div class="adp-dims">${dimRows}</div>
+        </article>
+        <p class="adp-note">Réponse de métier : agrégat parcellaire précalculé hors requête, détail cadastral complet lu à la demande (cache R2 ${esc(cb.cache || (cb.enCours ? 'en cours' : 'non'))}), zonage GPU et contraintes réelles sourcées et datées. Échelle : parcelle cadastrale (Etalab / DGFiP) et zone de règlement (GPU / IGN).</p>
         <article class="adp-card"><strong>Parcellaire — ${fmtN(pc.total)} parcelle(s) · médiane ${fmtN(pc.medianeM2)} m² · plus grand tènement ${fmtN(pc.maxM2)} m²</strong>
           <p class="adp-small">${fmtN(pc.auDessusSeuil)} parcelle(s) ≥ seuil ${fmtN(pc.seuil || cb.seuil)} m² (${fmtN(pc.totalM2)} m² cadastrés). Source : ${esc(pc.source || 'Etalab cadastre')}${pc.date ? ` · date ${esc(pc.date)}` : ''}${pc.url ? ` · <a href="${esc(pc.url)}" target="_blank" rel="noopener">archive communale</a>` : ''}${pc.chemin ? ` · chemin : ${esc(pc.chemin)}` : ''}${pc.error ? ` · <b>erreur : ${esc(pc.error)}</b>` : ''}</p>
           ${zb.publie ? `<p class="adp-small"><b>Zonage PLU/GPU publié</b> : U ${fmtN(zb.repartition?.U?.parcelles)} · AU ${fmtN(zb.repartition?.AU?.parcelles)} · A ${fmtN(zb.repartition?.A?.parcelles)} · N ${fmtN(zb.repartition?.N?.parcelles)} parcelle(s) ; ${fmtN(zb.parcellesAssignees)} rattachée(s). Source : ${esc(zb.source || 'API Carto GPU (IGN) — WFS zone_urba')}${zb.date ? ` · date ${esc(zb.date)}` : ''}${zb.tronque ? ' · lecture tronquée (> 1 000 polygones)' : ''}</p>` : `<p class="adp-small adp-err"><b>Zonage non publié pour cette commune</b> : ${esc(zb.raison || 'aucun polygone GPU retourné')}${zb.date ? ` — constat du ${esc(zb.date)}` : ''}${zb.repli ? ` — repli : ${esc(zb.repli)}` : ''}</p>`}</article>
@@ -489,6 +558,7 @@
     </section>`);
 
     body.innerHTML = parts.join('');
+    startElapsedTimer();
     renderIndicatorDetail();
     updatePanelSelection();
   }
@@ -650,6 +720,7 @@
   function load(ecran, action) {
     ensureUI();
     if (!ecran) return;
+    const wasSame = Boolean(state.ecran && ecran.code && state.ecran.code === ecran.code);
     state.ecran = ecran;
     state.action = action || null;
     document.body.classList.add('adp-has-dossier');
@@ -657,8 +728,10 @@
     renderPanel();
     if (desktop()) setPanel(true);
     const first = (ecran.indicateurs || [])[0] || null;
-    state.activeInd = first?.id || null;
-    if (first) showIndicator(first, { focus: false });
+    if (!wasSame || !state.activeInd) {
+      state.activeInd = first?.id || null;
+      if (first) showIndicator(first, { focus: false });
+    }
     updatePanelSelection();
   }
 

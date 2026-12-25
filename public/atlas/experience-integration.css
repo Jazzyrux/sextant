@@ -114,6 +114,15 @@ body.adp-has-dossier.adp-panel-open .adp-panel{transform:none;visibility:visible
 .adp-empty{margin:6px 0;padding:9px 10px;border:1px dashed #e3f3ef24;border-radius:9px;color:#9fb8b5;font-size:11.5px}
 .adp-small{margin:4px 0;font-size:11.5px;line-height:1.5;color:#c3d7d3;overflow-wrap:anywhere}
 .adp-small b{color:#eaf7f2;font-weight:600}
+.adp-instant{border-left:3px solid #81e6bf !important}
+.adp-dims{display:grid;gap:6px;margin-top:8px}
+.adp-dim-row{padding:6px 8px;border:1px solid #81e6bf33;border-radius:8px;background:#07151c99;font-size:11px;line-height:1.45}
+.adp-dim-row small{color:#a9c5bf;font-size:10.5px;overflow-wrap:anywhere}
+.adp-dim-badge{display:inline-block;padding:1px 7px;border-radius:999px;font-size:10px;font-weight:700;margin-left:4px;vertical-align:middle}
+.adp-dim-badge.ok{background:#1f7a4d55;color:#c9ff9a;border:1px solid #81e6bf55}
+.adp-dim-badge.en-cours{background:#8a6d1f66;color:#ffe08a;border:1px solid #ffd16688}
+.adp-dim-badge.err{background:#7a1f2a77;color:#ffb3b3;border:1px solid #ff6b6b88}
+.adp-err{color:#ffb3b3}
 .adp-note{background:#122c3380;border:1px solid #e3f3ef1a;border-radius:8px;padding:6px 8px}
 .adp-err{color:#ffb3a8}
 .adp-ind-list{display:flex;flex-direction:column;gap:5px;margin-bottom:8px}

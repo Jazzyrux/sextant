@@ -13,7 +13,7 @@ import { createAtlasService } from './atlas-service.mjs';
 import { atlasComputeRoute } from './atlas-compute.mjs';
 import { estDossierMetier, extraireDossier, repondreDossierMetier, repondreSuiteEquipe } from './atlas-dossier-metier.mjs';
 import { repondreContexteDecisif } from './atlas-contexte-decisif.mjs';
-import { repondreConstructibilite } from './atlas-constructibilite.mjs';
+import { repondreConstructibilite, prechaufferTranche, effacerCacheConstructibilite } from './atlas-constructibilite.mjs';
 import { repondreInvestissement } from './atlas-investissement.mjs';
 import {
   AI_CLOUD_KEYS,
@@ -4397,28 +4397,68 @@ async function aiChatRoute(request, env, ctx = null) {
     const txtDernier = String(dernierMessageUtilisateur?.content || '');
     const nouvelleMission = !investissementEnCours || /^(ouvre\b|je cherche\b|je veux\b|je souhaite\b|je pr[ée]pare\b|reprendre\b|j'ouvre\b|trouve[- ]moi\b|nouvelle mission\b)/i.test(txtDernier);
     const toursDeja = clean.filter((m) => m.role === 'assistant' && /Décision d.investissement/i.test(String(m.content || ''))).length;
-    const invest = await repondreInvestissement({
-      question: txtDernier, historique: clean,
-      tour: nouvelleMission ? 1 : undefined,
-      effacerCache: nouvelleMission,
-      relance: !nouvelleMission && toursDeja >= 2 ? txtDernier : undefined,
-      budgetFoncier: body?.budgetFoncier,
-    }, { env, requestUrl: request.url, fetchImpl: (...args) => fetch(...args), maxNet: 10 });
-    if (invest?.texte) {
-      // L'écran du dossier est chargé avec la mission : la ligne de couverture
-      // (couverture.json) et les 3 tours sont ainsi lisibles dans l'onglet Dossier.
-      const ecran = invest.ok ? {
-        nom: invest.nom || invest.code || '', code: invest.code || '',
-        question: txtDernier, scenario: 'investissement', scenarioLabel: 'Investissement — 3 tours',
-        lieu: [`${invest.nom || ''} (${invest.code || ''})`, invest.dept ? `département ${invest.dept}` : null].filter(Boolean),
-        consult: invest.date || new Date().toISOString().slice(0, 10), tours: 3, indicateurs: [], film: [],
-        constructibilite: invest.constructibilite || null,
-        investissement: invest,
-        couverture: invest.couverture || null,
-      } : null;
-      const action = ecran ? { type: 'map', action: 'dossier', label: invest.carte?.label || `Dossier ${invest.metier || 'investissement'} — ${invest.nom || invest.code || ''}`, ecran, clear: false, tool: 'atlas_dossier_metier' } : null;
-      return aiChatStreamDossier({ ...invest, scenario: 'investissement', dept: invest.dept, action }, Date.now());
-    }
+    const started = Date.now();
+    const encoder = new TextEncoder();
+    const sse = (event, data) => encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+    const stream = new ReadableStream({
+      async start(controller) {
+        let closed = false;
+        const envoyer = (event, data) => { if (closed) return; try { controller.enqueue(sse(event, data)); } catch { closed = true; } };
+        try {
+          envoyer('meta', { provider: 'atlas', providerId: 'atlas', label: 'ATLAS — dossier métier', mode: 'key', keyless: false, free: false, model: 'moteur-dossier-metier', maxPasses: 1, maxMs: 60000, agent: { maxPasses: 1, maxMs: 60000 }, toolsRequested: true, toolsSupported: true, dossierMetier: true });
+          envoyer('pass', { pass: 1, maxPasses: 2, maxMs: 60000, phase: 'analyse (moteur dossier)', elapsedMs: Date.now() - started, remainingMs: 60000 });
+          let amorce = false;
+          let consFinal = null;
+          const onProgress = (evenement, data) => {
+            if (evenement === 'coeur' && !amorce) {
+              amorce = true;
+              const c = data.commune || {};
+              envoyer('dossierAmorce', { commune: c, question: txtDernier, date: (data.heure || '').slice(0, 10), couverture: data.couverture || null, lieu: [`${c.nom || ''} (${c.code || ''})`, c.dept ? `département ${c.dept}` : null].filter(Boolean) });
+            }
+            if (evenement === 'final') consFinal = data;
+            envoyer('constructibilite', { evenement, data });
+          };
+          const invest = await repondreInvestissement({
+            question: txtDernier, historique: clean,
+            tour: nouvelleMission ? 1 : undefined,
+            effacerCache: nouvelleMission,
+            relance: !nouvelleMission && toursDeja >= 2 ? txtDernier : undefined,
+            budgetFoncier: body?.budgetFoncier,
+          }, { env, requestUrl: request.url, fetchImpl: (...args) => fetch(...args), maxNet: 10, onProgress });
+          if (!invest?.texte) {
+            envoyer('error', { code: 'DOSSIER_VIDE', error: 'Aucun dossier produit.' });
+            envoyer('done', { ok: false, mode: 'local', passes: 1, ms: Date.now() - started, dossierMetier: true });
+            return;
+          }
+          const ecran = invest.ok ? {
+            nom: invest.nom || invest.code || '', code: invest.code || '',
+            question: txtDernier, scenario: 'investissement', scenarioLabel: 'Investissement — 3 tours',
+            lieu: [`${invest.nom || ''} (${invest.code || ''})`, invest.dept ? `département ${invest.dept}` : null].filter(Boolean),
+            consult: invest.date || new Date().toISOString().slice(0, 10), tours: 3, indicateurs: [], film: [],
+            constructibilite: invest.constructibilite || consFinal || null,
+            investissement: invest,
+            couverture: invest.couverture || null,
+          } : null;
+          const action = ecran ? { type: 'map', action: 'dossier', label: invest.carte?.label || `Dossier ${invest.metier || 'investissement'} — ${invest.nom || invest.code || ''}`, ecran, clear: false, tool: 'atlas_dossier_metier' } : null;
+          const result = { ...invest, scenario: 'investissement', dept: invest.dept, action };
+          envoyer('tool', {
+            callId: 'dossier-1', name: 'atlas_dossier_metier', args: { scenario: result.scenario || 'dossier', departement: result.dept || null }, step: 1,
+            result: { ok: true, scenario: result.scenario || null, sousRequetes: result.sousRequetes ?? 0, sousRequetesMoteur: result.sousRequetesMoteur ?? null, sousRequetesEquipe: result.sousRequetesEquipe ?? null, notes: result.notes || [], carte: result.action ? { posee: true, resume: result.carteResume || null } : { posee: false, raison: result.carteResume || 'aucune donnée géolocalisée' } },
+            source: 'ATLAS — moteur dossier métier (sources publiques sourcées et datées)', path: '/api/ai/chat',
+          });
+          if (result.action) envoyer('action', { ...result.action, tool: 'atlas_dossier_metier', callId: 'dossier-1' });
+          else envoyer('action', { type: 'map', action: 'dossier', clear: true, label: result.scenario ? `Dossier ${result.scenario}` : 'Dossier métier', resume: result.carteResume || null, tool: 'atlas_dossier_metier', callId: 'dossier-1' });
+          if (result.carte) envoyer('dossierCarte', result.carte);
+          envoyer('delta', { text: String(result.texte || '').trim() });
+          if (result.suite) envoyer('dossierSuite', { ...result.suite, sousRequetesMoteur: result.sousRequetesMoteur ?? result.sousRequetes ?? 0, comptesMoteur: result.comptesMoteur || null });
+          envoyer('done', { ok: true, mode: 'key', passes: result.suite ? 2 : 1, maxPasses: result.suite ? 2 : 1, ms: Date.now() - started, dossierMetier: true });
+        } catch (error) {
+          envoyer('error', { code: 'AI_STREAM_FAILED', error: String(error?.message || error).slice(0, 180) });
+          envoyer('done', { ok: false, mode: 'key', passes: 1, ms: Date.now() - started, dossierMetier: true });
+        } finally { try { controller.close(); } catch { /* flux déjà fermé */ } }
+      },
+    });
+    return new Response(stream, { status: 200, headers: { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache, no-transform', 'Connection': 'keep-alive', 'X-Accel-Buffering': 'no' } });
   }
   if (dernierMessageUtilisateur && (estDossierMetier(dernierMessageUtilisateur.content) || dossierConversation)) {
     const startedDossier = Date.now();
@@ -4674,7 +4714,46 @@ async function aiConstructibiliteRoute(request, env) {
     return json(400, { error: 'Corps JSON invalide', code: 'INVALID_JSON' });
   }
   const started = Date.now();
-  const result = await repondreConstructibilite(body, { env, requestUrl: request.url, fetchImpl: (...args) => fetch(...args), maxNet: 10 });
+  const wantsStream = String(request.headers.get('Accept') || '').includes('text/event-stream') || body.stream === true;
+  if (!wantsStream) {
+    const result = await repondreConstructibilite(body, { env, requestUrl: request.url, fetchImpl: (...args) => fetch(...args), maxNet: 10, startedAt: started });
+    return json(200, { ...result, ms: Date.now() - started });
+  }
+  const encoder = new TextEncoder();
+  const stream = new ReadableStream({
+    async start(controller) {
+      let closed = false;
+      const send = (event, data) => {
+        if (closed) return;
+        try { controller.enqueue(encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)); }
+        catch { closed = true; }
+      };
+      try {
+        const result = await repondreConstructibilite(body, { env, requestUrl: request.url, fetchImpl: (...args) => fetch(...args), maxNet: 10, startedAt: started, onEvent: send });
+        if (closed) return;
+        try { controller.enqueue(encoder.encode(`event: final\ndata: ${JSON.stringify({ ...result, ms: Date.now() - started })}\n\n`)); }
+        catch { closed = true; }
+      } catch (error) {
+        send('erreur', { ok: false, raison: String(error?.message || error).slice(0, 200), date: new Date().toISOString().slice(0, 10), heure: new Date().toISOString() });
+      } finally { try { controller.close(); } catch { /* flux déjà fermé */ } }
+    },
+  });
+  return new Response(stream, {
+    status: 200,
+    headers: { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache, no-transform', 'Connection': 'keep-alive', 'X-Accel-Buffering': 'no' },
+  });
+}
+
+async function aiPrechauffageRoute(request, env) {
+  const origin = request.headers.get('Origin');
+  if (origin && origin !== new URL(request.url).origin)
+    return json(403, { error: 'Origine refusée', code: 'ORIGIN_DENIED' });
+  if (request.method !== 'POST') return json(405, { error: 'POST seulement', code: 'METHOD_NOT_ALLOWED' });
+  let body;
+  try { const raw = await request.text(); if (raw.length > 32 * 1024) return json(413, { error: 'Corps trop grand', code: 'BODY_TOO_LARGE' }); body = JSON.parse(raw || '{}'); }
+  catch { return json(400, { error: 'Corps JSON invalide', code: 'INVALID_JSON' }); }
+  const started = Date.now();
+  const result = await prechaufferTranche(env, { limite: body.limite, pauseMs: body.pauseMs, rafraichir: !!body.rafraichir, requestUrl: request.url, fetchImpl: (...args) => fetch(...args) });
   return json(200, { ...result, ms: Date.now() - started });
 }
 
@@ -4710,6 +4789,10 @@ async function aiRoute(request, env, url, ctx = null) {
   if (sub === '/constructibilite') {
     if (method !== 'POST') return json(405, { error: 'POST seulement', code: 'METHOD_NOT_ALLOWED' });
     return aiConstructibiliteRoute(request, env);
+  }
+  if (sub === '/prechauffage') {
+    if (method !== 'POST') return json(405, { error: 'POST seulement', code: 'METHOD_NOT_ALLOWED' });
+    return aiPrechauffageRoute(request, env);
   }
   if (sub === '/investissement') {
     if (method !== 'POST') return json(405, { error: 'POST seulement', code: 'METHOD_NOT_ALLOWED' });
