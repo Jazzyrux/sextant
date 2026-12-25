@@ -1,15 +1,13 @@
 {
  "date": "2026-12-25",
- "ecritLe": "2026-12-25T01:09:14.900Z",
+ "ecritLe": "2026-12-25T01:54:55.022Z",
  "sources": [
   {
    "dept": "971",
    "nom": "Guadeloupe",
    "source": null,
    "objetsLus": null,
-   "communesOfficielles": null,
-   "communesAvecParcelles": null,
-   "communesEcrites": null,
+   "communesAvecParcelles": 0,
    "raison": "aucune couche ArcGIS avec commune + surface + géométrie publiée pour Guadeloupe (1 candidat(s) inspecté(s))",
    "urlsTestees": [
     {
@@ -40,9 +38,7 @@
    "nom": "Martinique",
    "source": null,
    "objetsLus": null,
-   "communesOfficielles": null,
-   "communesAvecParcelles": null,
-   "communesEcrites": null,
+   "communesAvecParcelles": 0,
    "raison": "aucune couche ArcGIS avec commune + surface + géométrie publiée pour Martinique (0 candidat(s) inspecté(s))",
    "urlsTestees": [
     {
@@ -73,9 +69,7 @@
    "nom": "Guyane",
    "source": null,
    "objetsLus": null,
-   "communesOfficielles": null,
-   "communesAvecParcelles": null,
-   "communesEcrites": null,
+   "communesAvecParcelles": 0,
    "raison": "aucune couche ArcGIS avec commune + surface + géométrie publiée pour Guyane (0 candidat(s) inspecté(s))",
    "urlsTestees": [
     {
@@ -106,9 +100,7 @@
    "nom": "La Réunion",
    "source": null,
    "objetsLus": null,
-   "communesOfficielles": null,
-   "communesAvecParcelles": null,
-   "communesEcrites": null,
+   "communesAvecParcelles": 0,
    "raison": "couches candidates inspectées mais aucune ne recoupe les communes officielles de La Réunion",
    "urlsTestees": [
     {
@@ -139,9 +131,7 @@
    "nom": "Saint-Pierre-et-Miquelon",
    "source": null,
    "objetsLus": null,
-   "communesOfficielles": null,
-   "communesAvecParcelles": null,
-   "communesEcrites": null,
+   "communesAvecParcelles": 0,
    "raison": "aucune couche ArcGIS avec commune + surface + géométrie publiée pour Saint-Pierre-et-Miquelon (0 candidat(s) inspecté(s))",
    "urlsTestees": [
     {
@@ -172,9 +162,7 @@
    "nom": "Mayotte",
    "source": null,
    "objetsLus": null,
-   "communesOfficielles": null,
-   "communesAvecParcelles": null,
-   "communesEcrites": null,
+   "communesAvecParcelles": 0,
    "raison": "aucune couche ArcGIS avec commune + surface + géométrie publiée pour Mayotte (0 candidat(s) inspecté(s))",
    "urlsTestees": [
     {
@@ -205,9 +193,7 @@
    "nom": "Saint-Barthélemy",
    "source": null,
    "objetsLus": null,
-   "communesOfficielles": null,
-   "communesAvecParcelles": null,
-   "communesEcrites": null,
+   "communesAvecParcelles": 0,
    "raison": "aucune couche ArcGIS avec commune + surface + géométrie publiée pour Saint-Barthélemy (0 candidat(s) inspecté(s))",
    "urlsTestees": [
     {
@@ -238,9 +224,7 @@
    "nom": "Saint-Martin",
    "source": null,
    "objetsLus": null,
-   "communesOfficielles": null,
-   "communesAvecParcelles": null,
-   "communesEcrites": null,
+   "communesAvecParcelles": 0,
    "raison": "aucune couche ArcGIS avec commune + surface + géométrie publiée pour Saint-Martin (1 candidat(s) inspecté(s))",
    "urlsTestees": [
     {
@@ -271,9 +255,7 @@
    "nom": "Terres australes et antarctiques françaises",
    "source": null,
    "objetsLus": null,
-   "communesOfficielles": null,
-   "communesAvecParcelles": null,
-   "communesEcrites": null,
+   "communesAvecParcelles": 0,
    "raison": "aucune couche ArcGIS avec commune + surface + géométrie publiée pour Terres australes et antarctiques françaises (0 candidat(s) inspecté(s))",
    "urlsTestees": [
     {
@@ -304,9 +286,7 @@
    "nom": "Wallis et Futuna",
    "source": null,
    "objetsLus": null,
-   "communesOfficielles": null,
-   "communesAvecParcelles": null,
-   "communesEcrites": null,
+   "communesAvecParcelles": 0,
    "raison": "aucune couche ArcGIS avec commune + surface + géométrie publiée pour Wallis et Futuna (0 candidat(s) inspecté(s))",
    "urlsTestees": [
     {
@@ -351,9 +331,7 @@
     "echelle": "centroïde de parcelle publié par la source"
    },
    "objetsLus": 177343,
-   "communesOfficielles": 48,
    "communesAvecParcelles": 47,
-   "communesEcrites": 47,
    "raison": null,
    "urlsTestees": [
     {
@@ -392,9 +370,7 @@
     "echelle": "centroïde de parcelle publié par la source"
    },
    "objetsLus": 77113,
-   "communesOfficielles": 33,
    "communesAvecParcelles": 30,
-   "communesEcrites": 30,
    "raison": null,
    "urlsTestees": [
     {
@@ -419,9 +395,7 @@
    "nom": "Île de Clipperton",
    "source": null,
    "objetsLus": null,
-   "communesOfficielles": null,
-   "communesAvecParcelles": null,
-   "communesEcrites": null,
+   "communesAvecParcelles": 0,
    "raison": "aucune couche ArcGIS avec commune + surface + géométrie publiée pour Île de Clipperton (0 candidat(s) inspecté(s))",
    "urlsTestees": [
     {

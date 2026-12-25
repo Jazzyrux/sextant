@@ -240,7 +240,8 @@
 
   function htmlInvestissement(inv) {
     if (!inv?.tours?.length) return '';
-    return inv.tours.map((t) => `<article class="adp-card" data-adp-invest-tour="${t.tour}"><strong>Tour ${t.tour} — ${esc(t.titre || '')}</strong>
+    const couvLine = `<p class="adp-small" data-adp-couverture><b>État de couverture</b> : ${esc(inv.couverture?.ligne || 'inventaire de couverture indisponible')}</p>`;
+    return couvLine + inv.tours.map((t) => `<article class="adp-card" data-adp-invest-tour="${t.tour}"><strong>Tour ${t.tour} — ${esc(t.titre || '')}</strong>
       <ul class="adp-list">${(t.faits || []).map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
       ${t.decision ? `<p class="adp-small"><b>Décision</b> : ${esc(t.decision.parcelle || 'aucune')}${t.decision.surface ? ` (${esc(String(t.decision.surface))} m²)` : ''} — ${esc(t.decision.motif || '')}</p>` : ''}
       ${t.changement ? `<p class="adp-small" style="color:#b3261e"><b>Bascule</b> : ${esc(t.changement.avant)} → ${esc(t.changement.apres)} — ${esc(t.changement.raison || '')} (source ${esc(t.changement.source || '?')}, ${esc(t.changement.date || '?')})</p>` : ''}

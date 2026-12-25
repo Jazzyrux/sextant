@@ -185,6 +185,188 @@ function matchCommuneValues(valeurs, communes) {
   return byCode;
 }
 
+
+// ---------- Découvertes alternatives E85 (génériques, validées par la donnée) ----------
+function bboxDeCommunes(communes) {
+  const pts = (communes || []).map((c) => c.centre?.coordinates).filter((p) => Array.isArray(p) && p.length >= 2 && Number.isFinite(p[0]) && Number.isFinite(p[1]));
+  if (!pts.length) return null;
+  const lons = pts.map((p) => p[0]), lats = pts.map((p) => p[1]);
+  const pad = 0.2;
+  return [Math.min(...lons) - pad, Math.min(...lats) - pad, Math.max(...lons) + pad, Math.max(...lats) + pad].map((v) => Math.round(v * 1e4) / 1e4).join(',');
+}
+
+function valeurProche(v, indices) {
+  for (const i of indices) if (v[i] != null && String(v[i]).trim() !== '') return v[i];
+  return null;
+}
+function dateIso(v) {
+  const s = String(v ?? '').trim();
+  let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+  m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/); if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+  return null;
+}
+
+// Portail Lizmap : l'organisation productrice (DEAL/DREAL) est cherchée sur data.gouv.fr, puis les hôtes
+// Lizmap candidats dérivés de son identifiant et du code territoire sont validés par GetCapabilities.
+// La couche est choisie par son titre/name (sites classés/inscrits), les champs par leur nom, jamais par département.
+async function discoverLizmapSites(dept) {
+  const urlsTestees = [];
+  const orgUrl = `https://www.data.gouv.fr/api/1/organizations/?q=${encodeURIComponent(`DEAL ${dept.nom}`)}&page_size=5`;
+  const slugs = [];
+  try {
+    const r = await getJson(orgUrl, 30000);
+    urlsTestees.push({ url: orgUrl, libelle: 'recherche organisation DEAL/DREAL', statut: r.status, objets: r.json?.data?.length ?? null });
+    for (const o of r.json?.data || []) {
+      const nom = String(o.name || '');
+      if (/deal|dreal/i.test(nom) && compact(nom).includes(compact(dept.nom).slice(0, 5))) slugs.push(String(o.slug || nom).toLowerCase().replace(/[^a-z0-9]+/g, '-'));
+    }
+  } catch (e) { urlsTestees.push({ url: orgUrl, libelle: 'recherche organisation DEAL/DREAL', statut: 'ERR', raison: String(e.message || e).slice(0, 100) }); }
+  const hosts = [...new Set([...slugs.flatMap((s) => [`https://${s}.lizmap.com/`, `https://${s.replace(/-/g, '')}.lizmap.com/`]), `https://deal${dept.code}.lizmap.com/`])];
+  for (const host of hosts) {
+    let home;
+    try { home = await getJson(host, 20000); } catch (e) { urlsTestees.push({ url: host, libelle: 'hôte Lizmap candidat', statut: 'ERR', raison: String(e.message || e).slice(0, 100) }); continue; }
+    urlsTestees.push({ url: host, libelle: 'hôte Lizmap candidat', statut: home.status });
+    if (!home.ok || typeof home.text !== 'string') continue;
+    const caps = [...new Set([...home.text.matchAll(/https?:\/\/[^\s"'<>]+/g)].map((m) => m[0].replace(/&amp;/g, '&')).filter((u) => /SERVICE=WFS/i.test(u) && /GetCapabilities/i.test(u)))];
+    for (const cap of caps) {
+      const base = cap.split('?')[0];
+      const u = `${base}?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetCapabilities`;
+      const cr = await getJson(u, 30000);
+      urlsTestees.push({ url: u, libelle: 'GetCapabilities WFS Lizmap', statut: cr.status, ok: cr.ok });
+      if (!cr.ok || typeof cr.text !== 'string') continue;
+      const layers = [...cr.text.matchAll(/<Name>([^<]+)<\/Name>\s*<Title>([^<]+)<\/Title>/gi)].map((m) => ({ name: m[1].trim(), title: m[2].trim() }));
+      const wanted = layers.filter((l) => /site/i.test(`${l.name} ${l.title}`) && /(class|inscrit)/i.test(`${l.name} ${l.title}`));
+      for (const layer of wanted) {
+        const fu = `${base}?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME=${encodeURIComponent(layer.name)}&outputFormat=application/json&SRSNAME=EPSG:4326`;
+        const fr = await getJson(fu, 90000);
+        if (!fr.ok || !Array.isArray(fr.json?.features) || !fr.json.features.length) {
+          urlsTestees.push({ url: fu, libelle: `WFS couche ${layer.title || layer.name}`, statut: fr.status, ok: false, objets: fr.json?.features?.length ?? null });
+          continue;
+        }
+        const feats = fr.json.features;
+        urlsTestees.push({ url: fu, libelle: `WFS couche ${layer.title || layer.name}`, statut: fr.status, ok: true, objets: feats.length });
+        const sites = [];
+        for (const f of feats) {
+          const p = f.properties || {};
+          const keys = Object.keys(p);
+          const kNom = keys.find((k) => /^(nom|titre|libelle|name|title)$/i.test(k)) || keys.find((k) => /nom|titre|libelle|name/i.test(k));
+          const kType = keys.find((k) => /^(type|protection|statut)$/i.test(k)) || keys.find((k) => /type|protection|statut/i.test(k));
+          const kDate = keys.find((k) => /^date/i.test(k));
+          const kSurf = keys.find((k) => /^surface/i.test(k));
+          const kId = keys.find((k) => /^(identifian|id|code|oid|objectid)$/i.test(k));
+          const kComm = keys.find((k) => /^(commune|nom_commune|codcom|code_commune)$/i.test(k));
+          const nom = String(kNom ? p[kNom] : '').trim();
+          if (!nom) continue;
+          const typeTxt = norm(kType ? p[kType] : '');
+          const protection = /inscrit/.test(typeTxt) ? 'inscrit' : /class/.test(typeTxt) ? 'classé' : (typeTxt ? String(p[kType]) : null);
+          const geom = f.geometry;
+          const polys = geom?.type === 'Polygon' ? [geom.coordinates] : geom?.type === 'MultiPolygon' ? geom.coordinates : [];
+          const rings = [];
+          for (const poly of polys) for (const ring of poly) if (Array.isArray(ring) && ring.length >= 4) rings.push(ring.map(([lon, lat]) => [Math.round(lat * 1e5) / 1e5, Math.round(lon * 1e5) / 1e5]));
+          if (!rings.length) continue;
+          sites.push({
+            code: String(kId ? p[kId] : `${dept.code}-${sites.length + 1}`), libelle: nom,
+            protection, date: kDate ? dateIso(p[kDate]) : null, surface: kSurf ? (Number(p[kSurf]) || null) : null,
+            commune: kComm ? String(p[kComm] ?? '').trim() || null : null, departement: dept.code, url: fu,
+            source: `Inventaire publié par la collectivité — Lizmap ${host} (${layer.title || layer.name})`,
+            codeSource: String(kId ? p[kId] : nom), rings,
+          });
+        }
+        if (sites.length) return { sites, url: fu, page: host, host, couche: layer.name, titre: layer.title || layer.name, reponseSource: feats.length, urlsTestees };
+      }
+    }
+  }
+  return { sites: null, urlsTestees, raison: `aucune couche WFS « sites classés/inscrits » publiée sur les portails Lizmap candidats de ${dept.nom} (${hosts.length} hôte(s) testé(s))` };
+}
+
+// Inventaire du patrimoine publié sur ArcGIS Online : recherche par mots-clés « patrimoine » restreinte à l'emprise
+// du territoire (bbox calculée sur ses communes officielles), puis validation par recoupement des communes lues.
+async function discoverArcGisPatrimoine(dept, communes) {
+  const urlsTestees = [];
+  const bbox = bboxDeCommunes(communes);
+  if (!bbox) return { source: null, urlsTestees, raison: 'emprise communale indisponible' };
+  const searchUrl = `https://www.arcgis.com/sharing/rest/search?f=json&num=30&q=${encodeURIComponent('patrimoine')}&bbox=${encodeURIComponent(bbox)}`;
+  let results = [];
+  try {
+    const r = await getJson(searchUrl, 30000);
+    urlsTestees.push({ url: searchUrl, libelle: 'recherche ArcGIS Online « patrimoine » dans l’emprise du territoire', statut: r.status, objets: r.json?.total ?? r.json?.results?.length ?? null });
+    results = (r.json?.results || []).filter((it) => ['Feature Service', 'Map Service'].includes(it.type) && it.url);
+  } catch (e) { urlsTestees.push({ url: searchUrl, libelle: 'recherche ArcGIS Online « patrimoine »', statut: 'ERR', raison: String(e.message || e).slice(0, 100) }); }
+  const compCommunes = new Set((communes || []).map((c) => compact(c.nom)));
+  const [bx0, by0, bx1, by1] = bbox.split(',').map(Number);
+  for (const it of results.slice(0, 10)) {
+    const base = String(it.url || '').replace(/\/+$/, '');
+    let meta;
+    try { meta = await getJson(`${base}?f=json`, 25000); } catch { continue; }
+    if (!meta.ok || !meta.json) continue;
+    const layers = (meta.json.layers || []).filter((l) => l.geometryType && /point/i.test(String(l.geometryType)));
+    for (const l of layers.slice(0, 5)) {
+      const layerUrl = `${base}/${l.id}`;
+      const lm = await getJson(`${layerUrl}?f=json`, 25000);
+      if (!lm.ok || !lm.json?.fields) continue;
+      const fields = lm.json.fields.map((f) => f.name);
+      const fTitle = fields.find((f) => /^(titre|title|nom|libelle|name)$/i.test(f)) || fields.find((f) => /titre|title|nom|libelle/i.test(f));
+      const fCommune = fields.find((f) => /^commune$/i.test(f)) || fields.find((f) => /commune/i.test(f) && !/code|insee/i.test(f));
+      if (!fTitle || !fCommune) continue;
+      let vals = [];
+      try {
+        const du = `${layerUrl}/query?where=1%3D1&outFields=${encodeURIComponent(fCommune)}&returnDistinctValues=true&returnGeometry=false&f=json`;
+        const dr = await getJson(du, 25000);
+        vals = [...new Set((dr.json?.features || []).map((f) => String(f.attributes?.[fCommune] ?? '').trim()).filter(Boolean))];
+      } catch { continue; }
+      const communesRecoupees = vals.filter((v) => compCommunes.has(compact(v)) || [...compCommunes].some((c) => c.length >= 5 && (compact(v).includes(c) || c.includes(compact(v))))).length;
+      if (communesRecoupees < 2) continue;
+      // La couche doit réellement porter sur l'emprise du territoire : au moins 80 % des points échantillonnés y sont.
+      let count = null;
+      try {
+        const sUrl = `${layerUrl}/query?where=1%3D1&outFields=${encodeURIComponent(fCommune)}&returnGeometry=true&outSR=4326&resultRecordCount=20&f=json`;
+        const sr = await getJson(sUrl, 25000);
+        const pts = (sr.json?.features || []).map((f) => [Number(f.geometry?.x), Number(f.geometry?.y)]).filter(([x, y]) => Number.isFinite(x) && Number.isFinite(y));
+        if (!pts.length || pts.filter(([x, y]) => x >= bx0 && x <= bx1 && y >= by0 && y <= by1).length < pts.length * 0.8) continue;
+      } catch { continue; }
+      try { const cr = await getJson(`${layerUrl}/query?where=1%3D1&returnCountOnly=true&f=json`, 25000); count = cr.json?.count ?? null; } catch { /* continue */ }
+      const max = Math.min(2000, Number(lm.json.maxRecordCount) || 1000);
+      const fCat = fields.find((f) => /^categorie$/i.test(f));
+      const fSub = fields.find((f) => /^sous_categorie$/i.test(f));
+      const points = []; let offset = 0, pages = 0, lus = 0, erreur = null;
+      while (pages < 30) {
+        const qu = `${layerUrl}/query?where=${encodeURIComponent('1=1')}&outFields=*&returnGeometry=true&outSR=4326&resultOffset=${offset}&resultRecordCount=${max}&f=json`;
+        let qr;
+        try { qr = await getJson(qu, 90000); } catch (e) { erreur = String(e.message || e).slice(0, 120); break; }
+        if (!qr.ok || !qr.json || qr.json.error) { erreur = qr.json?.error?.message || `HTTP ${qr.status}`; break; }
+        const feats = qr.json.features || [];
+        for (const f of feats) {
+          const a = f.attributes || {};
+          const lat = Number(f.geometry?.y), lon = Number(f.geometry?.x);
+          if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+          // Filtre sémantique générique : monuments, bâti et patrimoine archéologique/religieux publiés.
+          if (fCat || fSub) {
+            const txt = norm(`${fCat ? a[fCat] ?? '' : ''} ${fSub ? a[fSub] ?? '' : ''}`);
+            if (!/monument|batiment|maison|marae|tombe|fortification|phare|four|puits|tiki|tohua|pierre|patrimoine religieux|archeolog|site historique|commerce|mairie/.test(txt)) continue;
+          }
+          const titre = String(a[fTitle] ?? '').trim();
+          const comm = String(a[fCommune] ?? '').trim();
+          points.push([Math.round(lat * 1e5) / 1e5, Math.round(lon * 1e5) / 1e5, `${titre || 'monument'} · ${comm || 'commune non renseignée'} (${dept.nom})`]);
+        }
+        lus += feats.length; pages += 1; offset += feats.length;
+        if (!feats.length || feats.length < max || (count != null && offset >= count)) break;
+      }
+      if (!points.length) continue;
+      const nom = `Inventaire du patrimoine publié — ${it.title || l.name} (ArcGIS, ${dept.nom})`;
+      urlsTestees.push({ url: layerUrl, libelle: `couche patrimoine « ${it.title || l.name} »`, statut: lm.status, ok: true, objets: count ?? lus, communesRecoupees });
+      return { source: { nom, url: layerUrl, layer: l.name, titre: it.title || l.name, champs: { title: fTitle, commune: fCommune, categorie: fCat || null, sousCategorie: fSub || null }, totalSource: count, lus, erreur, couverture: 'inventaire culturel publié par la collectivité (ne constitue pas le registre légal des protections)' }, points, urlsTestees };
+    }
+  }
+  return { source: null, urlsTestees, raison: `aucune couche ArcGIS patrimoine géolocalisée avec communes recoupant ${dept.nom} (${results.length} candidat(s) dans l’emprise)` };
+}
+
+async function preuvesSites(dept, rec) {
+  const agol = `https://www.arcgis.com/sharing/rest/search?f=json&num=10&q=${encodeURIComponent(`${dept.nom} sites classés`)}`;
+  try { const r = await getJson(agol, 25000); rec.urlsTestees.push({ url: agol, libelle: 'recherche ArcGIS Online « sites classés »', statut: r.status, objets: r.json?.total ?? null }); } catch (e) { rec.urlsTestees.push({ url: agol, libelle: 'recherche ArcGIS Online « sites classés »', statut: 'ERR', raison: String(e.message || e).slice(0, 100) }); }
+  const dg = `https://www.data.gouv.fr/api/1/datasets/?q=${encodeURIComponent(`${dept.nom} sites classés inscrits`)}&page_size=5`;
+  try { const r = await getJson(dg, 25000); rec.urlsTestees.push({ url: dg, libelle: 'recherche data.gouv.fr « sites classés inscrits »', statut: r.status, objets: r.json?.data?.length ?? null }); rec.objetsTrouves = r.json?.data?.length ?? 0; } catch (e) { rec.urlsTestees.push({ url: dg, libelle: 'recherche data.gouv.fr « sites classés inscrits »', statut: 'ERR', raison: String(e.message || e).slice(0, 100) }); }
+}
+
 async function buildCadastre(dept, communes) {
   const disc = await discoverArcGisCadastre(dept);
   const rec = {
@@ -276,63 +458,93 @@ async function buildSites(territoires) {
   if (!/^https?:/i.test(mapserver)) mapserver = base + mapserver;
   const maps = Object.entries(hidden).filter(([id, val]) => /^map[A-Za-z]/.test(id) && /Mapfile/i.test(val || ''));
   const records = [];
+  const ecrire = async (dept, rec, sites, meta) => {
+    await fsp.writeFile(path.join(OUT_CON, `sites-${dept.code}.json`), JSON.stringify({
+      dept: dept.code, sites, readAt: TODAY, source: meta.source, url: meta.url,
+      compteSource: meta.compteSource, ignoresSansNom: meta.ignoresSansNom ?? 0,
+    }));
+  };
   for (const dept of territoires) {
-    const rec = { dept: dept.code, nom: dept.nom, date: TODAY, source: null, urlsTestees: [] };
+    const rec = { dept: dept.code, nom: dept.nom, date: TODAY, source: null, statut: 'bloque', urlsTestees: [] };
     const key = norm(dept.nom).replace(/\s+/g, '');
     const found = maps.find(([id]) => compact(id.replace(/^map/i, '')) === compact(key))
       || maps.find(([id]) => compact(id.replace(/^map/i, '')).includes(compact(key)) || compact(key).includes(compact(id.replace(/^map/i, ''))));
+    let needAlt = true, emptySource = false, wfsUrl = null, mapfile = null;
     if (!found) {
       rec.raison = `aucun Mapfile de sites publié pour ${dept.nom} dans le portail SITE (champs carte découverts : ${maps.map(([id]) => id).join(', ') || 'aucun'})`;
-      const dg = `https://www.data.gouv.fr/api/1/datasets/?q=${encodeURIComponent(`${dept.nom} sites classés inscrits`)}&page_size=5`;
-      try { const d = await getJson(dg, 30000); rec.urlsTestees.push({ url: dg, libelle: 'recherche data.gouv.fr « sites classés inscrits »', statut: d.status, objets: d.json?.data?.length ?? null }); rec.objetsTrouves = d.json?.data?.length ?? 0; } catch (e) { rec.urlsTestees.push({ url: dg, libelle: 'recherche data.gouv.fr', statut: 'ERR', raison: String(e.message || e).slice(0, 100) }); }
-      records.push(rec); continue;
+    } else {
+      const [, mf] = found; mapfile = mf;
+      wfsUrl = `${mapserver}MAP=${encodeURIComponent(mf)}&SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=site_polygone&outputformat=geojson`;
+      try {
+        const r = await getJson(wfsUrl, 90000);
+        if (!r.ok || !r.json || !Array.isArray(r.json.features)) {
+          const exc = (r.text || '').match(/ServiceException[^>]*>([\s\S]*?)<\/ServiceException>/i);
+          const msg = (exc ? exc[1].trim().replace(/\s+/g, ' ') : 'réponse non GeoJSON').slice(0, 180);
+          rec.urlsTestees.push({ url: wfsUrl, libelle: `WFS site_polygone (${mf})`, statut: r.status, ok: false, raison: msg });
+          rec.raison = `WFS site_polygone en échec pour ${dept.nom} (HTTP ${r.status} : ${msg.slice(0, 160)})`;
+        } else {
+          const feats = r.json.features;
+          rec.urlsTestees.push({ url: wfsUrl, libelle: `WFS site_polygone (${mf})`, statut: r.status, ok: true, objets: feats.length });
+          if (!feats.length) {
+            emptySource = true;
+            rec.raison = `source publiée vide : WFS site_polygone (${mf}) HTTP ${r.status}, 0 objet (${dept.nom})`;
+          } else {
+            const sites = [];
+            for (const f of feats) {
+              const p = f.properties || {};
+              const nom = String(p.nom ?? '').trim();
+              const type = Number(p.type_site);
+              if (!nom || ![1, 2].includes(type)) continue;
+              const geom = f.geometry;
+              const polys = geom?.type === 'Polygon' ? [geom.coordinates] : geom?.type === 'MultiPolygon' ? geom.coordinates : [];
+              const rings = [];
+              for (const poly of polys) for (const ring of poly) if (Array.isArray(ring) && ring.length >= 4) rings.push(ring.map(([lon, lat]) => [Math.round(lat * 1e5) / 1e5, Math.round(lon * 1e5) / 1e5]));
+              if (!rings.length) continue;
+              const clean = nom.replace(/^AC2_+/, '').replace(/_(gen|sup)$/i, '').replace(/_/g, ' ').trim();
+              const dateM = String(p.date || '').match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+              sites.push({
+                code: String(p.oid ?? `${dept.code}-${sites.length + 1}`), libelle: clean,
+                protection: type === 2 ? 'classé' : 'inscrit', date: dateM ? `${dateM[3]}-${dateM[2]}-${dateM[1]}` : null,
+                surface: null, commune: null, departement: dept.code, url: wfsUrl, source: `Portail SITE (MTE) — ${mf}`,
+                codeSource: nom, rings,
+              });
+            }
+            const source = `Sites classés et inscrits — portail SITE (MTE), Mapfile ${mf}`;
+            rec.source = { nom: source, url: wfsUrl, mapfile: mf, page: PORTAL };
+            rec.objetsLus = sites.length; rec.reponseSource = feats.length; rec.ignoresSansNom = feats.length - sites.length; rec.statut = 'couvert'; rec.raison = null;
+            await ecrire(dept, rec, sites, { source, url: wfsUrl, compteSource: feats.length, ignoresSansNom: feats.length - sites.length });
+            records.push(rec); continue;
+          }
+        }
+      } catch (e) {
+        rec.urlsTestees.push({ url: wfsUrl, libelle: `WFS site_polygone (${mf})`, statut: 'ERR', ok: false, raison: String(e.message || e).slice(0, 140) });
+        rec.raison = `WFS site_polygone injoignable pour ${dept.nom} : ${String(e.message || e).slice(0, 140)}`;
+      }
     }
-    const [, mapfile] = found;
-    const mapName = found[0].replace(/^map/, '');
-    const wfsUrl = `${mapserver}MAP=${encodeURIComponent(mapfile)}&SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=site_polygone&outputformat=geojson`;
-    rec.source = { nom: `Sites classés et inscrits — portail SITE (MTE), Mapfile ${mapfile}`, url: wfsUrl, mapfile, page: PORTAL };
-    try {
-      const r = await getJson(wfsUrl, 90000);
-      if (!r.ok || !r.json || !Array.isArray(r.json.features)) {
-        const exc = (r.text || '').match(/ServiceException[^>]*>([\s\S]*?)<\/ServiceException>/i);
-        rec.urlsTestees.push({ url: wfsUrl, libelle: `WFS site_polygone (${mapfile})`, statut: r.status, ok: false, raison: (exc ? exc[1].trim().replace(/\s+/g, ' ') : 'réponse non GeoJSON').slice(0, 180) });
-        rec.raison = `WFS site_polygone en échec pour ${dept.nom} (HTTP ${r.status} : ${(exc ? exc[1].trim().replace(/\s+/g, ' ') : 'réponse non GeoJSON').slice(0, 160)})`;
+    // Repli générique : portail Lizmap de la collectivité (organisation DEAL/DREAL cherchée sur data.gouv.fr,
+    // hôte candidat validé par GetCapabilities, couche choisie sur son titre/nom, champs choisis sur leur nom).
+    if (needAlt) {
+      const alt = await discoverLizmapSites(dept);
+      rec.urlsTestees.push(...(alt.urlsTestees || []));
+      if (alt.sites && alt.sites.length) {
+        const source = `Sites classés et inscrits — inventaire publié par la collectivité (Lizmap ${alt.host}, couche ${alt.titre || alt.couche})`;
+        await ecrire(dept, rec, alt.sites, { source, url: alt.url, compteSource: alt.reponseSource, ignoresSansNom: alt.reponseSource - alt.sites.length });
+        rec.source = { nom: source, url: alt.url, page: alt.page, couche: alt.couche, hote: alt.host };
+        rec.objetsLus = alt.sites.length; rec.reponseSource = alt.reponseSource; rec.ignoresSansNom = alt.reponseSource - alt.sites.length;
+        rec.statut = 'couvert'; rec.raison = null;
         records.push(rec); continue;
       }
-      const feats = r.json.features;
-      urlTestees.push({ url: wfsUrl, libelle: `WFS site_polygone (${mapfile})`, statut: r.status, ok: true, objets: feats.length });
-      rec.urlsTestees.push({ url: wfsUrl, libelle: `WFS site_polygone (${mapfile})`, statut: r.status, ok: true, objets: feats.length });
-      const sites = [];
-      for (const f of feats) {
-        const p = f.properties || {};
-        const nom = String(p.nom ?? '').trim();
-        const type = Number(p.type_site);
-        if (!nom || ![1, 2].includes(type)) continue; // 1 = inscrit, 2 = classé ; les polygones techniques sans nom (ex. type 5) ne sont pas des sites
-        const geom = f.geometry;
-        const polys = geom?.type === 'Polygon' ? [geom.coordinates] : geom?.type === 'MultiPolygon' ? geom.coordinates : [];
-        const rings = [];
-        for (const poly of polys) for (const ring of poly) if (Array.isArray(ring) && ring.length >= 4) rings.push(ring.map(([lon, lat]) => [Math.round(lat * 1e5) / 1e5, Math.round(lon * 1e5) / 1e5]));
-        if (!rings.length) continue;
-        const clean = nom.replace(/^AC2_+/, '').replace(/_(gen|sup)$/i, '').replace(/_/g, ' ').trim();
-        const dateM = String(p.date || '').match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-        sites.push({
-          code: String(p.oid ?? `${dept.code}-${sites.length + 1}`), libelle: clean,
-          protection: type === 2 ? 'classé' : 'inscrit', date: dateM ? `${dateM[3]}-${dateM[2]}-${dateM[1]}` : null,
-          surface: null, commune: null, departement: dept.code, url: wfsUrl, source: `Portail SITE (MTE) — ${mapfile}`,
-          codeSource: nom, rings,
-        });
+      await preuvesSites(dept, rec);
+      if (emptySource) {
+        rec.source = null; rec.statut = 'vide';
+        rec.raison = `source publiée vide : ${mapfile ? `WFS SITE Site_${mapfile} HTTP 200, 0 objet` : 'aucune source'} ; ${alt.raison || 'aucune autre source publiée'}`;
+        try { await fsp.unlink(path.join(OUT_CON, `sites-${dept.code}.json`)); } catch { /* déjà absent */ }
+      } else {
+        rec.statut = 'bloque';
+        rec.raison = `${rec.raison || `aucune source publiée pour ${dept.nom}`} ; ${alt.raison || 'aucune source alternative publiée'}`;
       }
-      await fsp.writeFile(path.join(OUT_CON, `sites-${dept.code}.json`), JSON.stringify({
-        dept: dept.code, sites, readAt: TODAY, source: `Sites classés et inscrits — portail SITE (MTE), Mapfile ${mapfile}`,
-        url: wfsUrl, compteSource: feats.length, ignoresSansNom: feats.length - sites.length,
-      }));
-      rec.objetsLus = sites.length; rec.reponseSource = feats.length; rec.ignoresSansNom = feats.length - sites.length;
-      records.push(rec);
-    } catch (e) {
-      rec.urlsTestees.push({ url: wfsUrl, libelle: `WFS site_polygone (${mapfile})`, statut: 'ERR', ok: false, raison: String(e.message || e).slice(0, 140) });
-      rec.raison = `WFS site_polygone injoignable pour ${dept.nom} : ${String(e.message || e).slice(0, 140)}`;
-      records.push(rec);
     }
+    records.push(rec);
   }
   return { page: PORTAL, urlTestees, records };
 }
@@ -406,6 +618,28 @@ async function buildMonuments(territoires, communesParDept = {}) {
       rec.raison = `source publiée partielle : couvre la Province Sud seulement (${points.length} notice(s) géolocalisée(s) sur ${total ?? '?'} notice(s)) — les autres communes restent sans inventaire publié`;
     } else {
       rec.raison = `aucun jeu « patrimoine » géolocalisé publié pour ${dept.nom} sur data.gouv.nc / data.gouv.fr au ${TODAY}`;
+      rec.statut = 'bloque';
+      // Un pack monuments déjà publié (Base Mérimée national, construit par le pipeline) vaut source publiée :
+      // on ne l'écrase pas par une découverte alternative moins complète.
+      let existing = null;
+      try { existing = JSON.parse(await fsp.readFile(path.join(OUT_CON, `monuments-${dept.code}.json`), 'utf8')); } catch { existing = null; }
+      if (existing?.points?.length) {
+        rec.source = { nom: existing.source || 'Base Mérimée (POP, ministère de la Culture)', url: existing.url || null, totalSource: existing.totalSource ?? existing.points.length, couverture: existing.couverture || null };
+        rec.objetsLus = existing.points.length; rec.statut = 'couvert';
+        rec.raison = existing.couverture ? `pack existant : ${existing.couverture}` : null;
+        records.push(rec); continue;
+      }
+      const alt = await discoverArcGisPatrimoine(dept, communesDept);
+      rec.urlsTestees.push(...(alt.urlsTestees || []));
+      if (alt.source) {
+        const source = alt.source.nom;
+        await fsp.writeFile(path.join(OUT_CON, `monuments-${dept.code}.json`), JSON.stringify({ dept: dept.code, points: alt.points, readAt: TODAY, source, url: alt.source.url, totalSource: alt.source.totalSource, couverture: alt.source.couverture }));
+        rec.source = { nom: source, url: alt.source.url, layer: alt.source.layer, champs: alt.source.champs, totalSource: alt.source.totalSource, couverture: alt.source.couverture };
+        rec.objetsLus = alt.points.length; rec.lignesLues = alt.source.lus; rec.statut = 'couvert';
+        rec.raison = `inventaire du patrimoine publié par la collectivité : ${alt.points.length} point(s) retenus — ${alt.source.couverture}`;
+      } else {
+        rec.raison = `${rec.raison} ; ${alt.raison || 'aucune source alternative publiée'}`;
+      }
     }
     records.push(rec);
   }
@@ -415,6 +649,8 @@ async function buildMonuments(territoires, communesParDept = {}) {
 async function main() {
   await fsp.mkdir(OUT_CAD, { recursive: true });
   await fsp.mkdir(OUT_CON, { recursive: true });
+  const only = (process.argv.find((a) => a.startsWith('--only=')) || '').split('=')[1] || 'all';
+  const indexFile = path.join(OUT_CON, 'sources-outre-mer.json');
   // Les collectivités d'outre-mer ne figurent pas toutes dans /departements : on découvre les codes
   // directement dans les communes officielles (codeDepartement à 3 caractères = DROM-COM, règle INSEE).
   const commR = await getJson('https://geo.api.gouv.fr/communes?fields=code,nom,codeDepartement&format=json', 60000);
@@ -427,31 +663,47 @@ async function main() {
       territoires.push({ code, nom: dr.json?.nom || code });
     } catch { territoires.push({ code, nom: code }); }
   }
-  const index = { date: TODAY, ecritLe: NOW, territoires: territoires.map((t) => ({ code: t.code, nom: t.nom })), cadastre: [], sites: null, monuments: [] };
-  const indexFile = path.join(OUT_CON, 'sources-outre-mer.json');
+  let index = { date: TODAY, ecritLe: NOW, territoires: territoires.map((t) => ({ code: t.code, nom: t.nom })), cadastre: [], sites: null, monuments: [] };
+  if (only !== 'all') {
+    try {
+      const old = JSON.parse(await fsp.readFile(indexFile, 'utf8'));
+      index = { ...old, ...index, cadastre: old.cadastre || [], sites: old.sites || null, monuments: old.monuments || [] };
+    } catch { /* premier passage */ }
+  }
   const save = async () => fsp.writeFile(indexFile, JSON.stringify(index, null, 1));
-  console.log(`Territoires INSEE à 3 caractères : ${territoires.map((t) => `${t.code} ${t.nom}`).join(', ')}`);
+  console.log(`Territoires INSEE à 3 caractères (${territoires.length}) : ${territoires.map((t) => `${t.code} ${t.nom}`).join(', ')} · mode ${only}`);
   const communesParDept = {};
   for (const dept of territoires) {
-    console.log(`\n=== ${dept.code} ${dept.nom} ===`);
     try {
       const cr = await getJson(`https://geo.api.gouv.fr/departements/${dept.code}/communes?fields=code,nom,centre,codeDepartement&format=json`, 45000);
-      const communes = Array.isArray(cr.json) ? cr.json : [];
-      communesParDept[dept.code] = communes;
-      console.log(`communes officielles : ${communes.length}`);
-      if (communes.length) {
-        const rec = await buildCadastre(dept, communes);
-        index.cadastre.push(rec); await save();
-        console.log(`cadastre : ${rec.source ? `${rec.source.nom} — ${rec.objetsLus} objet(s), ${rec.communesEcrites} commune(s), ${rec.communesAvecParcelles || 0} avec parcelles` : `sans source — ${rec.raison}`}`);
-      }
-    } catch (e) { index.cadastre.push({ dept: dept.code, nom: dept.nom, date: TODAY, source: null, raison: `communes indisponibles : ${String(e.message || e).slice(0, 120)}` }); await save(); console.log('ERREUR cadastre', e.message); }
+      communesParDept[dept.code] = Array.isArray(cr.json) ? cr.json : [];
+    } catch { communesParDept[dept.code] = []; }
   }
-  const sites = await buildSites(territoires);
-  index.sites = sites; await save();
-  console.log(`\nsites : ${sites.records.filter((r) => r.source && r.objetsLus != null).length} pack(s) écrit(s) · ${sites.records.map((r) => `${r.dept}:${r.source && r.objetsLus != null ? r.objetsLus : 'bloqué'}`).join(' ')}`);
-  const monuments = await buildMonuments(territoires, communesParDept);
-  index.monuments = monuments; await save();
-  console.log(`monuments : ${monuments.map((r) => `${r.dept}:${r.source ? r.objetsLus : 'bloqué'}`).join(' ')}`);
+  if (only === 'all' || only === 'cadastre') {
+    index.cadastre = [];
+    for (const dept of territoires) {
+      console.log(`\n=== ${dept.code} ${dept.nom} ===`);
+      const communes = communesParDept[dept.code] || [];
+      try {
+        console.log(`communes officielles : ${communes.length}`);
+        if (communes.length) {
+          const rec = await buildCadastre(dept, communes);
+          index.cadastre.push(rec); await save();
+          console.log(`cadastre : ${rec.source ? `${rec.source.nom} — ${rec.objetsLus} objet(s), ${rec.communesEcrites} commune(s), ${rec.communesAvecParcelles || 0} avec parcelles` : `sans source — ${rec.raison}`}`);
+        }
+      } catch (e) { index.cadastre.push({ dept: dept.code, nom: dept.nom, date: TODAY, source: null, raison: `communes indisponibles : ${String(e.message || e).slice(0, 120)}` }); await save(); console.log('ERREUR cadastre', e.message); }
+    }
+  }
+  if (only === 'all' || only === 'sites') {
+    const sites = await buildSites(territoires);
+    index.sites = sites; await save();
+    console.log(`\nsites : ${sites.records.filter((r) => r.source && r.objetsLus != null).length} pack(s) écrit(s) · ${sites.records.map((r) => `${r.dept}:${r.source && r.objetsLus != null ? r.objetsLus : (r.statut || 'bloqué')}`).join(' ')}`);
+  }
+  if (only === 'all' || only === 'monuments') {
+    const monuments = await buildMonuments(territoires, communesParDept);
+    index.monuments = monuments; await save();
+    console.log(`monuments : ${monuments.map((r) => `${r.dept}:${r.source ? r.objetsLus : 'bloqué'}`).join(' ')}`);
+  }
   await fsp.writeFile(path.join(OUT_CAD, 'index.json'), JSON.stringify({ date: TODAY, ecritLe: NOW, sources: index.cadastre.map((r) => ({ dept: r.dept, nom: r.nom, source: r.source, objetsLus: r.objetsLus ?? null, communesAvecParcelles: r.communesAvecParcelles ?? 0, raison: r.raison || null, urlsTestees: r.urlsTestees || [] })) }, null, 1));
   console.log('\nIndex écrit :', indexFile);
 }

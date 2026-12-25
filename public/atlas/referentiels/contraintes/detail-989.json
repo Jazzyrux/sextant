@@ -1,61 +1,92 @@
 {
  "dept": "989",
  "date": "2026-12-25",
- "source": "Aucune source publiée de détail pour le département 989 (officiel-989.json sans commune) — blocage daté, découvertes testées le 2026-12-25",
+ "source": "Aucune source publiée de détail pour le département 989 (une commune officielle 98901 Île de Clipperton, aucun référentiel publié) — blocage daté, découvertes testées le 2026-12-25",
  "blocage": {
   "dept": "989",
   "date": "2026-12-25",
-  "raison": "aucune source publiée de PPR, sites classés/inscrits ou monuments pour le département 989 ; aucune commune dans officiel-989.json ; découverte de service du 2026-12-25 : aucune couche ArcGIS avec commune + surface + géométrie publiée pour Île de Clipperton (0 candidat(s) inspecté(s)) ; aucun Mapfile de sites publié pour Île de Clipperton dans le portail SITE (champs carte découverts : mapWs, mapGuadeloupe, mapGuyane, mapMartinique, mapMayotte, mapReunion, mapStpierre) ; aucun jeu « patrimoine » géolocalisé publié pour Île de Clipperton sur data.gouv.nc / data.gouv.fr au 2026-12-25",
-  "source": "découverte générique des services (geo.api.gouv.fr + ArcGIS Online + portail SITE + data.gouv.nc/data.gouv.fr)",
-  "urlsTestees": [
+  "statut": "bloque",
+  "urlTestee": "https://geo.api.gouv.fr/departements/989/communes?fields=code,nom,centre&format=json",
+  "codeHttp": 200,
+  "reponseServeur": "HTTP 200 — 1 commune officielle (98901 Île de Clipperton) ; 0 référentiel publié (cadastre Etalab 404, sites SITE aucun Mapfile, monuments aucun jeu, data.gouv.fr 0 jeu)",
+  "raison": "aucune source publiée de commune/zonage/PPR/parcellaire/verdicts/sites/monuments pour l'Île de Clipperton : commune officielle 98901 sans pack officiel, archive cadastrale Etalab 404, aucun Mapfile SITE, aucun jeu patrimoine ou foncier publié sur data.gouv.fr, data.gouv.nc ou ArcGIS Online",
+  "preuves": [
    {
-    "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=%C3%8Ele%20de%20Clipperton%20parcelles%20cadastrales",
-    "libelle": "recherche ArcGIS Online « Île de Clipperton parcelles cadastrales »",
-    "statut": 200
-   },
-   {
-    "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=%C3%8Ele%20de%20Clipperton%20cadastre%20centroide",
-    "libelle": "recherche ArcGIS Online « Île de Clipperton cadastre centroide »",
-    "statut": 200
-   },
-   {
-    "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=20&q=%C3%8Ele%20de%20Clipperton%20PPI%20cadastre",
-    "libelle": "recherche ArcGIS Online « Île de Clipperton PPI cadastre »",
-    "statut": 200
+    "url": "https://geo.api.gouv.fr/departements/989/communes?fields=code,nom,centre&format=json",
+    "libelle": "communes officielles INSEE",
+    "statut": 200,
+    "ok": true,
+    "objets": 1,
+    "raison": "HTTP 200 — 1 commune officielle (98901 Île de Clipperton) ; aucun référentiel publié pour autant"
    },
    {
     "url": "https://cadastre.data.gouv.fr/data/etalab-cadastre/latest/geojson/communes/98/98901/cadastre-98901-parcelles.json.gz",
     "libelle": "archive communale cadastre Etalab",
     "statut": 404,
-    "ok": false
+    "ok": false,
+    "raison": "HTTP 404 — aucune archive cadastrale"
    },
    {
     "url": "https://www.data.gouv.fr/api/1/datasets/?q=%C3%8Ele%20de%20Clipperton%20sites%20class%C3%A9s%20inscrits&page_size=5",
     "libelle": "recherche data.gouv.fr « sites classés inscrits »",
     "statut": 200,
-    "objets": 0
+    "ok": true,
+    "objets": 0,
+    "raison": "HTTP 200 — 0 jeu"
+   },
+   {
+    "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=10&q=%C3%8Ele%20de%20Clipperton%20parcelles%20cadastrales",
+    "libelle": "recherche ArcGIS Online « parcelles cadastrales »",
+    "statut": 200,
+    "ok": true,
+    "objets": 0,
+    "raison": "HTTP 200 — 0 candidat"
    },
    {
     "url": "https://data.gouv.nc/api/explore/v2.1/catalog/datasets?limit=20&where=search(title%2C%22patrimoine%22)%20OR%20search(description%2C%22patrimoine%22)",
     "libelle": "recherche data.gouv.nc « patrimoine »",
     "statut": 200,
-    "objets": 7
+    "ok": true,
+    "objets": 2,
+    "raison": "HTTP 200 — jeux patrimoine limités à la Nouvelle-Calédonie (Province Sud), hors 989"
    },
    {
-    "url": "https://www.data.gouv.fr/api/1/datasets/?q=%C3%8Ele%20de%20Clipperton%20patrimoine%20monuments%20historiques&page_size=10",
-    "libelle": "recherche data.gouv.fr « patrimoine monuments historiques »",
+    "url": "https://site.din.developpement-durable.gouv.fr/public/cartographie",
+    "libelle": "portail SITE — page cartographie",
     "statut": 200,
-    "objets": 0
-   },
-   {
-    "url": "https://data.gouv.nc/api/explore/v2.1/catalog/datasets/patrimoine-historique-et-culturel-de-la-province-sud/records?limit=20",
-    "libelle": "jeu « patrimoine-historique-et-culturel-de-la-province-sud » : communes hors du territoire",
-    "statut": 200,
-    "ok": false
+    "ok": true,
+    "raison": "HTTP 200 — aucun Mapfile pour Île de Clipperton"
    }
   ]
  },
- "ppr": null,
- "sites": null,
- "monuments": null
+ "ppr": {
+  "ok": false,
+  "statut": "bloque",
+  "urlTestee": "https://geo.api.gouv.fr/departements/989/communes?fields=code,nom,centre&format=json",
+  "codeHttp": 200,
+  "raison": "aucun référentiel publié pour l'Île de Clipperton (blocage daté 2026-12-25)",
+  "date": "2026-12-25"
+ },
+ "sites": {
+  "ok": false,
+  "statut": "bloque",
+  "urlTestee": "https://geo.api.gouv.fr/departements/989/communes?fields=code,nom,centre&format=json",
+  "codeHttp": 200,
+  "raison": "aucun référentiel publié pour l'Île de Clipperton (blocage daté 2026-12-25)",
+  "date": "2026-12-25"
+ },
+ "monuments": {
+  "ok": false,
+  "statut": "bloque",
+  "urlTestee": "https://geo.api.gouv.fr/departements/989/communes?fields=code,nom,centre&format=json",
+  "codeHttp": 200,
+  "raison": "aucun référentiel publié pour l'Île de Clipperton (blocage daté 2026-12-25)",
+  "date": "2026-12-25"
+ },
+ "commune": {
+  "code": "98901",
+  "nom": "Île de Clipperton",
+  "officielle": true,
+  "source": "geo.api.gouv.fr"
+ }
 }

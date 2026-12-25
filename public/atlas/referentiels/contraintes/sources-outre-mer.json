@@ -1,6 +1,6 @@
 {
  "date": "2026-12-25",
- "ecritLe": "2026-12-25T01:06:48.390Z",
+ "ecritLe": "2026-12-25T01:54:55.022Z",
  "territoires": [
   {
    "code": "971",
@@ -551,34 +551,6 @@
     "libelle": "portail SITE — page cartographie",
     "statut": 200,
     "ok": true
-   },
-   {
-    "url": "https://site.din.developpement-durable.gouv.fr/cartes/mapserv?MAP=Site_Mapfile_Guadeloupe&SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=site_polygone&outputformat=geojson",
-    "libelle": "WFS site_polygone (Site_Mapfile_Guadeloupe)",
-    "statut": 200,
-    "ok": true,
-    "objets": 9
-   },
-   {
-    "url": "https://site.din.developpement-durable.gouv.fr/cartes/mapserv?MAP=Site_Mapfile_Martinique&SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=site_polygone&outputformat=geojson",
-    "libelle": "WFS site_polygone (Site_Mapfile_Martinique)",
-    "statut": 200,
-    "ok": true,
-    "objets": 818
-   },
-   {
-    "url": "https://site.din.developpement-durable.gouv.fr/cartes/mapserv?MAP=Site_Mapfile_Guyane&SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=site_polygone&outputformat=geojson",
-    "libelle": "WFS site_polygone (Site_Mapfile_Guyane)",
-    "statut": 200,
-    "ok": true,
-    "objets": 17
-   },
-   {
-    "url": "https://site.din.developpement-durable.gouv.fr/cartes/mapserv?MAP=Site_Mapfile_Mayotte&SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=site_polygone&outputformat=geojson",
-    "libelle": "WFS site_polygone (Site_Mapfile_Mayotte)",
-    "statut": 200,
-    "ok": true,
-    "objets": 0
    }
   ],
   "records": [
@@ -592,6 +564,7 @@
      "mapfile": "Site_Mapfile_Guadeloupe",
      "page": "https://site.din.developpement-durable.gouv.fr/public/cartographie"
     },
+    "statut": "couvert",
     "urlsTestees": [
      {
       "url": "https://site.din.developpement-durable.gouv.fr/cartes/mapserv?MAP=Site_Mapfile_Guadeloupe&SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=site_polygone&outputformat=geojson",
@@ -603,7 +576,8 @@
     ],
     "objetsLus": 9,
     "reponseSource": 9,
-    "ignoresSansNom": 0
+    "ignoresSansNom": 0,
+    "raison": null
    },
    {
     "dept": "972",
@@ -615,6 +589,7 @@
      "mapfile": "Site_Mapfile_Martinique",
      "page": "https://site.din.developpement-durable.gouv.fr/public/cartographie"
     },
+    "statut": "couvert",
     "urlsTestees": [
      {
       "url": "https://site.din.developpement-durable.gouv.fr/cartes/mapserv?MAP=Site_Mapfile_Martinique&SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=site_polygone&outputformat=geojson",
@@ -626,7 +601,8 @@
     ],
     "objetsLus": 30,
     "reponseSource": 818,
-    "ignoresSansNom": 788
+    "ignoresSansNom": 788,
+    "raison": null
    },
    {
     "dept": "973",
@@ -638,6 +614,7 @@
      "mapfile": "Site_Mapfile_Guyane",
      "page": "https://site.din.developpement-durable.gouv.fr/public/cartographie"
     },
+    "statut": "couvert",
     "urlsTestees": [
      {
       "url": "https://site.din.developpement-durable.gouv.fr/cartes/mapserv?MAP=Site_Mapfile_Guyane&SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=site_polygone&outputformat=geojson",
@@ -649,18 +626,21 @@
     ],
     "objetsLus": 17,
     "reponseSource": 17,
-    "ignoresSansNom": 0
+    "ignoresSansNom": 0,
+    "raison": null
    },
    {
     "dept": "974",
     "nom": "La Réunion",
     "date": "2026-12-25",
     "source": {
-     "nom": "Sites classés et inscrits — portail SITE (MTE), Mapfile Site_Mapfile_Reunion",
-     "url": "https://site.din.developpement-durable.gouv.fr/cartes/mapserv?MAP=Site_Mapfile_Reunion&SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=site_polygone&outputformat=geojson",
-     "mapfile": "Site_Mapfile_Reunion",
-     "page": "https://site.din.developpement-durable.gouv.fr/public/cartographie"
+     "nom": "Sites classés et inscrits — inventaire publié par la collectivité (Lizmap https://deal974.lizmap.com/, couche Sites Classés - Inscrits)",
+     "url": "https://deal974.lizmap.com/cartes/index.php/lizmap/service/00cartogenerale/deal_reunion?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME=Sites_Classes_-_Inscrits&outputFormat=application/json&SRSNAME=EPSG:4326",
+     "page": "https://deal974.lizmap.com/",
+     "couche": "Sites_Classes_-_Inscrits",
+     "hote": "https://deal974.lizmap.com/"
     },
+    "statut": "couvert",
     "urlsTestees": [
      {
       "url": "https://site.din.developpement-durable.gouv.fr/cartes/mapserv?MAP=Site_Mapfile_Reunion&SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=site_polygone&outputformat=geojson",
@@ -668,16 +648,71 @@
       "statut": 200,
       "ok": false,
       "raison": "<ServiceException code=\"NoApplicableCode\" locator=\"mapserv\"> msPostGISLayerGetItems(): Query error. Error executing SQL. Check server logs"
+     },
+     {
+      "url": "https://www.data.gouv.fr/api/1/organizations/?q=DEAL%20La%20R%C3%A9union&page_size=5",
+      "libelle": "recherche organisation DEAL/DREAL",
+      "statut": 200,
+      "objets": 1
+     },
+     {
+      "url": "https://deal-reunion.lizmap.com/",
+      "libelle": "hôte Lizmap candidat",
+      "statut": 404
+     },
+     {
+      "url": "https://dealreunion.lizmap.com/",
+      "libelle": "hôte Lizmap candidat",
+      "statut": 404
+     },
+     {
+      "url": "https://deal974.lizmap.com/",
+      "libelle": "hôte Lizmap candidat",
+      "statut": 200
+     },
+     {
+      "url": "https://deal974.lizmap.com/cartes/index.php/lizmap/service/00cartogenerale/deal_reunion?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetCapabilities",
+      "libelle": "GetCapabilities WFS Lizmap",
+      "statut": 200,
+      "ok": true
+     },
+     {
+      "url": "https://deal974.lizmap.com/cartes/index.php/lizmap/service/00cartogenerale/deal_reunion?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME=Sites_Classes_-_Inscrits&outputFormat=application/json&SRSNAME=EPSG:4326",
+      "libelle": "WFS couche Sites Classés - Inscrits",
+      "statut": 200,
+      "ok": true,
+      "objets": 7
      }
     ],
-    "raison": "WFS site_polygone en échec pour La Réunion (HTTP 200 : <ServiceException code=\"NoApplicableCode\" locator=\"mapserv\"> msPostGISLayerGetItems(): Query error. Error executing SQL. Check server logs)"
+    "raison": null,
+    "objetsLus": 7,
+    "reponseSource": 7,
+    "ignoresSansNom": 0
    },
    {
     "dept": "975",
     "nom": "Saint-Pierre-et-Miquelon",
     "date": "2026-12-25",
     "source": null,
+    "statut": "bloque",
     "urlsTestees": [
+     {
+      "url": "https://www.data.gouv.fr/api/1/organizations/?q=DEAL%20Saint-Pierre-et-Miquelon&page_size=5",
+      "libelle": "recherche organisation DEAL/DREAL",
+      "statut": 200,
+      "objets": 0
+     },
+     {
+      "url": "https://deal975.lizmap.com/",
+      "libelle": "hôte Lizmap candidat",
+      "statut": 404
+     },
+     {
+      "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=10&q=Saint-Pierre-et-Miquelon%20sites%20class%C3%A9s",
+      "libelle": "recherche ArcGIS Online « sites classés »",
+      "statut": 200,
+      "objets": 2
+     },
      {
       "url": "https://www.data.gouv.fr/api/1/datasets/?q=Saint-Pierre-et-Miquelon%20sites%20class%C3%A9s%20inscrits&page_size=5",
       "libelle": "recherche data.gouv.fr « sites classés inscrits »",
@@ -685,19 +720,15 @@
       "objets": 0
      }
     ],
-    "raison": "aucun Mapfile de sites publié pour Saint-Pierre-et-Miquelon dans le portail SITE (champs carte découverts : mapWs, mapGuadeloupe, mapGuyane, mapMartinique, mapMayotte, mapReunion, mapStpierre)",
+    "raison": "aucun Mapfile de sites publié pour Saint-Pierre-et-Miquelon dans le portail SITE (champs carte découverts : mapWs, mapGuadeloupe, mapGuyane, mapMartinique, mapMayotte, mapReunion, mapStpierre) ; aucune couche WFS « sites classés/inscrits » publiée sur les portails Lizmap candidats de Saint-Pierre-et-Miquelon (1 hôte(s) testé(s))",
     "objetsTrouves": 0
    },
    {
     "dept": "976",
     "nom": "Mayotte",
     "date": "2026-12-25",
-    "source": {
-     "nom": "Sites classés et inscrits — portail SITE (MTE), Mapfile Site_Mapfile_Mayotte",
-     "url": "https://site.din.developpement-durable.gouv.fr/cartes/mapserv?MAP=Site_Mapfile_Mayotte&SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=site_polygone&outputformat=geojson",
-     "mapfile": "Site_Mapfile_Mayotte",
-     "page": "https://site.din.developpement-durable.gouv.fr/public/cartographie"
-    },
+    "source": null,
+    "statut": "vide",
     "urlsTestees": [
      {
       "url": "https://site.din.developpement-durable.gouv.fr/cartes/mapserv?MAP=Site_Mapfile_Mayotte&SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=site_polygone&outputformat=geojson",
@@ -705,18 +736,68 @@
       "statut": 200,
       "ok": true,
       "objets": 0
+     },
+     {
+      "url": "https://www.data.gouv.fr/api/1/organizations/?q=DEAL%20Mayotte&page_size=5",
+      "libelle": "recherche organisation DEAL/DREAL",
+      "statut": 200,
+      "objets": 1
+     },
+     {
+      "url": "https://deal-mayotte.lizmap.com/",
+      "libelle": "hôte Lizmap candidat",
+      "statut": 404
+     },
+     {
+      "url": "https://dealmayotte.lizmap.com/",
+      "libelle": "hôte Lizmap candidat",
+      "statut": 404
+     },
+     {
+      "url": "https://deal976.lizmap.com/",
+      "libelle": "hôte Lizmap candidat",
+      "statut": 200
+     },
+     {
+      "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=10&q=Mayotte%20sites%20class%C3%A9s",
+      "libelle": "recherche ArcGIS Online « sites classés »",
+      "statut": 200,
+      "objets": 0
+     },
+     {
+      "url": "https://www.data.gouv.fr/api/1/datasets/?q=Mayotte%20sites%20class%C3%A9s%20inscrits&page_size=5",
+      "libelle": "recherche data.gouv.fr « sites classés inscrits »",
+      "statut": 200,
+      "objets": 0
      }
     ],
-    "objetsLus": 0,
-    "reponseSource": 0,
-    "ignoresSansNom": 0
+    "raison": "source publiée vide : WFS SITE Site_Site_Mapfile_Mayotte HTTP 200, 0 objet ; aucune couche WFS « sites classés/inscrits » publiée sur les portails Lizmap candidats de Mayotte (3 hôte(s) testé(s))",
+    "objetsTrouves": 0
    },
    {
     "dept": "977",
     "nom": "Saint-Barthélemy",
     "date": "2026-12-25",
     "source": null,
+    "statut": "bloque",
     "urlsTestees": [
+     {
+      "url": "https://www.data.gouv.fr/api/1/organizations/?q=DEAL%20Saint-Barth%C3%A9lemy&page_size=5",
+      "libelle": "recherche organisation DEAL/DREAL",
+      "statut": 200,
+      "objets": 0
+     },
+     {
+      "url": "https://deal977.lizmap.com/",
+      "libelle": "hôte Lizmap candidat",
+      "statut": 404
+     },
+     {
+      "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=10&q=Saint-Barth%C3%A9lemy%20sites%20class%C3%A9s",
+      "libelle": "recherche ArcGIS Online « sites classés »",
+      "statut": 200,
+      "objets": 0
+     },
      {
       "url": "https://www.data.gouv.fr/api/1/datasets/?q=Saint-Barth%C3%A9lemy%20sites%20class%C3%A9s%20inscrits&page_size=5",
       "libelle": "recherche data.gouv.fr « sites classés inscrits »",
@@ -724,7 +805,7 @@
       "objets": 0
      }
     ],
-    "raison": "aucun Mapfile de sites publié pour Saint-Barthélemy dans le portail SITE (champs carte découverts : mapWs, mapGuadeloupe, mapGuyane, mapMartinique, mapMayotte, mapReunion, mapStpierre)",
+    "raison": "aucun Mapfile de sites publié pour Saint-Barthélemy dans le portail SITE (champs carte découverts : mapWs, mapGuadeloupe, mapGuyane, mapMartinique, mapMayotte, mapReunion, mapStpierre) ; aucune couche WFS « sites classés/inscrits » publiée sur les portails Lizmap candidats de Saint-Barthélemy (1 hôte(s) testé(s))",
     "objetsTrouves": 0
    },
    {
@@ -732,7 +813,25 @@
     "nom": "Saint-Martin",
     "date": "2026-12-25",
     "source": null,
+    "statut": "bloque",
     "urlsTestees": [
+     {
+      "url": "https://www.data.gouv.fr/api/1/organizations/?q=DEAL%20Saint-Martin&page_size=5",
+      "libelle": "recherche organisation DEAL/DREAL",
+      "statut": 200,
+      "objets": 0
+     },
+     {
+      "url": "https://deal978.lizmap.com/",
+      "libelle": "hôte Lizmap candidat",
+      "statut": 404
+     },
+     {
+      "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=10&q=Saint-Martin%20sites%20class%C3%A9s",
+      "libelle": "recherche ArcGIS Online « sites classés »",
+      "statut": 200,
+      "objets": 1
+     },
      {
       "url": "https://www.data.gouv.fr/api/1/datasets/?q=Saint-Martin%20sites%20class%C3%A9s%20inscrits&page_size=5",
       "libelle": "recherche data.gouv.fr « sites classés inscrits »",
@@ -740,7 +839,7 @@
       "objets": 0
      }
     ],
-    "raison": "aucun Mapfile de sites publié pour Saint-Martin dans le portail SITE (champs carte découverts : mapWs, mapGuadeloupe, mapGuyane, mapMartinique, mapMayotte, mapReunion, mapStpierre)",
+    "raison": "aucun Mapfile de sites publié pour Saint-Martin dans le portail SITE (champs carte découverts : mapWs, mapGuadeloupe, mapGuyane, mapMartinique, mapMayotte, mapReunion, mapStpierre) ; aucune couche WFS « sites classés/inscrits » publiée sur les portails Lizmap candidats de Saint-Martin (1 hôte(s) testé(s))",
     "objetsTrouves": 0
    },
    {
@@ -748,7 +847,25 @@
     "nom": "Terres australes et antarctiques françaises",
     "date": "2026-12-25",
     "source": null,
+    "statut": "bloque",
     "urlsTestees": [
+     {
+      "url": "https://www.data.gouv.fr/api/1/organizations/?q=DEAL%20Terres%20australes%20et%20antarctiques%20fran%C3%A7aises&page_size=5",
+      "libelle": "recherche organisation DEAL/DREAL",
+      "statut": 200,
+      "objets": 0
+     },
+     {
+      "url": "https://deal984.lizmap.com/",
+      "libelle": "hôte Lizmap candidat",
+      "statut": 404
+     },
+     {
+      "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=10&q=Terres%20australes%20et%20antarctiques%20fran%C3%A7aises%20sites%20class%C3%A9s",
+      "libelle": "recherche ArcGIS Online « sites classés »",
+      "statut": 200,
+      "objets": 0
+     },
      {
       "url": "https://www.data.gouv.fr/api/1/datasets/?q=Terres%20australes%20et%20antarctiques%20fran%C3%A7aises%20sites%20class%C3%A9s%20inscrits&page_size=5",
       "libelle": "recherche data.gouv.fr « sites classés inscrits »",
@@ -756,7 +873,7 @@
       "objets": 0
      }
     ],
-    "raison": "aucun Mapfile de sites publié pour Terres australes et antarctiques françaises dans le portail SITE (champs carte découverts : mapWs, mapGuadeloupe, mapGuyane, mapMartinique, mapMayotte, mapReunion, mapStpierre)",
+    "raison": "aucun Mapfile de sites publié pour Terres australes et antarctiques françaises dans le portail SITE (champs carte découverts : mapWs, mapGuadeloupe, mapGuyane, mapMartinique, mapMayotte, mapReunion, mapStpierre) ; aucune couche WFS « sites classés/inscrits » publiée sur les portails Lizmap candidats de Terres australes et antarctiques françaises (1 hôte(s) testé(s))",
     "objetsTrouves": 0
    },
    {
@@ -764,7 +881,25 @@
     "nom": "Wallis et Futuna",
     "date": "2026-12-25",
     "source": null,
+    "statut": "bloque",
     "urlsTestees": [
+     {
+      "url": "https://www.data.gouv.fr/api/1/organizations/?q=DEAL%20Wallis%20et%20Futuna&page_size=5",
+      "libelle": "recherche organisation DEAL/DREAL",
+      "statut": 200,
+      "objets": 0
+     },
+     {
+      "url": "https://deal986.lizmap.com/",
+      "libelle": "hôte Lizmap candidat",
+      "statut": 404
+     },
+     {
+      "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=10&q=Wallis%20et%20Futuna%20sites%20class%C3%A9s",
+      "libelle": "recherche ArcGIS Online « sites classés »",
+      "statut": 200,
+      "objets": 0
+     },
      {
       "url": "https://www.data.gouv.fr/api/1/datasets/?q=Wallis%20et%20Futuna%20sites%20class%C3%A9s%20inscrits&page_size=5",
       "libelle": "recherche data.gouv.fr « sites classés inscrits »",
@@ -772,7 +907,7 @@
       "objets": 0
      }
     ],
-    "raison": "aucun Mapfile de sites publié pour Wallis et Futuna dans le portail SITE (champs carte découverts : mapWs, mapGuadeloupe, mapGuyane, mapMartinique, mapMayotte, mapReunion, mapStpierre)",
+    "raison": "aucun Mapfile de sites publié pour Wallis et Futuna dans le portail SITE (champs carte découverts : mapWs, mapGuadeloupe, mapGuyane, mapMartinique, mapMayotte, mapReunion, mapStpierre) ; aucune couche WFS « sites classés/inscrits » publiée sur les portails Lizmap candidats de Wallis et Futuna (1 hôte(s) testé(s))",
     "objetsTrouves": 0
    },
    {
@@ -780,7 +915,25 @@
     "nom": "Polynésie française",
     "date": "2026-12-25",
     "source": null,
+    "statut": "bloque",
     "urlsTestees": [
+     {
+      "url": "https://www.data.gouv.fr/api/1/organizations/?q=DEAL%20Polyn%C3%A9sie%20fran%C3%A7aise&page_size=5",
+      "libelle": "recherche organisation DEAL/DREAL",
+      "statut": 200,
+      "objets": 0
+     },
+     {
+      "url": "https://deal987.lizmap.com/",
+      "libelle": "hôte Lizmap candidat",
+      "statut": 404
+     },
+     {
+      "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=10&q=Polyn%C3%A9sie%20fran%C3%A7aise%20sites%20class%C3%A9s",
+      "libelle": "recherche ArcGIS Online « sites classés »",
+      "statut": 200,
+      "objets": 1
+     },
      {
       "url": "https://www.data.gouv.fr/api/1/datasets/?q=Polyn%C3%A9sie%20fran%C3%A7aise%20sites%20class%C3%A9s%20inscrits&page_size=5",
       "libelle": "recherche data.gouv.fr « sites classés inscrits »",
@@ -788,7 +941,7 @@
       "objets": 0
      }
     ],
-    "raison": "aucun Mapfile de sites publié pour Polynésie française dans le portail SITE (champs carte découverts : mapWs, mapGuadeloupe, mapGuyane, mapMartinique, mapMayotte, mapReunion, mapStpierre)",
+    "raison": "aucun Mapfile de sites publié pour Polynésie française dans le portail SITE (champs carte découverts : mapWs, mapGuadeloupe, mapGuyane, mapMartinique, mapMayotte, mapReunion, mapStpierre) ; aucune couche WFS « sites classés/inscrits » publiée sur les portails Lizmap candidats de Polynésie française (1 hôte(s) testé(s))",
     "objetsTrouves": 0
    },
    {
@@ -796,7 +949,25 @@
     "nom": "Nouvelle-Calédonie",
     "date": "2026-12-25",
     "source": null,
+    "statut": "bloque",
     "urlsTestees": [
+     {
+      "url": "https://www.data.gouv.fr/api/1/organizations/?q=DEAL%20Nouvelle-Cal%C3%A9donie&page_size=5",
+      "libelle": "recherche organisation DEAL/DREAL",
+      "statut": 200,
+      "objets": 0
+     },
+     {
+      "url": "https://deal988.lizmap.com/",
+      "libelle": "hôte Lizmap candidat",
+      "statut": 404
+     },
+     {
+      "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=10&q=Nouvelle-Cal%C3%A9donie%20sites%20class%C3%A9s",
+      "libelle": "recherche ArcGIS Online « sites classés »",
+      "statut": 200,
+      "objets": 5
+     },
      {
       "url": "https://www.data.gouv.fr/api/1/datasets/?q=Nouvelle-Cal%C3%A9donie%20sites%20class%C3%A9s%20inscrits&page_size=5",
       "libelle": "recherche data.gouv.fr « sites classés inscrits »",
@@ -804,7 +975,7 @@
       "objets": 0
      }
     ],
-    "raison": "aucun Mapfile de sites publié pour Nouvelle-Calédonie dans le portail SITE (champs carte découverts : mapWs, mapGuadeloupe, mapGuyane, mapMartinique, mapMayotte, mapReunion, mapStpierre)",
+    "raison": "aucun Mapfile de sites publié pour Nouvelle-Calédonie dans le portail SITE (champs carte découverts : mapWs, mapGuadeloupe, mapGuyane, mapMartinique, mapMayotte, mapReunion, mapStpierre) ; aucune couche WFS « sites classés/inscrits » publiée sur les portails Lizmap candidats de Nouvelle-Calédonie (1 hôte(s) testé(s))",
     "objetsTrouves": 0
    },
    {
@@ -812,7 +983,25 @@
     "nom": "Île de Clipperton",
     "date": "2026-12-25",
     "source": null,
+    "statut": "bloque",
     "urlsTestees": [
+     {
+      "url": "https://www.data.gouv.fr/api/1/organizations/?q=DEAL%20%C3%8Ele%20de%20Clipperton&page_size=5",
+      "libelle": "recherche organisation DEAL/DREAL",
+      "statut": 200,
+      "objets": 0
+     },
+     {
+      "url": "https://deal989.lizmap.com/",
+      "libelle": "hôte Lizmap candidat",
+      "statut": 404
+     },
+     {
+      "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=10&q=%C3%8Ele%20de%20Clipperton%20sites%20class%C3%A9s",
+      "libelle": "recherche ArcGIS Online « sites classés »",
+      "statut": 200,
+      "objets": 0
+     },
      {
       "url": "https://www.data.gouv.fr/api/1/datasets/?q=%C3%8Ele%20de%20Clipperton%20sites%20class%C3%A9s%20inscrits&page_size=5",
       "libelle": "recherche data.gouv.fr « sites classés inscrits »",
@@ -820,7 +1009,7 @@
       "objets": 0
      }
     ],
-    "raison": "aucun Mapfile de sites publié pour Île de Clipperton dans le portail SITE (champs carte découverts : mapWs, mapGuadeloupe, mapGuyane, mapMartinique, mapMayotte, mapReunion, mapStpierre)",
+    "raison": "aucun Mapfile de sites publié pour Île de Clipperton dans le portail SITE (champs carte découverts : mapWs, mapGuadeloupe, mapGuyane, mapMartinique, mapMayotte, mapReunion, mapStpierre) ; aucune couche WFS « sites classés/inscrits » publiée sur les portails Lizmap candidats de Île de Clipperton (1 hôte(s) testé(s))",
     "objetsTrouves": 0
    }
   ]
@@ -830,7 +1019,12 @@
    "dept": "971",
    "nom": "Guadeloupe",
    "date": "2026-12-25",
-   "source": null,
+   "source": {
+    "nom": "Base Mérimée (POP, ministère de la Culture)",
+    "url": null,
+    "totalSource": 142,
+    "couverture": null
+   },
    "urlsTestees": [
     {
      "url": "https://data.gouv.nc/api/explore/v2.1/catalog/datasets?limit=20&where=search(title%2C%22patrimoine%22)%20OR%20search(description%2C%22patrimoine%22)",
@@ -852,13 +1046,20 @@
     }
    ],
    "objetsDataGouvFr": 0,
-   "raison": "aucun jeu « patrimoine » géolocalisé publié pour Guadeloupe sur data.gouv.nc / data.gouv.fr au 2026-12-25"
+   "raison": null,
+   "statut": "couvert",
+   "objetsLus": 142
   },
   {
    "dept": "972",
    "nom": "Martinique",
    "date": "2026-12-25",
-   "source": null,
+   "source": {
+    "nom": "Base Mérimée (POP, ministère de la Culture)",
+    "url": null,
+    "totalSource": 187,
+    "couverture": null
+   },
    "urlsTestees": [
     {
      "url": "https://data.gouv.nc/api/explore/v2.1/catalog/datasets?limit=20&where=search(title%2C%22patrimoine%22)%20OR%20search(description%2C%22patrimoine%22)",
@@ -880,13 +1081,20 @@
     }
    ],
    "objetsDataGouvFr": 0,
-   "raison": "aucun jeu « patrimoine » géolocalisé publié pour Martinique sur data.gouv.nc / data.gouv.fr au 2026-12-25"
+   "raison": null,
+   "statut": "couvert",
+   "objetsLus": 187
   },
   {
    "dept": "973",
    "nom": "Guyane",
    "date": "2026-12-25",
-   "source": null,
+   "source": {
+    "nom": "Base Mérimée (POP, ministère de la Culture)",
+    "url": null,
+    "totalSource": 98,
+    "couverture": null
+   },
    "urlsTestees": [
     {
      "url": "https://data.gouv.nc/api/explore/v2.1/catalog/datasets?limit=20&where=search(title%2C%22patrimoine%22)%20OR%20search(description%2C%22patrimoine%22)",
@@ -908,13 +1116,20 @@
     }
    ],
    "objetsDataGouvFr": 0,
-   "raison": "aucun jeu « patrimoine » géolocalisé publié pour Guyane sur data.gouv.nc / data.gouv.fr au 2026-12-25"
+   "raison": null,
+   "statut": "couvert",
+   "objetsLus": 98
   },
   {
    "dept": "974",
    "nom": "La Réunion",
    "date": "2026-12-25",
-   "source": null,
+   "source": {
+    "nom": "Base Mérimée (POP, ministère de la Culture)",
+    "url": null,
+    "totalSource": 288,
+    "couverture": null
+   },
    "urlsTestees": [
     {
      "url": "https://data.gouv.nc/api/explore/v2.1/catalog/datasets?limit=20&where=search(title%2C%22patrimoine%22)%20OR%20search(description%2C%22patrimoine%22)",
@@ -936,13 +1151,20 @@
     }
    ],
    "objetsDataGouvFr": 0,
-   "raison": "aucun jeu « patrimoine » géolocalisé publié pour La Réunion sur data.gouv.nc / data.gouv.fr au 2026-12-25"
+   "raison": null,
+   "statut": "couvert",
+   "objetsLus": 288
   },
   {
    "dept": "975",
    "nom": "Saint-Pierre-et-Miquelon",
    "date": "2026-12-25",
-   "source": null,
+   "source": {
+    "nom": "Base Mérimée (POP, ministère de la Culture)",
+    "url": null,
+    "totalSource": 66,
+    "couverture": null
+   },
    "urlsTestees": [
     {
      "url": "https://data.gouv.nc/api/explore/v2.1/catalog/datasets?limit=20&where=search(title%2C%22patrimoine%22)%20OR%20search(description%2C%22patrimoine%22)",
@@ -964,13 +1186,20 @@
     }
    ],
    "objetsDataGouvFr": 0,
-   "raison": "aucun jeu « patrimoine » géolocalisé publié pour Saint-Pierre-et-Miquelon sur data.gouv.nc / data.gouv.fr au 2026-12-25"
+   "raison": null,
+   "statut": "couvert",
+   "objetsLus": 66
   },
   {
    "dept": "976",
    "nom": "Mayotte",
    "date": "2026-12-25",
-   "source": null,
+   "source": {
+    "nom": "Base Mérimée (POP, ministère de la Culture)",
+    "url": null,
+    "totalSource": 16,
+    "couverture": null
+   },
    "urlsTestees": [
     {
      "url": "https://data.gouv.nc/api/explore/v2.1/catalog/datasets?limit=20&where=search(title%2C%22patrimoine%22)%20OR%20search(description%2C%22patrimoine%22)",
@@ -992,13 +1221,20 @@
     }
    ],
    "objetsDataGouvFr": 0,
-   "raison": "aucun jeu « patrimoine » géolocalisé publié pour Mayotte sur data.gouv.nc / data.gouv.fr au 2026-12-25"
+   "raison": null,
+   "statut": "couvert",
+   "objetsLus": 16
   },
   {
    "dept": "977",
    "nom": "Saint-Barthélemy",
    "date": "2026-12-25",
-   "source": null,
+   "source": {
+    "nom": "Base Mérimée (POP, ministère de la Culture)",
+    "url": null,
+    "totalSource": 11,
+    "couverture": null
+   },
    "urlsTestees": [
     {
      "url": "https://data.gouv.nc/api/explore/v2.1/catalog/datasets?limit=20&where=search(title%2C%22patrimoine%22)%20OR%20search(description%2C%22patrimoine%22)",
@@ -1020,13 +1256,20 @@
     }
    ],
    "objetsDataGouvFr": 0,
-   "raison": "aucun jeu « patrimoine » géolocalisé publié pour Saint-Barthélemy sur data.gouv.nc / data.gouv.fr au 2026-12-25"
+   "raison": null,
+   "statut": "couvert",
+   "objetsLus": 11
   },
   {
    "dept": "978",
    "nom": "Saint-Martin",
    "date": "2026-12-25",
-   "source": null,
+   "source": {
+    "nom": "Base Mérimée (POP, ministère de la Culture)",
+    "url": null,
+    "totalSource": 5,
+    "couverture": null
+   },
    "urlsTestees": [
     {
      "url": "https://data.gouv.nc/api/explore/v2.1/catalog/datasets?limit=20&where=search(title%2C%22patrimoine%22)%20OR%20search(description%2C%22patrimoine%22)",
@@ -1048,7 +1291,9 @@
     }
    ],
    "objetsDataGouvFr": 0,
-   "raison": "aucun jeu « patrimoine » géolocalisé publié pour Saint-Martin sur data.gouv.nc / data.gouv.fr au 2026-12-25"
+   "raison": null,
+   "statut": "couvert",
+   "objetsLus": 5
   },
   {
    "dept": "984",
@@ -1073,10 +1318,17 @@
      "libelle": "jeu « patrimoine-historique-et-culturel-de-la-province-sud » : communes hors du territoire",
      "statut": 200,
      "ok": false
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=30&q=patrimoine&bbox=42.5501%2C-75.8373%2C139.2%2C-16.8601",
+     "libelle": "recherche ArcGIS Online « patrimoine » dans l’emprise du territoire",
+     "statut": 200,
+     "objets": 222
     }
    ],
    "objetsDataGouvFr": 0,
-   "raison": "aucun jeu « patrimoine » géolocalisé publié pour Terres australes et antarctiques françaises sur data.gouv.nc / data.gouv.fr au 2026-12-25"
+   "raison": "aucun jeu « patrimoine » géolocalisé publié pour Terres australes et antarctiques françaises sur data.gouv.nc / data.gouv.fr au 2026-12-25 ; aucune couche ArcGIS patrimoine géolocalisée avec communes recoupant Terres australes et antarctiques françaises (28 candidat(s) dans l’emprise)",
+   "statut": "bloque"
   },
   {
    "dept": "986",
@@ -1101,16 +1353,28 @@
      "libelle": "jeu « patrimoine-historique-et-culturel-de-la-province-sud » : communes hors du territoire",
      "statut": 200,
      "ok": false
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=30&q=patrimoine&bbox=-178.3584%2C-14.5042%2C-176.0065%2C-13.0846",
+     "libelle": "recherche ArcGIS Online « patrimoine » dans l’emprise du territoire",
+     "statut": 200,
+     "objets": 161
     }
    ],
    "objetsDataGouvFr": 0,
-   "raison": "aucun jeu « patrimoine » géolocalisé publié pour Wallis et Futuna sur data.gouv.nc / data.gouv.fr au 2026-12-25"
+   "raison": "aucun jeu « patrimoine » géolocalisé publié pour Wallis et Futuna sur data.gouv.nc / data.gouv.fr au 2026-12-25 ; aucune couche ArcGIS patrimoine géolocalisée avec communes recoupant Wallis et Futuna (28 candidat(s) dans l’emprise)",
+   "statut": "bloque"
   },
   {
    "dept": "987",
    "nom": "Polynésie française",
    "date": "2026-12-25",
-   "source": null,
+   "source": {
+    "nom": "Inventaire du patrimoine publié — Articles Tahiti Heritage  - vue publique (ArcGIS, Polynésie française)",
+    "url": "https://services.arcgis.com/L4H4rU26VyhEF588/arcgis/rest/services/Articles_Tahiti_Heritage_vue/FeatureServer/0",
+    "totalSource": 2469,
+    "couverture": "inventaire culturel publié par la collectivité (ne constitue pas le registre légal des protections)"
+   },
    "urlsTestees": [
     {
      "url": "https://data.gouv.nc/api/explore/v2.1/catalog/datasets?limit=20&where=search(title%2C%22patrimoine%22)%20OR%20search(description%2C%22patrimoine%22)",
@@ -1132,7 +1396,9 @@
     }
    ],
    "objetsDataGouvFr": 0,
-   "raison": "aucun jeu « patrimoine » géolocalisé publié pour Polynésie française sur data.gouv.nc / data.gouv.fr au 2026-12-25"
+   "raison": "pack existant : inventaire culturel publié par la collectivité (ne constitue pas le registre légal des protections)",
+   "statut": "couvert",
+   "objetsLus": 949
   },
   {
    "dept": "988",
@@ -1201,10 +1467,17 @@
      "libelle": "jeu « patrimoine-historique-et-culturel-de-la-province-sud » : communes hors du territoire",
      "statut": 200,
      "ok": false
+    },
+    {
+     "url": "https://www.arcgis.com/sharing/rest/search?f=json&num=30&q=patrimoine&bbox=-109.4172%2C10.1034%2C-109.0172%2C10.5034",
+     "libelle": "recherche ArcGIS Online « patrimoine » dans l’emprise du territoire",
+     "statut": 200,
+     "objets": 203
     }
    ],
    "objetsDataGouvFr": 0,
-   "raison": "aucun jeu « patrimoine » géolocalisé publié pour Île de Clipperton sur data.gouv.nc / data.gouv.fr au 2026-12-25"
+   "raison": "aucun jeu « patrimoine » géolocalisé publié pour Île de Clipperton sur data.gouv.nc / data.gouv.fr au 2026-12-25 ; aucune couche ArcGIS patrimoine géolocalisée avec communes recoupant Île de Clipperton (27 candidat(s) dans l’emprise)",
+   "statut": "bloque"
   }
  ]
 }

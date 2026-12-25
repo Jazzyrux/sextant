@@ -263,8 +263,46 @@ function carteDossier(state) {
   };
 }
 
+const DIM_COUVERTE = ['commune', 'zonage', 'ppr', 'parcellaire', 'verdicts', 'monuments', 'sites'];
+const LABEL_COUVERTE = { commune: 'commune', zonage: 'zonage', ppr: 'PPR', parcellaire: 'parcellaire', verdicts: 'verdicts', monuments: 'monuments', sites: 'sites' };
+async function chargerCouverture(env, requestUrl) {
+  if (!env?.ASSETS?.fetch) return null;
+  try {
+    const base = requestUrl || 'https://local/';
+    const res = await env.ASSETS.fetch(new Request(new URL('/atlas/referentiels/couverture.json', base), { method: 'GET' }));
+    if (!res.ok) return null;
+    return await res.json();
+  } catch { return null; }
+}
+export function couverturePour(couverture, code, dept) {
+  if (!couverture?.dimensions) return { ligne: null, dimensions: null };
+  const d = String(dept || '').toUpperCase();
+  const c = String(code || '');
+  const tokens = [];
+  const details = [];
+  const dims = {};
+  for (const key of DIM_COUVERTE) {
+    const dim = couverture.dimensions[key];
+    if (!dim) { dims[key] = { couvert: null }; continue; }
+    const gap = (dim.nonCouverts || []).find((x) => String(x.territoire) === d && (!x.code || String(x.code) === c));
+    const label = LABEL_COUVERTE[key] || key;
+    if (gap) {
+      tokens.push(`${label} ✗`);
+      dims[key] = { couvert: false, statut: gap.statut, urlTestee: gap.urlTestee || null, codeHttp: gap.codeHttp ?? null, reponseServeur: gap.reponseServeur || null, raison: gap.raison || null, date: gap.date || couverture.date };
+      details.push(`${label} : ${gap.statut} — ${gap.raison} (${gap.date || couverture.date})`);
+    } else {
+      tokens.push(`${label} ✓`);
+      dims[key] = { couvert: true };
+    }
+  }
+  const metro = !/^\d{3}$/.test(d);
+  const ligne = `Couverture ${couverture.date}${metro ? ' (métropole)' : ` — territoire ${d}`} : ${tokens.join(' · ')}${details.length ? ` — ${details.join(' ; ')}` : ' — aucune unité manquante'}`;
+  return { ligne, dimensions: dims, date: couverture.date, source: '/atlas/referentiels/couverture.json' };
+}
+
 function texteInvestissement(state) {
   const L = [`## Décision d’investissement — ${state.nom || state.commune?.nom || state.code} (${state.code})`];
+  if (state.couverture?.ligne) L.push(`- **État de couverture** : ${state.couverture.ligne}.`);
   L.push(`- Métier : **${state.metier || 'implantation'}** — rôle : ${state.role || 'spécialiste'} ; critères : ${(state.criteres || []).join(', ')}.`);
   L.push(`- Tours enregistrés : ${state.tours.length}/3 ; dossier mémoire : ${state.cache || 'non'} ; date : ${state.date}.`);
   const dernierTour = state.tours[state.tours.length - 1];
@@ -445,7 +483,9 @@ export async function repondreInvestissement(payload = {}, options = {}) {
       try { await env.AI_SESSIONS.put(cacheKey, JSON.stringify(state), { httpMetadata: { contentType: 'application/json' } }); }
       catch (e) { state.cache = 'R2 (écriture refusée)'; journal.push({ libelle: 'cache R2 écriture', ok: false, raison: String(e.message || e) }); }
     }
-    return { ok: true, ...state, tour, carte: carteDossier(state), texte: texteInvestissement(state), sousRequetes: used, comptes: { plafond: LIMIT, utilises: used, journal }, date: today };
+    const couv = couverturePour(await chargerCouverture(env, options.requestUrl), code, dept);
+    state.couverture = couv;
+    return { ok: true, ...state, tour, carte: carteDossier(state), texte: texteInvestissement(state), couverture: couv, sousRequetes: used, comptes: { plafond: LIMIT, utilises: used, journal }, date: today };
   } catch (e) {
     return { ok: false, ...state, tour, texte: `## Décision d’investissement — tour ${tour} indisponible\n${String(e.message || e).slice(0, 200)} : aucun chiffre inventé.`, blocages: [...blocages, { source: 'investissement', raison: String(e.message || e).slice(0, 180), date: today }], sousRequetes: used, comptes: { plafond: LIMIT, utilises: used, journal }, date: today };
   }

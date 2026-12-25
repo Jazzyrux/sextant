@@ -1,5 +1,5 @@
 {
- "date": "2026-12-24",
+ "date": "2026-12-25",
  "tranchesFaites": {
   "0": {
    "date": "2026-12-24",
@@ -1034,8 +1034,11 @@
   "989": {
    "ok": false,
    "date": "2026-12-25",
-   "raison": "aucune source publiée de PPR, sites ou monuments pour le département 989 (officiel-989.json sans commune ; découvertes testées le 2026-12-25 : cadastre aucun service ArcGIS, sites aucun Mapfile SITE, monuments aucun jeu patrimoine) — blocage daté dans detail-989.json",
-   "pack": "detail-989.json"
+   "statut": "bloque",
+   "raison": "aucune source publiée de commune/zonage/PPR/parcellaire/verdicts/sites/monuments pour l'Île de Clipperton (commune officielle 98901 sans pack officiel ; cadastre Etalab 404 ; aucun Mapfile SITE ; aucun jeu patrimoine) — blocage daté avec URL/code/réponse dans detail-989.json",
+   "pack": "detail-989.json",
+   "urlTestee": "https://geo.api.gouv.fr/departements/989/communes?fields=code,nom,centre&format=json",
+   "codeHttp": 200
   },
   "01": {
    "ok": true,
