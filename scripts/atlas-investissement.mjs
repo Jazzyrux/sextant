@@ -369,7 +369,7 @@ export async function repondreInvestissement(payload = {}, options = {}) {
     if (tour === 1) {
       let cb = payload.constructibilite || state.constructibilite;
       if (!cb) {
-        cb = await repondreConstructibilite({ ...payload, dossier: dossierResolu }, { env, fetchImpl, requestUrl: options.requestUrl, maxNet: 10, onEvent: onProgress });
+        cb = await repondreConstructibilite({ ...payload, dossier: dossierResolu }, { env, fetchImpl, requestUrl: options.requestUrl, maxNet: 10, onEvent: onProgress, autoriserDirect: options.autoriserDirect });
       }
       state.constructibilite = cb;
       const best = cb.classement?.[0] || cb.classementAvant?.find((c) => !c.exclue) || null;
@@ -385,7 +385,7 @@ export async function repondreInvestissement(payload = {}, options = {}) {
       };
       state.tours = state.tours.filter((x) => x.tour !== 1); state.tours.push(t); state.tours.sort((a, b) => a.tour - b.tour);
     } else if (tour === 2) {
-      const cb = state.constructibilite || (await repondreConstructibilite({ ...payload, dossier: dossierResolu }, { env, fetchImpl, requestUrl: options.requestUrl, maxNet: 10, onEvent: onProgress }));
+      const cb = state.constructibilite || (await repondreConstructibilite({ ...payload, dossier: dossierResolu }, { env, fetchImpl, requestUrl: options.requestUrl, maxNet: 10, onEvent: onProgress, autoriserDirect: options.autoriserDirect }));
       state.constructibilite = cb;
       const annees2 = payload.anneesTour2 || [2023, 2024];
       const dvf = await chargerDvf(annees2, code, net);
@@ -427,7 +427,7 @@ export async function repondreInvestissement(payload = {}, options = {}) {
       state.tours = state.tours.filter((x) => x.tour !== 2); state.tours.push(t); state.tours.sort((a, b) => a.tour - b.tour);
       state.taxe = taxe; state.prixReference = prix;
     } else {
-      const cb = state.constructibilite || (await repondreConstructibilite({ ...payload, dossier: dossierResolu }, { env, fetchImpl, requestUrl: options.requestUrl, maxNet: 10, onEvent: onProgress }));
+      const cb = state.constructibilite || (await repondreConstructibilite({ ...payload, dossier: dossierResolu }, { env, fetchImpl, requestUrl: options.requestUrl, maxNet: 10, onEvent: onProgress, autoriserDirect: options.autoriserDirect }));
       state.constructibilite = cb;
       const annee3 = payload.anneeTour3 || 2025;
       const dvf3 = await chargerDvf([annee3], code, net);

@@ -1,88 +1,776 @@
 {
- "writtenAt": "2026-12-24",
- "monuments": {
-  "source": {
-   "nom": "Base Mérimée (POP, ministère de la Culture)",
-   "url": "https://ministere-culture.s3.sbg.io.cloud.ovh.net/POP/merimee.csv",
-   "writtenAt": "2026-12-15",
-   "parts": 24
+ "schema": "atlas-index-contraintes-v88",
+ "date": "2026-12-25",
+ "depts": [
+  {
+   "dept": "01",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 8439
   },
-  "total": 46685,
-  "matched": 42447,
-  "unmatched": 4238,
-  "depts": 103
- },
- "sites": {
-  "source": {
-   "nom": "Sites classés et inscrits (ministère de la Transition écologique / data.gouv.fr)",
-   "resources": 30,
-   "readAt": "2026-12-24",
-   "errors": [
-    {
-     "url": "https://atom.geo-ide.developpement-durable.gouv.fr/atomArchive/GetResource?id=f9437591-aac2-41d8-ae2a-5d7d4aee6b84&dataType=dataset",
-     "dataset": "Assiettes surfaciques liées aux servitudes relatives aux sites inscrits et classés",
-     "raison": "HTTP 504"
-    }
-   ]
+  {
+   "dept": "02",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 9512
   },
-  "total": 8234,
-  "placed": 8234,
-  "depts": 96,
-  "nonCouverts": [
-   {
-    "region": "Guadeloupe",
-    "depts": [
-     "971"
-    ],
-    "raison": "Aucun jeu « sites classés / inscrits » régional ou data.gouv.fr exploitable (recherche API data.gouv du 2026-12-24)",
-    "date": "2026-12-24"
-   },
-   {
-    "region": "Martinique",
-    "depts": [
-     "972"
-    ],
-    "raison": "Aucun jeu « sites classés / inscrits » régional ou data.gouv.fr exploitable (recherche API data.gouv du 2026-12-24)",
-    "date": "2026-12-24"
-   },
-   {
-    "region": "Guyane",
-    "depts": [
-     "973"
-    ],
-    "raison": "Aucun jeu « sites classés / inscrits » régional ou data.gouv.fr exploitable (recherche API data.gouv du 2026-12-24)",
-    "date": "2026-12-24"
-   },
-   {
-    "region": "La Réunion",
-    "depts": [
-     "974"
-    ],
-    "raison": "Aucun jeu « sites classés / inscrits » régional ou data.gouv.fr exploitable (recherche API data.gouv du 2026-12-24)",
-    "date": "2026-12-24"
-   },
-   {
-    "region": "Mayotte",
-    "depts": [
-     "976"
-    ],
-    "raison": "Aucun jeu « sites classés / inscrits » régional ou data.gouv.fr exploitable (recherche API data.gouv du 2026-12-24)",
-    "date": "2026-12-24"
-   },
-   {
-    "region": "Collectivités et territoires d’outre-mer",
-    "depts": [
-     "975",
-     "977",
-     "978",
-     "984",
-     "986",
-     "987",
-     "988"
-    ],
-    "raison": "Aucun périmètre « sites classés / inscrits » publié ou exploitable (recherche API data.gouv du 2026-12-24)",
-    "date": "2026-12-24"
-   }
-  ]
- }
+  {
+   "dept": "03",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 4449
+  },
+  {
+   "dept": "04",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 9654
+  },
+  {
+   "dept": "05",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 9468
+  },
+  {
+   "dept": "06",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 9971
+  },
+  {
+   "dept": "07",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 7558
+  },
+  {
+   "dept": "08",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 8777
+  },
+  {
+   "dept": "09",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 10443
+  },
+  {
+   "dept": "10",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 9069
+  },
+  {
+   "dept": "11",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 10423
+  },
+  {
+   "dept": "12",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 11531
+  },
+  {
+   "dept": "13",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 9823
+  },
+  {
+   "dept": "14",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 8608
+  },
+  {
+   "dept": "15",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 4906
+  },
+  {
+   "dept": "16",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 9076
+  },
+  {
+   "dept": "17",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 8777
+  },
+  {
+   "dept": "18",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 4530
+  },
+  {
+   "dept": "19",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 8662
+  },
+  {
+   "dept": "21",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 10472
+  },
+  {
+   "dept": "22",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 10421
+  },
+  {
+   "dept": "23",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 6884
+  },
+  {
+   "dept": "24",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 8486
+  },
+  {
+   "dept": "25",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 10507
+  },
+  {
+   "dept": "26",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 7062
+  },
+  {
+   "dept": "27",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 8343
+  },
+  {
+   "dept": "28",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 12298
+  },
+  {
+   "dept": "29",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 10171
+  },
+  {
+   "dept": "2A",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 10314
+  },
+  {
+   "dept": "2B",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 11937
+  },
+  {
+   "dept": "30",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 11036
+  },
+  {
+   "dept": "31",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 10183
+  },
+  {
+   "dept": "32",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 10314
+  },
+  {
+   "dept": "33",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 9071
+  },
+  {
+   "dept": "34",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 10192
+  },
+  {
+   "dept": "35",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 10268
+  },
+  {
+   "dept": "36",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 5689
+  },
+  {
+   "dept": "37",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 10480
+  },
+  {
+   "dept": "38",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 8766
+  },
+  {
+   "dept": "39",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 5576
+  },
+  {
+   "dept": "40",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 8595
+  },
+  {
+   "dept": "41",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 5774
+  },
+  {
+   "dept": "42",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 4325
+  },
+  {
+   "dept": "43",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 5539
+  },
+  {
+   "dept": "44",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 8685
+  },
+  {
+   "dept": "45",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 10426
+  },
+  {
+   "dept": "46",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 11263
+  },
+  {
+   "dept": "47",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 5191
+  },
+  {
+   "dept": "48",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 11012
+  },
+  {
+   "dept": "49",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 8492
+  },
+  {
+   "dept": "50",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 8575
+  },
+  {
+   "dept": "51",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 11397
+  },
+  {
+   "dept": "52",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 11422
+  },
+  {
+   "dept": "53",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 7275
+  },
+  {
+   "dept": "54",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 11514
+  },
+  {
+   "dept": "55",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 11431
+  },
+  {
+   "dept": "56",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 10403
+  },
+  {
+   "dept": "57",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 10271
+  },
+  {
+   "dept": "58",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 10487
+  },
+  {
+   "dept": "59",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 9760
+  },
+  {
+   "dept": "60",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 9425
+  },
+  {
+   "dept": "61",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 8472
+  },
+  {
+   "dept": "62",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 9691
+  },
+  {
+   "dept": "63",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 6984
+  },
+  {
+   "dept": "64",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 8939
+  },
+  {
+   "dept": "65",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 10439
+  },
+  {
+   "dept": "66",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 10544
+  },
+  {
+   "dept": "67",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 9349
+  },
+  {
+   "dept": "68",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 11451
+  },
+  {
+   "dept": "69",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 5381
+  },
+  {
+   "dept": "70",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 4788
+  },
+  {
+   "dept": "71",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 10427
+  },
+  {
+   "dept": "72",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 8226
+  },
+  {
+   "dept": "73",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 11267
+  },
+  {
+   "dept": "74",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 8629
+  },
+  {
+   "dept": "75",
+   "ppr": true,
+   "monuments": false,
+   "sites": true,
+   "bytes": 9367
+  },
+  {
+   "dept": "76",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 8525
+  },
+  {
+   "dept": "77",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 9818
+  },
+  {
+   "dept": "78",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 9757
+  },
+  {
+   "dept": "79",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 8780
+  },
+  {
+   "dept": "80",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 9524
+  },
+  {
+   "dept": "81",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 10157
+  },
+  {
+   "dept": "82",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 11354
+  },
+  {
+   "dept": "83",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 9845
+  },
+  {
+   "dept": "84",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 8333
+  },
+  {
+   "dept": "85",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 8878
+  },
+  {
+   "dept": "86",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 8201
+  },
+  {
+   "dept": "87",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 2639
+  },
+  {
+   "dept": "88",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 11391
+  },
+  {
+   "dept": "89",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 9004
+  },
+  {
+   "dept": "90",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 2914
+  },
+  {
+   "dept": "91",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 9210
+  },
+  {
+   "dept": "92",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 9844
+  },
+  {
+   "dept": "93",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 3210
+  },
+  {
+   "dept": "94",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 9565
+  },
+  {
+   "dept": "95",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 9433
+  },
+  {
+   "dept": "971",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 4908
+  },
+  {
+   "dept": "972",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 10779
+  },
+  {
+   "dept": "973",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 7548
+  },
+  {
+   "dept": "974",
+   "ppr": true,
+   "monuments": true,
+   "sites": true,
+   "bytes": 4672
+  },
+  {
+   "dept": "975",
+   "ppr": true,
+   "monuments": true,
+   "sites": false,
+   "bytes": 817
+  },
+  {
+   "dept": "976",
+   "ppr": true,
+   "monuments": true,
+   "sites": false,
+   "bytes": 1055
+  },
+  {
+   "dept": "977",
+   "ppr": true,
+   "monuments": true,
+   "sites": false,
+   "bytes": 817
+  },
+  {
+   "dept": "978",
+   "ppr": true,
+   "monuments": true,
+   "sites": false,
+   "bytes": 1239
+  },
+  {
+   "dept": "984",
+   "ppr": true,
+   "monuments": false,
+   "sites": false,
+   "bytes": 707
+  },
+  {
+   "dept": "986",
+   "ppr": true,
+   "monuments": false,
+   "sites": false,
+   "bytes": 707
+  },
+  {
+   "dept": "987",
+   "ppr": true,
+   "monuments": true,
+   "sites": false,
+   "bytes": 1097
+  },
+  {
+   "dept": "988",
+   "ppr": true,
+   "monuments": true,
+   "sites": false,
+   "bytes": 1088
+  },
+  {
+   "dept": "989",
+   "ppr": false,
+   "monuments": true,
+   "sites": true,
+   "bytes": 823
+  },
+  {
+   "dept": "index",
+   "ppr": false,
+   "monuments": false,
+   "sites": false,
+   "bytes": 552
+  }
+ ]
 }

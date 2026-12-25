@@ -84,7 +84,7 @@ async function enregistrerDemande(cacheR2, commune, date) {
   if (!cacheR2 || typeof cacheR2.put !== 'function' || !commune?.code) return;
   try { await cacheR2.put(DEMANDE_KEY(commune.code), JSON.stringify({ code: String(commune.code), nom: commune.nom || '', dept: commune.dept || '', lat: commune.lat ?? null, lon: commune.lon ?? null, derniereDemande: new Date().toISOString(), date }), { httpMetadata: { contentType: 'application/json' } }); } catch { /* journal de demande best-effort */ }
 }
-async function listeDemandes(cacheR2) {
+export async function listeDemandes(cacheR2) {
   if (!cacheR2 || typeof cacheR2.list !== 'function') return [];
   try {
     const out = []; let cursor;
@@ -101,6 +101,18 @@ async function listeDemandes(cacheR2) {
     // Les plus récemment demandées d'abord (métadonnée de liste, sans relire chaque marqueur).
     return out.sort((a, b) => (b.uploaded || 0) - (a.uploaded || 0));
   } catch { return []; }
+}
+export async function etatPrechauffage(env) {
+  const cacheR2 = env?.AI_SESSIONS;
+  const demandes = await listeDemandes(cacheR2);
+  let journal = null;
+  if (cacheR2?.get) { try { const obj = await cacheR2.get(PRECHO_KEY); if (obj) journal = JSON.parse(await obj.text()); } catch { journal = null; } }
+  const faites = new Set((journal?.traitees || []).map(String));
+  const file = [...demandes.map((d) => d.code), ...(journal?.file || [])].filter((c, i, a) => c && a.indexOf(c) === i);
+  return {
+    ok: true, date: todayIso(), demandes: demandes.map((d) => d.code), traitees: [...faites], restantes: file.filter((c) => !faites.has(String(c))),
+    journal: journal ? { schema: journal.schema, tranches: journal.tranches || 0, traitees: (journal.traitees || []).length, restantes: Math.max(0, file.length - (journal.traitees || []).length), derniereTranche: journal.derniereTranche || null } : null,
+  };
 }
 export async function prechaufferTranche(env, options = {}) {
   const cacheR2 = env?.AI_SESSIONS;
@@ -334,32 +346,123 @@ function buildText(out) {
   return L.join('\n');
 }
 
+// Étape 88 — repli daté quand aucune source précalculée n'existe pour cette commune.
+// Aucun appel WFS cadastre, aucun pack lourd, aucun appel GPU : la requête assemble ce qui est
+// déjà précalculé (agrégat parcellaire/zonage, index léger des contraintes) et dit ce qui manque
+// avec URL, code HTTP (null = non appelé), raison et date. Jamais de dimension muette.
+function construireRepliDetail({ commune, agregat, idx, info, today, seuil }) {
+  const dept = commune.dept || '';
+  const urlCad = CADASTRE(commune.code);
+  const codeHttp = (() => { const m = String(info?.erreur || '').match(/HTTP (\d+)/); return m ? Number(m[1]) : null; })();
+  const blocages = [];
+  const sourcesContraintes = [];
+  const p = agregat?.parcelles || null;
+  const parcelles = p ? {
+    ...p, seuil: p.seuil ?? seuil, source: p.source || 'Etalab / DGFiP — cadastre, archive communale des parcelles', url: p.url || urlCad, date: p.date || idx?.date || today,
+    echelle: p.echelle || 'commune (agrégat précalculé)', chemin: 'agrégat précalculé', sourceAbsente: false,
+  } : {
+    total: 0, seuil, error: 'source absente : agrégat parcellaire précalculé absent', source: 'Etalab / DGFiP — cadastre, archive communale des parcelles', url: urlCad, codeHttp: null,
+    sourceAbsente: true, raison: `source absente : aucun agrégat parcellaire précalculé pour la commune ${commune.code} (${info?.erreur || 'pack et index absents'})`, date: today, echelle: 'commune',
+  };
+  if (!p) blocages.push({ source: 'parcellaire', raison: parcelles.raison, url: urlCad, codeHttp: null, date: today });
+  const zeroRep = () => ({ U: { parcelles: 0, surfaceM2: 0 }, AU: { parcelles: 0, surfaceM2: 0 }, A: { parcelles: 0, surfaceM2: 0 }, N: { parcelles: 0, surfaceM2: 0 }, autre: { parcelles: 0, surfaceM2: 0 } });
+  let zonesOut;
+  if (agregat?.zones?.publie === true && agregat.zones.repartition) {
+    const rep = zeroRep();
+    for (const k of Object.keys(rep)) rep[k] = { parcelles: Number(agregat.zones.repartition?.[k]?.parcelles || 0), surfaceM2: Number(agregat.zones.repartition?.[k]?.surfaceM2 || 0) };
+    zonesOut = { publie: true, precalcule: true, pack: true, source: 'Pack constructibilité précalculé (API Carto GPU / IGN)', url: agregat.zones.url || null, date: agregat.zones.date || today, tronque: !!agregat.zones.tronque, zonesCount: Object.keys(agregat.zones.repartition || {}).length, parcellesAssignees: Number(agregat.zones.parcellesAssignees || 0), repartition: rep, echelle: 'zone de règlement GPU (agrégat précalculé dans le pack)', sourceAbsente: false };
+  } else {
+    const url = `${WFS_GPU}?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAME=${encodeURIComponent('wfs_du:zone_urba')}&bbox=emprise-communale`;
+    const raison = `source absente : zonage GPU non précalculé hors requête pour la commune ${commune.code} (aucun pack de zonage) ; repli daté sans appel réseau`;
+    zonesOut = { publie: false, source: 'API Carto GPU (IGN) — WFS wfs_du:zone_urba', url, codeHttp: null, raison, sourceAbsente: true, date: today, tronque: false, zonesCount: 0, parcellesAssignees: 0, repartition: zeroRep(), repli: 'source absente : aucun zonage précalculé pour cette commune ; le dossier reste complet avec un repli daté, sans appel GPU en direct.' };
+    blocages.push({ source: 'zonage GPU', raison, url, codeHttp: null, date: today });
+  }
+  let ppr;
+  if (idx?.ppr?.lu) {
+    ppr = {
+      lu: true, source: idx.ppr.source, url: idx.ppr.url || null, couche: idx.ppr.couche || '', couchesDecouvertes: idx.ppr.couchesDecouvertes || [],
+      features: idx.ppr.count ?? 0, communes: idx.ppr.communes ?? 0, risques: idx.ppr.risques || [], date: idx.ppr.date || idx.date || today, recupereLe: idx.ppr.recupereLe || null,
+      note: `${idx.ppr.count ?? 0} emprise(s) PPR/inondation (index léger départemental, pack précalculé, aucun pack lourd relu)${idx.ppr.nextPass ? ` ; prochain passage ${idx.ppr.nextPass}` : ''}`,
+      nextPass: idx.ppr.nextPass || null, chemin: idx.ppr.chemin || `/atlas/referentiels/contraintes/ppr-${dept}.json`,
+    };
+    sourcesContraintes.push({ nom: ppr.source, ok: true, publie: true, date: ppr.date, chemin: ppr.chemin });
+  } else {
+    const chemin = `/atlas/referentiels/contraintes/ppr-${dept}.json`;
+    const why = idx?.__erreur ? `index des contraintes illisible (${idx.__erreur})` : (idx?.ppr?.raison || `département ${dept} absent du pack PPR précalculé`);
+    const raison = `source absente : ${why} ; repli daté sans appel réseau`;
+    ppr = { lu: false, source: 'Packs PPR précalculés (hors Worker, source Géorisques)', url: idx?.ppr?.url || null, codeHttp: null, features: 0, communes: 0, risques: [], raison, note: raison, nextPass: idx?.ppr?.nextPass || null, date: idx?.ppr?.date || idx?.date || today, couche: null, couchesDecouvertes: [], chemin, sourceAbsente: true };
+    blocages.push({ source: 'PPR précalculé', raison, url: idx?.ppr?.url || null, codeHttp: null, date: today, chemin });
+    sourcesContraintes.push({ nom: ppr.source, ok: false, publie: false, date: today, raison, chemin });
+  }
+  let sites = null;
+  if (idx?.sites?.present) {
+    const dateSites = idx.sites.date || idx.date || today;
+    sites = { source: idx.sites.source, date: dateSites, total: idx.sites.total ?? 0, perimetres: idx.sites.perimetres ?? 0, echantillon: idx.sites.echantillon || [] };
+    sourcesContraintes.push({ nom: sites.source, ok: true, publie: true, date: dateSites, chemin: idx.sites.chemin || `/atlas/referentiels/contraintes/sites-${dept}.json` });
+  } else {
+    const chemin = idx?.sites?.chemin || `/atlas/referentiels/contraintes/sites-${dept}.json`;
+    const raison = `source absente : pack sites précalculé absent pour le département ${dept} (${idx?.__erreur || 'index absent'}) ; repli daté sans appel réseau`;
+    sourcesContraintes.push({ nom: 'Sites classés et inscrits (ministère de la Transition écologique / data.gouv.fr)', ok: false, publie: false, date: today, raison, chemin });
+    blocages.push({ source: 'sites classés/inscrits', raison, url: chemin, codeHttp: null, date: today });
+  }
+  if (idx?.monuments?.present) {
+    const dateMon = idx.monuments.date || idx.date || today;
+    sourcesContraintes.push({ nom: idx.monuments.source, ok: true, publie: true, date: dateMon, chemin: idx.monuments.chemin || `/atlas/referentiels/contraintes/monuments-${dept}.json` });
+    if (idx.monuments.couverture) blocages.push({ source: 'monuments historiques — couverture', raison: `${idx.monuments.source} : couverture ${idx.monuments.couverture} (${idx.monuments.points ?? 0} point(s) publié(s), source lue le ${dateMon})`, date: today, url: idx.monuments.url || null, chemin: idx.monuments.chemin || `/atlas/referentiels/contraintes/monuments-${dept}.json` });
+  } else {
+    const chemin = idx?.monuments?.chemin || `/atlas/referentiels/contraintes/monuments-${dept}.json`;
+    const raison = `source absente : pack monuments précalculé absent pour le département ${dept} (${idx?.__erreur || 'index absent'}) ; repli daté sans appel réseau`;
+    sourcesContraintes.push({ nom: idx?.monuments?.source || 'Base Mérimée (POP, ministère de la Culture)', ok: false, publie: false, date: today, raison, chemin });
+    blocages.push({ source: 'monuments historiques', raison, url: chemin, codeHttp: null, date: today });
+  }
+  const repliVerdicts = {
+    etat: 'bloque', source: 'source absente — pack dossier précalculé non disponible', url: urlCad, codeHttp,
+    raison: `source absente : pack dossier de la commune ${commune.code} non précalculé (index packs ${dept ? 'consulté' : 'absent'}${codeHttp ? `, HTTP ${codeHttp}` : ', aucun appel direct'}) ; verdicts par parcelle non calculés en direct`,
+    date: today, chemin: `/atlas/referentiels/constructibilite/packs/${dept}/${commune.code}.json`,
+  };
+  blocages.push({ source: 'pack dossier', raison: repliVerdicts.raison, url: urlCad, codeHttp, date: today, chemin: repliVerdicts.chemin });
+  return {
+    ok: true, commune: { code: commune.code, nom: commune.nom, dept: commune.dept, lat: r2(commune.lat), lon: r2(commune.lon), population: commune.population ?? null },
+    date: today, seuil, parcelles, zones: zonesOut, ppr, contraintes: [], contraintesCommune: [], sourcesContraintes, sites,
+    classementAvant: [], classement: [], verdicts: {}, exclus: [], changement: null,
+    polygones: { zones: [], parcelles: [] }, detailComplet: false, parcellesLues: 0, blocages, repliVerdicts,
+    repli: { sourceAbsente: true, aPack: false },
+  };
+}
+
 export async function repondreConstructibilite(payload = {}, options = {}) {
   const { env } = options;
   const base = options.requestUrl || 'https://atlas.internal/';
   const fetchImpl = options.fetchImpl || ((...a) => fetch(...a));
   const LIMIT = Math.max(1, Math.min(10, Number(options.maxNet) || 10));
   let used = 0; const journal = [];
+  // Profil par étape (E88) : durées mesurées, jamais estimées à l'œil.
+  const assetsMs = {}, netMs = {};
+  const cumul = (map, libelle, ms) => { map[libelle] = Math.round(((map[libelle] || 0) + ms) * 10) / 10; };
+  let dimsCacheMs = 0, packMs = 0, montageMs = 0, ecrituresMs = 0, coeurPrepaMs = 0, invalidationMs = 0, zonesReseauMs = 0;
   const net = async (url, libelle, { timeoutMs = 45000, headers = {} } = {}) => {
     if (used >= LIMIT) { journal.push({ libelle, url, ok: false, raison: 'budget atteint' }); const e = new Error('budget de sous-requêtes atteint'); e.code = 'BUDGET'; throw e; }
-    used += 1;
+    used += 1; const tn = Date.now();
     try {
       const res = await fetchImpl(url, { headers: { Accept: 'application/json, */*', 'User-Agent': 'ATLAS/1.0 (constructibilite)', ...headers }, signal: AbortSignal.timeout(timeoutMs), redirect: 'follow' });
       if (!res.ok) { const e = new Error(`HTTP ${res.status}`); e.status = res.status; throw e; }
       journal.push({ libelle, url, ok: true });
       return res;
     } catch (e) { journal.push({ libelle, url, ok: false, raison: String(e.message || e) }); throw e; }
+    finally { cumul(netMs, libelle, Date.now() - tn); }
   };
   // Les packs précalculés (asset statique) ne consomment pas le budget de sous-requêtes réseau (10) :
   // le détail lourd stable est servi par les packs par département ; seul le dynamique (WFS cadastre) compte.
   const asset = async (path, libelle) => {
     if (!env?.ASSETS?.fetch) throw new Error('actifs statiques non reliés');
+    const ta = Date.now();
     try {
       const res = await env.ASSETS.fetch(new Request(new URL(path, base), { method: 'GET' }));
       if (!res.ok) { const e = new Error(`HTTP ${res.status}`); e.status = res.status; throw e; }
       journal.push({ libelle: libelle || path, path, ok: true });
       return await res.json();
     } catch (e) { journal.push({ libelle: libelle || path, path, ok: false, raison: String(e.message || e) }); throw e; }
+    finally { cumul(assetsMs, libelle || path, Date.now() - ta); }
   };
   const t0 = Date.now();
   const today = todayIso();
@@ -388,7 +491,7 @@ export async function repondreConstructibilite(payload = {}, options = {}) {
     event('meta', { cacheVersion: CACHE_VERSION, ttlMs: CACHE_TTL_MS, date: today, dimensions: CACHE_DIMENSIONS });
     for (const d of CACHE_DIMENSIONS) dimEnCours(d);
     // Invalidation propre avant toute lecture : dimensions de la commune, ancien détail et tuiles.
-    if (payload.effacerCache) { const inv = await effacerCacheConstructibilite(env, commune.code); journal.push({ libelle: 'invalidation cache', ok: true, effacees: inv.effacees }); }
+    if (payload.effacerCache) { const ti = Date.now(); const inv = await effacerCacheConstructibilite(env, commune.code); invalidationMs = Date.now() - ti; journal.push({ libelle: 'invalidation cache', ok: true, effacees: inv.effacees }); }
     // --- Premier écran utile : commune + couverture + synthèse parcellaire précalculée, avant le détail lourd.
     const communeBase = { code: commune.code, nom: commune.nom || '', dept: commune.dept || '', lat: r2(commune.lat), lon: r2(commune.lon), population: commune.population ?? null };
     let communeAffichee = { ...communeBase };
@@ -401,6 +504,23 @@ export async function repondreConstructibilite(payload = {}, options = {}) {
       lireDimension(cacheR2, commune.code, 'commune', nowCore, (v) => !!v && v.commune?.code === commune.code),
       lireDimension(cacheR2, commune.code, 'parcellaire', nowCore, (v) => !!v && typeof v === 'object' && !!v.resume),
     ]);
+    // Étape 88 — toutes les lectures indépendantes partent ensemble : les 7 dimensions du cache
+    // (si le dossier est chaud) et, si le cache est froid, l'index des packs + le pack dossier.
+    const dimsRestantes = ['zonage', 'ppr', 'monuments', 'sites', 'verdicts'];
+    const tDim = Date.now();
+    const dimsPromise = Promise.all(dimsRestantes.map(async (d) => [d, await lireDimension(cacheR2, commune.code, d, Date.now(), d === 'verdicts' ? ((v) => !!v && v.detail?.commune?.code === commune.code) : ((v) => !!v && typeof v === 'object'))]));
+    const froid = !(catCommune.ok && catParc.ok);
+    const packsIndexPromise = !froid ? Promise.resolve(null) : (async () => {
+      const tp = Date.now();
+      try {
+        const idx = await asset(`/atlas/referentiels/constructibilite/packs-index-${commune.dept}.json`, `index packs dossier ${commune.dept}`);
+        const ent = idx?.communes?.[commune.code];
+        if (!ent) return { absent: true, indexDate: idx?.date || today, erreur: 'HTTP 404', packMs: Date.now() - tp };
+        const pack = await asset(`/atlas/referentiels/constructibilite/packs/${commune.dept}/${commune.code}.json`, `pack dossier ${commune.code}`);
+        return { absent: false, pack, packMs: Date.now() - tp };
+      } catch (e) { return { absent: true, erreur: String(e.message || e), packMs: Date.now() - tp }; }
+    })();
+    const contraintesIndexPromise = !froid ? Promise.resolve(null) : asset(`/atlas/referentiels/contraintes/index-${commune.dept}.json`, `index contraintes ${commune.dept}`).catch((e) => ({ __erreur: String(e.message || e) }));
     const covPromise = catCommune.ok ? Promise.resolve(null) : asset('/atlas/referentiels/couverture.json', 'couverture publiée').catch((e) => ({ __erreur: String(e.message || e) }));
     const packPromise = catParc.ok ? Promise.resolve(null) : (async () => {
       if (!commune.dept) return null;
@@ -449,6 +569,7 @@ export async function repondreConstructibilite(payload = {}, options = {}) {
       pendingWrites.push(ecrireDimension(cacheR2, commune.code, 'parcellaire', { resume: coreResume, complet: false }, nowP, today));
     }
     if (!payload.prechauffage) enregistrerDemande(cacheR2, commune, today).catch(() => {});
+    coeurPrepaMs = Date.now() - t0;
     const premierEcranMs = Date.now() - startedAt;
     const coeur = {
       ok: true, commune: communeAffichee, couverture, parcelles: coreResume, seuil,
@@ -460,9 +581,59 @@ export async function repondreConstructibilite(payload = {}, options = {}) {
     dimOk('commune', { commune: communeAffichee, couverture, cache: cacheDims.commune });
     event('dimension', { id: 'parcellaire', etat: 'en_cours', resume: coreResume, cache: cacheDims.parcellaire, message: 'synthèse précalculée affichée ; détail cadastral en cours', ecouleMs: Date.now() - startedAt });
     let detail = null, cache = 'absent';
-    // 2. Détail complet : lecture des dimensions en cache (chacune avec sa date de lecture et son âge).
-    const dimsRestantes = ['zonage', 'ppr', 'monuments', 'sites', 'verdicts'];
-    const lectures = Object.fromEntries(await Promise.all(dimsRestantes.map(async (d) => [d, await lireDimension(cacheR2, commune.code, d, Date.now(), d === 'verdicts' ? ((v) => !!v && v.detail?.commune?.code === commune.code) : ((v) => !!v && typeof v === 'object'))])));
+    const modeDirect = options.autoriserDirect !== false && payload.prechauffage !== true;
+    // Étape 88 — publication des 7 dimensions et écriture des shards, partagée par le cache chaud,
+    // le pack précalculé, le repli daté et le calcul direct hors requête normale.
+    const publierDetail = async (det, sourceCache, { contraintesDejaEmises = false } = {}) => {
+      const nowShard = Date.now(); const luShard = new Date(nowShard).toISOString();
+      const mkMeta = (dim, date) => ({ cle: DIM_KEY(commune.code, dim), luLe: luShard, ageMs: 0, ttlMs: CACHE_TTL_MS, frais: true, origine: sourceCache.includes('R2') ? 'calcul' : 'pack précalculé', date, etat: 'ecrit', ...(staleDims.has(dim) ? { relecture: true } : {}) });
+      const srcMon = (det.sourcesContraintes || []).filter((x) => /Mérimée|monument|patrimoine/i.test(x.nom || ''));
+      const srcSite = (det.sourcesContraintes || []).filter((x) => /Sites/i.test(x.nom || ''));
+      const blMon = (det.blocages || []).filter((b) => /monument|patrimoine|Mérimée/i.test(String(b.source || '')));
+      const blSite = (det.blocages || []).filter((b) => /^sites/i.test(String(b.source || '')));
+      cacheDims.commune = mkMeta('commune', couverture?.date || today);
+      cacheDims.parcellaire = mkMeta('parcellaire', det.parcelles?.date || today);
+      cacheDims.zonage = mkMeta('zonage', det.zones?.date || today);
+      cacheDims.ppr = mkMeta('ppr', det.ppr?.date || today);
+      cacheDims.monuments = mkMeta('monuments', srcMon[0]?.date || today);
+      cacheDims.sites = mkMeta('sites', det.sites?.date || today);
+      cacheDims.verdicts = mkMeta('verdicts', det.date || today);
+      const shards = [
+        ['commune', { commune: det.commune, couverture }, couverture?.date || today],
+        ['parcellaire', { resume: det.parcelles, complet: true, detailComplet: det.detailComplet, parcellesLues: det.parcellesLues }, det.parcelles?.date || today],
+        ['zonage', { zones: det.zones }, det.zones?.date || today],
+        ['ppr', { ppr: det.ppr }, det.ppr?.date || today],
+        ['monuments', { sources: srcMon, blocages: blMon, date: srcMon[0]?.date || today }, srcMon[0]?.date || today],
+        ['sites', { sites: det.sites, sources: srcSite, blocages: blSite, date: det.sites?.date || today }, det.sites?.date || today],
+        ['verdicts', { detail: det }, det.date || today],
+      ];
+      if (cacheR2 && typeof cacheR2.put === 'function') {
+        const tW = Date.now();
+        const metas = await Promise.all(shards.map(async ([dim, val, dt]) => { const m = await ecrireDimension(cacheR2, commune.code, dim, val, nowShard, dt); return [dim, { ...m, ...(staleDims.has(dim) ? { relecture: true } : {}) }]; }));
+        ecrituresMs += Date.now() - tW;
+        for (const [dim, meta] of metas) cacheDims[dim] = meta;
+        cache = sourceCache === 'calcul' ? 'R2 (écriture)' : `${sourceCache} → R2 (écriture)`;
+      } else cache = sourceCache;
+      if (!contraintesDejaEmises) {
+        const pprCache = det.ppr || null;
+        const pprLu = pprCache?.lu !== false && pprCache != null;
+        dimEtat('ppr', pprLu ? 'ok' : 'bloque', { ppr: pprCache, source: pprCache?.source || null, date: pprCache?.date || null, raison: pprLu ? null : (pprCache?.raison || 'PPR non publié'), cache: cacheDims.ppr });
+        const monOk = srcMon.some((x) => x.ok !== false && x.publie !== false);
+        dimEtat('monuments', monOk ? 'ok' : 'bloque', { sources: srcMon, source: srcMon[0]?.nom || null, date: srcMon[0]?.date || today, raison: monOk ? null : (srcMon[0]?.raison || 'source monuments absente'), cache: cacheDims.monuments });
+        const siteOk = det.sites != null || srcSite.some((x) => x.ok !== false && x.publie !== false);
+        dimEtat('sites', siteOk ? 'ok' : 'bloque', { sites: det.sites || null, sources: srcSite, source: srcSite[0]?.nom || null, date: det.sites?.date || srcSite[0]?.date || today, raison: siteOk ? null : (srcSite[0]?.raison || 'source sites absente'), cache: cacheDims.sites });
+      }
+      dimOk('parcellaire', { parcelles: det.parcelles, cache: cacheDims.parcellaire });
+      dimOk('zonage', { zones: det.zones, source: det.zones?.source || null, date: det.zones?.date || null, cache: cacheDims.zonage });
+      if ((det.classementAvant || []).length) dimOk('verdicts', { verdicts: det.verdicts || {}, contraintes: (det.contraintes || []).length, classement: det.classement || [], changement: det.changement || null, cache: cacheDims.verdicts });
+      else {
+        const rv = det.repliVerdicts || {};
+        dimEtat('verdicts', 'bloque', { verdicts: det.verdicts || {}, contraintes: 0, classement: [], changement: null, repli: rv, source: rv.source || null, url: rv.url || CADASTRE(commune.code), codeHttp: rv.codeHttp ?? null, raison: rv.raison || 'pack dossier non précalculé', date: rv.date || today, cache: cacheDims.verdicts });
+      }
+    };
+    // 2. Détail complet : les dimensions du cache ont été lancées avec le cœur, en parallèle.
+    const lectures = Object.fromEntries(await dimsPromise);
+    dimsCacheMs = Date.now() - tDim;
     for (const d of dimsRestantes) if (!lectures[d].ok && lectures[d].expiree) { staleDims.add(d); cacheDims[d] = infoCache(lectures[d].info, Date.now(), { relecture: true }); }
     if (catCommune.ok && catParc.ok && catParc.value?.complet && dimsRestantes.every((d) => lectures[d].ok) && !staleDims.size) {
       const v = (d) => lectures[d].value;
@@ -483,6 +654,30 @@ export async function repondreConstructibilite(payload = {}, options = {}) {
       dimOk('zonage', { zones: v('zonage').zones || null, source: detail.zones?.source || null, date: detail.zones?.date || null, cache: cacheDims.zonage });
       dimOk('parcellaire', { parcelles: detail.parcelles, cache: cacheDims.parcellaire });
       dimOk('verdicts', { verdicts: detail.verdicts || {}, contraintes: (detail.contraintes || []).length, classement: detail.classement || [], changement: detail.changement || null, cache: cacheDims.verdicts });
+    }
+    // Étape 88 — requête normale : aucun appel lourd. On lit le pack dossier précalculé, ou un repli daté.
+    if (!detail && !modeDirect) {
+      const tPack = Date.now();
+      let pInfo = packsIndexPromise ? await packsIndexPromise : null;
+      if (!pInfo) {
+        try {
+          const idx = await asset(`/atlas/referentiels/constructibilite/packs-index-${commune.dept}.json`, `index packs dossier ${commune.dept}`);
+          const ent = idx?.communes?.[commune.code];
+          if (ent) pInfo = { absent: false, pack: await asset(`/atlas/referentiels/constructibilite/packs/${commune.dept}/${commune.code}.json`, `pack dossier ${commune.code}`) };
+          else pInfo = { absent: true, erreur: 'HTTP 404' };
+        } catch (e) { pInfo = { absent: true, erreur: String(e.message || e) }; }
+      }
+      packMs = pInfo?.packMs ?? (Date.now() - tPack);
+      if (!pInfo.absent && pInfo.pack && String(pInfo.pack.code) === String(commune.code) && pInfo.pack.detail && String(pInfo.pack.detail.commune?.code) === String(commune.code)) {
+        detail = pInfo.pack.detail;
+        await publierDetail(detail, 'pack précalculé', { contraintesDejaEmises: false });
+      } else {
+        let idx = contraintesIndexPromise ? await contraintesIndexPromise : null;
+        if (!idx) { try { idx = await asset(`/atlas/referentiels/contraintes/index-${commune.dept}.json`, `index contraintes ${commune.dept}`); } catch (e) { idx = { __erreur: String(e.message || e) }; } }
+        if (!agregat && commune.dept) { try { const agr = await asset(`/atlas/referentiels/constructibilite/agregat-${commune.dept}.json`, `agrégat constructibilité ${commune.dept}`); agregat = agr?.communes?.[commune.code] || null; } catch { /* repli sans agrégat : source absente datée */ } }
+        detail = construireRepliDetail({ commune: { ...commune, population: communeAffichee.population ?? commune.population }, agregat, idx, info: pInfo, today, seuil });
+        await publierDetail(detail, 'repli daté', { contraintesDejaEmises: false });
+      }
     }
     if (!detail) {
       // 1. Agrégat précalculé : si le premier écran n'a pas déjà lu le pack officiel.
@@ -650,8 +845,10 @@ export async function repondreConstructibilite(payload = {}, options = {}) {
       } else if (used >= LIMIT) { journal.push({ libelle: 'WFS GPU zone_urba', ok: false, raison: 'budget atteint' }); zones = { publie: false, raison: 'budget de sous-requêtes atteint avant la lecture du zonage', zones: [], url: null, date: today }; }
       else {
         used += 1;
+        const tz = Date.now();
         try { zones = await fetchZones(bboxZones, fetchImpl); journal.push({ libelle: 'WFS GPU zone_urba', url: zones.url, ok: true }); }
         catch (e) { journal.push({ libelle: 'WFS GPU zone_urba', url: `${WFS_GPU}?TYPENAME=wfs_du:zone_urba`, ok: false, raison: String(e.message || e) }); zones = { publie: false, raison: `WFS GPU zone_urba : ${String(e.message || e).slice(0, 160)}`, zones: [], url: `${WFS_GPU}?TYPENAME=wfs_du:zone_urba&bbox=emprise communale`, date: today }; }
+        zonesReseauMs += Date.now() - tz;
       }
       let srcOutreMer = null;
       try { srcOutreMer = await asset('/atlas/referentiels/contraintes/sources-outre-mer.json', 'index des sources outre-mer testées'); } catch { srcOutreMer = null; }
@@ -815,39 +1012,14 @@ export async function repondreConstructibilite(payload = {}, options = {}) {
         detailComplet: parcelles.length > 0, parcellesLues: parcelles.length,
         blocages,
       };
-      const nowShard = Date.now(); const luShard = new Date(nowShard).toISOString();
-      const mkMeta = (dim, date) => ({ cle: DIM_KEY(commune.code, dim), luLe: luShard, ageMs: 0, ttlMs: CACHE_TTL_MS, frais: true, origine: 'calcul', date, etat: 'ecrit', ...(staleDims.has(dim) ? { relecture: true } : {}) });
-      const srcMon = sourcesContraintes.filter((x) => /Mérimée|monument|patrimoine/i.test(x.nom || ''));
-      const srcSite = sourcesContraintes.filter((x) => /Sites/i.test(x.nom || ''));
-      const blMon = blocages.filter((b) => /monument|patrimoine|Mérimée/i.test(String(b.source || '')));
-      const blSite = blocages.filter((b) => /^sites/i.test(String(b.source || '')));
-      cacheDims.commune = mkMeta('commune', couverture?.date || today);
-      cacheDims.parcellaire = mkMeta('parcellaire', detail.parcelles?.date || today);
-      cacheDims.zonage = mkMeta('zonage', detail.zones?.date || today);
-      cacheDims.ppr = mkMeta('ppr', detail.ppr?.date || today);
-      cacheDims.monuments = mkMeta('monuments', srcMon[0]?.date || today);
-      cacheDims.sites = mkMeta('sites', detail.sites?.date || today);
-      cacheDims.verdicts = mkMeta('verdicts', today);
-      const shards = [
-        ['commune', { commune: detail.commune, couverture }, couverture?.date || today],
-        ['parcellaire', { resume: detail.parcelles, complet: true, detailComplet: detail.detailComplet, parcellesLues: detail.parcellesLues }, detail.parcelles?.date || today],
-        ['zonage', { zones: detail.zones }, detail.zones?.date || today],
-        ['ppr', { ppr: detail.ppr }, detail.ppr?.date || today],
-        ['monuments', { sources: srcMon, blocages: blMon, date: srcMon[0]?.date || today }, srcMon[0]?.date || today],
-        ['sites', { sites: detail.sites, sources: srcSite, blocages: blSite, date: detail.sites?.date || today }, detail.sites?.date || today],
-        ['verdicts', { detail }, today],
-      ];
-      if (cacheR2 && typeof cacheR2.put === 'function') {
-        const metas = await Promise.all(shards.map(async ([dim, val, dt]) => { const m = await ecrireDimension(cacheR2, commune.code, dim, val, nowShard, dt); return [dim, { ...m, ...(staleDims.has(dim) ? { relecture: true } : {}) }]; }));
-        for (const [dim, meta] of metas) cacheDims[dim] = meta;
-        cache = 'R2 (écriture)';
-      } else cache = 'absent (liaison R2 AI_SESSIONS non liée)';
-      dimOk('parcellaire', { parcelles: detail.parcelles, cache: cacheDims.parcellaire });
-      dimOk('zonage', { zones: detail.zones, source: detail.zones?.source || null, date: detail.zones?.date || null, cache: cacheDims.zonage });
-      dimOk('verdicts', { verdicts: detail.verdicts || {}, contraintes: (detail.contraintes || []).length, classement: detail.classement || [], changement: detail.changement || null, cache: cacheDims.verdicts });
+      await publierDetail(detail, 'calcul', { contraintesDejaEmises: true });
     }
     const out = { ...detail, cache, sousRequetes: used, comptes: { plafond: LIMIT, utilises: used, journal }, ms: Date.now() - t0 };
-    if (!out.sites && commune.dept) {
+    out.etapes = {
+      invalidationMs, coeurPrepaMs, premierEcranMs, dimsCacheMs, packMs, montageMs, ecrituresMs, zonesReseauMs,
+      assetsMs, reseauMs: netMs, totalMs: Date.now() - t0,
+    };
+    if (!out.sites && commune.dept && modeDirect) {
       try {
         const sp = await asset(`/atlas/referentiels/contraintes/sites-${commune.dept}.json`, `sites classés/inscrits ${commune.dept}`);
         const sl = sp?.sites || [];
@@ -877,7 +1049,8 @@ export async function repondreConstructibilite(payload = {}, options = {}) {
     out.mesure = { premierEcranMs, totalMs: out.totalMs, heure: new Date().toISOString(), cacheVersion: CACHE_VERSION, ttlMs: CACHE_TTL_MS, cache };
     etatDims.budget = 'ok';
     event('dimension', { id: 'budget', etat: 'ok', sousRequetes: out.sousRequetes, plafond: out.comptes?.plafond || LIMIT, cache: null, heure: new Date().toISOString(), ecouleMs: Date.now() - startedAt });
-    if (pendingWrites.length) await Promise.allSettled(pendingWrites);
+          if (pendingWrites.length) { const te = Date.now(); await Promise.allSettled(pendingWrites); ecrituresMs += Date.now() - te; }
+    out.etapes = { ...(out.etapes || {}), ecrituresMs, totalMs: Date.now() - t0 };
     return out;
   } catch (error) {
     const raison = String(error?.message || error).slice(0, 180);

@@ -13,7 +13,7 @@ import { createAtlasService } from './atlas-service.mjs';
 import { atlasComputeRoute } from './atlas-compute.mjs';
 import { estDossierMetier, extraireDossier, repondreDossierMetier, repondreSuiteEquipe } from './atlas-dossier-metier.mjs';
 import { repondreContexteDecisif } from './atlas-contexte-decisif.mjs';
-import { repondreConstructibilite, prechaufferTranche, effacerCacheConstructibilite } from './atlas-constructibilite.mjs';
+import { repondreConstructibilite, prechaufferTranche, effacerCacheConstructibilite, etatPrechauffage } from './atlas-constructibilite.mjs';
 import { repondreInvestissement } from './atlas-investissement.mjs';
 import {
   AI_CLOUD_KEYS,
@@ -4424,7 +4424,7 @@ async function aiChatRoute(request, env, ctx = null) {
             effacerCache: nouvelleMission,
             relance: !nouvelleMission && toursDeja >= 2 ? txtDernier : undefined,
             budgetFoncier: body?.budgetFoncier,
-          }, { env, requestUrl: request.url, fetchImpl: (...args) => fetch(...args), maxNet: 10, onProgress });
+          }, { env, requestUrl: request.url, fetchImpl: (...args) => fetch(...args), maxNet: 10, onProgress, autoriserDirect: false });
           if (!invest?.texte) {
             envoyer('error', { code: 'DOSSIER_VIDE', error: 'Aucun dossier produit.' });
             envoyer('done', { ok: false, mode: 'local', passes: 1, ms: Date.now() - started, dossierMetier: true });
@@ -4696,7 +4696,7 @@ async function aiInvestissementRoute(request, env) {
     return json(400, { error: 'Corps JSON invalide', code: 'INVALID_JSON' });
   }
   const started = Date.now();
-  const result = await repondreInvestissement(body, { env, requestUrl: request.url, fetchImpl: (...args) => fetch(...args), maxNet: 10 });
+  const result = await repondreInvestissement(body, { env, requestUrl: request.url, fetchImpl: (...args) => fetch(...args), maxNet: 10, autoriserDirect: false });
   return json(200, { ...result, ms: Date.now() - started });
 }
 
@@ -4716,7 +4716,7 @@ async function aiConstructibiliteRoute(request, env) {
   const started = Date.now();
   const wantsStream = String(request.headers.get('Accept') || '').includes('text/event-stream') || body.stream === true;
   if (!wantsStream) {
-    const result = await repondreConstructibilite(body, { env, requestUrl: request.url, fetchImpl: (...args) => fetch(...args), maxNet: 10, startedAt: started });
+    const result = await repondreConstructibilite(body, { env, requestUrl: request.url, fetchImpl: (...args) => fetch(...args), maxNet: 10, startedAt: started, autoriserDirect: false });
     return json(200, { ...result, ms: Date.now() - started });
   }
   const encoder = new TextEncoder();
@@ -4729,7 +4729,7 @@ async function aiConstructibiliteRoute(request, env) {
         catch { closed = true; }
       };
       try {
-        const result = await repondreConstructibilite(body, { env, requestUrl: request.url, fetchImpl: (...args) => fetch(...args), maxNet: 10, startedAt: started, onEvent: send });
+        const result = await repondreConstructibilite(body, { env, requestUrl: request.url, fetchImpl: (...args) => fetch(...args), maxNet: 10, startedAt: started, onEvent: send, autoriserDirect: false });
         if (closed) return;
         try { controller.enqueue(encoder.encode(`event: final\ndata: ${JSON.stringify({ ...result, ms: Date.now() - started })}\n\n`)); }
         catch { closed = true; }
@@ -4791,7 +4791,8 @@ async function aiRoute(request, env, url, ctx = null) {
     return aiConstructibiliteRoute(request, env);
   }
   if (sub === '/prechauffage') {
-    if (method !== 'POST') return json(405, { error: 'POST seulement', code: 'METHOD_NOT_ALLOWED' });
+    if (method === 'GET') return json(200, await etatPrechauffage(env));
+    if (method !== 'POST') return json(405, { error: 'GET ou POST seulement', code: 'METHOD_NOT_ALLOWED' });
     return aiPrechauffageRoute(request, env);
   }
   if (sub === '/investissement') {
