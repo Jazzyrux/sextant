@@ -56,6 +56,10 @@ COPY --chown=node:node src/worldFeeds src/worldFeeds
 COPY --chown=node:node src/i18n src/i18n
 COPY --chown=node:node src/sources src/sources
 COPY --chown=node:node src/layers/atlas/indicators.js src/layers/atlas/indicators.js
+# Le MCP maison importe le runtime des outils ATLAS (`scripts/atlas-ai-outils.mjs`),
+# qui importe les définitions de couches flux/WFS.
+COPY --chown=node:node scripts/atlas-ai-outils.mjs scripts/atlas-ai-outils.mjs
+COPY --chown=node:node src/layers/franceIgn src/layers/franceIgn
 COPY --chown=node:node server/providers server/providers
 COPY --chown=node:node data/qualification data/qualification
 COPY --chown=node:node public/data/layers public/data/layers
