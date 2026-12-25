@@ -208,7 +208,7 @@ function carteDossier(state) {
   const commune = cb?.commune || state?.dossier?.commune || { lat: state?.dossier?.lat ?? null, lon: state?.dossier?.lon ?? null };
   const decisionFinale = [...(state?.tours || [])].sort((a, b) => b.tour - a.tour).find((t) => t.decision?.parcelle)?.decision || null;
   const parcelleDecision = decisionFinale?.parcelle || null;
-  const sourceParcelle = 'Cadastre Etalab / DGFiP — WFS cadastre (id, contenance, lat, lon)';
+  const sourceParcelle = cb?.parcelles?.source || 'Cadastre Etalab / DGFiP — WFS cadastre (id, contenance, lat, lon)';
   const dateRef = cb?.date || state?.date || todayIso();
   const vus = new Set();
   const classement = [...(cb?.classement || []), ...(cb?.classementAvant || [])].filter((c) => {
@@ -254,7 +254,7 @@ function carteDossier(state) {
   const lats = tout.map((x) => x.lat), lons = tout.map((x) => x.lon);
   return {
     label: `Dossier ${state?.metier || 'investissement'} — ${state?.nom || commune.nom || state?.code || ''}`,
-    source: `Cadastre Etalab/WFS, packs contraintes départementaux, DVF data.gouv.fr — date ${dateRef}`,
+    source: `${sourceParcelle}, packs contraintes départementaux, DVF data.gouv.fr — date ${dateRef}`,
     centre: { lat: (Math.min(...lats) + Math.max(...lats)) / 2, lon: (Math.min(...lons) + Math.max(...lons)) / 2 },
     bbox: [Math.min(...lons), Math.min(...lats), Math.max(...lons), Math.max(...lats)],
     parcelleRetenue: parcelleDecision,
