@@ -99,6 +99,7 @@ async function tester(c, idx, passe) {
   let status = 0, erreur = null, exception = null, essais = 0, corps = null;
   let firstEventMs = null, coeurMs = null, totalMs = null, finalData = null, coeurData = null;
   const eventsDims = {};
+  let okFinal = false;
   for (let essai = 0; essai < RETRIES; essai++) {
     essais += 1; status = 0; erreur = null; exception = null; corps = null; finalData = null; coeurData = null; coeurMs = null; totalMs = null; firstEventMs = null;
     try {
@@ -126,13 +127,14 @@ async function tester(c, idx, passe) {
     } catch (e) { exception = e; }
     const cause = classerCause(exception, status, corps);
     const ok = status === 200 && !cause && finalData?.ok !== false;
-    if (ok) { erreur = null; break; }
+    if (ok) { okFinal = true; erreur = null; break; }
     erreur = cause?.libelle || 'échec inconnu';
     // Ne réessaye que les erreurs transitoires ; un flux incomplet ou une erreur métier n'est pas masqué.
     if (!exception && ![429, 500, 502, 503, 504].includes(status)) break;
     if (essai + 1 < RETRIES) await new Promise((r) => setTimeout(r, 1200 * (essai + 1)));
   }
   const cause = classerCause(exception, status, corps);
+  const ok = okFinal;
   const cb = finalData || {};
   const { dims, nbval } = ok ? nbvalDe(cb, c) : { dims: Object.fromEntries(['commune', 'parcellaire', 'zonage', 'ppr', 'monuments', 'sites', 'verdicts', 'budget'].map((d) => [d, false])), nbval: 0 };
   const cacheDims = cb.cacheDimensions || coeurData?.cacheDimensions || {};
