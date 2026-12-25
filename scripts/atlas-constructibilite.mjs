@@ -82,7 +82,7 @@ export async function effacerCacheConstructibilite(env, code) {
 }
 async function enregistrerDemande(cacheR2, commune, date) {
   if (!cacheR2 || typeof cacheR2.put !== 'function' || !commune?.code) return;
-  try { await cacheR2.put(DEMANDE_KEY(commune.code), JSON.stringify({ code: String(commune.code), nom: commune.nom || '', dept: commune.dept || '', derniereDemande: new Date().toISOString(), date }), { httpMetadata: { contentType: 'application/json' } }); } catch { /* journal de demande best-effort */ }
+  try { await cacheR2.put(DEMANDE_KEY(commune.code), JSON.stringify({ code: String(commune.code), nom: commune.nom || '', dept: commune.dept || '', lat: commune.lat ?? null, lon: commune.lon ?? null, derniereDemande: new Date().toISOString(), date }), { httpMetadata: { contentType: 'application/json' } }); } catch { /* journal de demande best-effort */ }
 }
 async function listeDemandes(cacheR2) {
   if (!cacheR2 || typeof cacheR2.list !== 'function') return [];
@@ -91,11 +91,15 @@ async function listeDemandes(cacheR2) {
     do {
       const page = await cacheR2.list({ prefix: `atlas-constructibilite/${CACHE_VERSION}/demandes/`, cursor });
       for (const obj of page.objects || []) {
-        try { const item = await cacheR2.get(obj.key); if (item) { const j = JSON.parse(await item.text()); if (j?.code) out.push(j); } } catch { /* ignorer */ }
+        const m = String(obj.key || '').match(/\/demandes\/([^/]+)\.json$/);
+        if (!m) continue;
+        const up = obj.uploaded ? new Date(obj.uploaded).getTime() : 0;
+        out.push({ code: m[1], key: obj.key, uploaded: up });
       }
       cursor = page.truncated ? page.cursor : undefined;
     } while (cursor);
-    return out.sort((a, b) => String(b.derniereDemande || '').localeCompare(String(a.derniereDemande || '')));
+    // Les plus récemment demandées d'abord (métadonnée de liste, sans relire chaque marqueur).
+    return out.sort((a, b) => (b.uploaded || 0) - (a.uploaded || 0));
   } catch { return []; }
 }
 export async function prechaufferTranche(env, options = {}) {
@@ -116,7 +120,9 @@ export async function prechaufferTranche(env, options = {}) {
   const resultats = [];
   for (let i = 0; i < tranche.length; i++) {
     const code = tranche[i];
-    const d = demandes.find((x) => String(x.code) === String(code)) || { code, nom: '', dept: String(code).startsWith('97') ? code.slice(0, 3) : code.slice(0, 2) };
+    let d = demandes.find((x) => String(x.code) === String(code)) || { code };
+    if (cacheR2?.get) { try { const obj = await cacheR2.get(DEMANDE_KEY(code)); if (obj) d = { ...d, ...JSON.parse(await obj.text()) }; } catch { /* marqueur absent : repli code/département */ } }
+    d = { ...d, nom: d.nom || '', dept: d.dept || (String(code).startsWith('97') ? String(code).slice(0, 3) : String(code).slice(0, 2)) };
     const t0 = Date.now();
     const r = await repondreConstructibilite({ question: 'Préchauffage du dossier instantané', dossier: { bestCode: code, rows: [{ code, nom: d.nom || '', dept: d.dept || '', centre: { lat: d.lat ?? null, lon: d.lon ?? null } }] }, prechauffage: true, effacerCache: !!options.rafraichir }, { env, fetchImpl: options.fetchImpl, requestUrl: options.requestUrl, maxNet: 10 });
     const ms = Date.now() - t0;

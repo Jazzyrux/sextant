@@ -425,7 +425,7 @@
       const parcellesLigne = pc.total != null
         ? `<b>Parcellaire</b> : ${fmtN(pc.total)} parcelle(s) · médiane ${fmtN(pc.medianeM2)} m² · plus grand tènement ${fmtN(pc.maxM2)} m² · ${fmtN(pc.auDessusSeuil)} ≥ seuil ${fmtN(pc.seuil || cb.seuil)} m²${pc.source ? ` — ${esc(pc.source)}` : ''}${pc.date ? ` · date ${esc(pc.date)}` : ''}`
         : `<b>Parcellaire</b> : en cours de lecture <span data-adp-ecoule data-debut="${Date.now()}">0.0 s</span>`;
-      parts.push(`<section class="adp-sec" id="adpSecConstructibilite"><h3>Constructibilité parcellaire <span class="adp-count">${esc((cbi.nom || '') + ' · ' + (cbi.dept || ''))}</span></h3>
+      parts.unshift(`<section class="adp-sec adp-sec-instant" id="adpSecInstant"><h3>Premier écran utile <span class="adp-count">${esc((cbi.nom || '') + ' · ' + (cbi.dept || ''))}</span></h3>
         <article class="adp-card adp-instant" data-adp-premier-ecran data-en-cours="${cb.enCours ? '1' : '0'}">
           <strong>${esc(cbi.nom || '?')} (${esc(cbi.code || '?')}) — ${cbi.population != null ? `${fmtN(cbi.population)} hab.` : 'population ?'}${cbi.lat != null && cbi.lon != null ? ` · position ${Number(cbi.lat).toFixed(4)}, ${Number(cbi.lon).toFixed(4)}` : ''}</strong>
           <p class="adp-small" data-adp-progression>${progLine}</p>
@@ -433,6 +433,8 @@
           <p class="adp-small" data-adp-parcelles-resume>${parcellesLigne}</p>
           <div class="adp-dims">${dimRows}</div>
         </article>
+        </section>`);
+      parts.push(`<section class="adp-sec" id="adpSecConstructibilite"><h3>Constructibilité parcellaire <span class="adp-count">${esc((cbi.nom || '') + ' · ' + (cbi.dept || ''))}</span></h3>
         <p class="adp-note">Réponse de métier : agrégat parcellaire précalculé hors requête, détail cadastral complet lu à la demande (cache R2 ${esc(cb.cache || (cb.enCours ? 'en cours' : 'non'))}), zonage GPU et contraintes réelles sourcées et datées. Échelle : parcelle cadastrale (Etalab / DGFiP) et zone de règlement (GPU / IGN).</p>
         <article class="adp-card"><strong>Parcellaire — ${fmtN(pc.total)} parcelle(s) · médiane ${fmtN(pc.medianeM2)} m² · plus grand tènement ${fmtN(pc.maxM2)} m²</strong>
           <p class="adp-small">${fmtN(pc.auDessusSeuil)} parcelle(s) ≥ seuil ${fmtN(pc.seuil || cb.seuil)} m² (${fmtN(pc.totalM2)} m² cadastrés). Source : ${esc(pc.source || 'Etalab cadastre')}${pc.date ? ` · date ${esc(pc.date)}` : ''}${pc.url ? ` · <a href="${esc(pc.url)}" target="_blank" rel="noopener">archive communale</a>` : ''}${pc.chemin ? ` · chemin : ${esc(pc.chemin)}` : ''}${pc.error ? ` · <b>erreur : ${esc(pc.error)}</b>` : ''}</p>
@@ -558,6 +560,7 @@
     </section>`);
 
     body.innerHTML = parts.join('');
+    if (body.scrollTop) body.scrollTop = 0;
     startElapsedTimer();
     renderIndicatorDetail();
     updatePanelSelection();

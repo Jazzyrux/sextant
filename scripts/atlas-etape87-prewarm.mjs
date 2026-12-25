@@ -18,7 +18,7 @@ for (let i = 0; i < TRANCHES; i++) {
   const t0 = Date.now();
   const res = await fetch(`${BASE}/api/ai/prechauffage`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ limite: LIMITE, pauseMs: PAUSE_COMMUNE_MS, rafraichir: RAFRAICHIR }), signal: AbortSignal.timeout(120000) });
   const j = await res.json().catch(() => null);
-  const entree = { numeroLocal: doc.tranches.length + 1, heureUtc: new Date().toISOString(), statusHttp: res.status, ms: Date.now() - t0, ok: res.ok && j?.ok !== false, reponse: j };
+  const entree = { numeroLocal: doc.tranches.length + 1, heureUtc: new Date().toISOString(), rafraichir: RAFRAICHIR, statusHttp: res.status, ms: Date.now() - t0, ok: res.ok && j?.ok !== false, reponse: j };
   doc.tranches.push(entree);
   mkdirSync(JOURNAL.replace(/\/[^/]+$/, ''), { recursive: true });
   writeFileSync(JOURNAL, JSON.stringify(doc, null, 1));
