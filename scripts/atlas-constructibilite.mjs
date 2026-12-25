@@ -359,6 +359,9 @@ export async function repondreConstructibilite(payload = {}, options = {}) {
             } catch (e) { lastErr = e; if (e.code === 'BUDGET') break; await new Promise((r) => setTimeout(r, 250 * essai)); }
           }
           if (!ok) { tuilesKo++; blocages.push({ source: 'cadastre WFS tuile', raison: `tuile page ${page} non lue après 3 essais (${String(lastErr?.message || 'erreur').slice(0, 120)}) : entrée de cache manquante, nouvel essai au prochain appel`, date: today, tuile: key }); break; }
+          // Une page incomplète (< 5 000 entités) est la dernière : inutile d'interroger les pages suivantes.
+          // Évite les pages vides et la consommation du budget sur les communes à très gros parcellaire.
+          if (!tronque) break;
           page++;
         }
         if (tuilesKo) blocages.push({ source: 'cadastre WFS', raison: `${tuilesKo} page(s) manquante(s) pour ${commune.code} — cache tuile incomplet, prochain appel réessaie`, date: today });
