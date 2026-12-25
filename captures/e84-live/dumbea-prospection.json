@@ -1,0 +1,91 @@
+{
+ "base": "https://sextant-application-wgbp6l.freebuff.site/?t=e84dumbea5",
+ "viewport": "390x844",
+ "date": "2026-12-25",
+ "tours": [
+  {
+   "slug": "dumbea-prospection",
+   "tour": 1,
+   "text": "Ouvre un dossier pour une prospection commerciale à Dumbéa, budget 48 000 €",
+   "url": "https://sextant-application-wgbp6l.freebuff.site/?t=e84dumbea5",
+   "time": "2026-12-25T01:27:49.625Z",
+   "decision": "Décision : 98805-6655-110000 (66340000 m²) — meilleure parcelle éligible au seuil après contraintes",
+   "blocages": [
+    "Blocage daté : monuments historiques — couverture — Inventaire du patrimoine historique et culturel — monuments (patrimoine-historique-et-culturel-de-la-province-sud, data.gouv.nc) : couverture partielle : inventaire publié de la Province Sud seulement (6 point(s) publié(s), source lue le 2026-12-25) (2026-12-25)",
+    "Blocage daté : sites classés/inscrits — référentiel sites départemental absent ou illisible pour 988 (Unexpected token '<', \"<!doctype \"... is not valid JSON) — aucun site publié pour ce territoire à la date du 2026-12-25 — source publiée absente ou en échec au 2026-12-25 : aucun Mapfile de sites publié pour Nouvelle-Calédonie dans le portail SITE (champs carte découverts : mapWs, mapGuadeloupe, mapGuyane, mapMartinique, mapMayotte, mapReunion, mapStpierre) ; URL testées : recherche data.gouv.fr « sites classés inscrits » https://www.data.gouv.fr/api/1/datasets/?q=Nouvelle-Cal%C3%A9donie%20sites%20class%C3%A9s%20inscrits&page_size=5 → HTTP 200 (2026-12-25)"
+   ],
+   "ovPts": 8,
+   "erreur": null
+  }
+ ],
+ "ov": {
+  "label": "Dossier prospection — Dumbéa",
+  "source": "Source : cadastre_centroide (ArcGIS Feature Service), packs contraintes départementaux, DVF data.gouv.fr — date 2026-12-25",
+  "legend": [
+   {
+    "couleur": "#c9ff9a",
+    "label": "Parcelle retenue — 98805-6655-110000"
+   },
+   {
+    "couleur": "#7ec8ff",
+    "label": "Parcelle(s) écartée(s) — 7"
+   },
+   {
+    "couleur": "#ff6b6b",
+    "label": "Contraintes du dossier — 0 (PPR, sites, monuments, zonage)"
+   }
+  ],
+  "pts": [
+   {
+    "x": 278,
+    "y": 414,
+    "label": "Parcelle 98805-6655-110000"
+   },
+   {
+    "x": 178,
+    "y": 354,
+    "label": "Parcelle 98805-448235-5782"
+   },
+   {
+    "x": 212,
+    "y": 378,
+    "label": "Parcelle 98805-6555-650000"
+   },
+   {
+    "x": 134,
+    "y": 366,
+    "label": "Parcelle 98805-6455-760000"
+   },
+   {
+    "x": 212,
+    "y": 449,
+    "label": "Parcelle 98805-6554-481401"
+   },
+   {
+    "x": 167,
+    "y": 473,
+    "label": "Parcelle 98805-447224-4705"
+   },
+   {
+    "x": 189,
+    "y": 449,
+    "label": "Parcelle 98805-449226-5815"
+   },
+   {
+    "x": 112,
+    "y": 449,
+    "label": "Parcelle 98805-6454-581356"
+   }
+  ]
+ },
+ "fiche": {
+  "w": 370,
+  "h": 328.625,
+  "text": "Parcelle 98805-6655-110000\n✕\nRÔLE\nParcelle retenue\nSOURCE\ncadastre_centroide (ArcGIS Feature Service)\nDATE\n2026-12-25\nVALEUR\n66 340 000 m² — retenue\nDÉTAIL\nVerdict : contraintes_non_publiees · aucune contrainte trouvée, mais au moins une source de contraintes n’est pas publiée ou lisible (monuments, sites classés/inscrits ou PPR) : jamais « libre » par défaut"
+ },
+ "captures": [
+  "dumbea-prospection-chat.png",
+  "dumbea-prospection-carte.png",
+  "dumbea-prospection-fiche.png"
+ ]
+}

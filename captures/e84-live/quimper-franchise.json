@@ -1,0 +1,108 @@
+{
+ "base": "https://sextant-application-wgbp6l.freebuff.site/?t=e84quimper",
+ "viewport": "390x844",
+ "date": "2026-12-25",
+ "tours": [
+  {
+   "slug": "quimper-franchise",
+   "tour": 1,
+   "text": "Ouvre un dossier pour une franchise à Quimper, budget 48 000 €",
+   "url": "https://sextant-application-wgbp6l.freebuff.site/?t=e84quimper",
+   "time": "2026-12-25T01:28:34.514Z",
+   "decision": "Décision : 292320000F0365 (30843 m²) — meilleure parcelle éligible au seuil après contraintes",
+   "blocages": [],
+   "ovPts": 12,
+   "erreur": null
+  }
+ ],
+ "ov": {
+  "label": "Dossier franchise — Quimper",
+  "source": "Source : Etalab / DGFiP — cadastre, archive communale des parcelles, packs contraintes départementaux, DVF data.gouv.fr — date 2026-12-25",
+  "legend": [
+   {
+    "couleur": "#c9ff9a",
+    "label": "Parcelle retenue — 292320000F0365"
+   },
+   {
+    "couleur": "#7ec8ff",
+    "label": "Parcelle(s) écartée(s) — 11"
+   },
+   {
+    "couleur": "#ff6b6b",
+    "label": "Contraintes du dossier — 25 (PPR, sites, monuments, zonage)"
+   }
+  ],
+  "pts": [
+   {
+    "x": 213,
+    "y": 476,
+    "label": "Parcelle 292320000F0365"
+   },
+   {
+    "x": 195,
+    "y": 462,
+    "label": "Parcelle 292320000G0834"
+   },
+   {
+    "x": 195,
+    "y": 462,
+    "label": "Parcelle 292320000G0833"
+   },
+   {
+    "x": 213,
+    "y": 476,
+    "label": "Parcelle 292320000G0304"
+   },
+   {
+    "x": 213,
+    "y": 476,
+    "label": "Parcelle 292320000F0360"
+   },
+   {
+    "x": 213,
+    "y": 476,
+    "label": "Parcelle 292320000G0305"
+   },
+   {
+    "x": 213,
+    "y": 476,
+    "label": "Parcelle 292320000G0292"
+   },
+   {
+    "x": 213,
+    "y": 476,
+    "label": "Parcelle 292320000G0453"
+   },
+   {
+    "x": 213,
+    "y": 338,
+    "label": "Parcelle 29232000ZB0154"
+   },
+   {
+    "x": 195,
+    "y": 338,
+    "label": "Parcelle 29232000ZZ0161"
+   },
+   {
+    "x": 204,
+    "y": 351,
+    "label": "Parcelle 29232000ZD0258"
+   },
+   {
+    "x": 213,
+    "y": 324,
+    "label": "Parcelle 29232000YC0117"
+   }
+  ]
+ },
+ "fiche": {
+  "w": 370,
+  "h": 310.4375,
+  "text": "Parcelle 292320000F0365\n✕\nRÔLE\nParcelle retenue\nSOURCE\nEtalab / DGFiP — cadastre, archive communale des parcelles\nDATE\n2026-12-25\nVALEUR\n30 843 m² — retenue\nDÉTAIL\nVerdict : constructible · aucune contrainte dans les sources publiées lues (monuments, sites, PPR)"
+ },
+ "captures": [
+  "quimper-franchise-chat.png",
+  "quimper-franchise-carte.png",
+  "quimper-franchise-fiche.png"
+ ]
+}
