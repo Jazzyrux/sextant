@@ -42,9 +42,25 @@ Pour un même `id`, la livraison la plus récente (`writtenAt`) gagne.
 
 ## Géocodage
 
-La zone est géocodée dans cet ordre : coordonnées `zone.lat` / `zone.lon`, puis `zone.geometry`
-(point, ligne, polygone : centroïde), puis le centre du pays `zone.country` (`countryCentre`).
-Une zone non géocodable n'invente pas de point : elle reste comptée dans `unlocated`.
+La position d'un point suit ce chemin, dans cet ordre :
+
+1. coordonnées `zone.lat` / `zone.lon` ou `zone.geometry` lues dans la livraison (`position lue dans la livraison`) ;
+2. **nom de lieu** de la zone — ville, province, région, puis libellé (`zonePlace`) — géocodé par
+   Nominatim / OpenStreetMap (`cataloguePoint.nominatimGeocoder`, filtre pays, biais centre du pays,
+   `polygon_geojson`) : le point est posé au lieu reconnu (`position géocodée : Nominatim
+   (OpenStreetMap) — <libellé reconnu>`), et si OSM rend un contour de région il est publié dans
+   `features` et dessiné sur la carte comme le contour ;
+3. repli documenté : le centre du pays (`countryCentre`) avec le motif dans la preuve, écrit dans
+   la fiche « position dérivée : centre du pays ».
+
+Le code ne contient aucune liste de lieux. Un code numérique (`region: "18"`), un code pays ou une
+zone de portée `ville` (libellé du producteur, pas un lieu) ne sont pas géocodés. Les résultats sont
+mis en cache (`GEV_DELIVERIES_GEOCODE_CACHE`, par défaut `.gev/deliveries-geocode.json`) ; un échec
+réseau n'est pas mis en cache. Une zone non géocodable n'invente pas de point : elle reste comptée
+dans `unlocated`.
+
+La fiche de la couche (registre ATLAS) affiche la ligne `Position` : la zone et le chemin suivi avec
+sa source (`Nominatim (OpenStreetMap)`, `Natural Earth 1:10m (country-centre)` ou la livraison).
 
 ## Routes
 
@@ -52,7 +68,7 @@ Une zone non géocodable n'invente pas de point : elle reste comptée dans `unlo
 | --- | --- |
 | `GET /api/pipeline/deliveries` | livraisons lues, non géocodées, erreurs |
 | `GET /api/pipeline/deliveries/catalog` | entrée de catalogue de la couche (source, fraîcheur, agent producteur, URL) |
-| `GET /api/pipeline/deliveries/layer?id=deliveries` | couche `layer-point/1` : points, valeurs, zones, sources, agents |
+| `GET /api/pipeline/deliveries/layer?id=deliveries` | couche `layer-point/1` : points, valeurs, zones, sources, agents, `position`, contours `features` |
 
 Le site ATLAS lit le catalogue et la couche à travers ces routes (`/api/pipeline/...`) ; le
 registre de carte affiche la couche avec sa source, sa fraîcheur (`measuredAt`) et l'agent

@@ -274,7 +274,7 @@ export function geocodeKey(country, candidate) {
  * en biais (`viewbox`) ; le cache et le rythme d'un appel par seconde sont
  * tenus par `geocodeCatalogueLocations`.
  */
-export async function nominatimGeocoder({ query, country, centre, fetchImpl = fetch, timeoutMs = 10000, language = null }) {
+export async function nominatimGeocoder({ query, country, centre, fetchImpl = fetch, timeoutMs = 10000, language = null, polygon = false }) {
   const text = textOf(query, 240);
   if (!text) return [];
   const url = new URL(NOMINATIM_URL);
@@ -283,6 +283,10 @@ export async function nominatimGeocoder({ query, country, centre, fetchImpl = fe
   url.searchParams.set('limit', '5');
   url.searchParams.set('addressdetails', '1');
   if (language) url.searchParams.set('accept-language', language);
+  if (polygon) {
+    url.searchParams.set('polygon_geojson', '1');
+    url.searchParams.set('polygon_threshold', '0.02');
+  }
   if (country) url.searchParams.set('countrycodes', String(country).toLowerCase());
   if (centre && Number.isFinite(Number(centre.lat)) && Number.isFinite(Number(centre.lon))) {
     const span = 8;
@@ -317,6 +321,10 @@ export async function nominatimGeocoder({ query, country, centre, fetchImpl = fe
         textOf(item.address?.country_code || item.country_code, 8).toUpperCase() || null,
       type: addresstype || textOf(item.type || item.category, 40).toLowerCase() || null,
       addresstype,
+      geometry:
+        polygon && item?.geojson && ['Polygon', 'MultiPolygon'].includes(item.geojson.type)
+          ? item.geojson
+          : null,
       importance: Number.isFinite(Number(item.importance)) ? Number(item.importance) : 0,
       placeRank: Number.isFinite(Number(item.place_rank)) ? Number(item.place_rank) : 99,
     });
@@ -459,6 +467,7 @@ export async function resolveGeocoded(candidate, {
     geocoder: geocoderName,
     matched: top.label || top.name || candidate.text,
     precision: candidate.kind === 'address' ? 'adresse géocodée (approximatif)' : 'approximatif (nom de lieu géocodé)',
+    geometry: top.geometry || null,
   };
 }
 

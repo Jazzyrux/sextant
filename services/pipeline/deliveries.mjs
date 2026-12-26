@@ -3,16 +3,27 @@
  * une zone, une source, un bureau, un agent et une tâche d'origine. Le module
  * découvre les dossiers, géocode la zone et publie une couche unique.
  * Aucun producteur n'est nommé ici : un dossier de livraison reste un dossier
- * de livraison parmi les autres. */
+ * de livraison parmi les autres.
+ *
+ * Géocodage : une coordonnée lue dans la livraison est gardée telle quelle ;
+ * sinon le nom de lieu (ville, province, région, libellé) est géocodé par
+ * Nominatim (OpenStreetMap), sans table locale de lieux, avec le pays et le
+ * centre du pays comme biais. Le résultat garde sa preuve (géocodeur, libellé
+ * reconnu) et, si OSM rend un contour de région, la forme est publiée avec le
+ * point. Un échec réel replie sur le centre du pays et le dit :
+ * « position dérivée : centre du pays ». */
 
 import fs from 'node:fs';
 import path from 'node:path';
 
 import { ROOT } from './config.mjs';
 import { countryCentre } from './countryCentre.mjs';
+import { GEOCODER_NAME, nominatimGeocoder, resolveGeocoded, validCoordinates } from './cataloguePoint.mjs';
 
 export const DELIVERIES_LAYER_ID = 'deliveries';
 export const DELIVERY_SCHEMA = 'atlas-delivery/1';
+export const POSITION_COUNTRY_CENTRE = 'position dérivée : centre du pays';
+export const COUNTRY_CENTRE_SOURCE = 'Natural Earth 1:10m (country-centre)';
 
 export function deliveriesDirs(env = process.env) {
   const raw = String(env.GEV_DELIVERIES_DIR || '').trim();
@@ -112,6 +123,8 @@ function geometryPoint(geometry) {
 /**
  * Géocode la zone : coordonnée fournie d'abord, puis géométrie, puis centre du
  * pays déclaré. Jamais (0, 0) et jamais une position plus fine que la source.
+ * Version synchrone, sans nom de lieu : le nom est résolu par
+ * `resolveDeliveriesPositions` (géocodeur mondial).
  */
 export function zonePoint(zone) {
   if (!zone || typeof zone !== 'object') return null;
@@ -130,7 +143,33 @@ export function zonePoint(zone) {
   }
   if (zone.country) {
     const centre = countryCentre(zone.country);
-    if (centre) return { lat: centre.lat, lon: centre.lon, basis: 'country-centre' };
+    if (centre) {
+      return {
+        lat: centre.lat, lon: centre.lon, basis: 'country-centre',
+        proof: { kind: 'pays', geocoder: COUNTRY_CENTRE_SOURCE, matched: `${centre.name} (${centre.code3})`, precision: 'approximatif — centre du pays' },
+      };
+    }
+  }
+  return null;
+}
+
+/**
+ * Nom du lieu porté par la zone, à géocoder : ville, puis province, puis
+ * région, puis libellé. Un code numérique (région ISTAT « 18 »), un code pays
+ * ou une zone de portée « ville » (label du producteur, pas un lieu) ne sont
+ * pas des noms de lieu.
+ */
+export function zonePlace(zone) {
+  if (!zone || typeof zone !== 'object') return null;
+  if (zone.lat != null || zone.lon != null || zone.coordinates || zone.geometry) return null;
+  if (['ville', 'country', 'pays', 'pays entier'].includes(String(zone.scope || '').toLowerCase())) return null;
+  const country = String(zone.country || '').toUpperCase();
+  for (const key of ['city', 'town', 'village', 'commune', 'municipality', 'locality', 'province', 'county', 'region', 'state', 'department', 'label']) {
+    const value = typeof zone[key] === 'string' ? zone[key].trim() : '';
+    if (!value) continue;
+    if (/^[\d\s.,-]+$/.test(value)) continue;
+    if (country && value.toUpperCase() === country) continue;
+    return value;
   }
   return null;
 }
@@ -141,8 +180,29 @@ export function zoneLabel(zone) {
   return [zone.region, zone.country].filter(Boolean).join(' · ') || String(zone.country || '');
 }
 
-export function deliveryPoint(item) {
-  const point = zonePoint(item.zone);
+/** Chemin suivi pour poser le point, en clair pour la fiche. */
+export function positionText(position) {
+  if (!position) return 'position inconnue';
+  const proof = position.proof || {};
+  if (position.basis === 'zone-point' || position.basis === 'zone-geometry') return 'position lue dans la livraison';
+  if (position.basis === 'country-centre') {
+    return proof.note ? `${POSITION_COUNTRY_CENTRE} (${proof.note})` : POSITION_COUNTRY_CENTRE;
+  }
+  const matched = proof.matched ? ` — ${proof.matched}` : '';
+  const note = proof.note ? ` (${proof.note})` : '';
+  return `position géocodée : ${proof.geocoder || GEOCODER_NAME}${matched}${note}`;
+}
+
+export function positionSource(position) {
+  if (!position) return '';
+  const proof = position.proof || {};
+  if (position.basis === 'zone-point' || position.basis === 'zone-geometry') return 'livraison';
+  if (position.basis === 'country-centre') return proof.geocoder || COUNTRY_CENTRE_SOURCE;
+  return proof.geocoder || GEOCODER_NAME;
+}
+
+export function deliveryPoint(item, position = null) {
+  const point = position || zonePoint(item.zone);
   if (!point) return null;
   const label = zoneLabel(item.zone);
   return {
@@ -157,29 +217,181 @@ export function deliveryPoint(item) {
     bureau: item.bureau.label || item.bureau.id,
     taskId: item.task.id, taskTitle: item.task.titre || '',
     positionBasis: point.basis,
+    position: positionText(point),
+    positionSource: positionSource(point),
   };
 }
 
-/** La couche unique et son entrée de catalogue, calculées depuis les fichiers. */
-export function deliveriesView({ dirs, env } = {}) {
-  const scan = discoverDeliveries({ dirs, env });
-  const points = [];
-  const unlocated = [];
-  for (const item of scan.deliveries) {
-    const point = deliveryPoint(item);
-    if (point) points.push(point);
-    else unlocated.push({ id: item.id, reason: 'zone non géocodable' });
+/** Repli documenté : le centre du pays, avec le motif dans la preuve. */
+function countryFallback(zone, note = '') {
+  const country = String(zone?.country || '').toUpperCase() || null;
+  const centre = country ? countryCentre(country) : null;
+  const valid = validCoordinates(centre);
+  if (!valid) return null;
+  return {
+    lat: valid.lat, lon: valid.lon, basis: 'country-centre',
+    proof: {
+      kind: 'pays', geocoder: COUNTRY_CENTRE_SOURCE, matched: `${centre.name} (${centre.code3})`,
+      precision: 'approximatif — centre du pays', ...(note ? { note } : {}),
+    },
+  };
+}
+
+/** Position d'une zone : coordonnée lue, sinon géocodage du nom, sinon centre du pays. */
+export function positionFromRecord(zone, hit = null) {
+  const explicit = zonePoint(zone);
+  if (explicit && explicit.basis !== 'country-centre') return explicit;
+  const place = zonePlace(zone);
+  if (!place) return countryFallback(zone, 'zone sans nom de lieu');
+  if (hit?.ok && validCoordinates(hit)) {
+    return {
+      lat: Number(hit.lat), lon: Number(hit.lon), basis: 'place-geocoded',
+      proof: {
+        kind: 'lieu', text: hit.text || place,
+        geocoder: hit.geocoder || GEOCODER_NAME,
+        matched: hit.matched || hit.label || hit.name || place,
+        precision: hit.precision || 'approximatif (nom de lieu géocodé)',
+      },
+      outline: hit.geometry && ['Polygon', 'MultiPolygon'].includes(hit.geometry.type) ? hit.geometry : null,
+    };
   }
+  const why = hit && hit.ok === false ? (hit.reason || 'aucun résultat') : 'non géocodé';
+  return countryFallback(zone, `lieu « ${place} » non résolu (${why}) — repli centre du pays`);
+}
+
+export function geocodeKey(country, place) {
+  return `${String(country || '').toUpperCase()}|${String(place || '').toLowerCase().trim()}`;
+}
+
+function defaultCacheFile(env = process.env) {
+  const configured = String(env.GEV_DELIVERIES_GEOCODE_CACHE || '').trim();
+  return configured || path.join(ROOT, '.gev', 'deliveries-geocode.json');
+}
+
+function readGeocodeCache(file) {
+  if (!file) return {};
+  try {
+    const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
+    return parsed && typeof parsed.entries === 'object' && parsed.entries ? parsed.entries : {};
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Géocode les zones nommées des livraisons. Un seul appel réseau à la fois
+ * vers Nominatim (un par seconde au plus) ; le résultat est gardé en cache
+ * (fichier JSON) pour les passages suivants. Un échec réseau n'est pas mis en
+ * cache : le passage suivant redemande le lieu.
+ */
+export async function resolveDeliveriesPositions(deliveries, {
+  geocoder = nominatimGeocoder,
+  fetchImpl = fetch,
+  cacheFile = defaultCacheFile(),
+  delayMs = 1100,
+  timeoutMs = 12000,
+} = {}) {
+  const entries = readGeocodeCache(cacheFile);
+  let changed = false;
+  let nextCallAt = 0;
+  const positions = new Map();
+  const save = () => {
+    if (!changed || !cacheFile) return;
+    try {
+      fs.mkdirSync(path.dirname(cacheFile), { recursive: true });
+      fs.writeFileSync(cacheFile, JSON.stringify({ version: 1, entries }));
+    } catch {}
+  };
+  for (const item of deliveries) {
+    const zone = item.zone;
+    const explicit = zonePoint(zone);
+    if (explicit && explicit.basis !== 'country-centre') {
+      positions.set(item.id, explicit);
+      continue;
+    }
+    const place = zonePlace(zone);
+    if (!place) {
+      const fallback = positionFromRecord(zone, null);
+      if (fallback) positions.set(item.id, fallback);
+      continue;
+    }
+    const country = String(zone.country || '').toUpperCase() || null;
+    const key = geocodeKey(country, place);
+    let hit = entries[key];
+    if (hit === undefined) {
+      const wait = Math.max(0, nextCallAt - Date.now());
+      if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+      nextCallAt = Date.now() + Math.max(0, delayMs);
+      const centre = country ? countryCentre(country) : null;
+      try {
+        hit = await resolveGeocoded(
+          { kind: 'place', text: place, query: place, original: place },
+          {
+            country,
+            row: { title: place, spatial: zone.label || '' },
+            geocoderName: GEOCODER_NAME,
+            geocoder: (args) => geocoder({ ...args, centre, polygon: true, fetchImpl, timeoutMs }),
+          },
+        );
+      } catch (error) {
+        hit = { ok: false, transient: true, reason: String(error?.message || error).slice(0, 120) };
+      }
+      if (!hit?.transient) {
+        entries[key] = hit;
+        changed = true;
+      }
+    }
+    const position = positionFromRecord(zone, hit);
+    if (position) positions.set(item.id, position);
+  }
+  save();
+  return positions;
+}
+
+/** Construit la vue (couche + catalogue) à partir des livraisons et de leurs positions. */
+export function buildDeliveriesView({ scan, positions = null }) {
+  const points = [];
+  const features = [];
+  const unlocated = [];
+  const zones = new Map();
+  for (const item of scan.deliveries) {
+    const position = positions?.get(item.id) || zonePoint(item.zone);
+    const point = deliveryPoint(item, position);
+    if (!point) {
+      unlocated.push({ id: item.id, reason: 'zone non géocodable' });
+      continue;
+    }
+    points.push(point);
+    if (!zones.has(point.zoneLabel)) {
+      zones.set(point.zoneLabel, { zone: point.zoneLabel, position: point.position, basis: point.positionBasis, source: point.positionSource });
+    }
+    if (position?.outline) {
+      features.push({
+        id: item.id, name: point.label, geometry: position.outline,
+        zoneLabel: point.zoneLabel, value: point.value, unit: point.unit,
+        source: point.source, dataset: point.dataset, producer: point.producer,
+        position: point.position, positionBasis: point.positionBasis,
+      });
+    }
+  }
+  const positionSummary = [...zones.values()].map((zone) => `${zone.zone} : ${zone.position}`).join(' ; ');
   const deliveries = scan.deliveries
-    .map((item) => ({
-      id: item.id, theme: item.theme, zone: item.zone, zoneLabel: zoneLabel(item.zone),
-      value: item.value, unit: item.unit, measuredAt: item.measuredAt, writtenAt: item.writtenAt || null,
-      source: item.source.name, dataset: item.source.dataset || '',
-      bureau: item.bureau.label || item.bureau.id, producer: item.agent.name, agentId: item.agent.id,
-      taskId: item.task.id, taskTitle: item.task.titre || '', file: item.file,
-    }))
+    .map((item) => {
+      const position = positions?.get(item.id) || zonePoint(item.zone);
+      return {
+        id: item.id, theme: item.theme, zone: item.zone, zoneLabel: zoneLabel(item.zone),
+        value: item.value, unit: item.unit, measuredAt: item.measuredAt, writtenAt: item.writtenAt || null,
+        source: item.source.name, dataset: item.source.dataset || '',
+        bureau: item.bureau.label || item.bureau.id, producer: item.agent.name, agentId: item.agent.id,
+        taskId: item.task.id, taskTitle: item.task.titre || '', file: item.file,
+        position: positionText(position), positionBasis: position?.basis || null,
+        positionSource: positionSource(position),
+      };
+    })
     .sort((a, b) => a.id.localeCompare(b.id));
-  if (!deliveries.length) return { ok: true, scanned: scan.files, roots: scan.roots, deliveries: [], unlocated, errors: scan.errors, catalog: null, layer: null };
+  if (!deliveries.length) {
+    return { ok: true, scanned: scan.files, roots: scan.roots, deliveries: [], unlocated, errors: scan.errors, catalog: null, layer: null };
+  }
   const readAt = deliveries.map((d) => d.writtenAt || d.measuredAt).sort().at(-1);
   const measuredAt = deliveries.map((d) => d.measuredAt).sort().at(-1);
   const sources = [...new Set(deliveries.map((d) => [d.source, d.dataset].filter(Boolean).join(' · ')))];
@@ -191,17 +403,58 @@ export function deliveriesView({ dirs, env } = {}) {
     ok: true, id: DELIVERIES_LAYER_ID, schema: 'layer-point/1',
     label: 'Livraisons de données', readAt, measuredAt,
     provider: sourceLabel, sourceUrl: '/api/pipeline/deliveries', license: themes.join(', '), attribution: sourceLabel,
-    count: points.length, points,
-    meta: { deliveries: deliveries.length, unlocated: unlocated.length, producers, sources, themes, errors: scan.errors.length, files: scan.files },
+    count: points.length, points, features,
+    position: positionSummary,
+    meta: {
+      deliveries: deliveries.length, unlocated: unlocated.length, producers, sources, themes,
+      errors: scan.errors.length, files: scan.files,
+      outlines: features.length,
+      positions: [...zones.values()],
+    },
   };
   const catalog = points.length
     ? {
         id: DELIVERIES_LAYER_ID, label: 'Livraisons de données', unit: 'mesures',
         count: points.length, points: points.length, records: 0,
+        outlines: features.length,
         readAt, measuredAt, source: sourceLabel, producer: producerLabel,
+        position: positionSummary,
         description: `${deliveries.length} livraison(s) · ${themes.join(', ')} · agent(s) ${producerLabel}`,
         url: `/api/pipeline/deliveries/layer?id=${DELIVERIES_LAYER_ID}`,
       }
     : null;
   return { ok: true, scanned: scan.files, roots: scan.roots, deliveries, unlocated, errors: scan.errors, catalog, layer };
+}
+
+/** Vue synchrone : coordonnées lues ou centre du pays, sans appel réseau. */
+export function deliveriesView({ dirs, env } = {}) {
+  return buildDeliveriesView({ scan: discoverDeliveries({ dirs, env }) });
+}
+
+let pendingResolution = null;
+
+/**
+ * Vue complète : les zones nommées sont géocodées (Nominatim), avec cache et
+ * contours de région. Les requêtes simultanées partagent le même passage.
+ */
+export async function deliveriesResolved({
+  dirs, env, geocoder, fetchImpl, cacheFile, delayMs, timeoutMs,
+} = {}) {
+  if (pendingResolution) return pendingResolution;
+  pendingResolution = (async () => {
+    const scan = discoverDeliveries({ dirs, env });
+    const positions = await resolveDeliveriesPositions(scan.deliveries, {
+      ...(geocoder ? { geocoder } : {}),
+      ...(fetchImpl ? { fetchImpl } : {}),
+      ...(cacheFile !== undefined ? { cacheFile } : { cacheFile: defaultCacheFile(env) }),
+      ...(delayMs !== undefined ? { delayMs } : {}),
+      ...(timeoutMs !== undefined ? { timeoutMs } : {}),
+    });
+    return buildDeliveriesView({ scan, positions });
+  })();
+  try {
+    return await pendingResolution;
+  } finally {
+    pendingResolution = null;
+  }
 }

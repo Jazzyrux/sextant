@@ -96,6 +96,7 @@
         source: layer.source || 'Relevé Sextant — public/data/layers',
         description: layer.description || `${layer.label || layer.id} · ${nf.format(count)} ${layer.unit || 'objets'}`,
         producer: layer.producer || '',
+        position: layer.position || '',
         count,
         searchable: `${layer.id} ${layer.label || ''} ${layer.unit || ''} ${layer.producer || ''} ${layer.source || ''}`,
         isOn: remote
@@ -115,13 +116,23 @@
               if (!response.ok) throw new Error('HTTP ' + response.status);
               const payload = await response.json();
               const points = Array.isArray(payload.points) ? payload.points : [];
-              if (!points.length) return false;
+              const lines = [];
+              for (const feature of Array.isArray(payload.features) ? payload.features : []) {
+                const geometry = feature?.geometry || feature;
+                const polygons = geometry?.type === 'Polygon' ? [geometry.coordinates] : geometry?.type === 'MultiPolygon' ? geometry.coordinates : [];
+                for (const rings of polygons) for (const ring of Array.isArray(rings) ? rings : []) {
+                  if (Array.isArray(ring) && ring.length >= 3) lines.push(ring.map(([lon, lat]) => ({ lon, lat })));
+                }
+              }
+              if (!points.length && !lines.length) return false;
               const count = window.ATLAS_LIVE?.setExternal?.(layer.id, points, {
                 label: layer.label || layer.id,
                 color: '#7ee0c8',
                 source: layer.source,
                 attribution: layer.source,
                 licence: payload.license,
+                lines,
+                closed: lines.length > 0,
               });
               if (!count) return false;
               shown.add(layer.id);
@@ -255,6 +266,7 @@
       onMap: Boolean(entry.isOn?.()),
       description: entry.description,
       producer: entry.producer || '',
+      position: entry.position || '',
       count,
       layerId: entry.layerId || null,
       layerKey: entry.layerKey || null,
@@ -333,6 +345,7 @@
       ${row('Géométrie', entry.geometryLabel)}
       ${row('Fraîcheur', entry.freshness)}
       ${row('Source', entry.source)}
+      ${entry.position ? row('Position', entry.position) : ''}
       ${entry.producer ? row('Agent producteur', entry.producer) : ''}
       ${row('État sur la carte', entry.onMap ? 'Affichée' : 'Masquée')}
       ${row('Identifiant', entry.id)}
