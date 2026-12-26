@@ -23,29 +23,29 @@
   const icon = name => `<svg viewBox="0 0 24 24" aria-hidden="true">${icons[name] || icons.grid}</svg>`;
   const reduced = () => global.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const defaults = [
-    {id:'signals',label:'Signaux & événements',group:'Explorer',icon:'signal',hint:'Retrouver les événements sur le globe'},
-    {id:'directory',label:'Répertoire des lieux & dossiers',group:'Explorer',icon:'grid',hint:'Parcourir les objets et leurs fiches'},
-    {id:'relations',label:'Relations & dépendances',group:'Explorer',icon:'link',hint:'Afficher le voisinage de la sélection'},
-    {id:'sources',label:'Sources & provenance',group:'Explorer',icon:'source',hint:'Comprendre ce qui est réel ou démonstratif'},
-    {id:'representations',label:'Représentations cartographiques',group:'Carte',icon:'globe',hint:'Composer surfaces, volumes et mouvements'},
-    {id:'themes',label:'Thèmes & couches du monde',group:'Carte',icon:'grid',hint:'Retrouver les thèmes des versions précédentes'},
-    {id:'layers',label:'Familles de données',group:'Carte',icon:'grid',hint:'Afficher ou masquer les données'},
-    {id:'measure',label:'Mesurer une distance',group:'Carte',icon:'ruler',hint:'Lire les distances dans la scène'},
-    {id:'zone',label:'Explorer une zone',group:'Carte',icon:'focus',hint:'Définir un périmètre et examiner son contenu'},
-    {id:'rectangle',label:'Délimiter une zone rectangulaire',group:'Carte',icon:'focus',hint:'Sélectionner une emprise directement sur la carte'},
-    {id:'compare-zones',label:'Comparer des territoires',group:'Comparer',icon:'grid',hint:'Mettre les périmètres en regard'},
-    {id:'compare',label:'Comparer des objets',group:'Comparer',icon:'grid',hint:'Comparer la sélection et les fiches'},
-    {id:'collections',label:'Mes collections',group:'Mon espace',icon:'collect',hint:'Reprendre les objets mis de côté'},
-    {id:'watch',label:'Mes veilles locales',group:'Mon espace',icon:'bell',hint:'Suivre des règles dans ce prototype'},
-    {id:'reports',label:'Préparer un dossier',group:'Mon espace',icon:'file',hint:'Assembler et exporter les éléments choisis'},
-    {id:'private',label:'Distribution & ventes',group:'Mon espace',icon:'grid',hint:'Lire son activité dans la carte'},
-    {id:'import',label:'Importer mes données',group:'Mon espace',icon:'source',hint:'CSV, JSON ou GeoJSON conservés localement'},
-    {id:'save-scene',label:'Enregistrer cette scène',group:'Mon espace',icon:'pin',hint:'Conserver le cadrage et les représentations'},
-    {id:'ai',label:'Questionner ATLAS',group:'Assistant',icon:'signal',hint:'Assistant local dans le contexte du globe'},
-    {id:'home',label:'Revenir au globe',group:'Navigation',icon:'globe',hint:'Retrouver le cadrage mondial'},
-    {id:'shell-back',label:'Revenir au cadrage précédent',group:'Navigation',icon:'back',hint:'Parcourir son historique de navigation'},
-    {id:'shell-immersion',label:'Basculer la vue immersive',group:'Navigation',icon:'focus',hint:'Effacer les informations périphériques'},
-    {id:'shell-arrange',label:'Réorganiser les fenêtres',group:'Navigation',icon:'grid',hint:'Ranger les panneaux autour du globe'},
+    {id:'signals',label:'Signaux & événements',group:'Voir la carte',icon:'signal',hint:'Retrouver les événements sur le globe'},
+    {id:'directory',label:'Répertoire des lieux & dossiers',group:'Voir la carte',icon:'grid',hint:'Parcourir les objets et leurs fiches'},
+    {id:'relations',label:'Relations & dépendances',group:'Voir la carte',icon:'link',hint:'Afficher le voisinage de la sélection'},
+    {id:'sources',label:'Sources & provenance',group:'Choisir ce qui s’affiche',icon:'source',hint:'Comprendre ce qui est réel ou démonstratif'},
+    {id:'representations',label:'Représentations cartographiques',group:'Choisir ce qui s’affiche',icon:'globe',hint:'Composer surfaces, volumes et mouvements'},
+    {id:'themes',label:'Thèmes & couches du monde',group:'Choisir ce qui s’affiche',icon:'grid',hint:'Retrouver les thèmes des versions précédentes'},
+    {id:'layers',label:'Familles de données',group:'Choisir ce qui s’affiche',icon:'grid',hint:'Afficher ou masquer les données'},
+    {id:'measure',label:'Mesurer une distance',group:'Mesurer',icon:'ruler',hint:'Lire les distances dans la scène'},
+    {id:'zone',label:'Explorer une zone',group:'Mesurer',icon:'focus',hint:'Définir un périmètre et examiner son contenu'},
+    {id:'rectangle',label:'Délimiter une zone rectangulaire',group:'Mesurer',icon:'focus',hint:'Sélectionner une emprise directement sur la carte'},
+    {id:'compare-zones',label:'Comparer des territoires',group:'Mesurer',icon:'grid',hint:'Mettre les périmètres en regard'},
+    {id:'compare',label:'Comparer des objets',group:'Mesurer',icon:'grid',hint:'Comparer la sélection et les fiches'},
+    {id:'collections',label:'Mes collections',group:'Choisir ce qui s’affiche',icon:'collect',hint:'Reprendre les objets mis de côté'},
+    {id:'watch',label:'Mes veilles locales',group:'Choisir ce qui s’affiche',icon:'bell',hint:'Suivre des règles dans ce prototype'},
+    {id:'reports',label:'Préparer un dossier',group:'Choisir ce qui s’affiche',icon:'file',hint:'Assembler et exporter les éléments choisis'},
+    {id:'private',label:'Distribution & ventes',group:'Choisir ce qui s’affiche',icon:'grid',hint:'Lire son activité dans la carte'},
+    {id:'import',label:'Importer mes données',group:'Choisir ce qui s’affiche',icon:'source',hint:'CSV, JSON ou GeoJSON conservés localement'},
+    {id:'save-scene',label:'Enregistrer cette scène',group:'Choisir ce qui s’affiche',icon:'pin',hint:'Conserver le cadrage et les représentations'},
+    {id:'ai',label:'Questionner ATLAS',group:'Parler à l’assistant',icon:'signal',hint:'Assistant local dans le contexte du globe'},
+    {id:'home',label:'Revenir au globe',group:'Voir la carte',icon:'globe',hint:'Retrouver le cadrage mondial'},
+    {id:'shell-back',label:'Revenir au cadrage précédent',group:'Voir la carte',icon:'back',hint:'Parcourir son historique de navigation'},
+    {id:'shell-immersion',label:'Basculer la vue immersive',group:'Voir la carte',icon:'focus',hint:'Effacer les informations périphériques'},
+    {id:'shell-arrange',label:'Réorganiser les fenêtres',group:'Voir la carte',icon:'grid',hint:'Ranger les panneaux autour du globe'},
   ];
 
   function create(options = {}) {
@@ -115,15 +115,21 @@
       if(traySelector.includes('edgeLayers'))tray.insertBefore(block,tray.querySelector('#layers'));
       else tray.append(block);
     }
-    addMenu('#edgeLayers .tray','Explorer',['signals','directory','relations','sources','themes'],'ex-explore-menu');
-    addMenu('#edgeUser .tray','Retrouver mon travail',['collections','watch','reports'],'ex-personal-menu');
-    addMenu('#edgeAction .tray','Lire un territoire',['measure','zone','compare-zones'],'ex-analysis-menu');
+    addMenu('#edgeLayers .tray','Voir la carte',['signals','directory','relations'],'ex-explore-menu');
+    addMenu('#edgeUser .tray','Choisir ce qui s’affiche',['collections','watch','reports'],'ex-personal-menu');
+    addMenu('#edgeAction .tray','Mesurer',['measure','zone','compare-zones'],'ex-analysis-menu');
+
+    // Quatre familles d'usage, dans cet ordre, au lieu d'une liste plate.
+    const GROUP_ORDER=['Voir la carte','Choisir ce qui s’affiche','Parler à l’assistant','Mesurer'];
+    const groupRank=c=>{const i=GROUP_ORDER.indexOf(c.group);return i<0?GROUP_ORDER.length:i;};
 
     function renderPalette() {
       const needle=normal(paletteInput.value);
       filteredCommands=commands.filter(c=>!needle||normal(c.label+' '+c.group+' '+(c.hint||'')).includes(needle));
+      filteredCommands.sort((a,b)=>groupRank(a)-groupRank(b)||commands.indexOf(a)-commands.indexOf(b));
       resultIndex=Math.max(0,Math.min(resultIndex,filteredCommands.length-1));
-      commandList.innerHTML=filteredCommands.length?filteredCommands.map((c,i)=>`<button type="button" class="ex-command-row${i===resultIndex?' is-current':''}" data-command="${escapeHTML(c.id)}"><span class="ex-command-symbol">${icon(c.icon)}</span><span><strong>${escapeHTML(c.label)}</strong><small>${escapeHTML(c.hint||c.group||'')}</small></span><span class="ex-command-group">${escapeHTML(c.group||'ATLAS')}</span></button>`).join(''):'<div class="ex-command-empty">Aucune commande ne correspond. Essayez « signaux », « zone » ou « ventes ».</div>';
+      let currentGroup=null;
+      commandList.innerHTML=filteredCommands.length?filteredCommands.map((c,i)=>{const heading=c.group!==currentGroup?`<div class="ex-command-group-heading" role="presentation">${escapeHTML(c.group||'ATLAS')}</div>`:'';currentGroup=c.group;return heading+`<button type="button" class="ex-command-row${i===resultIndex?' is-current':''}" data-command="${escapeHTML(c.id)}"><span class="ex-command-symbol">${icon(c.icon)}</span><span><strong>${escapeHTML(c.label)}</strong><small>${escapeHTML(c.hint||c.group||'')}</small></span><span class="ex-command-group">${escapeHTML(c.group||'ATLAS')}</span></button>`}).join(''):'<div class="ex-command-empty">Aucune commande ne correspond. Essayez « signaux », « zone » ou « ventes ».</div>';
       commandList.querySelectorAll('[data-command]').forEach(button=>button.addEventListener('click',()=>{
         closePalette();action(button.dataset.command);
       }));

@@ -1280,8 +1280,14 @@ test('Cockpit Contact navigation omits the redundant Focus camera action', () =>
 test('ATLAS exposes nearby contacts and comparison from the action tray', () => {
   const tray = atlas.match(/id="edgeAction"[\s\S]+?<div class="searchbox/);
   assert.ok(tray);
-  assert.match(tray[0], /onclick="nearbyPanel\(\)">Dans le champ<\/button>/);
-  assert.match(tray[0], /onclick="comparePanel\(\)">Comparer<\/button>/);
+  assert.match(tray[0], /data-atlas-action="nearby"[^>]*>Dans le champ<\/button>/);
+  assert.match(tray[0], /data-atlas-action="compare"[^>]*>Comparer<\/button>/);
+  const bindings = fs.readFileSync(
+    path.join(ROOT, 'public', 'atlas', 'menu-actions.js'),
+    'utf8',
+  );
+  assert.match(bindings, /nearbyPanel/);
+  assert.match(bindings, /comparePanel/);
   assert.match(globe, /function nearbyPanel\(\)[^\n]+?visible\.filter[^\n]+?pin\(p\);detail\(p\)/);
   assert.match(globe, /function comparePanel\(\)[^\n]+?panel\('compare'/);
 });
@@ -1304,7 +1310,7 @@ test('ATLAS has a single layer chooser and the context layer stays out of the to
     /getLayers: \(\) => this\.manager\.getAll\(\)/,
   );
   assert.equal((atlas.match(/id="layers"/g) || []).length, 1);
-  assert.match(atlas, /id="edgeLayers"[\s\S]*?id="layers"[\s\S]*?onclick="openCatalog\(\)">Catalogue complet/);
+  assert.match(atlas, /id="edgeLayers"[\s\S]*?id="layers"[\s\S]*?data-atlas-action="openCatalog"[^>]*>Catalogue complet/);
   assert.doesNotMatch(atlas, /id="global-context-panel"/);
 });
 

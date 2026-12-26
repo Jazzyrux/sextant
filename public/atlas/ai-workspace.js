@@ -210,6 +210,8 @@
       bbox = [lon - span, lat - span / 2, lon + span, lat + span / 2];
     }
     const layers = window.ATLAS_LIVE?.enabledIds?.() || [];
+    const registryOn = typeof window.ATLAS_MAP_REGISTRY?.onMap === 'function' ? window.ATLAS_MAP_REGISTRY.onMap() : [];
+    const visibleLayers = registryOn.map((entry) => entry.name).filter(Boolean).slice(0, 12);
     const selected = ctx.selected ? {
       id: ctx.selected.id,
       name: ctx.selected.name,
@@ -223,6 +225,7 @@
       camera: { lat, lon, zoom },
       bbox,
       layers,
+      visibleLayers,
       layer: layers[0] || null,
       selection: selected,
       project: project ? { id: project.id, name: project.name, zone: project.zone, layers: project.layers } : null,
@@ -2809,7 +2812,10 @@
       return { content, cards, tools, actions };
     }
 
-    const layer = zoneMatch || (skillId === 'atlas:zone-analyse' ? zoneLayers.find((entry) => entry.id === context.layer || entry.key === context.layer) || null : null);
+    // Couche active connue du registre : la question libre lit les données
+    // réelles de la zone affichée, même sans nommer la couche.
+    const contextLayer = zoneLayers.find((entry) => (context.layers || []).some((id) => id === entry.id || id === entry.key || id === `layer:${entry.id}`)) || null;
+    const layer = zoneMatch || contextLayer || (skillId === 'atlas:zone-analyse' ? zoneLayers.find((entry) => entry.id === context.layer || entry.key === context.layer) || null : null);
     if (layer) {
       if (!bbox) return { content: `${intro}\n\nAucune bbox disponible : cadrez le globe puis réessayez.`, cards, tools, actions };
       const url = `/api/atlas/zone-flux?layer=${encodeURIComponent(layer.key)}&bbox=${encodeURIComponent(bbox)}&zoom=${encodeURIComponent(zoom)}`;
@@ -2855,6 +2861,7 @@
       intro,
       '',
       `Contexte actuel : **${context.place || 'Vue actuelle'}** · bbox \`${bbox || 'indisponible'}\` · couche \`${context.layer || 'aucune'}\`${context.selection ? ` · sélection **${context.selection.name}**` : ''}.`,
+      `Couches affichées : ${(context.visibleLayers || []).length ? context.visibleLayers.map((name) => `**${name}**`).join(', ') : 'aucune'}${contextLayer ? '' : ' — affichez une couche de zone (entreprises, population, DVF, permis…) puis reposez la question pour lire ses chiffres réels ici.'}`,
       '',
       'Commandes locales disponibles :',
       '- `zone entreprises`, `zone permis`, `zone population`, `zone dvf`, `zone cadastre`, `zone ban`, `zone georisques`',

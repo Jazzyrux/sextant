@@ -43,8 +43,33 @@ async function asset(req){
     return new Response(req.method==='HEAD'?null:await readFile(file),{headers:{'Content-Type':'application/json'}});
   }catch{return Response.error()}
 }
+/**
+ * Origine publique de la requête reçue par le socle.
+ *
+ * Le Worker compare l'en-tête `Origin` du navigateur à l'origine de son
+ * `request.url`. Le socle reconstruisait cette URL sur `http://localhost` :
+ * toute requête d'assistant venant d'un nom public (Hetzner, tunnel) recevait
+ * donc 403 « Origine refusée ». On garde l'origine réelle du proxy.
+ */
+export function atlasRequestOrigin(req){
+  const first=(name)=>String(req.headers?.[name]||'').split(',')[0].trim();
+  const proto=first('x-forwarded-proto')==='https'?'https':'http';
+  const host=first('x-forwarded-host')||first('host')||'localhost';
+  // Derrière un proxy TLS qui termine HTTPS, le schéma annoncé peut différer
+  // de l'en-tête Origin. Si l'hôte de l'Origin est bien celui du proxy, on
+  // garde son origine exacte ; un Origin étranger reste comparé puis refusé.
+  const origin=first('origin');
+  if(origin&&origin!=='null'){
+    try{
+      const parsed=new URL(origin);
+      const hosts=[first('x-forwarded-host'),first('host')].filter(Boolean);
+      if((parsed.protocol==='https:'||parsed.protocol==='http:')&&hosts.includes(parsed.host))return parsed.origin;
+    }catch{}
+  }
+  try{return new URL(`${proto}://${host}`).origin;}catch{return 'http://localhost';}
+}
 export async function atlasHttp(req,res,next){
-  const url=new URL(req.url,'http://localhost');
+  const url=new URL(req.url,atlasRequestOrigin(req));
   const path=url.pathname;
   if(path.startsWith('/api/atlas/live/')){
     try{

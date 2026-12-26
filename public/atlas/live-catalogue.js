@@ -201,10 +201,14 @@
     renderRows();
   }
 
-  /** La fiche d'une source : ce qu'elle est, ce qu'elle pose, son opacité. */
+  /** La fiche d'une source : une seule fiche, celle du registre commun. */
   function openCard(id) {
     const entry = state.byId.get(id);
     if (!entry) return;
+    if (window.ATLAS_MAP_REGISTRY?.card) {
+      window.ATLAS_MAP_REGISTRY.card('source:' + id);
+      return;
+    }
     const coords = coordinatesOf(entry);
     const placed = state.placed.get(id);
     const make = window.panel;
