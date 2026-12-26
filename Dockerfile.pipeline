@@ -52,6 +52,7 @@ COPY --chown=node:node services/shared services/shared
 COPY --chown=node:node scripts/build-layer-snapshots.mjs scripts/build-layer-snapshots.mjs
 COPY --chown=node:node scripts/lib scripts/lib
 COPY --chown=node:node services/starnet/core services/starnet/core
+COPY --chown=node:node services/starnet/agents services/starnet/agents
 COPY --chown=node:node src/worldFeeds src/worldFeeds
 # Le centre d'un pays (countryCentre) lit les formes Natural Earth.
 COPY --chown=node:node src/data/local_data/natural_earth/countries.json src/data/local_data/natural_earth/countries.json
