@@ -76,6 +76,8 @@ services:
       - GEV_PIPELINE_HOST=0.0.0.0
       - GEV_PIPELINE_PORT=4190
       - GEV_STARNET_URL=http://starnet:4180
+      # Dossier de livraison lu par le pipeline (une source parmi les autres).
+      - GEV_DELIVERIES_DIR=/livraisons/ville/atlas/idle-it
     ports:
       # Boucle locale seulement.
       - "127.0.0.1:4190:4190"
@@ -98,9 +100,15 @@ services:
       # Les relevés écrits par la file : ils survivent au conteneur, et se
       # recopient dans le dépôt par `npm run layers:snapshot` côté hôte.
       - pipeline-layers:/app/public/data
+      # Le volume de données de la ville, en lecture seule : ses bureaux y
+      # écrivent leurs livraisons datées, le pipeline les découvre.
+      - ville-donnees:/livraisons/ville:ro
     depends_on:
       starnet:
         condition: service_healthy
 
 volumes:
   pipeline-layers:
+  ville-donnees:
+    external: true
+    name: atlas_donnees

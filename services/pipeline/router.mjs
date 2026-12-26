@@ -3,6 +3,7 @@
 import * as atlas from './controllers/atlas.mjs';
 import * as ckan from './controllers/ckan.mjs';
 import * as datasets from './controllers/datasets.mjs';
+import * as deliveries from './controllers/deliveries.mjs';
 import * as forward from './controllers/forward.mjs';
 import * as integration from './controllers/integration.mjs';
 import * as layers from './controllers/layers.mjs';
@@ -38,6 +39,16 @@ export async function route(req, res) {
 
   if (req.method === 'GET' && pathname === '/ingestion')
     return status.ingestionPage(req, res);
+
+  /* ---- Les livraisons de données : un dossier de livraison parmi les autres sources ---- */
+  if (req.method === 'GET' && pathname === '/api/pipeline/deliveries')
+    return deliveries.overview(req, res);
+
+  if (req.method === 'GET' && pathname === '/api/pipeline/deliveries/catalog')
+    return deliveries.catalog(req, res);
+
+  if (req.method === 'GET' && pathname === '/api/pipeline/deliveries/layer')
+    return deliveries.layer(req, res, url);
 
   if (req.method === 'GET' && pathname === '/api/pipeline/datasets')
     return datasets.datasets(req, res, url);

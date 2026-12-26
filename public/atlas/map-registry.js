@@ -84,6 +84,7 @@
       const points = Number(layer.points) || 0;
       const records = Number(layer.records) || 0;
       const geometry = points > 0 ? 'points' : records > 0 ? 'lignes' : 'aucune';
+      const remote = Boolean(layer.url);
       register({
         id: 'layer:' + layer.id,
         kind: 'layer',
@@ -91,13 +92,43 @@
         name: layer.label || layer.id,
         type: 'layer',
         geometry,
-        freshness: freshnessLabel(layer.readAt),
-        source: 'Relevé Sextant — public/data/layers',
-        description: `${layer.label || layer.id} · ${nf.format(count)} ${layer.unit || 'objets'}`,
+        freshness: freshnessLabel(layer.measuredAt || layer.readAt),
+        source: layer.source || 'Relevé Sextant — public/data/layers',
+        description: layer.description || `${layer.label || layer.id} · ${nf.format(count)} ${layer.unit || 'objets'}`,
+        producer: layer.producer || '',
         count,
-        searchable: `${layer.id} ${layer.label || ''} ${layer.unit || ''}`,
-        isOn: () => Boolean(window.ATLAS_LIVE?.enabledIds?.().includes(layer.id)),
-        toggle: () => window.ATLAS_LIVE?.toggle?.(layer.id, true),
+        searchable: `${layer.id} ${layer.label || ''} ${layer.unit || ''} ${layer.producer || ''} ${layer.source || ''}`,
+        isOn: remote
+          ? () => Boolean(window.__atlasRemoteLayers?.has(layer.id))
+          : () => Boolean(window.ATLAS_LIVE?.enabledIds?.().includes(layer.id)),
+        toggle: remote
+          ? async () => {
+              window.__atlasRemoteLayers ||= new Set();
+              const shown = window.__atlasRemoteLayers;
+              if (shown.has(layer.id)) {
+                shown.delete(layer.id);
+                window.ATLAS_LIVE?.setExternal?.(layer.id, [], {});
+                window.render?.();
+                return false;
+              }
+              const response = await fetch(layer.url, { cache: 'no-cache' });
+              if (!response.ok) throw new Error('HTTP ' + response.status);
+              const payload = await response.json();
+              const points = Array.isArray(payload.points) ? payload.points : [];
+              if (!points.length) return false;
+              const count = window.ATLAS_LIVE?.setExternal?.(layer.id, points, {
+                label: layer.label || layer.id,
+                color: '#7ee0c8',
+                source: layer.source,
+                attribution: layer.source,
+                licence: payload.license,
+              });
+              if (!count) return false;
+              shown.add(layer.id);
+              window.render?.();
+              return true;
+            }
+          : () => window.ATLAS_LIVE?.toggle?.(layer.id, true),
       });
     }
   }
@@ -176,12 +207,23 @@
     if (state.loading) return state.loading;
     state.loading = (async () => {
       try {
-        const response = await fetch('/data/layers/index.json', { cache: 'no-cache' });
+        const [response, deliveries] = await Promise.all([
+          fetch('/data/layers/index.json', { cache: 'no-cache' }),
+          fetch('/api/pipeline/deliveries/catalog', { cache: 'no-cache' }).catch(() => null),
+        ]);
+        let loaded = false;
         if (response.ok) {
-          const data = await response.json();
-          readCatalog(data);
-          state.catalogLoaded = true;
+          readCatalog(await response.json());
+          loaded = true;
         }
+        if (deliveries?.ok) {
+          const data = await deliveries.json().catch(() => null);
+          if (data?.layers?.length) {
+            readCatalog(data);
+            loaded = true;
+          }
+        }
+        if (loaded) state.catalogLoaded = true;
       } catch (error) {
         console.warn('ATLAS registre — catalogue des relevés', error);
       }
@@ -212,6 +254,7 @@
       source: entry.source,
       onMap: Boolean(entry.isOn?.()),
       description: entry.description,
+      producer: entry.producer || '',
       count,
       layerId: entry.layerId || null,
       layerKey: entry.layerKey || null,
@@ -290,6 +333,7 @@
       ${row('Géométrie', entry.geometryLabel)}
       ${row('Fraîcheur', entry.freshness)}
       ${row('Source', entry.source)}
+      ${entry.producer ? row('Agent producteur', entry.producer) : ''}
       ${row('État sur la carte', entry.onMap ? 'Affichée' : 'Masquée')}
       ${row('Identifiant', entry.id)}
       ${entry.url ? `<p class="muted" style="word-break:break-all">${esc(entry.url)}</p>` : ''}
