@@ -19,7 +19,7 @@ export async function route(req, res) {
   const url = new URL(req.url || '/', 'http://localhost');
   const pathname = url.pathname.replace(/\/+$/, '') || '/';
 
-  if (pathname === '/health') return status.health(req, res);
+  if (pathname === '/health' || pathname === '/healthz') return status.health(req, res);
 
   if (req.method === 'GET' && pathname === '/api/pipeline/status')
     return status.status(req, res);

@@ -105,8 +105,10 @@ test('livraisons · une zone nommée est géocodée (Nominatim) avec son contour
     assert.match(point.position, /Calabria/);
     assert.match(point.positionSource, /Nominatim/);
     // La région est aussi publiée comme forme légère, la géométrie entière vient de la route dédiée.
-    assert.equal(view.layer.features.length, 1);
-    const geoFeature = view.layer.features[0];
+    assert.equal(view.layer.features.length, 2, 'une fiche légère par livraison, même sans contour');
+    const geoFeature = view.layer.features.find((f) => f.id === 'demo-pharmacies-it-18-20261216');
+    assert.ok(geoFeature);
+    assert.equal(geoFeature.noContour, false);
     assert.equal(geoFeature.geometry, undefined);
     assert.equal(geoFeature.geometryType, 'Polygon');
     assert.equal(geoFeature.geometryPoints, 5);
@@ -124,6 +126,13 @@ test('livraisons · une zone nommée est géocodée (Nominatim) avec son contour
     const robots = view.layer.points.find((p) => p.id === 'demo-robots-it-20261226');
     assert.equal(robots.positionBasis, 'country-centre');
     assert.match(robots.position, /position dérivée : centre du pays/);
+    const robotsFeature = view.layer.features.find((f) => f.id === 'demo-robots-it-20261226');
+    assert.ok(robotsFeature, 'la livraison sans contour garde sa fiche');
+    assert.equal(robotsFeature.noContour, true);
+    assert.equal(robotsFeature.geometryUrl, null);
+    assert.equal(robotsFeature.geometryPoints, 0);
+    assert.equal(robotsFeature.geometryType, null);
+    assert.equal(robotsFeature.contour, 'aucun contour');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -170,6 +179,7 @@ test('livraisons · une géométrie livrée est dessinée entière, sans géocod
     assert.match(feature.geometryUrl, /^\/api\/pipeline\/deliveries\/geometry\?zone=%C3%8Ele-de-France$/);
     assert.equal(view.layer.features.length, 1);
     assert.equal(view.layer.meta.outlines, 1);
+    assert.equal(view.layer.meta.noContour, 0);
     assert.equal(view.catalog.outlines, 1);
     assert.match(view.layer.contour, /Île-de-France : géométrie livrée — Contours administratifs/);
     assert.match(view.catalog.contour, /Île-de-France : géométrie livrée — Contours administratifs/);
@@ -320,7 +330,19 @@ test('livraisons · géocodage en échec : repli centre du pays, écrit dans la 
     assert.match(point.position, /position dérivée : centre du pays/);
     assert.match(point.position, /Calabria/);
     assert.match(view.catalog.position, /position dérivée : centre du pays/);
-    assert.equal(view.layer.features.length, 0);
+    assert.equal(view.layer.features.length, 1, 'une fiche légère pour le pays sans contour');
+    const feature = view.layer.features[0];
+    assert.equal(feature.noContour, true);
+    assert.equal(feature.geometryUrl, null);
+    assert.equal(feature.geometryPoints, 0);
+    assert.equal(feature.geometryType, null);
+    assert.equal(feature.contour, 'aucun contour');
+    assert.equal(view.layer.meta.outlines, 0);
+    assert.equal(view.layer.meta.noContour, 1);
+    assert.equal(view.catalog.outlines, 0);
+    const missing = deliveriesGeometry(view, { ids: ['demo-pharmacies-it-18-20261216'] });
+    assert.equal(missing.count, 0);
+    assert.deepEqual(missing.missing.ids, ['demo-pharmacies-it-18-20261216']);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -385,6 +407,51 @@ test('livraisons · route de géométrie : cache HTTP, 304, identique au fichier
     const bad = fakeRes();
     await controllers.geometry({ method: 'GET', headers: {} }, bad, new URL('http://local/api/pipeline/deliveries/geometry'));
     assert.equal(bad.status, 400);
+    // Une livraison qui arrive invalide le cache de la couche au passage suivant.
+    sample(dir, {
+      id: 'country-fr-20261227', theme: 'habitants',
+      zone: { country: 'FR', scope: 'country', label: 'France' },
+      value: 68_000_000, unit: 'habitants',
+      measuredAt: '2026-12-27T01:05:00.000Z', writtenAt: '2026-12-27T01:05:00.000Z',
+    });
+    const layerRes2 = fakeRes();
+    await controllers.layer({ method: 'GET', headers: {} }, layerRes2, new URL('http://local/api/pipeline/deliveries/layer'));
+    assert.equal(layerRes2.status, 200);
+    const layer2 = JSON.parse(layerRes2.body);
+    assert.equal(layer2.count, 2);
+    assert.equal(layer2.features.length, 2);
+    assert.equal(layer2.meta.outlines, 1);
+    assert.equal(layer2.meta.noContour, 1);
+    const france = layer2.features.find((f) => f.id === 'country-fr-20261227');
+    assert.equal(france.noContour, true);
+    assert.equal(france.geometryUrl, null);
+    assert.equal(france.contour, 'aucun contour');
+    // Une livraison en cours d'écriture ne fait pas échouer la couche ; elle est
+    // lue proprement au passage suivant, quand le fichier est complet.
+    const partialFile = path.join(dir, 'arrivee-en-cours.json');
+    fs.writeFileSync(partialFile, '{"schema":"atlas-delivery/1","id":"country-be-20261227"');
+    const layerRes3 = fakeRes();
+    await controllers.layer({ method: 'GET', headers: {} }, layerRes3, new URL('http://local/api/pipeline/deliveries/layer'));
+    assert.equal(layerRes3.status, 200);
+    const layer3 = JSON.parse(layerRes3.body);
+    assert.equal(layer3.count, 2);
+    assert.equal(layer3.meta.errors, 1);
+    fs.writeFileSync(partialFile, JSON.stringify({
+      schema: 'atlas-delivery/1', id: 'country-be-20261227', theme: 'habitants',
+      zone: { country: 'BE', scope: 'country', label: 'Belgique' },
+      value: 11_000_000, unit: 'habitants',
+      measuredAt: '2026-12-27T01:06:00.000Z', writtenAt: '2026-12-27T01:06:00.000Z',
+      source: { name: 'Idle City', dataset: 'Test' },
+      bureau: { id: 'analyses', label: 'Bureau des analyses' }, agent: { id: 'hubu', name: 'Hubu' },
+      task: { id: 4, titre: 'Produire les données.' },
+    }));
+    const layerRes4 = fakeRes();
+    await controllers.layer({ method: 'GET', headers: {} }, layerRes4, new URL('http://local/api/pipeline/deliveries/layer'));
+    assert.equal(layerRes4.status, 200);
+    const layer4 = JSON.parse(layerRes4.body);
+    assert.equal(layer4.count, 3);
+    assert.equal(layer4.meta.errors, 0);
+    assert.ok(layer4.features.some((f) => f.id === 'country-be-20261227' && f.noContour === true));
   } finally {
     if (previous === undefined) delete process.env.GEV_DELIVERIES_DIR;
     else process.env.GEV_DELIVERIES_DIR = previous;

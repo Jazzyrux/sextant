@@ -62,9 +62,23 @@ Nominatim (OpenStreetMap) — <libellé>`), repris dans la fiche de la couche (l
 La couche `/api/pipeline/deliveries/layer` ne porte jamais la géométrie complète : une feature
 légère par livraison donne l'identifiant, la zone, la valeur, l'unité, la source, l'agent, la date,
 `contourSource`, `geometryPoints`, la boîte englobante `bbox`, le `center` et un lien `geometryUrl`
-vers `/api/pipeline/deliveries/geometry?zone=…`. La géométrie complète de la zone (ou d'un petit
+vers `/api/pipeline/deliveries/geometry?zone=…`. Une livraison dont la zone n'a pas de contour
+(country, ville, pays sans géométrie) garde sa feature avec `noContour: true`, `geometryUrl: null`,
+`geometryPoints: 0` et `contour: "aucun contour"`. La géométrie complète de la zone (ou d'un petit
 groupe de zones, ou de livraisons par `?ids=…`) est servie à la demande par cette route, avec
-cache HTTP (`Cache-Control` public et `ETag`). La carte charge les contours progressivement :
+cache HTTP (`Cache-Control` public et `ETag`). Elle est relue dans le fichier de livraison au
+moment de la demande, sans simplification ni arrondi.
+
+## Mémoire et cache
+
+Le pipeline ne garde jamais les géométries en mémoire pour construire la couche : chaque fichier
+est lu seul, un résumé léger (identité, valeur, zone, boîte, nombre de points, chemin du fichier)
+est mis en cache par fichier, puis les coordonnées sont relâchées. Le répertoire est parcouru à
+chaque passage et l'empreinte (liste des fichiers, taille, date, cache de géocodage) invalide la
+vue dès qu'une livraison arrive. Une vue est reconstruite sans relire les fichiers inchangés ; un
+fichier en cours d'écriture est ignoré le temps d'un passage et relu au suivant. La route
+`/layer` répond 200 même quand la base bouge, et la borne `NODE_OPTIONS=--max-old-space-size=512`
+dans `deploy/compose.yaml` empêche une route fautive de consommer toute la mémoire du conteneur. La carte charge les contours progressivement :
 niveau région pour les zones visibles à l'arrivée, détail d'une zone au zoom ou à l'ouverture de
 sa fiche ; ce qui n'est pas encore chargé est en cours de chargement, sans troncature, et la fiche
 donne le nombre de points total. Toute livraison dont le fichier porte une géométrie a donc sa
@@ -87,8 +101,9 @@ la ligne `Contour` : comment le contour a été obtenu.
 | --- | --- |
 | `GET /api/pipeline/deliveries` | livraisons lues, non géocodées, erreurs |
 | `GET /api/pipeline/deliveries/catalog` | entrée de catalogue de la couche (source, fraîcheur, agent producteur, URL) |
-| `GET /api/pipeline/deliveries/layer?id=deliveries` | couche `layer-point/1` légère : points, valeurs, zones, sources, agents, `position`, features sans coordonnées (`contourSource`, `geometryPoints`, `bbox`, `center`, `geometryUrl`) |
+| `GET /api/pipeline/deliveries/layer?id=deliveries` | couche `layer-point/1` légère : points, valeurs, zones, sources, agents, `position`, une feature par livraison sans coordonnées (`contourSource`, `geometryPoints`, `bbox`, `center`, `geometryUrl`, `noContour`) |
 | `GET /api/pipeline/deliveries/geometry?zone=…` | géométrie complète et entière d'une zone ou d'un petit groupe (`zone` répété, max 16 ; `ids` de livraisons, max 32), cache HTTP et `ETag` |
+| `GET /health` et `GET /healthz` | même état du service (`ok`, version, commit, uptime) pour les sondes |
 
 Le site ATLAS lit le catalogue et la couche à travers ces routes (`/api/pipeline/...`) ; le
 registre de carte affiche la couche avec sa source, sa fraîcheur (`measuredAt`) et l'agent

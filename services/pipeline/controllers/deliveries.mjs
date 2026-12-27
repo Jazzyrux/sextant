@@ -1,23 +1,25 @@
 /* Couche 4 — contrôleurs des livraisons de données. Aucune règle métier. */
 
 import { sendJson, sendJsonCached } from '../http/json.mjs';
-import { DELIVERIES_LAYER_ID, deliveriesGeometry, deliveriesResolved } from '../deliveries.mjs';
+import { DELIVERIES_LAYER_ID, deliveriesGeometry, deliveriesResolved, deliveriesSignature } from '../deliveries.mjs';
 
-const VIEW_TTL_MS = 15_000;
 const MAX_GEOMETRY_IDS = 32;
 const MAX_GEOMETRY_ZONES = 16;
 const GEOMETRY_CACHE_CONTROL = 'public, max-age=3600, stale-while-revalidate=86400';
 
 let cachedView = null;
 
-/** Même passage pour la liste, la couche et la géométrie : un seul scan des fichiers. */
+/** Même passage pour la liste, la couche et la géométrie : un seul scan des
+ * fichiers. La vue est gardée tant que l'empreinte des livraisons ne change
+ * pas ; une livraison qui arrive invalide le cache au passage suivant. */
 async function currentView() {
   const key = String(process.env.GEV_DELIVERIES_DIR || '');
-  if (cachedView && cachedView.key === key && Date.now() - cachedView.at < VIEW_TTL_MS) {
+  const signature = deliveriesSignature();
+  if (cachedView && cachedView.key === key && cachedView.signature === signature) {
     return cachedView.view;
   }
   const view = await deliveriesResolved();
-  cachedView = { key, at: Date.now(), view };
+  cachedView = { key, signature, view };
   return view;
 }
 

@@ -75,6 +75,9 @@ services:
     environment:
       - GEV_PIPELINE_HOST=0.0.0.0
       - GEV_PIPELINE_PORT=4190
+      # Borne le tas V8 : une route fautive ne peut plus emporter la machine
+      # avec elle ; le conteneur redémarre et les autres routes restent bornées.
+      - NODE_OPTIONS=--max-old-space-size=512
       - GEV_STARNET_URL=http://starnet:4180
       # Dossier de livraison lu par le pipeline (une source parmi les autres).
       - GEV_DELIVERIES_DIR=/livraisons/ville/atlas/idle-it
@@ -89,7 +92,7 @@ services:
           "CMD",
           "node",
           "-e",
-          "const p=process.env.PORT||process.env.GEV_PIPELINE_PORT||4190;require('node:http').get('http://127.0.0.1:'+p+'/health',(r)=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))",
+          "const p=process.env.PORT||process.env.GEV_PIPELINE_PORT||4190;require('node:http').get('http://127.0.0.1:'+p+'/healthz',(r)=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))",
         ]
       interval: 30s
       timeout: 10s

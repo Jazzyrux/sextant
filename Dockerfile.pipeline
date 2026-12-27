@@ -83,6 +83,6 @@ EXPOSE 4190
 # The host injects PORT; 4190 stays the local default. node:slim has no curl:
 # probe with Node's own fetch, on the port the platform actually gave us.
 HEALTHCHECK --interval=30s --timeout=10s --start-period=20s --retries=3 \
-  CMD ["node", "-e", "const port=process.env.PORT||process.env.GEV_PIPELINE_PORT||4190;fetch('http://127.0.0.1:'+port+'/health').then((r)=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+  CMD ["node", "-e", "const port=process.env.PORT||process.env.GEV_PIPELINE_PORT||4190;fetch('http://127.0.0.1:'+port+'/healthz').then((r)=>process.exit(r.ok?0:1),()=>process.exit(1))"]
 
 CMD ["node", "services/pipeline/server.mjs"]
