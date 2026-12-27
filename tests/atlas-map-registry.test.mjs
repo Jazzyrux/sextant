@@ -116,7 +116,11 @@ async function loadRegistry() {
       ok: true,
       json: async () => ({
         layers: [
-          { id: 'fr-dvf-sales', label: 'DVF ventes', unit: 'ventes', count: 120, points: 120, records: 0, readAt: 1797035079728 },
+          {
+            id: 'fr-dvf-sales', label: 'DVF ventes', unit: 'ventes', count: 120, points: 120, records: 0, readAt: 1797035079728,
+            position: 'Île-de-France : position lue dans la livraison',
+            contour: 'Île-de-France : géométrie livrée — Etalab (100m) : MultiPolygon, 1706 points',
+          },
         ],
       }),
     }),
@@ -183,6 +187,9 @@ test('registre unique : une seule fiche, mêmes champs pour tous les types', asy
       assert.ok(panel.html.includes(`<span>${field}</span>`), `${panel.key} montre ${field}`);
     }
   }
+  // La fiche d'une couche dit le chemin suivi pour la position et pour le contour.
+  assert.ok(panels.find((panel) => panel.key === 'map-entry-layer:fr-dvf-sales').html.includes('<span>Contour</span>'));
+  assert.ok(panels.find((panel) => panel.key === 'map-entry-layer:fr-dvf-sales').html.includes('géométrie livrée'));
 });
 
 test('interface : recherche cliquable sur le registre et menus groupés par usage', () => {

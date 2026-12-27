@@ -97,6 +97,7 @@
         description: layer.description || `${layer.label || layer.id} · ${nf.format(count)} ${layer.unit || 'objets'}`,
         producer: layer.producer || '',
         position: layer.position || '',
+        contour: layer.contour || '',
         count,
         searchable: `${layer.id} ${layer.label || ''} ${layer.unit || ''} ${layer.producer || ''} ${layer.source || ''}`,
         isOn: remote
@@ -267,6 +268,7 @@
       description: entry.description,
       producer: entry.producer || '',
       position: entry.position || '',
+      contour: entry.contour || '',
       count,
       layerId: entry.layerId || null,
       layerKey: entry.layerKey || null,
@@ -346,6 +348,7 @@
       ${row('Fraîcheur', entry.freshness)}
       ${row('Source', entry.source)}
       ${entry.position ? row('Position', entry.position) : ''}
+      ${entry.contour ? row('Contour', entry.contour) : ''}
       ${entry.producer ? row('Agent producteur', entry.producer) : ''}
       ${row('État sur la carte', entry.onMap ? 'Affichée' : 'Masquée')}
       ${row('Identifiant', entry.id)}

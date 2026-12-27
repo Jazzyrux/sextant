@@ -40,27 +40,36 @@ Un fichier porte une mesure :
 Une livraison invalide est ignorée et comptée dans `errors` ; elle n'est jamais publiée.
 Pour un même `id`, la livraison la plus récente (`writtenAt`) gagne.
 
-## Géocodage
+## Géocodage et contours
 
 La position d'un point suit ce chemin, dans cet ordre :
 
 1. coordonnées `zone.lat` / `zone.lon` ou `zone.geometry` lues dans la livraison (`position lue dans la livraison`) ;
 2. **nom de lieu** de la zone — ville, province, région, puis libellé (`zonePlace`) — géocodé par
    Nominatim / OpenStreetMap (`cataloguePoint.nominatimGeocoder`, filtre pays, biais centre du pays,
-   `polygon_geojson`) : le point est posé au lieu reconnu (`position géocodée : Nominatim
-   (OpenStreetMap) — <libellé reconnu>`), et si OSM rend un contour de région il est publié dans
-   `features` et dessiné sur la carte comme le contour ;
+   `polygon_geojson`, `polygon_threshold=0.02`) : le point est posé au lieu reconnu (`position
+   géocodée : Nominatim (OpenStreetMap) — <libellé reconnu>`) ;
 3. repli documenté : le centre du pays (`countryCentre`) avec le motif dans la preuve, écrit dans
    la fiche « position dérivée : centre du pays ».
 
-Le code ne contient aucune liste de lieux. Un code numérique (`region: "18"`), un code pays ou une
-zone de portée `ville` (libellé du producteur, pas un lieu) ne sont pas géocodés. Les résultats sont
-mis en cache (`GEV_DELIVERIES_GEOCODE_CACHE`, par défaut `.gev/deliveries-geocode.json`) ; un échec
-réseau n'est pas mis en cache. Une zone non géocodable n'invente pas de point : elle reste comptée
-dans `unlocated`.
+Le contour suit une règle propre. Quand la livraison porte `zone.geometry` en `Polygon` ou
+`MultiPolygon`, cette géométrie est publiée dans `features` **entière**, sans simplification ni
+plafond de points, telle qu'elle vient du fichier de livraison. Le géocodage simplifié n'est utilisé
+que si la géométrie manque : le contour rendu par Nominatim est alors publié. Chaque zone reçoit un
+`contour` en clair (`géométrie livrée — <dataset> (<niveau>) : MultiPolygon, N points` ou `contour
+géocodé simplifié : Nominatim (OpenStreetMap) — <libellé>`), repris dans la fiche de la couche
+(ligne `Contour`). Toute livraison dont le fichier porte une géométrie a donc sa feature dans la
+couche ; les fichiers de livraison sont relus à chaque passage, jamais attendus.
+
+Le code ne contient aucune liste de lieux ni table de contours. Un code numérique (`region: "18"`),
+un code pays ou une zone de portée `ville` (libellé du producteur, pas un lieu) ne sont pas géocodés.
+Les résultats sont mis en cache (`GEV_DELIVERIES_GEOCODE_CACHE`, par défaut
+`.gev/deliveries-geocode.json`) ; un échec réseau n'est pas mis en cache. Une zone non géocodable
+n'invente pas de point : elle reste comptée dans `unlocated`.
 
 La fiche de la couche (registre ATLAS) affiche la ligne `Position` : la zone et le chemin suivi avec
-sa source (`Nominatim (OpenStreetMap)`, `Natural Earth 1:10m (country-centre)` ou la livraison).
+sa source (`Nominatim (OpenStreetMap)`, `Natural Earth 1:10m (country-centre)` ou la livraison), et
+la ligne `Contour` : comment le contour a été obtenu.
 
 ## Routes
 

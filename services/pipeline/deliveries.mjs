@@ -96,6 +96,34 @@ export function discoverDeliveries({ dirs = deliveriesDirs(), env = process.env 
   return { roots, files, deliveries: [...byId.values()], errors };
 }
 
+const POLYGON_TYPES = new Set(['Polygon', 'MultiPolygon']);
+
+/**
+ * Géométrie Polygon/MultiPolygon portée par la livraison, gardée entière :
+ * aucun point retiré, aucune simplification, aucun plafond.
+ */
+export function zoneGeometry(zone) {
+  const geometry = zone?.geometry;
+  if (!geometry || typeof geometry !== 'object' || !POLYGON_TYPES.has(geometry.type)) return null;
+  const coordinates = geometry.coordinates;
+  if (!Array.isArray(coordinates) || !coordinates.length) return null;
+  const rings = geometry.type === 'Polygon' ? coordinates : coordinates.flatMap((polygon) => (Array.isArray(polygon) ? polygon : []));
+  return rings.some((ring) => Array.isArray(ring) && ring.length >= 3) ? geometry : null;
+}
+
+/** Nombre de sommets d'une géométrie Polygon/MultiPolygon (tous anneaux comptés). */
+export function geometryPoints(geometry) {
+  const count = (ring) => (Array.isArray(ring) ? ring.length : 0);
+  if (geometry?.type === 'Polygon') return (Array.isArray(geometry.coordinates) ? geometry.coordinates : []).reduce((sum, ring) => sum + count(ring), 0);
+  if (geometry?.type === 'MultiPolygon') {
+    return (Array.isArray(geometry.coordinates) ? geometry.coordinates : []).reduce(
+      (sum, polygon) => sum + (Array.isArray(polygon) ? polygon : []).reduce((inner, ring) => inner + count(ring), 0),
+      0,
+    );
+  }
+  return 0;
+}
+
 function geometryPoint(geometry) {
   const type = geometry?.type;
   const coordinates = geometry?.coordinates;
@@ -237,13 +265,25 @@ function countryFallback(zone, note = '') {
   };
 }
 
+function withDeliveredOutline(zone, position) {
+  if (!position) return position;
+  const outline = zoneGeometry(zone);
+  if (outline) return { ...position, outline, outlineOrigin: 'delivery' };
+  return position;
+}
+
 /** Position d'une zone : coordonnée lue, sinon géocodage du nom, sinon centre du pays. */
 export function positionFromRecord(zone, hit = null) {
   const explicit = zonePoint(zone);
-  if (explicit && explicit.basis !== 'country-centre') return explicit;
+  const delivered = zoneGeometry(zone);
+  if (explicit && explicit.basis !== 'country-centre') {
+    return delivered ? { ...explicit, outline: delivered, outlineOrigin: 'delivery' } : explicit;
+  }
   const place = zonePlace(zone);
-  if (!place) return countryFallback(zone, 'zone sans nom de lieu');
+  if (!place) return withDeliveredOutline(zone, countryFallback(zone, 'zone sans nom de lieu'));
   if (hit?.ok && validCoordinates(hit)) {
+    const geocodedOutline = hit.geometry && POLYGON_TYPES.has(hit.geometry.type) ? hit.geometry : null;
+    const outline = delivered || geocodedOutline;
     return {
       lat: Number(hit.lat), lon: Number(hit.lon), basis: 'place-geocoded',
       proof: {
@@ -252,11 +292,29 @@ export function positionFromRecord(zone, hit = null) {
         matched: hit.matched || hit.label || hit.name || place,
         precision: hit.precision || 'approximatif (nom de lieu géocodé)',
       },
-      outline: hit.geometry && ['Polygon', 'MultiPolygon'].includes(hit.geometry.type) ? hit.geometry : null,
+      ...(outline ? { outline, outlineOrigin: delivered ? 'delivery' : 'geocoder' } : {}),
     };
   }
   const why = hit && hit.ok === false ? (hit.reason || 'aucun résultat') : 'non géocodé';
-  return countryFallback(zone, `lieu « ${place} » non résolu (${why}) — repli centre du pays`);
+  return withDeliveredOutline(zone, countryFallback(zone, `lieu « ${place} » non résolu (${why}) — repli centre du pays`));
+}
+
+/** Chemin suivi pour obtenir le contour, en clair pour la fiche. */
+export function contourText(zone, position) {
+  if (!position?.outline) return 'aucun contour';
+  if (position.outlineOrigin === 'delivery') {
+    const points = geometryPoints(position.outline);
+    const shape = `${position.outline.type}${points ? `, ${points} points` : ''}`;
+    const source = zone?.contourSource;
+    if (source && typeof source === 'object' && String(source.dataset || '').trim()) {
+      const level = String(source.level || '').trim() ? ` (${String(source.level).trim()})` : '';
+      return `géométrie livrée — ${String(source.dataset).trim()}${level} : ${shape}`;
+    }
+    return `géométrie livrée : ${shape}`;
+  }
+  const proof = position.proof || {};
+  const matched = proof.matched ? ` — ${proof.matched}` : '';
+  return `contour géocodé simplifié : ${proof.geocoder || GEOCODER_NAME}${matched}`;
 }
 
 export function geocodeKey(country, place) {
@@ -306,7 +364,7 @@ export async function resolveDeliveriesPositions(deliveries, {
     const zone = item.zone;
     const explicit = zonePoint(zone);
     if (explicit && explicit.basis !== 'country-centre') {
-      positions.set(item.id, explicit);
+      positions.set(item.id, withDeliveredOutline(zone, explicit));
       continue;
     }
     const place = zonePlace(zone);
@@ -355,26 +413,31 @@ export function buildDeliveriesView({ scan, positions = null }) {
   const unlocated = [];
   const zones = new Map();
   for (const item of scan.deliveries) {
-    const position = positions?.get(item.id) || zonePoint(item.zone);
+    const position = withDeliveredOutline(item.zone, positions?.get(item.id) || zonePoint(item.zone));
     const point = deliveryPoint(item, position);
     if (!point) {
       unlocated.push({ id: item.id, reason: 'zone non géocodable' });
       continue;
     }
     points.push(point);
+    const contour = contourText(item.zone, position);
     if (!zones.has(point.zoneLabel)) {
-      zones.set(point.zoneLabel, { zone: point.zoneLabel, position: point.position, basis: point.positionBasis, source: point.positionSource });
+      zones.set(point.zoneLabel, { zone: point.zoneLabel, position: point.position, basis: point.positionBasis, source: point.positionSource, contours: [] });
     }
+    const zoneEntry = zones.get(point.zoneLabel);
+    if (!zoneEntry.contours.includes(contour)) zoneEntry.contours.push(contour);
     if (position?.outline) {
       features.push({
         id: item.id, name: point.label, geometry: position.outline,
         zoneLabel: point.zoneLabel, value: point.value, unit: point.unit,
         source: point.source, dataset: point.dataset, producer: point.producer,
         position: point.position, positionBasis: point.positionBasis,
+        contour,
       });
     }
   }
   const positionSummary = [...zones.values()].map((zone) => `${zone.zone} : ${zone.position}`).join(' ; ');
+  const contourSummary = [...zones.values()].map((zone) => `${zone.zone} : ${zone.contours.join(' ; ')}`).join(' ; ');
   const deliveries = scan.deliveries
     .map((item) => {
       const position = positions?.get(item.id) || zonePoint(item.zone);
@@ -405,11 +468,13 @@ export function buildDeliveriesView({ scan, positions = null }) {
     provider: sourceLabel, sourceUrl: '/api/pipeline/deliveries', license: themes.join(', '), attribution: sourceLabel,
     count: points.length, points, features,
     position: positionSummary,
+    contour: contourSummary,
     meta: {
       deliveries: deliveries.length, unlocated: unlocated.length, producers, sources, themes,
       errors: scan.errors.length, files: scan.files,
       outlines: features.length,
-      positions: [...zones.values()],
+      positions: [...zones.values()].map(({ zone, position, basis, source }) => ({ zone, position, basis, source })),
+      contours: [...zones.values()].map(({ zone, contours }) => ({ zone, contour: contours.join(' ; ') })),
     },
   };
   const catalog = points.length
@@ -419,6 +484,7 @@ export function buildDeliveriesView({ scan, positions = null }) {
         outlines: features.length,
         readAt, measuredAt, source: sourceLabel, producer: producerLabel,
         position: positionSummary,
+        contour: contourSummary,
         description: `${deliveries.length} livraison(s) · ${themes.join(', ')} · agent(s) ${producerLabel}`,
         url: `/api/pipeline/deliveries/layer?id=${DELIVERIES_LAYER_ID}`,
       }
