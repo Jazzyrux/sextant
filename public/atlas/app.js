@@ -117,6 +117,7 @@ function tick(t){
     dirty=true;
   }
   if(dirty)syncAtlasCamera();
+  if(dirty)window.ATLAS_PROGRESSIVE_GEOMETRY?.onCamera?.();
   window.ATLAS_EXPERIENCE?.tick(t);
   window.ATLAS_CARTOGRAPHY?.tick(t);
   const livePending=window.ATLAS_LIVE?.wantsFrame?.()===true;

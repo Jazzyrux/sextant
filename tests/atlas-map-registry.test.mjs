@@ -72,6 +72,9 @@ async function loadRegistry() {
       isOn: () => false,
       toggle: (id) => toggles.push(['source', id]),
     },
+    ATLAS_PROGRESSIVE_GEOMETRY: {
+      status: (id) => (id === 'fr-dvf-sales' ? '1 / 2 zones chargées · 1 706 points au total · en cours de chargement' : ''),
+    },
     panel: (key, title, content) => {
       const el = {
         key,
@@ -190,6 +193,10 @@ test('registre unique : une seule fiche, mêmes champs pour tous les types', asy
   // La fiche d'une couche dit le chemin suivi pour la position et pour le contour.
   assert.ok(panels.find((panel) => panel.key === 'map-entry-layer:fr-dvf-sales').html.includes('<span>Contour</span>'));
   assert.ok(panels.find((panel) => panel.key === 'map-entry-layer:fr-dvf-sales').html.includes('géométrie livrée'));
+  // La fiche dit le nombre de points total et l'état de chargement progressif.
+  assert.ok(panels.find((panel) => panel.key === 'map-entry-layer:fr-dvf-sales').html.includes('<span>Chargement</span>'));
+  assert.match(panels.find((panel) => panel.key === 'map-entry-layer:fr-dvf-sales').html, /1 706 points au total/);
+  assert.match(panels.find((panel) => panel.key === 'map-entry-layer:fr-dvf-sales').html, /en cours de chargement/);
 });
 
 test('interface : recherche cliquable sur le registre et menus groupés par usage', () => {

@@ -643,6 +643,8 @@
       }
     }
     const p=attributes;
+    const zoneKey=[record?.zone,record?.zoneLabel].find((v)=>typeof v==='string'&&v.trim());
+    if(zoneKey)window.ATLAS_PROGRESSIVE_GEOMETRY?.ensure?.(layerId,zoneKey);
     const price=dvfValue(p);
     const observedMeta=typeof p.meta==='string' && /^\d{4}-\d\d-\d\d(T|$)/.test(p.meta) &&
       Number.isFinite(Date.parse(p.meta)) ? p.meta : null;
@@ -720,7 +722,10 @@
     for(const item of state.external.values()){
       if(item.job?.cameraKey!==key)continue;
       points(item.job,item,item.points,true);
-      item.lines.forEach((line,index)=>path(item,{},index,[line],false,item.closed,0));
+      item.lines.forEach((line,index)=>{
+        const meta=Array.isArray(item.lineMeta)?item.lineMeta[index]:null;
+        path(item,meta||{},index,[line],Boolean(item.closed),item.closed,0);
+      });
     }
     // À priorité égale, le calque posé en dernier (au-dessus) gagne.
     const ordered=candidates.reverse();
@@ -1956,9 +1961,10 @@
           .map((q) => (Array.isArray(q) ? { lon: Number(q[0]), lat: Number(q[1]) } : { lon: Number(q?.lon), lat: Number(q?.lat) }))
           .filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lon)))
         .filter((line) => line.length >= 2);
+      const lineMeta = Array.isArray(options.lineMeta) ? options.lineMeta : [];
       const alpha = Number.isFinite(Number(options.alpha)) ? Math.max(0.05, Math.min(1, Number(options.alpha))) : 1;
       if (!list.length && !lines.length) state.external.delete(id);
-      else state.external.set(id, { id,desc:options,loadedAt:Date.now(),points: list, lines, closed: Boolean(options.closed), color: options.color, label: options.label || id, alpha });
+      else state.external.set(id, { id,desc:options,loadedAt:Date.now(),points: list, lines, lineMeta, closed: Boolean(options.closed), color: options.color, label: options.label || id, alpha });
       window.render?.();
       return list.length + lines.length;
     },

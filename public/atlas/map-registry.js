@@ -98,6 +98,7 @@
         producer: layer.producer || '',
         position: layer.position || '',
         contour: layer.contour || '',
+        loadState: () => window.ATLAS_PROGRESSIVE_GEOMETRY?.status?.(layer.id) || '',
         count,
         searchable: `${layer.id} ${layer.label || ''} ${layer.unit || ''} ${layer.producer || ''} ${layer.source || ''}`,
         isOn: remote
@@ -109,6 +110,7 @@
               const shown = window.__atlasRemoteLayers;
               if (shown.has(layer.id)) {
                 shown.delete(layer.id);
+                window.ATLAS_PROGRESSIVE_GEOMETRY?.hide?.(layer.id);
                 window.ATLAS_LIVE?.setExternal?.(layer.id, [], {});
                 window.render?.();
                 return false;
@@ -117,8 +119,16 @@
               if (!response.ok) throw new Error('HTTP ' + response.status);
               const payload = await response.json();
               const points = Array.isArray(payload.points) ? payload.points : [];
+              const features = Array.isArray(payload.features) ? payload.features : [];
+              // Features légères avec lien de géométrie : chargement progressif à la demande.
+              if (window.ATLAS_PROGRESSIVE_GEOMETRY?.open && features.some((feature) => feature?.geometryUrl && !feature.geometry)) {
+                if (!window.ATLAS_PROGRESSIVE_GEOMETRY.open(layer, payload)) return false;
+                shown.add(layer.id);
+                window.render?.();
+                return true;
+              }
               const lines = [];
-              for (const feature of Array.isArray(payload.features) ? payload.features : []) {
+              for (const feature of features) {
                 const geometry = feature?.geometry || feature;
                 const polygons = geometry?.type === 'Polygon' ? [geometry.coordinates] : geometry?.type === 'MultiPolygon' ? geometry.coordinates : [];
                 for (const rings of polygons) for (const ring of Array.isArray(rings) ? rings : []) {
@@ -269,6 +279,7 @@
       producer: entry.producer || '',
       position: entry.position || '',
       contour: entry.contour || '',
+      loadState: typeof entry.loadState === 'function' ? entry.loadState() : entry.loadState || '',
       count,
       layerId: entry.layerId || null,
       layerKey: entry.layerKey || null,
@@ -349,6 +360,7 @@
       ${row('Source', entry.source)}
       ${entry.position ? row('Position', entry.position) : ''}
       ${entry.contour ? row('Contour', entry.contour) : ''}
+      ${entry.loadState ? row('Chargement', entry.loadState) : ''}
       ${entry.producer ? row('Agent producteur', entry.producer) : ''}
       ${row('État sur la carte', entry.onMap ? 'Affichée' : 'Masquée')}
       ${row('Identifiant', entry.id)}
