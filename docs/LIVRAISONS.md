@@ -53,13 +53,23 @@ La position d'un point suit ce chemin, dans cet ordre :
    la fiche « position dérivée : centre du pays ».
 
 Le contour suit une règle propre. Quand la livraison porte `zone.geometry` en `Polygon` ou
-`MultiPolygon`, cette géométrie est publiée dans `features` **entière**, sans simplification ni
-plafond de points, telle qu'elle vient du fichier de livraison. Le géocodage simplifié n'est utilisé
-que si la géométrie manque : le contour rendu par Nominatim est alors publié. Chaque zone reçoit un
-`contour` en clair (`géométrie livrée — <dataset> (<niveau>) : MultiPolygon, N points` ou `contour
-géocodé simplifié : Nominatim (OpenStreetMap) — <libellé>`), repris dans la fiche de la couche
-(ligne `Contour`). Toute livraison dont le fichier porte une géométrie a donc sa feature dans la
-couche ; les fichiers de livraison sont relus à chaque passage, jamais attendus.
+`MultiPolygon`, cette géométrie est servie **entière**, sans simplification ni plafond de points,
+telle qu'elle vient du fichier de livraison. Le géocodage simplifié n'est utilisé que si la géométrie
+manque : le contour rendu par Nominatim est alors servi. Chaque zone reçoit un `contour` en clair
+(`géométrie livrée — <dataset> (<niveau>) : MultiPolygon, N points` ou `contour géocodé simplifié :
+Nominatim (OpenStreetMap) — <libellé>`), repris dans la fiche de la couche (ligne `Contour`).
+
+La couche `/api/pipeline/deliveries/layer` ne porte jamais la géométrie complète : une feature
+légère par livraison donne l'identifiant, la zone, la valeur, l'unité, la source, l'agent, la date,
+`contourSource`, `geometryPoints`, la boîte englobante `bbox`, le `center` et un lien `geometryUrl`
+vers `/api/pipeline/deliveries/geometry?zone=…`. La géométrie complète de la zone (ou d'un petit
+groupe de zones, ou de livraisons par `?ids=…`) est servie à la demande par cette route, avec
+cache HTTP (`Cache-Control` public et `ETag`). La carte charge les contours progressivement :
+niveau région pour les zones visibles à l'arrivée, détail d'une zone au zoom ou à l'ouverture de
+sa fiche ; ce qui n'est pas encore chargé est en cours de chargement, sans troncature, et la fiche
+donne le nombre de points total. Toute livraison dont le fichier porte une géométrie a donc sa
+feature légère dans la couche ; les fichiers de livraison sont relus à chaque passage, jamais
+attendus.
 
 Le code ne contient aucune liste de lieux ni table de contours. Un code numérique (`region: "18"`),
 un code pays ou une zone de portée `ville` (libellé du producteur, pas un lieu) ne sont pas géocodés.
@@ -77,8 +87,9 @@ la ligne `Contour` : comment le contour a été obtenu.
 | --- | --- |
 | `GET /api/pipeline/deliveries` | livraisons lues, non géocodées, erreurs |
 | `GET /api/pipeline/deliveries/catalog` | entrée de catalogue de la couche (source, fraîcheur, agent producteur, URL) |
-| `GET /api/pipeline/deliveries/layer?id=deliveries` | couche `layer-point/1` : points, valeurs, zones, sources, agents, `position`, contours `features` |
+| `GET /api/pipeline/deliveries/layer?id=deliveries` | couche `layer-point/1` légère : points, valeurs, zones, sources, agents, `position`, features sans coordonnées (`contourSource`, `geometryPoints`, `bbox`, `center`, `geometryUrl`) |
+| `GET /api/pipeline/deliveries/geometry?zone=…` | géométrie complète et entière d'une zone ou d'un petit groupe (`zone` répété, max 16 ; `ids` de livraisons, max 32), cache HTTP et `ETag` |
 
 Le site ATLAS lit le catalogue et la couche à travers ces routes (`/api/pipeline/...`) ; le
 registre de carte affiche la couche avec sa source, sa fraîcheur (`measuredAt`) et l'agent
-producteur.
+producteur. Les géométries sont chargées à la demande par la carte (`progressive-geometry.js`).

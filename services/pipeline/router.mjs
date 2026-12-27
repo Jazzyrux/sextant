@@ -50,6 +50,9 @@ export async function route(req, res) {
   if (req.method === 'GET' && pathname === '/api/pipeline/deliveries/layer')
     return deliveries.layer(req, res, url);
 
+  if (req.method === 'GET' && pathname === '/api/pipeline/deliveries/geometry')
+    return deliveries.geometry(req, res, url);
+
   if (req.method === 'GET' && pathname === '/api/pipeline/datasets')
     return datasets.datasets(req, res, url);
 

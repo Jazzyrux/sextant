@@ -124,6 +124,36 @@ export function geometryPoints(geometry) {
   return 0;
 }
 
+/** Boîte englobante [ouest, sud, est, nord] d’une géométrie Polygon/MultiPolygon. */
+export function geometryBBox(geometry) {
+  let west = Infinity, south = Infinity, east = -Infinity, north = -Infinity;
+  const visit = (node) => {
+    if (!Array.isArray(node)) return;
+    if (node.length >= 2 && typeof node[0] === 'number' && typeof node[1] === 'number') {
+      const [lon, lat] = node;
+      if (Number.isFinite(lon) && Number.isFinite(lat) && Math.abs(lon) <= 180 && Math.abs(lat) <= 90) {
+        west = Math.min(west, lon); east = Math.max(east, lon);
+        south = Math.min(south, lat); north = Math.max(north, lat);
+      }
+      return;
+    }
+    for (const child of node) visit(child);
+  };
+  visit(geometry?.coordinates);
+  return Number.isFinite(west) ? [west, south, east, north] : null;
+}
+
+/** Zone publiable sans géométrie ni coordonnées : la forme reste derrière la route de géométrie. */
+export function publicZone(zone) {
+  if (!zone || typeof zone !== 'object') return zone;
+  const out = {};
+  for (const [key, value] of Object.entries(zone)) {
+    if (key === 'geometry' || key === 'coordinates' || key === 'geom') continue;
+    out[key] = value;
+  }
+  return out;
+}
+
 function geometryPoint(geometry) {
   const type = geometry?.type;
   const coordinates = geometry?.coordinates;
@@ -238,7 +268,7 @@ export function deliveryPoint(item, position = null) {
     id: item.id,
     label: `${label} · ${item.theme} · ${item.value} ${item.unit}`,
     theme: item.theme, value: item.value, unit: item.unit,
-    zone: item.zone, zoneLabel: label,
+    zone: publicZone(item.zone), zoneLabel: label,
     measuredAt: item.measuredAt, writtenAt: item.writtenAt || null,
     source: item.source.name, dataset: item.source.dataset || '',
     producer: item.agent.name, agentId: item.agent.id,
@@ -406,12 +436,17 @@ export async function resolveDeliveriesPositions(deliveries, {
   return positions;
 }
 
-/** Construit la vue (couche + catalogue) à partir des livraisons et de leurs positions. */
+/** Construit la vue (couche + catalogue) à partir des livraisons et de leurs positions.
+ * La couche ne porte jamais la géométrie complète : une feature légère par livraison
+ * (bbox, centre, nombre de points, lien vers la route de géométrie). Les géométries
+ * entières restent dans `geometries` (hors réponse JSON) pour la route à la demande. */
 export function buildDeliveriesView({ scan, positions = null }) {
   const points = [];
   const features = [];
   const unlocated = [];
   const zones = new Map();
+  const geometries = { byId: new Map(), byZone: new Map() };
+  const zoneOutlines = new Map();
   for (const item of scan.deliveries) {
     const position = withDeliveredOutline(item.zone, positions?.get(item.id) || zonePoint(item.zone));
     const point = deliveryPoint(item, position);
@@ -427,12 +462,52 @@ export function buildDeliveriesView({ scan, positions = null }) {
     const zoneEntry = zones.get(point.zoneLabel);
     if (!zoneEntry.contours.includes(contour)) zoneEntry.contours.push(contour);
     if (position?.outline) {
+      const zoneKey = point.zoneLabel;
+      let shape = zoneOutlines.get(zoneKey);
+      if (!shape) {
+        const bbox = geometryBBox(position.outline);
+        shape = {
+          zone: zoneKey,
+          geometry: position.outline,
+          geometryType: position.outline.type,
+          geometryPoints: geometryPoints(position.outline),
+          bbox,
+          center: bbox ? { lat: (bbox[1] + bbox[3]) / 2, lon: (bbox[0] + bbox[2]) / 2 } : null,
+          contour,
+          contourSource: item.zone?.contourSource || null,
+          ids: [],
+        };
+        zoneOutlines.set(zoneKey, shape);
+        geometries.byZone.set(zoneKey, shape);
+      }
+      shape.ids.push(item.id);
+      const data = {
+        geometry: shape.geometry,
+        geometryType: shape.geometryType,
+        geometryPoints: shape.geometryPoints,
+        bbox: shape.bbox,
+        center: shape.center,
+        contour: shape.contour,
+        contourSource: shape.contourSource,
+      };
+      geometries.byId.set(item.id, { id: item.id, zone: zoneKey, data });
       features.push({
-        id: item.id, name: point.label, geometry: position.outline,
-        zoneLabel: point.zoneLabel, value: point.value, unit: point.unit,
-        source: point.source, dataset: point.dataset, producer: point.producer,
+        id: item.id, name: point.label,
+        zone: zoneKey, zoneLabel: zoneKey,
+        zoneType: item.zone?.type || null,
+        value: point.value, unit: point.unit,
+        source: point.source, dataset: point.dataset,
+        agent: point.producer, producer: point.producer,
+        theme: item.theme,
+        date: item.writtenAt || item.measuredAt,
+        measuredAt: item.measuredAt, writtenAt: item.writtenAt || null,
+        contourSource: shape.contourSource,
+        geometryType: shape.geometryType,
+        geometryPoints: shape.geometryPoints,
+        bbox: shape.bbox, center: shape.center,
+        contour: shape.contour,
         position: point.position, positionBasis: point.positionBasis,
-        contour,
+        geometryUrl: `/api/pipeline/deliveries/geometry?zone=${encodeURIComponent(zoneKey)}`,
       });
     }
   }
@@ -442,7 +517,7 @@ export function buildDeliveriesView({ scan, positions = null }) {
     .map((item) => {
       const position = positions?.get(item.id) || zonePoint(item.zone);
       return {
-        id: item.id, theme: item.theme, zone: item.zone, zoneLabel: zoneLabel(item.zone),
+        id: item.id, theme: item.theme, zone: publicZone(item.zone), zoneLabel: zoneLabel(item.zone),
         value: item.value, unit: item.unit, measuredAt: item.measuredAt, writtenAt: item.writtenAt || null,
         source: item.source.name, dataset: item.source.dataset || '',
         bureau: item.bureau.label || item.bureau.id, producer: item.agent.name, agentId: item.agent.id,
@@ -453,7 +528,7 @@ export function buildDeliveriesView({ scan, positions = null }) {
     })
     .sort((a, b) => a.id.localeCompare(b.id));
   if (!deliveries.length) {
-    return { ok: true, scanned: scan.files, roots: scan.roots, deliveries: [], unlocated, errors: scan.errors, catalog: null, layer: null };
+    return { ok: true, scanned: scan.files, roots: scan.roots, deliveries: [], unlocated, errors: scan.errors, catalog: null, layer: null, geometries };
   }
   const readAt = deliveries.map((d) => d.writtenAt || d.measuredAt).sort().at(-1);
   const measuredAt = deliveries.map((d) => d.measuredAt).sort().at(-1);
@@ -489,7 +564,37 @@ export function buildDeliveriesView({ scan, positions = null }) {
         url: `/api/pipeline/deliveries/layer?id=${DELIVERIES_LAYER_ID}`,
       }
     : null;
-  return { ok: true, scanned: scan.files, roots: scan.roots, deliveries, unlocated, errors: scan.errors, catalog, layer };
+  return { ok: true, scanned: scan.files, roots: scan.roots, deliveries, unlocated, errors: scan.errors, catalog, layer, geometries };
+}
+
+/** Géométrie complète, entière, des zones ou livraisons demandées (celle du fichier livré). */
+export function deliveriesGeometry(view, { ids = [], zones = [] } = {}) {
+  const byId = view?.geometries?.byId;
+  const byZone = view?.geometries?.byZone;
+  const items = [];
+  const missing = { ids: [], zones: [] };
+  for (const id of ids) {
+    const entry = byId?.get(id);
+    if (!entry) {
+      missing.ids.push(id);
+      continue;
+    }
+    items.push({ id: entry.id, zone: entry.zone, ids: [entry.id], ...entry.data });
+  }
+  for (const zone of zones) {
+    const entry = byZone?.get(zone);
+    if (!entry) {
+      missing.zones.push(zone);
+      continue;
+    }
+    items.push({
+      id: entry.ids[0], zone: entry.zone, ids: [...entry.ids],
+      geometry: entry.geometry, geometryType: entry.geometryType,
+      geometryPoints: entry.geometryPoints, bbox: entry.bbox, center: entry.center,
+      contour: entry.contour, contourSource: entry.contourSource,
+    });
+  }
+  return { ok: true, schema: 'delivery-geometry/1', requested: { ids, zones }, count: items.length, items, missing };
 }
 
 /** Vue synchrone : coordonnées lues ou centre du pays, sans appel réseau. */

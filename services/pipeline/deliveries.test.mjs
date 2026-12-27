@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { deliveriesResolved, deliveriesView, discoverDeliveries, geometryPoints, zoneGeometry, zonePlace, zonePoint } from './deliveries.mjs';
+import { deliveriesGeometry, deliveriesResolved, deliveriesView, discoverDeliveries, geometryPoints, zoneGeometry, zonePlace, zonePoint } from './deliveries.mjs';
 
 function ringAround(lon, lat, radius, count) {
   const ring = [];
@@ -104,10 +104,18 @@ test('livraisons · une zone nommée est géocodée (Nominatim) avec son contour
     assert.match(point.position, /position géocodée : Nominatim \(OpenStreetMap\)/);
     assert.match(point.position, /Calabria/);
     assert.match(point.positionSource, /Nominatim/);
-    // La région est aussi publiée comme forme, pas seulement comme point.
+    // La région est aussi publiée comme forme légère, la géométrie entière vient de la route dédiée.
     assert.equal(view.layer.features.length, 1);
-    assert.equal(view.layer.features[0].geometry.type, 'Polygon');
-    assert.match(view.layer.features[0].contour, /contour géocodé simplifié : Nominatim \(OpenStreetMap\) — Calabria/);
+    const geoFeature = view.layer.features[0];
+    assert.equal(geoFeature.geometry, undefined);
+    assert.equal(geoFeature.geometryType, 'Polygon');
+    assert.equal(geoFeature.geometryPoints, 5);
+    assert.deepEqual(geoFeature.bbox, [16, 38, 17, 39]);
+    assert.deepEqual(geoFeature.center, { lat: 38.5, lon: 16.5 });
+    assert.match(geoFeature.geometryUrl, /^\/api\/pipeline\/deliveries\/geometry\?zone=Calabria$/);
+    assert.equal(geoFeature.contourSource, null);
+    assert.match(geoFeature.contour, /contour géocodé simplifié : Nominatim \(OpenStreetMap\) — Calabria/);
+    assert.deepEqual(deliveriesGeometry(view, { zones: ['Calabria'] }).items[0].geometry, { type: 'Polygon', coordinates: [ring] });
     assert.match(view.layer.contour, /Calabria : contour géocodé simplifié : Nominatim/);
     assert.equal(view.catalog.outlines, 1);
     assert.match(view.catalog.position, /Calabria : position géocodée : Nominatim/);
@@ -143,24 +151,49 @@ test('livraisons · une géométrie livrée est dessinée entière, sans géocod
     assert.equal(calls, 0, 'aucun appel de géocodage quand la géométrie est livrée');
     assert.equal(zoneGeometry({ geometry }), geometry);
     const feature = view.layer.features.find((f) => f.id === 'idle-source-km-fr-11-20261227');
-    assert.ok(feature, 'la livraison avec géométrie a une feature');
-    assert.equal(feature.geometry.type, 'MultiPolygon');
-    assert.equal(geometryPoints(feature.geometry), deliveredPoints);
-    assert.equal(feature.geometry.coordinates.length, 2);
-    assert.deepEqual(feature.geometry, geometry);
+    assert.ok(feature, 'la livraison avec géométrie a une feature légère');
+    assert.equal(feature.geometry, undefined, 'aucune géométrie dans /layer');
+    assert.equal(feature.geometryType, 'MultiPolygon');
+    assert.equal(feature.geometryPoints, deliveredPoints);
+    assert.equal(feature.zone, 'Île-de-France');
+    assert.equal(feature.value, 12_000_000);
+    assert.equal(feature.unit, 'habitants');
+    assert.equal(feature.source, 'Idle City');
+    assert.equal(feature.agent, 'Hubu');
+    assert.equal(feature.date, '2026-12-27T01:00:00.000Z');
+    assert.equal(feature.contourSource.dataset, 'Contours administratifs (Etalab / data.gouv.fr)');
+    assert.equal(feature.contourSource.level, '100m');
+    assert.equal(feature.bbox.length, 4);
+    assert.ok(feature.bbox.every(Number.isFinite));
+    assert.ok(Number.isFinite(feature.center.lat) && Number.isFinite(feature.center.lon));
     assert.equal(feature.contour, `géométrie livrée — Contours administratifs (Etalab / data.gouv.fr) (100m) : MultiPolygon, ${deliveredPoints} points`);
+    assert.match(feature.geometryUrl, /^\/api\/pipeline\/deliveries\/geometry\?zone=%C3%8Ele-de-France$/);
     assert.equal(view.layer.features.length, 1);
     assert.equal(view.layer.meta.outlines, 1);
     assert.equal(view.catalog.outlines, 1);
     assert.match(view.layer.contour, /Île-de-France : géométrie livrée — Contours administratifs/);
     assert.match(view.catalog.contour, /Île-de-France : géométrie livrée — Contours administratifs/);
+    // La couche ne contient plus de coordonnées : ni dans les features, ni dans zone.
+    assert.equal(JSON.stringify(view.layer).includes('"coordinates"'), false);
+    assert.equal(JSON.stringify(view.layer).includes('"geometry":'), false);
+    assert.equal(view.layer.points.every((p) => p.zone && p.zone.geometry === undefined && p.zone.coordinates === undefined), true);
+    assert.equal(view.deliveries.every((d) => d.zone && d.zone.geometry === undefined && d.zone.coordinates === undefined), true);
+    // La géométrie à la demande est identique point pour point au fichier livré.
+    const servedZone = deliveriesGeometry(view, { zones: ['Île-de-France'] });
+    assert.equal(servedZone.items.length, 1);
+    assert.equal(servedZone.items[0].geometryPoints, deliveredPoints);
+    assert.deepEqual(servedZone.items[0].geometry, JSON.parse(fs.readFileSync(path.join(dir, 'idle-source-km-fr-11-20261227.json'), 'utf8')).zone.geometry);
+    assert.deepEqual(servedZone.items[0].geometry, geometry);
+    const servedId = deliveriesGeometry(view, { ids: ['idle-source-km-fr-11-20261227'] });
+    assert.deepEqual(servedId.items[0].geometry, geometry);
     const point = view.layer.points.find((p) => p.id === 'idle-source-km-fr-11-20261227');
     assert.equal(point.positionBasis, 'zone-geometry');
     assert.equal(point.position, 'position lue dans la livraison');
-    // La vue synchrone dessine aussi la géométrie livrée, sans réseau.
+    // La vue synchrone expose aussi la géométrie livrée par la route, sans réseau.
     const sync = deliveriesView({ dirs: [dir] });
     assert.equal(sync.layer.features.length, 1);
-    assert.deepEqual(sync.layer.features[0].geometry, geometry);
+    assert.equal(sync.layer.features[0].geometry, undefined);
+    assert.deepEqual(deliveriesGeometry(sync, { zones: ['Île-de-France'] }).items[0].geometry, geometry);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -195,10 +228,20 @@ test('livraisons · chaque livraison avec géométrie a sa feature (13, 14 en Po
       ['idle-source-km-fr-15-20261227', poly15, 'MultiPolygon'],
     ]) {
       assert.ok(byId[id], `${id} présente dans la couche`);
-      assert.equal(byId[id].geometry.type, type);
-      assert.deepEqual(byId[id].geometry, geometry);
+      assert.equal(byId[id].geometry, undefined);
+      assert.equal(byId[id].geometryType, type);
+      assert.equal(byId[id].geometryPoints, geometryPoints(geometry));
       assert.match(byId[id].contour, /^géométrie livrée : /);
+      const served = deliveriesGeometry(view, { ids: [id] });
+      assert.equal(served.items.length, 1);
+      assert.equal(served.items[0].geometry.type, type);
+      assert.deepEqual(served.items[0].geometry, geometry);
     }
+    const group = deliveriesGeometry(view, { zones: ['Bouches-du-Rhône', 'Calvados', 'Cantal'] });
+    assert.equal(group.items.length, 3);
+    assert.deepEqual(group.items.map((item) => item.geometry), [poly13, poly14, poly15]);
+    assert.deepEqual(group.missing, { ids: [], zones: [] });
+    assert.equal(JSON.stringify(view.layer).includes('"coordinates"'), false);
     assert.ok(byId['demo-pharmacies-it-18-20261216']);
     assert.equal(view.layer.features.length, 4);
     assert.equal(view.layer.meta.outlines, view.layer.features.length);
@@ -233,9 +276,11 @@ test('livraisons · fichier relu : sans géométrie le contour géocodé simplif
     const first = await deliveriesResolved({ dirs: [dir], geocoder, cacheFile, delayMs: 0 });
     assert.equal(calls, 0);
     assert.equal(first.layer.features.length, 1);
-    assert.equal(first.layer.features[0].geometry.type, 'Polygon');
-    assert.equal(geometryPoints(first.layer.features[0].geometry), geometryPoints(simplified));
+    assert.equal(first.layer.features[0].geometry, undefined);
+    assert.equal(first.layer.features[0].geometryType, 'Polygon');
+    assert.equal(first.layer.features[0].geometryPoints, geometryPoints(simplified));
     assert.match(first.layer.features[0].contour, /contour géocodé simplifié : Nominatim \(OpenStreetMap\) — Île-de-France, France/);
+    assert.deepEqual(deliveriesGeometry(first, { zones: ['Île-de-France'] }).items[0].geometry, simplified);
     assert.match(first.layer.contour, /Île-de-France : contour géocodé simplifié/);
     // Le fichier de livraison est réécrit avec sa géométrie complète : elle est relue et gagne sur le cache.
     const fullGeometry = { type: 'MultiPolygon', coordinates: [[ringAround(2.4, 48.7, 0.8, 1706)]] };
@@ -250,9 +295,10 @@ test('livraisons · fichier relu : sans géométrie le contour géocodé simplif
     const second = await deliveriesResolved({ dirs: [dir], geocoder, cacheFile, delayMs: 0 });
     assert.equal(calls, 0);
     assert.equal(second.layer.features.length, 1);
-    assert.equal(second.layer.features[0].geometry.type, 'MultiPolygon');
-    assert.ok(geometryPoints(second.layer.features[0].geometry) > 1000);
-    assert.deepEqual(second.layer.features[0].geometry, fullGeometry);
+    assert.equal(second.layer.features[0].geometry, undefined);
+    assert.equal(second.layer.features[0].geometryType, 'MultiPolygon');
+    assert.ok(second.layer.features[0].geometryPoints > 1000);
+    assert.deepEqual(deliveriesGeometry(second, { zones: ['Île-de-France'] }).items[0].geometry, fullGeometry);
     assert.match(second.layer.features[0].contour, /^géométrie livrée — /);
     assert.equal(second.layer.meta.outlines, 1);
     assert.equal(second.catalog.outlines, 1);
@@ -276,6 +322,72 @@ test('livraisons · géocodage en échec : repli centre du pays, écrit dans la 
     assert.match(view.catalog.position, /position dérivée : centre du pays/);
     assert.equal(view.layer.features.length, 0);
   } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('livraisons · route de géométrie : cache HTTP, 304, identique au fichier, /layer sans coordonnées', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'deliveries-'));
+  const previous = process.env.GEV_DELIVERIES_DIR;
+  const geometry = { type: 'MultiPolygon', coordinates: [[ringAround(7.5, 45.0, 0.5, 120)]] };
+  try {
+    sample(dir, {
+      id: 'idle-source-km-it-01-20261227', theme: 'habitants',
+      zone: {
+        country: 'IT', type: 'region', region: '01', code: '01', label: 'Piemonte', geometry,
+        contourSource: { dataset: 'ISTAT', level: 'non généralisé', points: geometryPoints(geometry) },
+      },
+      measuredAt: '2026-12-27T01:00:00.000Z', writtenAt: '2026-12-27T01:00:00.000Z',
+    });
+    process.env.GEV_DELIVERIES_DIR = dir;
+    const controllers = await import('./controllers/deliveries.mjs');
+    const fakeRes = () => {
+      const out = { status: 0, headers: {}, body: '' };
+      out.writeHead = (status, headers) => { out.status = status; out.headers = headers; };
+      out.end = (chunk) => { if (chunk) out.body += chunk; };
+      out.destroy = () => {};
+      return out;
+    };
+    const layerRes = fakeRes();
+    await controllers.layer({ method: 'GET', headers: {} }, layerRes, new URL('http://local/api/pipeline/deliveries/layer?id=deliveries'));
+    assert.equal(layerRes.status, 200);
+    const layer = JSON.parse(layerRes.body);
+    assert.equal(JSON.stringify(layer).includes('"coordinates"'), false, '/layer sans coordonnées');
+    assert.equal(JSON.stringify(layer).includes('"geometry":'), false, '/layer sans géométrie');
+    const feature = layer.features.find((f) => f.id === 'idle-source-km-it-01-20261227');
+    assert.ok(feature);
+    assert.equal(feature.geometryPoints, geometryPoints(geometry));
+    assert.equal(feature.geometryType, 'MultiPolygon');
+    assert.equal(feature.zone, 'Piemonte');
+    assert.equal(feature.geometryUrl, '/api/pipeline/deliveries/geometry?zone=Piemonte');
+    // Un petit groupe de zones (dont une inconnue) : géométrie entière, cache HTTP, ETag.
+    const geoRes = fakeRes();
+    await controllers.geometry({ method: 'GET', headers: {} }, geoRes, new URL('http://local/api/pipeline/deliveries/geometry?zone=Piemonte&zone=Inconnue'));
+    assert.equal(geoRes.status, 200);
+    assert.match(String(geoRes.headers['Cache-Control']), /public/);
+    assert.match(String(geoRes.headers['Cache-Control']), /max-age=/);
+    assert.ok(geoRes.headers.ETag);
+    const payload = JSON.parse(geoRes.body);
+    assert.equal(payload.schema, 'delivery-geometry/1');
+    const fileGeometry = JSON.parse(fs.readFileSync(path.join(dir, 'idle-source-km-it-01-20261227.json'), 'utf8')).zone.geometry;
+    assert.deepEqual(payload.items[0].geometry, fileGeometry);
+    assert.equal(payload.items[0].geometryPoints, geometryPoints(geometry));
+    assert.deepEqual(payload.missing, { ids: [], zones: ['Inconnue'] });
+    const cached = fakeRes();
+    await controllers.geometry({ method: 'GET', headers: { 'if-none-match': geoRes.headers.ETag } }, cached, new URL('http://local/api/pipeline/deliveries/geometry?zone=Piemonte&zone=Inconnue'));
+    assert.equal(cached.status, 304);
+    assert.equal(cached.body, '');
+    const byId = fakeRes();
+    await controllers.geometry({ method: 'GET', headers: {} }, byId, new URL('http://local/api/pipeline/deliveries/geometry?ids=idle-source-km-it-01-20261227,absent'));
+    const byIdPayload = JSON.parse(byId.body);
+    assert.deepEqual(byIdPayload.items[0].geometry, geometry);
+    assert.deepEqual(byIdPayload.missing.ids, ['absent']);
+    const bad = fakeRes();
+    await controllers.geometry({ method: 'GET', headers: {} }, bad, new URL('http://local/api/pipeline/deliveries/geometry'));
+    assert.equal(bad.status, 400);
+  } finally {
+    if (previous === undefined) delete process.env.GEV_DELIVERIES_DIR;
+    else process.env.GEV_DELIVERIES_DIR = previous;
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
